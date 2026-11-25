@@ -23,14 +23,6 @@ if Version::UseEPModel
       target.get.to_Schedule
     end
 
-    def self.get_boiler_hot_waters(model)
-      model.getModelObjects.select do |object|
-        object.iddObject.name.to_s == 'Boiler:HotWater'
-      end.map do |object|
-        object.to_BoilerHotWater.get
-      end
-    end
-
     def self.get_water_use_equipments(water_use_connections)
       field_index = water_use_connections.iddObject.getFieldIndex('Water Use Equipment Name')
       raise "Could not find Water Use Equipment Name field for '#{water_use_connections.name}'." unless field_index.is_initialized
@@ -2424,22 +2416,15 @@ if Version::UseEPModel
     end
   end
 
-  # EPModel SDK bug: some native Model#get<Class>s collection getters segfault when the model contains that class;
-  # rebuild them from getObjectsByType plus the single-object getter.
-  [:ElectricLoadCenterStorageConverter, :CoilWaterHeatingDesuperheater, :SolarCollectorFlatPlateWater,
-   :SolarCollectorIntegralCollectorStorage, :GroundHeatExchangerVertical, :SiteGroundTemperatureUndisturbedXing,
-   :PumpVariableSpeed, :ZoneHVACBaseboardConvectiveElectric, :WaterHeaterMixed, :WaterHeaterStratified,
-   :WaterHeaterHeatPumpWrappedCondenser, :AirLoopHVACUnitarySystem, :CoilHeatingDXSingleSpeed,
-   :CoilHeatingDXMultiSpeed, :CoilHeatingElectric, :CoilHeatingElectricMultiStage, :CoilHeatingGas,
-   :CoilHeatingWaterToAirHeatPumpEquationFit, :CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit,
-   :BoilerHotWater, :ThermostatSetpointDualSetpoint, :PlantLoop, :OtherEquipment,
-   :EnergyManagementSystemProgram].each do |class_name|
-    next unless OpenStudio::EPModel.const_defined?(class_name)
-
+  # EPModel SDK bug: these native Model#get<Class>s collection getters segfault when the model contains that class
+  # (the two water-to-air cooling coils are precautionary); rebuild them from getObjectsByType plus the single-object getter.
+  [:BoilerHotWater, :CoilCoolingDXMultiSpeed, :CoilCoolingDXSingleSpeed, :CoilCoolingWaterToAirHeatPumpEquationFit,
+   :CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit, :CoilHeatingDXMultiSpeed, :CoilHeatingDXSingleSpeed,
+   :CoilHeatingElectric, :CoilHeatingElectricMultiStage, :CoilHeatingGas, :CoilWaterHeatingDesuperheater,
+   :ElectricLoadCenterDistribution, :ElectricLoadCenterStorageConverter, :GroundHeatExchangerVertical,
+   :PumpVariableSpeed, :SolarCollectorFlatPlateWater, :SolarCollectorIntegralCollectorStorage].each do |class_name|
     model_class = OpenStudio::EPModel.const_get(class_name)
     single_getter = "get#{class_name}"
-    next unless OpenStudio::EPModel::Model.method_defined?(single_getter)
-
     OpenStudio::EPModel::Model.define_method("#{single_getter}s") do
       getObjectsByType(model_class.iddObjectType).map { |object| send(single_getter, object.handle).get }
     end
@@ -2476,7 +2461,7 @@ if Version::UseEPModel
 
     OpenStudio::EPModel::ThermalZone.define_method(method_name) do |equipment|
       connections = model.getZoneHVACEquipmentConnectionss.find { |connection| connection.thermalZone.handle.to_s == handle.to_s }
-      next OpenStudio::Model::OptionalSchedule.new if connections.nil?
+      next OpenStudio::EPModel::OptionalSchedule.new if connections.nil?
 
       connections.zoneHVACEquipmentList.send(method_name, equipment)
     end
@@ -3091,6 +3076,22 @@ if Version::UseEPModel
     end
   end
 
+  # EPModel's AirLoopHVAC and FanSystemModel constructors create an unnamed Schedule:Constant as the availability schedule,
+  # which is orphaned once a real schedule is set. Default to alwaysOnDiscreteSchedule (as 3.12 does) and remove it.
+  [OpenStudio::EPModel::AirLoopHVAC, OpenStudio::EPModel::FanSystemModel].each do |model_class|
+    native_new = model_class.method(:new)
+    model_class.define_singleton_method(:new) do |model|
+      constants_before = model.getScheduleConstants.map { |schedule| schedule.handle.to_s }
+      object = native_new.call(model)
+      raise "Could not set default availability schedule for '#{object.name}'." unless object.setAvailabilitySchedule(model.alwaysOnDiscreteSchedule)
+
+      model.getScheduleConstants.each do |schedule|
+        schedule.remove if !constants_before.include?(schedule.handle.to_s) && schedule.sources.empty?
+      end
+      object
+    end
+  end
+
   native_zone_mixing_new = OpenStudio::EPModel::ZoneMixing.method(:new)
   OpenStudio::EPModel::ZoneMixing.define_singleton_method(:new) do |model_or_zone|
     if model_or_zone.is_a?(OpenStudio::EPModel::Model)
@@ -3110,12 +3111,6 @@ if Version::UseEPModel
     OpenStudio::EPModel::ZoneMixing.define_method(:setSourceZone) do |zone|
       field_index = iddObject.getFieldIndex('Source Zone or Space Name')
       field_index.is_initialized && setPointer(field_index.get, zone.handle)
-    end
-  end
-
-  unless OpenStudio::EPModel::SubSurface.method_defined?(:shadingSurfaceGroups)
-    OpenStudio::EPModel::SubSurface.define_method(:shadingSurfaceGroups) do
-      model.getShadingSurfaceGroups.select { |group| group.shadesSubSurface?(self) }
     end
   end
 
@@ -3171,16 +3166,6 @@ if Version::UseEPModel
     EPModelCompatibility.get_water_use_equipments(self)
   end
 
-  OpenStudio::EPModel::Model.define_method(:getBoilerHotWaters) do
-    EPModelCompatibility.get_boiler_hot_waters(self)
-  end
-
-  OpenStudio::EPModel::Model.define_method(:getElectricLoadCenterDistributions) do
-    getObjectsByType('ElectricLoadCenter:Distribution'.to_IddObjectType).map do |object|
-      object.to_ElectricLoadCenterDistribution.get
-    end
-  end
-
   [OpenStudio::EPModel::WaterHeaterMixed, OpenStudio::EPModel::WaterHeaterStratified].each do |tank_class|
     native_add_to_node = tank_class.instance_method(:addToNode)
     tank_class.define_method(:addToNode) do |node|
@@ -3228,15 +3213,6 @@ if Version::UseEPModel
     end
 
     true
-  end
-
-  { getCoilCoolingDXSingleSpeeds: ['Coil:Cooling:DX:SingleSpeed', :to_CoilCoolingDXSingleSpeed],
-    getCoilCoolingDXMultiSpeeds: ['Coil:Cooling:DX:MultiSpeed', :to_CoilCoolingDXMultiSpeed],
-    getCoilCoolingWaterToAirHeatPumpEquationFits: ['Coil:Cooling:WaterToAirHeatPump:EquationFit', :to_CoilCoolingWaterToAirHeatPumpEquationFit],
-    getCoilCoolingWaterToAirHeatPumpVariableSpeedEquationFits: ['Coil:Cooling:WaterToAirHeatPump:VariableSpeedEquationFit', :to_CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit] }.each do |method_name, (idd_type, cast)|
-    OpenStudio::EPModel::Model.define_method(method_name) do
-      getObjectsByType(idd_type.to_IddObjectType).map { |object| object.public_send(cast).get }
-    end
   end
 
   native_generator_pv_watts_new = OpenStudio::EPModel::GeneratorPVWatts.method(:new)
