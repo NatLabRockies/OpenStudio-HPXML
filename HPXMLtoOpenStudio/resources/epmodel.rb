@@ -51,14 +51,33 @@ if Version::UseEPModel
     end
 
     class MultiSpeedCoilStageData
+      # Curve order matches the OpenStudio 3.12 constructor: capacity f(T), capacity f(flow fraction), EIR f(T),
+      # EIR f(flow fraction), part load fraction correlation, and waste heat f(T).
       def initialize(_model, *curves)
         raise 'Expected 6 performance curves for multi-speed coil stage.' unless curves.size == 6
 
+        @curves = curves
         @curve_names = curves.map { |curve| curve.name.to_s }
       end
 
       def curve_names
         @curve_names
+      end
+
+      def energyInputRatioFunctionofTemperatureCurve
+        @curves[2]
+      end
+
+      def energyInputRatioFunctionofFlowFractionCurve
+        @curves[3]
+      end
+
+      def partLoadFractionCorrelationCurve
+        @curves[4]
+      end
+
+      def wasteHeatModifierFunctionofTemperatureCurve
+        @curves[5]
       end
     end
 
@@ -101,6 +120,22 @@ if Version::UseEPModel
 
       def grossRatedTotalCoolingCapacity
         OpenStudio::OptionalDouble.new(@capacity)
+      end
+
+      def totalCoolingCapacityFunctionofTemperatureCurve
+        @curves[0]
+      end
+
+      def totalCoolingCapacityFunctionofFlowFractionCurve
+        @curves[1]
+      end
+
+      def grossRatedCoolingCOP
+        @cop
+      end
+
+      def grossRatedSensibleHeatRatio
+        @sensible_heat_ratio.nil? ? OpenStudio::OptionalDouble.new : OpenStudio::OptionalDouble.new(@sensible_heat_ratio)
       end
 
       def ratedAirFlowRate
@@ -148,6 +183,18 @@ if Version::UseEPModel
 
       def grossRatedHeatingCapacity
         OpenStudio::OptionalDouble.new(@capacity)
+      end
+
+      def heatingCapacityFunctionofTemperatureCurve
+        @curves[0]
+      end
+
+      def heatingCapacityFunctionofFlowFractionCurve
+        @curves[1]
+      end
+
+      def grossRatedHeatingCOP
+        @cop
       end
 
       def ratedAirFlowRate
@@ -1858,6 +1905,7 @@ if Version::UseEPModel
       surfaces = model.getSurfaces.select { |surface| in_space.call(surface) }
       planar_surfaces = surfaces + surfaces.flat_map { |surface| surface.subSurfaces.to_a }
       planar_surfaces += model.getInteriorPartitionSurfaces.select { |surface| in_space.call(surface) }
+      planar_surfaces += space_shading_surfaces(space)
       planar_surfaces.select { |planar_surface| planar_surface.vertices.size >= 3 }
     end
 
@@ -1911,6 +1959,43 @@ if Version::UseEPModel
       true
     end
   end
+
+  # EPModel's constructor takes only the model; like OpenStudio 3.12's (model, availability_schedule), set the schedule.
+  OpenStudio::EPModel::EvaporativeCoolerDirectResearchSpecial.singleton_class.prepend(Module.new do
+    def new(model, availability_schedule = nil)
+      evap_cooler = super(model)
+      if (not availability_schedule.nil?) && (not evap_cooler.setAvailabilitySchedule(availability_schedule))
+        raise 'Could not set availability schedule for EvaporativeCoolerDirectResearchSpecial.'
+      end
+
+      evap_cooler
+    end
+  end)
+
+  # EPModel rejects schedules with discrete OnOff type limits (e.g., alwaysOnDiscreteSchedule, which HPXML uses to make
+  # evaporative cooler loops 100% outdoor air) as incompatible; OpenStudio 3.12 and EnergyPlus accept them, so fall back
+  # to writing the field pointer.
+  native_set_min_oa_fraction_schedule = OpenStudio::EPModel::ControllerOutdoorAir.instance_method(:setMinimumFractionofOutdoorAirSchedule)
+  OpenStudio::EPModel::ControllerOutdoorAir.define_method(:setMinimumFractionofOutdoorAirSchedule) do |schedule|
+    next true if native_set_min_oa_fraction_schedule.bind(self).call(schedule)
+
+    EPModelCompatibility.set_pointer(self, 'Minimum Fraction of Outdoor Air Schedule Name', schedule)
+  end
+
+  # EPModel's constructor takes only the model and creates a default ControllerOutdoorAir; like OpenStudio 3.12's
+  # (model, controller), set the given controller and remove the orphaned default (EnergyPlus rejects it without nodes).
+  OpenStudio::EPModel::AirLoopHVACOutdoorAirSystem.singleton_class.prepend(Module.new do
+    def new(model, controller = nil)
+      oa_system = super(model)
+      return oa_system if controller.nil?
+
+      default_controller = oa_system.getControllerOutdoorAir
+      raise 'Could not set ControllerOutdoorAir for AirLoopHVACOutdoorAirSystem.' unless oa_system.setControllerOutdoorAir(controller)
+
+      default_controller.remove if default_controller.handle.to_s != controller.handle.to_s
+      oa_system
+    end
+  end)
 
   # EPModel defaults new subsurfaces to Window. Like OpenStudio 3.x (SubSurface::defaultSubSurfaceType without a parent
   # surface), default to Skylight for tilts below 60 or at least 179 degrees, otherwise FixedWindow.
@@ -2139,6 +2224,91 @@ if Version::UseEPModel
     end
   end)
 
+  # Most EPModel classes inherit IdfObject#clone, which copies the object without adding it to the model (so casts such
+  # as clone.to_ScheduleConstant fail). Like OpenStudio 3.12's ModelObject#clone(model), add the copy to the model and
+  # return the typed object (via Model#get<Class>(handle)), with its process-local features. Classes with their own
+  # clone (e.g., Loop, or the Space shim) are unaffected; IdfObject#clone(keep_handle) calls still go to the native method.
+  native_model_object_clone = OpenStudio::EPModel::ModelObject.instance_method(:clone)
+  OpenStudio::EPModel::ModelObject.define_method(:clone) do |*args|
+    next native_model_object_clone.bind(self).call(*args) unless args.empty? || args[0].is_a?(OpenStudio::EPModel::Model)
+
+    target_model = args[0] || model
+    copy = EPModelCompatibility.clone_model_object(self, target_model)
+    EPModelCompatibility::AdditionalProperties.copy_features(self, copy)
+    getter = "get#{iddObject.type.valueName.delete('_')}"
+    typed_copy = target_model.respond_to?(getter) ? target_model.send(getter, copy.handle) : nil
+    (typed_copy.respond_to?(:is_initialized) && typed_copy.is_initialized) ? typed_copy.get : copy
+  end
+
+  # EPModel CoilHeatingElectricMultiStage stores stages as (Stage Efficiency, Stage Nominal Capacity) extensible groups
+  # and has no stage data class or addStage/stages. Like OpenStudio 3.12, nominalCapacity returns an optional double
+  # and efficiency a Float.
+  module EPModelCompatibility
+    class CoilHeatingElectricMultiStageStageData
+      def initialize(_model = nil, efficiency: 1.0, nominal_capacity: nil)
+        @efficiency = efficiency
+        @nominal_capacity = nominal_capacity
+      end
+
+      def setEfficiency(efficiency)
+        @efficiency = efficiency
+        true
+      end
+
+      def efficiency
+        @efficiency
+      end
+
+      def setNominalCapacity(nominal_capacity)
+        @nominal_capacity = nominal_capacity
+        true
+      end
+
+      def nominalCapacity
+        @nominal_capacity.nil? ? OpenStudio::OptionalDouble.new : OpenStudio::OptionalDouble.new(@nominal_capacity)
+      end
+    end
+  end
+
+  OpenStudio::EPModel.const_set(:CoilHeatingElectricMultiStageStageData, EPModelCompatibility::CoilHeatingElectricMultiStageStageData)
+
+  unless OpenStudio::EPModel::CoilHeatingElectricMultiStage.method_defined?(:addStage)
+    OpenStudio::EPModel::CoilHeatingElectricMultiStage.define_method(:addStage) do |stage|
+      group = pushExtensibleGroup
+      fields_set = group.setDouble(0, stage.efficiency)
+      fields_set &&= stage.nominalCapacity.is_initialized ? group.setDouble(1, stage.nominalCapacity.get) : group.setString(1, 'Autosize')
+      unless fields_set
+        eraseExtensibleGroup(group.groupIndex)
+        next false
+      end
+
+      setInt(iddObject.getFieldIndex('Number of Stages').get, numExtensibleGroups)
+    end
+  end
+
+  unless OpenStudio::EPModel::CoilHeatingElectricMultiStage.method_defined?(:stages)
+    OpenStudio::EPModel::CoilHeatingElectricMultiStage.define_method(:stages) do
+      extensibleGroups.map do |group|
+        capacity = group.getDouble(1)
+        EPModelCompatibility::CoilHeatingElectricMultiStageStageData.new(efficiency: group.getDouble(0).get,
+                                                                         nominal_capacity: capacity.is_initialized ? capacity.get : nil)
+      end
+    end
+  end
+
+  # EPModel's constructor takes the EMS variable name as text; OpenStudio 3.12's takes the EMS object, whose renames
+  # propagate. Record the object handle so the addObjects shim can refresh the name after prefix_object_names.
+  EPModelCompatibility.const_set(:TrendVariableEMSObjectHandles, {})
+  OpenStudio::EPModel::EnergyManagementSystemTrendVariable.singleton_class.prepend(Module.new do
+    def new(model, ems_variable)
+      return super if ems_variable.is_a?(String)
+
+      trend_variable = super(model, ems_variable.name.to_s)
+      EPModelCompatibility::TrendVariableEMSObjectHandles[trend_variable.handle.to_s] = ems_variable.handle.to_s
+      trend_variable
+    end
+  end)
+
   # EPModel setters accept legacy OpenStudio values (RoofCeiling surfaces, ZoneAveraged People) that addObjects
   # rejects against the EnergyPlus IDD, so map them first (e.g., when merge_unit_models combines unit models).
   # Also refresh actuated component names, and carry the process-local additionalProperties features over
@@ -2157,6 +2327,17 @@ if Version::UseEPModel
         next unless component.is_initialized
 
         object.setString(object.iddObject.getFieldIndex('Actuated Component Unique Name').get, component.get.nameString)
+      when 'EnergyManagementSystem:TrendVariable'
+        ems_handle = EPModelCompatibility::TrendVariableEMSObjectHandles[object.handle.to_s]
+        next if ems_handle.nil?
+
+        ems_object = object.workspace.getObject(OpenStudio.toUUID(ems_handle))
+        next unless ems_object.is_initialized
+
+        ems_object = ems_object.get
+        # Global variable names are their first ERL variable name, not the object name.
+        ems_name = ems_object.iddObject.name == 'EnergyManagementSystem:GlobalVariable' ? ems_object.extensibleGroups.first.getString(0).to_s : ems_object.nameString
+        object.setString(object.iddObject.getFieldIndex('EMS Variable Name').get, ems_name)
       end
     end
     added_objects = native_add_objects.bind(self).call(objects, *args)
@@ -2621,6 +2802,8 @@ if Version::UseEPModel
   # (name) process-locally by an id that its surfaces store as a feature (copied by the addObjects shim).
   module EPModelCompatibility
     ShadingGroupNames = {}
+    ShadingGroupSpaceHandles = {}
+    ShadingGroupShadedSubSurfaceHandles = {}
 
     class DetailedShadingSurfaceGroup
       attr_reader :id
@@ -2640,7 +2823,10 @@ if Version::UseEPModel
       end
 
       def space
-        OpenStudio::EPModel::OptionalSpace.new
+        space_handle = ShadingGroupSpaceHandles[@id]
+        return OpenStudio::EPModel::OptionalSpace.new if space_handle.nil?
+
+        @model.getSpace(OpenStudio.toUUID(space_handle))
       end
 
       def shadingSurfaces
@@ -2650,13 +2836,72 @@ if Version::UseEPModel
         end
       end
 
-      def shadesSubSurface?(_subsurface)
-        false
+      def shadesSubSurface?(subsurface)
+        ShadingGroupShadedSubSurfaceHandles[@id] == subsurface.handle.to_s
       end
     end
 
+    # Building shading (ShadingSurface.new shim) and space shading (SubSurface#addOverhang shim) objects.
     def self.detailed_shading_objects(model)
-      model.getObjectsByType(OpenStudio::IddObjectType.new('Shading_Building_Detailed')).to_a
+      ['Shading_Building_Detailed', 'Shading_Zone_Detailed'].flat_map do |type|
+        model.getObjectsByType(OpenStudio::IddObjectType.new(type)).to_a
+      end
+    end
+
+    def self.shading_group_id(object)
+      group_id = AdditionalProperties.for_object(object).getFeatureAsString('EPModelCompatibility:ShadingGroupId')
+      group_id.is_initialized ? group_id.get : nil
+    end
+
+    # Shading surfaces of groups attached to the space; these move with the space transformation, as in OpenStudio 3.12.
+    def self.space_shading_surfaces(space)
+      space_handle = space.handle.to_s
+      detailed_shading_objects(space.model).filter_map do |object|
+        group_id = shading_group_id(object)
+        ShadingSurface.new(object) if (not group_id.nil?) && ShadingGroupSpaceHandles[group_id] == space_handle
+      end
+    end
+  end
+
+  # Port of OpenStudio 3.12 SubSurface::addOverhang: adds a horizontal overhang above the window in a shading group
+  # attached to the window's space, as a Shading:Zone:Detailed object (what the legacy ForwardTranslator writes for
+  # space shading) with the window's surface as its base surface.
+  unless OpenStudio::EPModel::SubSurface.method_defined?(:addOverhang)
+    OpenStudio::EPModel::SubSurface.define_method(:addOverhang) do |depth, offset|
+      next EPModelCompatibility::OptionalFacade.new unless ['FixedWindow', 'OperableWindow', 'GlassDoor'].any? { |type| subSurfaceType.casecmp(type).zero? }
+
+      parent_surface = surface
+      next EPModelCompatibility::OptionalFacade.new unless parent_surface.is_initialized && parent_surface.get.space.is_initialized
+
+      transformation = OpenStudio::Transformation.alignFace(vertices)
+      face_vertices = (transformation.inverse * vertices).to_a
+      xmin = face_vertices.map(&:x).min
+      xmax = face_vertices.map(&:x).max
+      ymax = face_vertices.map(&:y).max
+      overhang_vertices = OpenStudio::Point3dVector.new
+      [[xmax + offset, ymax + offset, 0], [xmin - offset, ymax + offset, 0],
+       [xmin - offset, ymax + offset, depth], [xmax + offset, ymax + offset, depth]].each { |x, y, z| overhang_vertices << OpenStudio::Point3d.new(x, y, z) }
+
+      group = OpenStudio::EPModel::ShadingSurfaceGroup.new(model)
+      group.setName("#{nameString} Shading Surfaces")
+      EPModelCompatibility::ShadingGroupSpaceHandles[group.id] = parent_surface.get.space.get.handle.to_s
+      EPModelCompatibility::ShadingGroupShadedSubSurfaceHandles[group.id] = handle.to_s
+
+      object = model.addObject(OpenStudio::IdfObject.new(OpenStudio::IddObjectType.new('Shading_Zone_Detailed')))
+      raise 'Could not add Shading:Zone:Detailed object.' unless object.is_initialized
+
+      shading_surface = EPModelCompatibility::ShadingSurface.new(object.get)
+      raise 'Could not set overhang vertices.' unless shading_surface.setVertices(transformation * overhang_vertices)
+      raise 'Could not set overhang base surface.' unless EPModelCompatibility.set_pointer(object.get, 'Base Surface Name', parent_surface.get)
+
+      shading_surface.setShadingSurfaceGroup(group)
+      EPModelCompatibility::OptionalFacade.new(shading_surface)
+    end
+  end
+
+  unless OpenStudio::EPModel::SubSurface.method_defined?(:shadingSurfaceGroups)
+    OpenStudio::EPModel::SubSurface.define_method(:shadingSurfaceGroups) do
+      model.getShadingSurfaceGroups.select { |group| group.shadesSubSurface?(self) }
     end
   end
 
