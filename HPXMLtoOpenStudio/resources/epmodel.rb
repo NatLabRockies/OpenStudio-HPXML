@@ -239,6 +239,14 @@ if Version::UseEPModel
       def energyInputRatioFunctionofAirFlowFractionCurve
         @group.getTarget(@fields.fetch('Speed Energy Input Ratio Function of Air Flow Fraction Curve Name')).get
       end
+
+      { referenceUnitGrossRatedTotalCoolingCapacity: 'Speed Reference Unit Gross Rated Total Cooling Capacity',
+        referenceUnitGrossRatedSensibleHeatRatio: 'Speed Reference Unit Gross Rated Sensible Heat Ratio',
+        referenceUnitGrossRatedCoolingCOP: 'Speed Reference Unit Gross Rated Cooling COP',
+        referenceUnitGrossRatedHeatingCapacity: 'Speed Reference Unit Gross Rated Heating Capacity',
+        referenceUnitGrossRatedHeatingCOP: 'Speed Reference Unit Gross Rated Heating COP' }.each do |method_name, field_name|
+        define_method(method_name) { @group.getDouble(@fields.fetch(field_name)).get }
+      end
     end
 
     class SupplyAirflowRatioField
@@ -255,6 +263,14 @@ if Version::UseEPModel
 
       def self.fromCoolingRatio(cooling_ratio)
         new(nil, cooling_ratio)
+      end
+
+      def heatingRatio
+        @heating_ratio.nil? ? OpenStudio::OptionalDouble.new : OpenStudio::OptionalDouble.new(@heating_ratio)
+      end
+
+      def coolingRatio
+        @cooling_ratio.nil? ? OpenStudio::OptionalDouble.new : OpenStudio::OptionalDouble.new(@cooling_ratio)
       end
     end
 
@@ -283,6 +299,24 @@ if Version::UseEPModel
 
       def single_mode_operation
         @single_mode_operation
+      end
+
+      def supplyAirflowRatioFields
+        @supply_airflow_ratio_fields
+      end
+
+      def to_UnitarySystemPerformanceMultispeed
+        OptionalFacade.new(self)
+      end
+
+      # Rebuilds the facade from a UnitarySystemPerformance:Multispeed workspace object.
+      def self.from_workspace_object(model, object)
+        performance = new(model)
+        object.extensibleGroups.each do |group|
+          ratios = [0, 1].map { |index| group.getDouble(index).is_initialized ? group.getDouble(index).get : nil }
+          performance.addSupplyAirflowRatioField(SupplyAirflowRatioField.new(*ratios))
+        end
+        performance
       end
     end
 
@@ -2390,10 +2424,24 @@ if Version::UseEPModel
     end
   end
 
-  # EPModel SDK bug: native Model#getElectricLoadCenterStorageConverters segfaults when the model contains a converter.
-  OpenStudio::EPModel::Model.define_method(:getElectricLoadCenterStorageConverters) do
-    getObjectsByType(OpenStudio::EPModel::ElectricLoadCenterStorageConverter.iddObjectType).map do |object|
-      getElectricLoadCenterStorageConverter(object.handle).get
+  # EPModel SDK bug: some native Model#get<Class>s collection getters segfault when the model contains that class;
+  # rebuild them from getObjectsByType plus the single-object getter.
+  [:ElectricLoadCenterStorageConverter, :CoilWaterHeatingDesuperheater, :SolarCollectorFlatPlateWater,
+   :SolarCollectorIntegralCollectorStorage, :GroundHeatExchangerVertical, :SiteGroundTemperatureUndisturbedXing,
+   :PumpVariableSpeed, :ZoneHVACBaseboardConvectiveElectric, :WaterHeaterMixed, :WaterHeaterStratified,
+   :WaterHeaterHeatPumpWrappedCondenser, :AirLoopHVACUnitarySystem, :CoilHeatingDXSingleSpeed,
+   :CoilHeatingDXMultiSpeed, :CoilHeatingElectric, :CoilHeatingElectricMultiStage, :CoilHeatingGas,
+   :CoilHeatingWaterToAirHeatPumpEquationFit, :CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit,
+   :BoilerHotWater, :ThermostatSetpointDualSetpoint, :PlantLoop, :OtherEquipment,
+   :EnergyManagementSystemProgram].each do |class_name|
+    next unless OpenStudio::EPModel.const_defined?(class_name)
+
+    model_class = OpenStudio::EPModel.const_get(class_name)
+    single_getter = "get#{class_name}"
+    next unless OpenStudio::EPModel::Model.method_defined?(single_getter)
+
+    OpenStudio::EPModel::Model.define_method("#{single_getter}s") do
+      getObjectsByType(model_class.iddObjectType).map { |object| send(single_getter, object.handle).get }
     end
   end
 
@@ -2404,6 +2452,68 @@ if Version::UseEPModel
 
     collector_class.define_method(:setSurface) do |surface|
       raise "Could not set Surface Name for '#{name}'." unless EPModelCompatibility.set_pointer(self, 'Surface Name', surface)
+
+      true
+    end
+  end
+
+  # EPModel ICS collectors don't create or expose their IntegralCollectorStorageParameters object.
+  ics_performance_field = 'IntegralCollectorStorageParameters Name'
+  unless OpenStudio::EPModel::SolarCollectorIntegralCollectorStorage.method_defined?(:solarCollectorPerformance)
+    OpenStudio::EPModel::SolarCollectorIntegralCollectorStorage.define_method(:solarCollectorPerformance) do
+      target = getTarget(iddObject.getFieldIndex(ics_performance_field).get)
+      next model.getSolarCollectorPerformanceIntegralCollectorStorage(target.get.handle).get if target.is_initialized
+
+      performance = OpenStudio::EPModel::SolarCollectorPerformanceIntegralCollectorStorage.new(model)
+      raise "Could not set #{ics_performance_field} for '#{name}'." unless EPModelCompatibility.set_pointer(self, ics_performance_field, performance)
+
+      performance
+    end
+  end
+
+  [:sequentialHeatingFractionSchedule, :sequentialCoolingFractionSchedule].each do |method_name|
+    next if OpenStudio::EPModel::ThermalZone.method_defined?(method_name)
+
+    OpenStudio::EPModel::ThermalZone.define_method(method_name) do |equipment|
+      connections = model.getZoneHVACEquipmentConnectionss.find { |connection| connection.thermalZone.handle.to_s == handle.to_s }
+      next OpenStudio::Model::OptionalSchedule.new if connections.nil?
+
+      connections.zoneHVACEquipmentList.send(method_name, equipment)
+    end
+  end
+
+  # Reads back the UnitarySystemPerformance:Multispeed written by the setDesignSpecificationMultispeedObject shim.
+  unless OpenStudio::EPModel::AirLoopHVACUnitarySystem.method_defined?(:designSpecificationMultispeedObject)
+    OpenStudio::EPModel::AirLoopHVACUnitarySystem.define_method(:designSpecificationMultispeedObject) do
+      performance_name = getString(iddObject.getFieldIndex('Design Specification Multispeed Object Name').get).to_s
+      object = model.getObjectsByType(OpenStudio::IddObjectType.new('UnitarySystemPerformance_Multispeed')).find do |performance|
+        performance.name.to_s.casecmp(performance_name).zero?
+      end
+      EPModelCompatibility::OptionalFacade.new(object.nil? ? nil : EPModelCompatibility::UnitarySystemPerformanceMultispeed.from_workspace_object(model, object))
+    end
+  end
+
+  # EPModel SDK gap: TableLookup#independentVariables returns a SWIG vector with no Ruby accessors.
+  OpenStudio::EPModel::TableLookup.define_method(:independentVariables) do
+    variable_list = getTarget(iddObject.getFieldIndex('Independent Variable List Name').get)
+    next [] unless variable_list.is_initialized
+
+    variable_list.get.extensibleGroups.map do |group|
+      target = group.to_WorkspaceExtensibleGroup.get.getTarget(0)
+      model.getTableIndependentVariable(target.get.handle).get
+    end
+  end
+
+  # 3.12 returns efficiency as a double (E+ default 1.0); EPModel returns an OptionalDouble.
+  native_baseboard_efficiency = OpenStudio::EPModel::ZoneHVACBaseboardConvectiveElectric.instance_method(:efficiency)
+  OpenStudio::EPModel::ZoneHVACBaseboardConvectiveElectric.define_method(:efficiency) do
+    efficiency = native_baseboard_efficiency.bind(self).call
+    efficiency.is_initialized ? efficiency.get : 1.0
+  end
+
+  unless OpenStudio::EPModel::SolarCollectorIntegralCollectorStorage.method_defined?(:setSolarCollectorPerformance)
+    OpenStudio::EPModel::SolarCollectorIntegralCollectorStorage.define_method(:setSolarCollectorPerformance) do |performance|
+      raise "Could not set #{ics_performance_field} for '#{name}'." unless EPModelCompatibility.set_pointer(self, ics_performance_field, performance)
 
       true
     end
@@ -2528,6 +2638,35 @@ if Version::UseEPModel
   unless OpenStudio::EPModel::Model.method_defined?(:getYearDescription)
     OpenStudio::EPModel::Model.define_method(:getYearDescription) do
       EPModelCompatibility::YearDescription.new(self)
+    end
+  end
+
+  # EPModel ScheduleRule stores only month/day and returns dates in 2009; 3.12 returns them in the model's calendar year.
+  [:startDate, :endDate].each do |method_name|
+    native_rule_date = OpenStudio::EPModel::ScheduleRule.instance_method(method_name)
+    OpenStudio::EPModel::ScheduleRule.define_method(method_name) do
+      date = native_rule_date.bind(self).call
+      next date unless date.is_initialized
+
+      OpenStudio::OptionalDate.new(OpenStudio::Date.new(date.get.monthOfYear, date.get.dayOfMonth, model.getYearDescription.assumedYear))
+    end
+  end
+
+  # EPModel returns the raw DST date field (e.g., "Mar 12" or "3/12"); 3.12 returns an OpenStudio::Date.
+  [:startDate, :endDate].each do |method_name|
+    native_dst_date = OpenStudio::EPModel::RunPeriodControlDaylightSavingTime.instance_method(method_name)
+    OpenStudio::EPModel::RunPeriodControlDaylightSavingTime.define_method(method_name) do
+      value = native_dst_date.bind(self).call
+      next value unless value.is_a?(String)
+
+      if (match = value.strip.match(%r{\A(\d{1,2})/(\d{1,2})\z}))
+        month, day = match[1].to_i, match[2].to_i
+      elsif (match = value.strip.match(/\A([A-Za-z]{3})[a-z]*\s+(\d{1,2})\z/))
+        month, day = Date::ABBR_MONTHNAMES.index(match[1].capitalize), match[2].to_i
+      else
+        raise "Unsupported daylight saving date '#{value}' on '#{name}'."
+      end
+      OpenStudio::Date.new(OpenStudio::MonthOfYear.new(month), day, model.getYearDescription.assumedYear)
     end
   end
 
@@ -3075,6 +3214,12 @@ if Version::UseEPModel
     end
   end
 
+  unless OpenStudio::EPModel::CoilWaterHeatingDesuperheater.method_defined?(:heatRejectionTarget)
+    OpenStudio::EPModel::CoilWaterHeatingDesuperheater.define_method(:heatRejectionTarget) do
+      getTarget(iddObject.getFieldIndex('Tank Name').get)
+    end
+  end
+
   native_desuperheater_set_heating_source = OpenStudio::EPModel::CoilWaterHeatingDesuperheater.instance_method(:setHeatingSource)
   OpenStudio::EPModel::CoilWaterHeatingDesuperheater.define_method(:setHeatingSource) do |coil|
     unless native_desuperheater_set_heating_source.bind(self).call(coil) &&
@@ -3605,6 +3750,17 @@ if Version::UseEPModel
     raise "Could not set user-defined glycol on PlantLoop '#{name}'." unless success
 
     true
+  end
+
+  # Report the glycol type (as 3.12 does) when setGlycolFluidType stored it as a user-defined fluid.
+  native_plant_loop_fluid_type = OpenStudio::EPModel::PlantLoop.instance_method(:fluidType)
+  OpenStudio::EPModel::PlantLoop.define_method(:fluidType) do
+    fluid_type = native_plant_loop_fluid_type.bind(self).call
+    next fluid_type unless fluid_type == 'UserDefinedFluidType'
+
+    fluid_name = getString(iddObject.getFieldIndex('User Defined Fluid Type').get).to_s
+    glycol = model.getObjectsByType(OpenStudio::IddObjectType.new('FluidProperties_GlycolConcentration')).find { |object| object.name.to_s.casecmp(fluid_name).zero? }
+    glycol.nil? ? fluid_type : glycol.getString(glycol.iddObject.getFieldIndex('Glycol Type').get).to_s
   end
 
   native_follow_ground_add_to_node = OpenStudio::EPModel::SetpointManagerFollowGroundTemperature.instance_method(:addToNode)
