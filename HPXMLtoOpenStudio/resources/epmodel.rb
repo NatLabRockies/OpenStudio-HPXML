@@ -926,6 +926,26 @@ if Version::UseEPModel
         @object = object
       end
 
+      def idfObject
+        @object
+      end
+
+      def handle
+        @object.handle
+      end
+
+      def name
+        OpenStudio::OptionalString.new(@object.nameString)
+      end
+
+      def setName(name)
+        @object.setName(name)
+      end
+
+      def setShadingSurfaceGroup(group)
+        AdditionalProperties.for_object(@object).setFeature('EPModelCompatibility:ShadingGroupId', group.id)
+      end
+
       def additionalProperties
         AdditionalProperties.for_object(@object)
       end
@@ -2173,6 +2193,107 @@ if Version::UseEPModel
     end
   end
 
+  { storageChargePowerFractionSchedule: 'Storage Charge Power Fraction Schedule Name',
+    storageDischargePowerFractionSchedule: 'Storage Discharge Power Fraction Schedule Name' }.each do |method_name, field_name|
+    next if OpenStudio::EPModel::ElectricLoadCenterDistribution.method_defined?(method_name)
+
+    OpenStudio::EPModel::ElectricLoadCenterDistribution.define_method(method_name) do
+      EPModelCompatibility.get_schedule(self, field_name)
+    end
+  end
+
+  unless OpenStudio::EPModel::ElectricLoadCenterDistribution.method_defined?(:storageConverter)
+    OpenStudio::EPModel::ElectricLoadCenterDistribution.define_method(:storageConverter) do
+      target = getTarget(iddObject.getFieldIndex('Storage Converter Object Name').get)
+      target.is_initialized ? target.get.to_ElectricLoadCenterStorageConverter : OpenStudio::EPModel::OptionalElectricLoadCenterStorageConverter.new
+    end
+  end
+
+  # EPModel SDK bug: native Model#getElectricLoadCenterStorageConverters segfaults when the model contains a converter.
+  OpenStudio::EPModel::Model.define_method(:getElectricLoadCenterStorageConverters) do
+    getObjectsByType(OpenStudio::EPModel::ElectricLoadCenterStorageConverter.iddObjectType).map do |object|
+      getElectricLoadCenterStorageConverter(object.handle).get
+    end
+  end
+
+  # EPModel solar collectors have a Surface Name field but no setter; the surface may be a ShadingSurface façade
+  # over a Shading:Building:Detailed object (see the ShadingSurface.new shim).
+  [OpenStudio::EPModel::SolarCollectorFlatPlateWater, OpenStudio::EPModel::SolarCollectorIntegralCollectorStorage].each do |collector_class|
+    next if collector_class.method_defined?(:setSurface)
+
+    collector_class.define_method(:setSurface) do |surface|
+      raise "Could not set Surface Name for '#{name}'." unless EPModelCompatibility.set_pointer(self, 'Surface Name', surface)
+
+      true
+    end
+  end
+
+  # EPModel SDK gap: most availability manager classes (e.g., AvailabilityManagerDifferentialThermostat) do not derive
+  # from AvailabilityManager, so native PlantLoop#addAvailabilityManager rejects them. Append them to the loop's
+  # AvailabilityManagerAssignmentList (creating it if needed) by object type and name instead.
+  native_plant_loop_add_availability_manager = OpenStudio::EPModel::PlantLoop.instance_method(:addAvailabilityManager)
+  OpenStudio::EPModel::PlantLoop.define_method(:addAvailabilityManager) do |availability_manager, *args|
+    if availability_manager.is_a?(OpenStudio::EPModel::AvailabilityManager)
+      next native_plant_loop_add_availability_manager.bind(self).call(availability_manager, *args)
+    end
+
+    list_index = iddObject.getFieldIndex('Availability Manager List Name').get
+    list = getTarget(list_index)
+    if list.is_initialized
+      list = list.get
+    else
+      list = OpenStudio::EPModel::AvailabilityManagerAssignmentList.new(model)
+      list.setName("#{nameString} Availability Manager List")
+      raise "Could not assign availability manager list to '#{nameString}'." unless setPointer(list_index, list.handle)
+    end
+
+    group = list.pushExtensibleGroup
+    fields_set = group.setString(0, availability_manager.iddObject.name)
+    fields_set &&= (group.to_WorkspaceExtensibleGroup.get.setPointer(1, availability_manager.handle) || group.setString(1, availability_manager.nameString))
+    unless fields_set
+      list.eraseExtensibleGroup(group.groupIndex)
+      next false
+    end
+
+    true
+  end
+
+  # EPModel differential thermostat availability managers have node fields but no setters.
+  { setHotNode: 'Hot Node Name', setColdNode: 'Cold Node Name' }.each do |method_name, field_name|
+    next if OpenStudio::EPModel::AvailabilityManagerDifferentialThermostat.method_defined?(method_name)
+
+    OpenStudio::EPModel::AvailabilityManagerDifferentialThermostat.define_method(method_name) do |node|
+      next true if EPModelCompatibility.set_pointer(self, field_name, node)
+
+      setString(iddObject.getFieldIndex(field_name).get, node.nameString)
+    end
+  end
+
+  # EPModel batteries have a Zone Name field but no thermal zone accessors.
+  unless OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery.method_defined?(:setThermalZone)
+    OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery.define_method(:setThermalZone) do |thermal_zone|
+      EPModelCompatibility.set_pointer(self, 'Zone Name', thermal_zone)
+    end
+  end
+
+  unless OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery.method_defined?(:thermalZone)
+    OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery.define_method(:thermalZone) do
+      target = getTarget(iddObject.getFieldIndex('Zone Name').get)
+      target.is_initialized ? target.get.to_ThermalZone : OpenStudio::EPModel::OptionalThermalZone.new
+    end
+  end
+
+  # EPModel equipment objects carry the definition fields (name, designLevel, fractions), as with the
+  # ElectricEquipmentDefinition/OtherEquipmentDefinition façades, so return them as the definitions.
+  { getElectricEquipmentDefinitions: :getElectricEquipments,
+    getOtherEquipmentDefinitions: :getOtherEquipments }.each do |definitions_getter, equipment_getter|
+    next if OpenStudio::EPModel::Model.method_defined?(definitions_getter)
+
+    OpenStudio::EPModel::Model.define_method(definitions_getter) do
+      send(equipment_getter)
+    end
+  end
+
   unless OpenStudio::EPModel::Model.method_defined?(:getModelObjects)
     OpenStudio::EPModel::Model.define_method(:getModelObjects) do
       objects
@@ -2307,10 +2428,79 @@ if Version::UseEPModel
     end
   end
 
+  # EPModel has no ShadingSurface/ShadingSurfaceGroup, and EnergyPlus has no shading group object. Like the legacy
+  # ForwardTranslator for building shading groups, create Shading:Building:Detailed objects, and track each group
+  # (name) process-locally by an id that its surfaces store as a feature (copied by the addObjects shim).
+  module EPModelCompatibility
+    ShadingGroupNames = {}
+
+    class DetailedShadingSurfaceGroup
+      attr_reader :id
+
+      def initialize(model, id)
+        @model = model
+        @id = id
+      end
+
+      def name
+        OpenStudio::OptionalString.new(ShadingGroupNames[@id].to_s)
+      end
+
+      def setName(name)
+        ShadingGroupNames[@id] = name.to_s
+        true
+      end
+
+      def space
+        OpenStudio::EPModel::OptionalSpace.new
+      end
+
+      def shadingSurfaces
+        EPModelCompatibility.detailed_shading_objects(@model).filter_map do |object|
+          group_id = AdditionalProperties.for_object(object).getFeatureAsString('EPModelCompatibility:ShadingGroupId')
+          ShadingSurface.new(object) if group_id.is_initialized && group_id.get == @id
+        end
+      end
+
+      def shadesSubSurface?(_subsurface)
+        false
+      end
+    end
+
+    def self.detailed_shading_objects(model)
+      model.getObjectsByType(OpenStudio::IddObjectType.new('Shading_Building_Detailed')).to_a
+    end
+  end
+
+  OpenStudio::EPModel.const_set(:ShadingSurfaceGroup, Class.new do
+    def self.new(model)
+      group = EPModelCompatibility::DetailedShadingSurfaceGroup.new(model, OpenStudio.createUUID.to_s)
+      group.setName('Shading Surface Group')
+      group
+    end
+  end)
+
+  OpenStudio::EPModel.const_set(:ShadingSurface, Class.new do
+    def self.new(vertices, model)
+      object = model.addObject(OpenStudio::IdfObject.new(OpenStudio::IddObjectType.new('Shading_Building_Detailed')))
+      raise 'Could not add Shading:Building:Detailed object.' unless object.is_initialized
+
+      shading_surface = EPModelCompatibility::ShadingSurface.new(object.get)
+      raise 'Could not set shading surface vertices.' unless shading_surface.setVertices(vertices)
+
+      shading_surface
+    end
+  end)
+
   unless OpenStudio::EPModel::Model.method_defined?(:getShadingSurfaceGroups)
     OpenStudio::EPModel::Model.define_method(:getShadingSurfaceGroups) do
       group_type = OpenStudio::IddObjectType.new('OS_ShadingSurfaceGroup')
-      getObjectsByType(group_type).map { |group| EPModelCompatibility::ShadingSurfaceGroup.new(self, group) }
+      groups = getObjectsByType(group_type).map { |group| EPModelCompatibility::ShadingSurfaceGroup.new(self, group) }
+      group_ids = EPModelCompatibility.detailed_shading_objects(self).filter_map do |object|
+        group_id = EPModelCompatibility::AdditionalProperties.for_object(object).getFeatureAsString('EPModelCompatibility:ShadingGroupId')
+        group_id.get if group_id.is_initialized
+      end
+      groups + group_ids.uniq.map { |group_id| EPModelCompatibility::DetailedShadingSurfaceGroup.new(self, group_id) }
     end
   end
 
@@ -2523,6 +2713,20 @@ if Version::UseEPModel
   unless OpenStudio::EPModel::ElectricLoadCenterDistribution.method_defined?(:setElectricalStorage)
     OpenStudio::EPModel::ElectricLoadCenterDistribution.define_method(:setElectricalStorage) do |storage|
       raise "Could not attach electrical storage to '#{name}'." unless EPModelCompatibility.set_pointer(self, 'Electrical Storage Object Name', storage)
+
+      true
+    end
+  end
+
+  { setStorageChargePowerFractionSchedule: 'Storage Charge Power Fraction Schedule Name',
+    setStorageDischargePowerFractionSchedule: 'Storage Discharge Power Fraction Schedule Name',
+    setStorageConverter: 'Storage Converter Object Name' }.each do |method_name, field_name|
+    next if OpenStudio::EPModel::ElectricLoadCenterDistribution.method_defined?(method_name)
+
+    OpenStudio::EPModel::ElectricLoadCenterDistribution.define_method(method_name) do |object|
+      # Like OpenStudio 3.x, supply Fractional type limits for the power fraction schedules when they have none.
+      EPModelCompatibility.set_default_schedule_type_limits(object, 'Fractional') if field_name.include?('Schedule')
+      raise "Could not set #{field_name} for '#{name}'." unless EPModelCompatibility.set_pointer(self, field_name, object)
 
       true
     end
