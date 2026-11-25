@@ -2283,6 +2283,194 @@ if Version::UseEPModel
     end
   end
 
+  # Schedule getters missing from EPModel space loads (resource setters are shimmed above).
+  { OpenStudio::EPModel::ElectricEquipment => { schedule: 'Schedule Name' },
+    OpenStudio::EPModel::OtherEquipment => { schedule: 'Schedule Name' },
+    OpenStudio::EPModel::Lights => { schedule: 'Schedule Name' },
+    OpenStudio::EPModel::People => { numberofPeopleSchedule: 'Number of People Schedule Name',
+                                     activityLevelSchedule: 'Activity Level Schedule Name' } }.each do |load_class, getters|
+    getters.each do |method_name, field_name|
+      next if load_class.method_defined?(method_name)
+
+      load_class.define_method(method_name) do
+        EPModelCompatibility.get_schedule(self, field_name)
+      end
+    end
+  end
+
+  # EPModel has no YearDescription; the calendar year is the RunPeriod Begin Year (see Location.apply_year). The
+  # façade supports OpenStudio 3.12 callers such as model.getYearDescription.assumedYear (2009 when no year is set).
+  module EPModelCompatibility
+    class YearDescription
+      def initialize(model)
+        @run_period = model.getRunPeriod
+        @begin_year_index = @run_period.iddObject.getFieldIndex('Begin Year').get
+      end
+
+      def calendarYear
+        year = @run_period.getInt(@begin_year_index)
+        year.is_initialized ? OpenStudio::OptionalInt.new(year.get) : OpenStudio::OptionalInt.new
+      end
+
+      def assumedYear
+        year = calendarYear
+        year.is_initialized ? year.get : 2009
+      end
+
+      def setCalendarYear(year)
+        @run_period.setInt(@begin_year_index, year)
+      end
+    end
+
+    # Minimal optional wrapper for façades that have no SWIG optional type.
+    class OptionalFacade
+      def initialize(value = nil)
+        @value = value
+      end
+
+      def is_initialized
+        !@value.nil?
+      end
+
+      def empty?
+        @value.nil?
+      end
+
+      def get
+        raise 'Optional not initialized' if @value.nil?
+
+        @value
+      end
+    end
+  end
+
+  unless OpenStudio::EPModel::Model.method_defined?(:getYearDescription)
+    OpenStudio::EPModel::Model.define_method(:getYearDescription) do
+      EPModelCompatibility::YearDescription.new(self)
+    end
+  end
+
+  unless OpenStudio::EPModel::Model.method_defined?(:yearDescription)
+    OpenStudio::EPModel::Model.define_method(:yearDescription) do
+      EPModelCompatibility::OptionalFacade.new(EPModelCompatibility::YearDescription.new(self))
+    end
+  end
+
+  # EnergyPlus space loads have no multiplier field (HPXML only sets zone multipliers), so report OpenStudio 3.12's
+  # default of 1.
+  [OpenStudio::EPModel::ElectricEquipment, OpenStudio::EPModel::OtherEquipment, OpenStudio::EPModel::Lights,
+   OpenStudio::EPModel::People, OpenStudio::EPModel::WaterUseEquipment].each do |load_class|
+    next if load_class.method_defined?(:multiplier)
+
+    load_class.define_method(:multiplier) do
+      1.0
+    end
+  end
+
+  # Like WaterUseEquipment#waterUseEquipmentDefinition, the EPModel object carries the definition fields.
+  { OpenStudio::EPModel::OtherEquipment => [:otherEquipmentDefinition, :definition],
+    OpenStudio::EPModel::ElectricEquipment => [:electricEquipmentDefinition, :definition],
+    OpenStudio::EPModel::Lights => [:lightsDefinition, :definition],
+    OpenStudio::EPModel::People => [:peopleDefinition, :definition] }.each do |load_class, method_names|
+    method_names.each do |method_name|
+      next if load_class.method_defined?(method_name)
+
+      load_class.define_method(method_name) do
+        self
+      end
+    end
+  end
+
+  # Casting the "definition" (the equipment object itself) back to its definition type, e.g.
+  # oe.definition.to_OtherEquipmentDefinition.get; the inherited SWIG casts call module functions EPModel lacks.
+  { OpenStudio::EPModel::OtherEquipment => :to_OtherEquipmentDefinition,
+    OpenStudio::EPModel::ElectricEquipment => :to_ElectricEquipmentDefinition }.each do |load_class, cast|
+    load_class.define_method(cast) do
+      EPModelCompatibility::OptionalFacade.new(self)
+    end
+  end
+
+  # EPModel People has Number of People and Sensible Heat Fraction fields but no getters (empty when autocalculated).
+  { numberOfPeople: 'Number of People', numberofPeople: 'Number of People',
+    sensibleHeatFraction: 'Sensible Heat Fraction' }.each do |method_name, field_name|
+    next if OpenStudio::EPModel::People.method_defined?(method_name)
+
+    OpenStudio::EPModel::People.define_method(method_name) do
+      value = getDouble(iddObject.getFieldIndex(field_name).get)
+      value.is_initialized ? OpenStudio::OptionalDouble.new(value.get) : OpenStudio::OptionalDouble.new
+    end
+  end
+
+  unless OpenStudio::EPModel::SurfacePropertyIncidentSolarMultiplier.method_defined?(:incidentSolarMultiplierSchedule)
+    OpenStudio::EPModel::SurfacePropertyIncidentSolarMultiplier.define_method(:incidentSolarMultiplierSchedule) do
+      EPModelCompatibility.get_schedule(self, 'Incident Solar Multiplier Schedule Name')
+    end
+  end
+
+  # EPModel returns a ScheduleRuleVector; OpenStudio 3.12 returns an Array (e.g., callers subtract rule lists).
+  native_schedule_rules = OpenStudio::EPModel::ScheduleRuleset.instance_method(:scheduleRules)
+  OpenStudio::EPModel::ScheduleRuleset.define_method(:scheduleRules) do
+    native_schedule_rules.bind(self).call.to_a
+  end
+
+  # Getters missing from EPModel surface properties. Like OpenStudio 3.12, these return the object (not an optional).
+  { [OpenStudio::EPModel::SurfacePropertyIncidentSolarMultiplier, :subSurface] => :to_SubSurface,
+    [OpenStudio::EPModel::SurfacePropertyExposedFoundationPerimeter, :surface] => :to_Surface }.each do |(object_class, method_name), cast|
+    next if object_class.method_defined?(method_name)
+
+    object_class.define_method(method_name) do
+      getTarget(iddObject.getFieldIndex('Surface Name').get).get.send(cast).get
+    end
+  end
+
+  # Getters missing from EPModel Kiva foundations.
+  { interiorHorizontalInsulationMaterial: 'Interior Horizontal Insulation Material Name',
+    interiorVerticalInsulationMaterial: 'Interior Vertical Insulation Material Name',
+    exteriorHorizontalInsulationMaterial: 'Exterior Horizontal Insulation Material Name',
+    exteriorVerticalInsulationMaterial: 'Exterior Vertical Insulation Material Name' }.each do |method_name, field_name|
+    next if OpenStudio::EPModel::FoundationKiva.method_defined?(method_name)
+
+    OpenStudio::EPModel::FoundationKiva.define_method(method_name) do
+      target = getTarget(iddObject.getFieldIndex(field_name).get)
+      target.is_initialized ? target.get.to_Material : OpenStudio::EPModel::OptionalMaterial.new
+    end
+  end
+
+  module EPModelCompatibility
+    CustomBlock = Struct.new(:material, :depth, :xPosition, :zPosition)
+  end
+
+  unless OpenStudio::EPModel::FoundationKiva.method_defined?(:customBlocks)
+    OpenStudio::EPModel::FoundationKiva.define_method(:customBlocks) do
+      extensibleGroups.map do |group|
+        workspace_group = group.to_WorkspaceExtensibleGroup.get
+        EPModelCompatibility::CustomBlock.new(workspace_group.getTarget(0).get.to_Material.get,
+                                              group.getDouble(1).get, group.getDouble(2).get, group.getDouble(3).get)
+      end
+    end
+  end
+
+  unless OpenStudio::EPModel::FoundationKiva.method_defined?(:numberofCustomBlocks)
+    OpenStudio::EPModel::FoundationKiva.define_method(:numberofCustomBlocks) do
+      numExtensibleGroups
+    end
+  end
+
+  # Like OpenStudio 3.12, a space's multiplier is its thermal zone's multiplier.
+  unless OpenStudio::EPModel::Space.method_defined?(:multiplier)
+    OpenStudio::EPModel::Space.define_method(:multiplier) do
+      thermal_zone = thermalZone
+      thermal_zone.is_initialized ? thermal_zone.get.multiplier : 1
+    end
+  end
+
+  # EPModel has no interval schedules; HPXML detailed schedules use ScheduleFile.
+  unless OpenStudio::EPModel::Model.method_defined?(:getScheduleFixedIntervals)
+    OpenStudio::EPModel::Model.define_method(:getScheduleFixedIntervals) do
+      []
+    end
+  end
+
   # EPModel equipment objects carry the definition fields (name, designLevel, fractions), as with the
   # ElectricEquipmentDefinition/OtherEquipmentDefinition façades, so return them as the definitions.
   { getElectricEquipmentDefinitions: :getElectricEquipments,
@@ -3116,7 +3304,7 @@ if Version::UseEPModel
   end
 
   # GroundHeatExchangerVertical compatibility shims for methods not exposed by EPModel
-  # These are methods from OpenStudio 3.11 SDK that EPModel doesn't directly expose.
+  # These are methods from OpenStudio 3.12 SDK that EPModel doesn't directly expose.
   # Note: groundTemperature and maximumLengthofSimulation have no direct EnergyPlus fields
   # and need special handling.
 
