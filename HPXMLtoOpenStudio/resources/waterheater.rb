@@ -1157,9 +1157,9 @@ module Waterheater
         output_var_or_meter_name: 'Schedule Value',
         key_name: loc_schedule.name
       )
-      if loc_schedule.name.get == HPXML::LocationOtherNonFreezingSpace
+      if loc_schedule.name.to_s == HPXML::LocationOtherNonFreezingSpace
         rh_sensors << rh_out_sensor
-      elsif loc_schedule.name.get == HPXML::LocationOtherHousingUnit
+      elsif loc_schedule.name.to_s == HPXML::LocationOtherHousingUnit
         rh_sensors << rh_in_sensor
       else
         rh_sensors << rh_out_sensor

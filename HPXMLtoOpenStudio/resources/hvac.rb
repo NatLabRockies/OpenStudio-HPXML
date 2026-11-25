@@ -3346,7 +3346,7 @@ module HVAC
     clg_coil.additionalProperties.setFeature('HPXML_ID', cooling_system.id) # Used by reporting measure
     if has_deadband_control
       # Apply startup capacity degradation
-      add_capacity_degradation_ems_proram(model, clg_ap, clg_coil.name.get, true, cap_fff_curve_0, eir_fff_curve_0)
+      add_capacity_degradation_ems_proram(model, clg_ap, clg_coil.name.to_s, true, cap_fff_curve_0, eir_fff_curve_0)
     end
 
     return clg_coil
@@ -3514,7 +3514,7 @@ module HVAC
     htg_coil.additionalProperties.setFeature('FractionHeatLoadServed', heating_system.fraction_heat_load_served) # Used by reporting measure
     if has_deadband_control
       # Apply startup capacity degradation
-      add_capacity_degradation_ems_proram(model, htg_ap, htg_coil.name.get, false, cap_fff_curve_0, eir_fff_curve_0)
+      add_capacity_degradation_ems_proram(model, htg_ap, htg_coil.name.to_s, false, cap_fff_curve_0, eir_fff_curve_0)
     end
 
     return htg_coil
@@ -3546,8 +3546,8 @@ module HVAC
   # @param htg_supp_coil [OpenStudio::Model::CoilHeatingElectricXXX] Heat pump backup heating coil model object
   # @return [Array<OpenStudio::Model::EnergyManagementSystemActuator, OpenStudio::Model::EnergyManagementSystemGlobalVariable>] OpenStudio EMS Actuator and Global Variable objects for supplemental coil availability schedule
   def self.get_supp_coil_avail_sch_actuator(model, htg_supp_coil)
-    actuator = model.getEnergyManagementSystemActuators.find { |act| act.name.get.include? Model.ems_friendly_name(htg_supp_coil.availabilitySchedule.name) }
-    global_var_supp_avail = model.getEnergyManagementSystemGlobalVariables.find { |var| var.name.get.include? Model.ems_friendly_name(htg_supp_coil.name) }
+    actuator = model.getEnergyManagementSystemActuators.find { |act| act.name.to_s.include? Model.ems_friendly_name(htg_supp_coil.availabilitySchedule.name) }
+    global_var_supp_avail = model.getEnergyManagementSystemGlobalVariables.find { |var| var.name.to_s.include? Model.ems_friendly_name(htg_supp_coil.name) }
 
     return actuator, global_var_supp_avail unless actuator.nil?
 
@@ -3710,14 +3710,14 @@ module HVAC
     # Sensors
     cap_curve_var_in = Model.add_ems_sensor(
       model,
-      name: "#{cap_fff_curve.name.get.gsub('-', '_')} Var",
+      name: "#{cap_fff_curve.name.to_s.gsub('-', '_')} Var",
       output_var_or_meter_name: 'Performance Curve Input Variable 1 Value',
       key_name: cap_fff_curve.name
     )
 
     eir_curve_var_in = Model.add_ems_sensor(
       model,
-      name: "#{eir_fff_curve.name.get.gsub('-', '_')} Var",
+      name: "#{eir_fff_curve.name.to_s.gsub('-', '_')} Var",
       output_var_or_meter_name: 'Performance Curve Input Variable 1 Value',
       key_name: eir_fff_curve.name
     )
