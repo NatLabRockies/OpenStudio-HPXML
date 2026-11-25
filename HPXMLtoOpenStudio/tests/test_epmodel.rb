@@ -14,7 +14,7 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
       assert(properties.public_send(getter, 'missing').empty?)
     end
 
-    object_type = 'conditioned space'
+    object_type = +'conditioned space'
     assert(properties.setFeature('ObjectType', object_type))
     object_type.replace('changed after assignment')
     assert(properties.setFeature('BuildingID', 'Building1'))
