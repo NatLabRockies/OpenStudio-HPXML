@@ -13,6 +13,35 @@ if Version::UseEPModel
       field_index.is_initialized && object.setPointer(field_index.get, target.handle)
     end
 
+    # OutdoorAir:NodeList handle => { extensible group index => node handle }
+    OutdoorAirNodeListNodeHandles = {}
+
+    # EPModel declares the fan coil's OutdoorAir:Mixer OA node in an OutdoorAir:NodeList, whose entries are plain
+    # node name strings, so renaming the node (e.g., in prefix_object_names) breaks the declaration. Record the
+    # node handle for each matching entry so the addObjects shim can refresh the name later.
+    def self.record_outdoor_air_node_list_entries(fan_coil)
+      mixer_index = fan_coil.iddObject.getFieldIndex('Outdoor Air Mixer Name')
+      return unless mixer_index.is_initialized
+
+      mixer = fan_coil.getTarget(mixer_index.get)
+      return unless mixer.is_initialized
+
+      oa_node_index = mixer.get.iddObject.getFieldIndex('Outdoor Air Stream Node Name')
+      return unless oa_node_index.is_initialized
+
+      oa_node = mixer.get.getTarget(oa_node_index.get)
+      return unless oa_node.is_initialized
+
+      oa_node = oa_node.get
+      fan_coil.model.getObjectsByType(OpenStudio::IddObjectType.new('OutdoorAir:NodeList')).each do |node_list|
+        node_list.extensibleGroups.each_with_index do |group, i|
+          next unless group.getString(0).to_s.casecmp?(oa_node.nameString)
+
+          (OutdoorAirNodeListNodeHandles[node_list.handle.to_s] ||= {})[i] = oa_node.handle.to_s
+        end
+      end
+    end
+
     def self.get_schedule(object, field_name)
       field_index = object.iddObject.getFieldIndex(field_name)
       return OpenStudio::EPModel::OptionalSchedule.new unless field_index.is_initialized
@@ -1635,6 +1664,7 @@ if Version::UseEPModel
       raise 'Failed to initialize ZoneHVACFourPipeFanCoil.'
     end
 
+    EPModelCompatibility.record_outdoor_air_node_list_entries(fan_coil)
     return fan_coil
   end
 
@@ -2044,14 +2074,28 @@ if Version::UseEPModel
   end)
 
   # EPModel rejects schedules with discrete OnOff type limits (e.g., alwaysOnDiscreteSchedule, which HPXML uses to make
-  # evaporative cooler loops 100% outdoor air) as incompatible; OpenStudio 3.12 and EnergyPlus accept them, so fall back
-  # to writing the field pointer.
+  # evaporative cooler loops 100% outdoor air) as incompatible, and logs an error; OpenStudio 3.12 and EnergyPlus accept
+  # them, so write the field pointer directly for discrete schedules without calling the native setter.
   native_set_min_oa_fraction_schedule = OpenStudio::EPModel::ControllerOutdoorAir.instance_method(:setMinimumFractionofOutdoorAirSchedule)
   OpenStudio::EPModel::ControllerOutdoorAir.define_method(:setMinimumFractionofOutdoorAirSchedule) do |schedule|
-    next true if native_set_min_oa_fraction_schedule.bind(self).call(schedule)
+    limits = schedule.scheduleTypeLimits
+    discrete = limits.is_initialized && limits.get.numericType.to_s.casecmp?('Discrete')
+    next native_set_min_oa_fraction_schedule.bind(self).call(schedule) unless discrete
 
     EPModelCompatibility.set_pointer(self, 'Minimum Fraction of Outdoor Air Schedule Name', schedule)
   end
+
+  # EPModel's constructor leaves the required capacity-per-floor-area and autosized-capacity-fraction fields blank, so
+  # ZoneHVACBaseboardConvectiveWater#setHeatingCoil (which copies them from the given coil) logs BOOST_ASSERTs.
+  # Initialize them as OpenStudio 3.12's constructor does.
+  OpenStudio::EPModel::CoilHeatingWaterBaseboard.singleton_class.prepend(Module.new do
+    def new(*args)
+      coil = super
+      coil.setHeatingDesignCapacityPerFloorArea(0.0)
+      coil.setFractionofAutosizedHeatingDesignCapacity(0.8)
+      coil
+    end
+  end)
 
   # EPModel's constructor takes only the model and creates a default ControllerOutdoorAir; like OpenStudio 3.12's
   # (model, controller), set the given controller and remove the orphaned default (EnergyPlus rejects it without nodes).
@@ -2383,7 +2427,7 @@ if Version::UseEPModel
 
   # EPModel setters accept legacy OpenStudio values (RoofCeiling surfaces, ZoneAveraged People) that addObjects
   # rejects against the EnergyPlus IDD, so map them first (e.g., when merge_unit_models combines unit models).
-  # Also refresh actuated component, trend variable and output variable program names, and carry the process-local additionalProperties features over
+  # Also refresh actuated component, trend variable, output variable program and OA node list names, and carry the process-local additionalProperties features over
   # to the copies, which get new handles.
   native_add_objects = OpenStudio::EPModel::Model.instance_method(:addObjects)
   OpenStudio::EPModel::Model.define_method(:addObjects) do |objects, *args|
@@ -2418,6 +2462,17 @@ if Version::UseEPModel
         next unless program.is_initialized
 
         object.setString(object.iddObject.getFieldIndex('EMS Program or Subroutine Name').get, program.get.nameString)
+      when 'OutdoorAir:NodeList'
+        node_handles = EPModelCompatibility::OutdoorAirNodeListNodeHandles[object.handle.to_s]
+        next if node_handles.nil?
+
+        groups = object.extensibleGroups
+        node_handles.each do |i, node_handle|
+          node = object.workspace.getObject(OpenStudio.toUUID(node_handle))
+          next unless node.is_initialized && i < groups.size
+
+          groups[i].setString(0, node.get.nameString)
+        end
       end
     end
     added_objects = native_add_objects.bind(self).call(objects, *args)
