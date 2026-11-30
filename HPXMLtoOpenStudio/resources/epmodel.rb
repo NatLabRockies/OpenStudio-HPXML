@@ -1820,6 +1820,40 @@ if Version::UseEPModel
     OpenStudio::EPModel.const_set(:AirTerminalSingleDuctUncontrolled, EPModelCompatibility::AirTerminalSingleDuctUncontrolled)
   end
 
+  # EPModel addBranchForZone removes any ZoneHVACIdealLoadsAirSystem from the zone (a port of OpenStudio 3.x
+  # clearing the legacy ThermalZone useIdealAirLoads flag), which drops the ideal air system that serves the
+  # unconditioned load fraction. Detach those systems first, then restore their priorities and fraction schedules.
+  native_add_branch_for_zone = OpenStudio::EPModel::AirLoopHVAC.instance_method(:addBranchForZone)
+  OpenStudio::EPModel::AirLoopHVAC.define_method(:addBranchForZone) do |thermal_zone, *args|
+    equipment_list = lambda do
+      connections = model.getZoneHVACEquipmentConnectionss.find { |c| c.thermalZone.handle.to_s == thermal_zone.handle.to_s }
+      connections&.zoneHVACEquipmentList
+    end
+    list = equipment_list.call
+    ideal_air_systems = thermal_zone.equipment.filter_map do |equipment|
+      ideal_air = equipment.to_ZoneHVACIdealLoadsAirSystem
+      next unless ideal_air.is_initialized
+
+      ideal_air = ideal_air.get
+      { object: ideal_air, clg_priority: list.coolingPriority(ideal_air), htg_priority: list.heatingPriority(ideal_air),
+        clg_sch: list.sequentialCoolingFractionSchedule(ideal_air), htg_sch: list.sequentialHeatingFractionSchedule(ideal_air) }
+    end
+    ideal_air_systems.each { |ideal_air| ideal_air[:object].removeFromThermalZone }
+
+    result = native_add_branch_for_zone.bind(self).call(thermal_zone, *args)
+
+    ideal_air_systems.each do |ideal_air|
+      object = ideal_air[:object]
+      object.addToThermalZone(thermal_zone)
+      list = equipment_list.call
+      list.setCoolingPriority(object, ideal_air[:clg_priority])
+      list.setHeatingPriority(object, ideal_air[:htg_priority])
+      list.setSequentialCoolingFractionSchedule(object, ideal_air[:clg_sch].get) if ideal_air[:clg_sch].is_initialized
+      list.setSequentialHeatingFractionSchedule(object, ideal_air[:htg_sch].get) if ideal_air[:htg_sch].is_initialized
+    end
+    result
+  end
+
   unless OpenStudio::EPModel::AirLoopHVAC.method_defined?(:multiAddBranchForZone)
     OpenStudio::EPModel::AirLoopHVAC.define_method(:multiAddBranchForZone) do |thermal_zone, air_terminal|
       addBranchForZone(thermal_zone, air_terminal)
@@ -1946,6 +1980,32 @@ if Version::UseEPModel
     space = native_from_floor_print.call(*args)
     space.get.surfaces.each { |surface| EPModelCompatibility.apply_legacy_default_surface_name(surface) } if space.is_initialized
     space
+  end
+
+  # EPModel createAdjacentSurface copies the construction, so both sides of the pair reference the same (possibly
+  # non-symmetric) construction and EnergyPlus warns that the layers aren't reversed. OpenStudio 3.12 resets the new
+  # surface's construction and its ForwardTranslator then assigns it the reverse of the original's construction
+  # (an existing construction with the reversed layers, else a new "<name> Reversed"); do that here instead.
+  native_create_adjacent_surface = OpenStudio::EPModel::Surface.instance_method(:createAdjacentSurface)
+  OpenStudio::EPModel::Surface.define_method(:createAdjacentSurface) do |*args|
+    adjacent_surface = native_create_adjacent_surface.bind(self).call(*args)
+    next adjacent_surface unless adjacent_surface.is_initialized && construction.is_initialized
+
+    original = construction.get.to_Construction
+    next adjacent_surface unless original.is_initialized
+
+    original = original.get
+    layer_handles = original.layers.map { |layer| layer.handle.to_s }
+    next adjacent_surface if layer_handles == layer_handles.reverse
+
+    reversed = model.getConstructions.find { |c| c.layers.map { |layer| layer.handle.to_s } == layer_handles.reverse }
+    if reversed.nil?
+      reversed = OpenStudio::EPModel::Construction.new(model)
+      reversed.setName("#{original.nameString} Reversed")
+      reversed.setLayers(original.layers.reverse)
+    end
+    adjacent_surface.get.setConstruction(reversed)
+    adjacent_surface
   end
 
   # The OpenStudio 4.0 workflow resolves the weather file only at initialization (OSW weather_file or seed model) and
