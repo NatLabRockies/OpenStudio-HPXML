@@ -216,34 +216,34 @@ class Material
     case type
     when HPXML::SidingTypeAsbestos
       thick_in = 0.25 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, k_in: 4.20, rho: 118.6, cp: 0.24, roughness: EPlus::RoughnessTypeMediumSmooth)
+      mat = new(name: type, thick_in: thick_in, k_in: 4.20, rho: 118.6, cp: 0.24, roughness: EPlus::RoughnessTypeMediumSmooth)
     when HPXML::SidingTypeBrick
       thick_in = 4.0 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Brick, roughness: EPlus::RoughnessTypeRough)
+      mat = new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Brick, roughness: EPlus::RoughnessTypeRough)
     when HPXML::SidingTypeStone
       thick_in = 1.0 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Stone, roughness: EPlus::RoughnessTypeRough)
+      mat = new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Stone, roughness: EPlus::RoughnessTypeRough)
     when HPXML::SidingTypeCompositeShingle
       thick_in = 0.25 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, k_in: 1.128, rho: 70.0, cp: 0.35, roughness: EPlus::RoughnessTypeRough)
+      mat = new(name: type, thick_in: thick_in, k_in: 1.128, rho: 70.0, cp: 0.35, roughness: EPlus::RoughnessTypeRough)
     when HPXML::SidingTypeFiberCement
       thick_in = 0.375 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, k_in: 1.79, rho: 21.7, cp: 0.24, roughness: EPlus::RoughnessTypeMediumRough)
+      mat = new(name: type, thick_in: thick_in, k_in: 1.79, rho: 21.7, cp: 0.24, roughness: EPlus::RoughnessTypeMediumRough)
     when HPXML::SidingTypeMasonite # Masonite hardboard
       thick_in = 0.5 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, k_in: 0.69, rho: 46.8, cp: 0.39, roughness: EPlus::RoughnessTypeMediumRough)
+      mat = new(name: type, thick_in: thick_in, k_in: 0.69, rho: 46.8, cp: 0.39, roughness: EPlus::RoughnessTypeMediumRough)
     when HPXML::SidingTypeStucco
       thick_in = 1.0 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Stucco, roughness: EPlus::RoughnessTypeVeryRough)
+      mat = new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Stucco, roughness: EPlus::RoughnessTypeVeryRough)
     when HPXML::SidingTypeSyntheticStucco # EIFS
       thick_in = 1.0 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, mat_base: BaseMaterial.InsulationRigid, roughness: EPlus::RoughnessTypeVeryRough)
+      mat = new(name: type, thick_in: thick_in, mat_base: BaseMaterial.InsulationRigid, roughness: EPlus::RoughnessTypeVeryRough)
     when HPXML::SidingTypeVinyl, HPXML::SidingTypeAluminum
       thick_in = 0.375 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Vinyl, roughness: EPlus::RoughnessTypeSmooth)
+      mat = new(name: type, thick_in: thick_in, mat_base: BaseMaterial.Vinyl, roughness: EPlus::RoughnessTypeSmooth)
     when HPXML::SidingTypeWood
       thick_in = 0.75 if thick_in.nil?
-      mat =  new(name: type, thick_in: thick_in, k_in: 0.71, rho: 34.0, cp: 0.28, roughness: EPlus::RoughnessTypeMediumSmooth)
+      mat = new(name: type, thick_in: thick_in, k_in: 0.71, rho: 34.0, cp: 0.28, roughness: EPlus::RoughnessTypeMediumSmooth)
     else
       fail "Unexpected type: #{type}."
     end
