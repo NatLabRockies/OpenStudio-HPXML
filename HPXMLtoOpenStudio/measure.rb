@@ -168,6 +168,10 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
       if args[:ems_debug]
         Outputs.apply_ems_debug_output(model)
       end
+      if Version::UseEPModel
+        # The OpenStudio 4.0 workflow runs EnergyPlus on the post-measure model as is, so map it to valid EnergyPlus input here
+        EPModelCompatibility.normalize_workspace(model, model)
+      end
 
       # Write output files
       Outputs.write_debug_files(runner, model, weather, args[:debug], args[:output_dir])

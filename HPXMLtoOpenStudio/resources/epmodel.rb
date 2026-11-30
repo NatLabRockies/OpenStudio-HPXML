@@ -1485,6 +1485,13 @@ if Version::UseEPModel
         scheme = workspace.getObjectByTypeAndName(operation_scheme_type, scheme_name.get)
         next unless scheme.is_initialized
 
+        operation_name = "#{plant_loop.name} Heating Operation Scheme"
+        has_heating_scheme = scheme.get.extensibleGroups.any? do |group|
+          existing_name = group.getString(1)
+          existing_name.is_initialized && existing_name.get == operation_name
+        end
+        next if has_heating_scheme
+
         if scheme.get.numExtensibleGroups != 0
           uncontrolled_name = "#{plant_loop.name} Uncontrolled Operation Scheme"
           has_ground_scheme = scheme.get.extensibleGroups.any? do |group|
@@ -1508,7 +1515,6 @@ if Version::UseEPModel
         next if heating_components.empty?
         next unless always_on_schedule.is_initialized
 
-        operation_name = "#{plant_loop.name} Heating Operation Scheme"
         equipment_list_name = "#{plant_loop.name} Heating Equipment List"
 
         equipment_list = OpenStudio::IdfObject.new(equipment_list_type)
@@ -1897,6 +1903,45 @@ if Version::UseEPModel
     OpenStudio::EPModel::Model.define_method(:getInternalMassDefinitions) do
       getInteriorPartitionSurfaces
     end
+  end
+
+  # EPModel default-names new surfaces "Building Surface Detailed N"; like OpenStudio 3.12, name them "Surface N"
+  # (lowest unused N), since the names carry into EnergyPlus output variable keys (and createAdjacentSurface's
+  # "<name> Reversed" copies made before a surface is renamed).
+  def EPModelCompatibility.apply_legacy_default_surface_name(surface)
+    return unless surface.nameString.match?(/\ABuilding Surface Detailed \d+\z/)
+
+    number = 1
+    number += 1 while surface.model.getObjectByTypeAndName(OpenStudio::EPModel::Surface.iddObjectType, "Surface #{number}").is_initialized
+    surface.setName("Surface #{number}")
+  end
+
+  OpenStudio::EPModel::Surface.singleton_class.prepend(Module.new do
+    def new(*args)
+      surface = super
+      EPModelCompatibility.apply_legacy_default_surface_name(surface)
+      surface
+    end
+  end)
+
+  native_from_floor_print = OpenStudio::EPModel::Space.method(:fromFloorPrint)
+  OpenStudio::EPModel::Space.define_singleton_method(:fromFloorPrint) do |*args|
+    space = native_from_floor_print.call(*args)
+    space.get.surfaces.each { |surface| EPModelCompatibility.apply_legacy_default_surface_name(surface) } if space.is_initialized
+    space
+  end
+
+  # The OpenStudio 4.0 workflow resolves the weather file only at initialization (OSW weather_file or seed model) and
+  # runs EnergyPlus on <run dir>/in.epw; unlike OpenStudio 3.x, it doesn't pick up a weather file set by a model measure.
+  # When running under an OSW, also stage the EPW there.
+  native_set_last_epw_file_path = OpenStudio::Measure::OSRunner.instance_method(:setLastEpwFilePath)
+  OpenStudio::Measure::OSRunner.define_method(:setLastEpwFilePath) do |epw_path|
+    native_set_last_epw_file_path.bind(self).call(epw_path)
+    next unless workflow.oswPath.is_initialized
+
+    run_dir = workflow.absoluteRunDir.to_s
+    FileUtils.mkdir_p(run_dir)
+    FileUtils.cp(epw_path.to_s, File.join(run_dir, 'in.epw'))
   end
 
   # EPModel spaces have no transformation (origin), and Space#setTransformation/changeTransformation return false.
@@ -2325,6 +2370,7 @@ if Version::UseEPModel
   # EPModel's constructor takes the EMS variable name as text; OpenStudio 3.12's takes the EMS object, whose renames
   # propagate. Record the object handle so the addObjects shim can refresh the name after prefix_object_names.
   EPModelCompatibility.const_set(:TrendVariableEMSObjectHandles, {})
+  EPModelCompatibility.const_set(:OutputVariableProgramHandles, {})
   OpenStudio::EPModel::EnergyManagementSystemTrendVariable.singleton_class.prepend(Module.new do
     def new(model, ems_variable)
       return super if ems_variable.is_a?(String)
@@ -2337,7 +2383,7 @@ if Version::UseEPModel
 
   # EPModel setters accept legacy OpenStudio values (RoofCeiling surfaces, ZoneAveraged People) that addObjects
   # rejects against the EnergyPlus IDD, so map them first (e.g., when merge_unit_models combines unit models).
-  # Also refresh actuated component names, and carry the process-local additionalProperties features over
+  # Also refresh actuated component, trend variable and output variable program names, and carry the process-local additionalProperties features over
   # to the copies, which get new handles.
   native_add_objects = OpenStudio::EPModel::Model.instance_method(:addObjects)
   OpenStudio::EPModel::Model.define_method(:addObjects) do |objects, *args|
@@ -2364,6 +2410,14 @@ if Version::UseEPModel
         # Global variable names are their first ERL variable name, not the object name.
         ems_name = ems_object.iddObject.name == 'EnergyManagementSystem:GlobalVariable' ? ems_object.extensibleGroups.first.getString(0).to_s : ems_object.nameString
         object.setString(object.iddObject.getFieldIndex('EMS Variable Name').get, ems_name)
+      when 'EnergyManagementSystem:OutputVariable'
+        program_handle = EPModelCompatibility::OutputVariableProgramHandles[object.handle.to_s]
+        next if program_handle.nil?
+
+        program = object.workspace.getObject(OpenStudio.toUUID(program_handle))
+        next unless program.is_initialized
+
+        object.setString(object.iddObject.getFieldIndex('EMS Program or Subroutine Name').get, program.get.nameString)
       end
     end
     added_objects = native_add_objects.bind(self).call(objects, *args)
@@ -3501,7 +3555,10 @@ if Version::UseEPModel
         return false
       end
 
-      return setPointer(field_index.get, program_or_subroutine.handle)
+      # The field is plain alpha (not an object reference) in the EnergyPlus IDD, so renames don't propagate as in
+      # OpenStudio 3.12; record the handle so the addObjects shim can refresh the name after prefix_object_names.
+      EPModelCompatibility::OutputVariableProgramHandles[handle.to_s] = program_or_subroutine.handle.to_s
+      return setString(field_index.get, program_or_subroutine.nameString)
     end
   end
 
