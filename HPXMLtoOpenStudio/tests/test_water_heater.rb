@@ -1111,7 +1111,7 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     # Expected value
     tank_volume = UnitConversions.convert(water_heating_system.tank_volume * 0.9, 'gal', 'm^3') # convert to actual volume
     fuel = EPlus.fuel_type(water_heating_system.fuel_type)
-    u =  0.1081
+    u = 0.1081
     ther_eff = 1.0
     cop = 3.29
     tank_height = 2.3495
