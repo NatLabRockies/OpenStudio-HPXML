@@ -7923,9 +7923,9 @@ module Defaults
   # Sets the degradation coefficient and Part Load Factor (PLF) curve for the HVAC system.
   #
   # @param hvac_system [HPXML::HeatingSystem or HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
-  # @param simplified_speed_model [Boolean] Whether it's a simplified model where the first speed is not explicitly modeled
+  # @param is_standard_ghp_model [Boolean] Whether the HVAC system is a standard ground-to-air heat pump
   # @return [nil]
-  def self.set_hvac_degradation_coefficient(hvac_system, simplified_speed_model = false)
+  def self.set_hvac_degradation_coefficient(hvac_system, is_standard_ghp_model = false)
     hvac_ap = hvac_system.additional_properties
     speed_model_adjustment_factor = 1.0
 
@@ -7940,11 +7940,11 @@ module Defaults
       when HPXML::HVACCompressorTypeTwoStage
         hvac_ap.c_d = 0.08
         # reaching first speed at 50%
-        speed_model_adjustment_factor = simplified_speed_model ? 0.5 : 1.0
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.5 : 1.0
       when HPXML::HVACCompressorTypeVariableSpeed
         hvac_ap.c_d = 0.40
         # reaching first speed at 30%
-        speed_model_adjustment_factor = simplified_speed_model ? 0.3 : 1.0
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.3 : 1.0
       end
     end
 

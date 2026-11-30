@@ -653,7 +653,6 @@ module HVAC
         name: "#{obj_name} clg power curve",
         coeff: hp_ap.cool_power_curve_spec[0]
       )
-      # Fixme: Should we only apply to single-speed systems since we don't really model more than one speed?
       plf_fplr_curve = Model.add_curve_quadratic(
         model,
         name: 'Cool-PLF-fPLR',
@@ -686,7 +685,6 @@ module HVAC
         name: "#{obj_name} htg power curve",
         coeff: hp_ap.heat_power_curve_spec[0]
       )
-      # Fixme: Should we only apply to single-speed systems since we don't really model more than one speed?
       plf_fplr_curve = Model.add_curve_quadratic(
         model,
         name: 'Heat-PLF-fPLR',
