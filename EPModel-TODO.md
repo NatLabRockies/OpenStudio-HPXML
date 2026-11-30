@@ -1,13 +1,14 @@
 # EPModel Compatibility TODOs
 
-`Version::UseEPModel` selects the temporary OpenStudio 4.0 EPModel path when `OpenStudio::EPModel` is present.
-When false, retain the OpenStudio 3.12 workflow.
-A shim is Ruby compatibility code that lets existing resource code work around an EPModel API gap using available EPModel APIs.
-Record each EPModel API gap and its current workaround in the relevant section of this TODO.
-Keep shims in `resources/epmodel.rb` and preserve existing resource calls whenever possible. When EPModel lacks a constructor, provide a compatible class-level `.new` implementation under the expected namespace; if the returned object needs downstream behavior EPModel also lacks, override that method there as well. Do not add a resource-level `Version::UseEPModel` switch merely to work around a missing API. Use resource-level switches only when EPModel requires a genuinely different algorithm or call sequence.
-`resources/epmodel.rb` is excluded from the `Style/Documentation` and `Style/DocumentationMethod` RuboCop cops and from `workflow/tests/test_docs.rb`; document shims in this TODO instead of YARD comments.
-EPModel `ModelObject#name` returns a `String`, while OpenStudio 3.12 returns an `OptionalString`. In resource code, use `name.to_s` (works for both) instead of `name.get`; string interpolation (`"#{object.name}"`) also works for both.
-A workaround does not resolve the underlying SDK gap; track current handling separately from remaining work.
+Objective: run OpenStudio-HPXML on the OpenStudio 4.0 EPModel API with simulation results equivalent to the OpenStudio 3.12 workflow, without breaking the 3.12 workflow.
+
+- `Version::UseEPModel` selects the temporary OpenStudio 4.0 EPModel path when `OpenStudio::EPModel` is present; when false, retain the OpenStudio 3.12 workflow.
+- A shim is Ruby compatibility code in `resources/epmodel.rb` that lets existing resource code work around an EPModel API gap using available EPModel APIs. For example, `Surface#setAdjacentFoundation` writes the foundation pointer and boundary-condition field.
+- Keep shims in `resources/epmodel.rb` and preserve existing resource calls whenever possible. When EPModel lacks a constructor, provide a compatible class-level `.new` implementation under the expected namespace; if the returned object needs downstream behavior EPModel also lacks, override that method there as well.
+- Do not add a resource-level `Version::UseEPModel` switch merely to work around a missing API. Use resource-level switches only when EPModel requires a genuinely different algorithm or call sequence.
+- Record each EPModel API gap and its current workaround in the relevant section of this TODO.
+- `resources/epmodel.rb` is excluded from the `Style/Documentation` and `Style/DocumentationMethod` RuboCop cops and from `workflow/tests/test_docs.rb`; document shims in this TODO instead of YARD comments.
+- EPModel `ModelObject#name` returns a `String`, while OpenStudio 3.12 returns an `OptionalString`. In resource code, use `name.to_s` (works for both) instead of `name.get`; string interpolation (`"#{object.name}"`) also works for both.
 
 ## Baseline Checks
 
@@ -24,7 +25,7 @@ diff -u 1/run/eplusout.err 2/run/eplusout.err
 
 Review warning, severe, and fatal message differences. Do not require byte-for-byte equality because the OpenStudio builds may use different EnergyPlus versions.
 
-## Ongoing Base Sample Sweep
+## Base Sample Sweep
 
 Run `workflow/sample_files/base*.xml` in filename order with both builds, using output folder `1` for OpenStudio 3.12 and `2` for EPModel. Compare each pair's `eplusout.err` files. Stop at an EPModel API gap or an unexpected warning, severe error, or fatal error difference, and rerun that sample after addressing the issue.
 
@@ -33,8 +34,6 @@ Expected EnergyPlus warning differences that do not stop the sweep:
 - **EPModel only:** Fixed minimum airflow is ignored on VAV terminals.
 - **Legacy only, shared ground-loop and ground-source desuperheater samples:** Water-to-air heat pump coil airflow is below 25% of rated airflow. EnergyPlus 26.2 adjusts airflow for cycling-fan runtime before checking the threshold; the warning also disappears when the transitioned legacy IDFs are run on 26.2.
 - **EnergyPlus 26.2 only, ground-source desuperheater sample:** Low-temperature viscosity warning for 20% propylene glycol. The loop goes below the 0°C property-table limit in both versions, but 25.2 reverses the high- and low-temperature viscosity warning checks. The transitioned legacy IDF produces the same 152 viscosity warning occurrences on 26.2.
-
-**Next sample:** `workflow/sample_files/base-dhw-indirect-detailed-setpoints.xml`.
 
 ## Observed EPModel Messages
 
@@ -55,13 +54,12 @@ OSW runs (`openstudio run -w`) also log two OpenStudio 4.0 workflow messages, be
 
 ## Direct IDF Export Normalization
 
-`EPModelCompatibility.normalize_workspace` in `resources/epmodel.rb` compensates for behavior normally provided by the legacy ForwardTranslator. The OpenStudio 4.0 workflow (`openstudio run -w`) serializes the post-measure EPModel directly as the EnergyPlus workspace, so `HPXMLtoOpenStudio/measure.rb` applies it to the model in place at the end of the measure. `run_simulation.rb` (`meta_measure.rb`) applies it again to its exported workspace after the reporting measures' output requests, so each step is idempotent:
+`EPModelCompatibility.normalize_workspace` in `resources/epmodel.rb` compensates for behavior normally provided by the legacy ForwardTranslator. For example, OpenStudio surfaces use the type `RoofCeiling`, which EnergyPlus rejects; whether it becomes `Roof` or `Ceiling` depends on the outside boundary condition, which can change after the type is set (e.g., `createAdjacentSurface` during unit merging). OpenStudio 3.12 makes that choice during forward translation; under EPModel, the `Surface#setSurfaceType` shim stores a provisional `Roof` and `normalize_workspace` makes the final choice. The OpenStudio 4.0 workflow (`openstudio run -w`) serializes the post-measure EPModel directly as the EnergyPlus workspace, so `HPXMLtoOpenStudio/measure.rb` applies it to the model in place at the end of the measure. `run_simulation.rb` (`meta_measure.rb`) applies it again to its exported workspace after the reporting measures' output requests, so each step is idempotent:
 
 - Adds `GlobalGeometryRules` with the legacy defaults when the object is missing.
 - Adds `Output:SQLite` (`SimpleAndTabular`) when `OutputControl:Files` requests SQLite output; otherwise EnergyPlus writes an empty `eplusout.sql`.
 - Adds `Output:Table:SummaryReports` (`AllSummary`) and `OutputControl:Table:Style` (`HTML`) when missing, matching the legacy ForwardTranslator defaults that tests query from `eplusout.sql`.
 - Maps `RoofCeiling`, and EPModel `Roof`/`Ceiling`, to EnergyPlus `Roof` or `Ceiling` based on envelope boundary conditions, matching the legacy ForwardTranslator.
-- Maps `ZoneAveraged` to EnergyPlus `EnclosureAveraged` for People objects.
 - Adds missing EMS global declarations referenced by `EnergyManagementSystem:OutputVariable`, except when the name already belongs to a global variable or actuator.
 - Fills empty `PlantEquipmentOperationSchemes` with an uncontrolled scheme for vertical ground heat exchangers using the corresponding `GroundHeatExchanger:System` objects, matching the legacy ForwardTranslator; it also adds a default heating-load scheme for heating supply components.
 - Adds adiabatic pipes to empty demand-side endpoint branches to match the PlantLoop inlet and outlet nodes. Other cooling and uncontrolled schemes are not synthesized: EPModel `HVACComponent#componentType` currently reports `Heating` for some cooling equipment, so it is not a reliable general classifier.
@@ -73,7 +71,7 @@ OSW runs (`openstudio run -w`) also log two OpenStudio 4.0 workflow messages, be
 
 With `-d`, `Outputs.write_debug_files` in `resources/output.rb` writes `in.osm` only when `Version::UseEPModel` is false. Under EPModel, `model.to_s` produces EnergyPlus IDF text rather than an OSM, so it is not written; use `in.idf` instead.
 
-That text is not identical to `in.idf`. It is a snapshot at the end of `HPXMLtoOpenStudio`, so `in.idf` additionally reflects `ReportSimulationOutput` output requests (the direct IDF export normalization above is already applied to the snapshot). Before that normalization moved into the measure, `in.idf` for `base.xml` added 54 objects and modified 8; it also omits 3 objects present in the EPModel snapshot:
+That text is not identical to `in.idf`. It is a snapshot at the end of `HPXMLtoOpenStudio`, so `in.idf` additionally reflects `ReportSimulationOutput` output requests (the direct IDF export normalization above is already applied to the snapshot). For `base.xml`, `in.idf` also omits 3 objects present in the EPModel snapshot:
 
 - Two unnamed always-on `Schedule:Constant` objects (`Schedule Constant 1`/`2`, `OnOff` limits), apparently unreferenced.
 - The air loop's `Sizing:System`. Remaining work: confirm what drops it and whether that matters when autosizing; OpenStudio 3.x writes one per air loop.
@@ -83,8 +81,7 @@ That text is not identical to `in.idf`. It is a snapshot at the end of `HPXMLtoO
 Unique API calls observed in EPModel input-creation paths for `workflow/sample_files/base*.xml`.
 **Native EPModel?** is `Yes` when EPModel provides the listed method or overload. A blank includes APIs that are missing and calls used only by the OpenStudio 3.12 branch, such as `WeatherFile.setWeatherFile`.
 **Works As-Is?** is `Yes` when the observed use of the native call needs no shim or workaround. A blank means the call is not native, needs a workaround, or has not been verified without one. A native call used by another method's shim can still work as-is.
-A shim is Ruby compatibility code in `resources/epmodel.rb` that keeps an existing call working using other EPModel APIs.
-For example, `Surface#setAdjacentFoundation` writes the foundation pointer and boundary-condition field; the `InternalMassDefinition` façade maps calls onto `InteriorPartitionSurface`.
+**Remaining Work / Current Handling** records the workaround in place; a workaround does not resolve the underlying SDK gap, so keep the remaining work visible alongside it.
 This is an observed-call list, not a complete EPModel API inventory. Ruby core methods and constructors' internal `initialize` calls are omitted.
 
 | API Method Called | Native EPModel? | Works As-Is? | File location | Remaining Work / Current Handling |
@@ -250,7 +247,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `MeterCustom#removeAllKeyVarGroups` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Used when `merge_unit_models` combines unit models (e.g., the unit-multiplier `-10x` simulation tests). Shim clears the extensible groups; shared with `MeterCustomDecrement`. |
 | `MeterCustomDecrement#addKeyVarGroup(key, output_variable_or_meter)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the extensible-group shim used by `MeterCustom`. |
 | `MeterCustomDecrement#keyVarGroups` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `MeterCustom#keyVarGroups` shim. |
-| `Model#addObjects(objects, check_names)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Used when `merge_unit_models` combines unit models (e.g., the unit-multiplier `-10x` simulation tests). Native method rejects legacy values EPModel setters accept (`RoofCeiling` surfaces, `ZoneAveraged` People), so the shim maps them as in the export normalization; it also refreshes actuated component, trend variable and EMS output variable program names and fan coil `OutdoorAir:NodeList` entries, and copies process-local `additionalProperties` features to the new handles. |
+| `Model#addObjects(objects, check_names)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Used when `merge_unit_models` combines unit models (e.g., the unit-multiplier `-10x` simulation tests). Shim re-derives provisional `Roof`/`Ceiling` surface types from the boundary condition, as in the export normalization; it also refreshes actuated component, trend variable and EMS output variable program names and fan coil `OutdoorAir:NodeList` entries, and copies process-local `additionalProperties` features to the new handles. |
 | `Model#alwaysOffDiscreteSchedule` |  |  | `resources/hvac.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Shim creates or reuses a zero-valued constant schedule with discrete type limits. EPModel removes unreferenced `Schedule:Constant` objects from the translated workspace while preserving schedule names referenced by EMS sensors and actuators. |
 | `Model#addObject(idf_object)` | Yes | Yes | `resources/epmodel.rb` | Adds the cloned boiler and pump IDF objects used by the indirect-DHW loop rebuild. |
 | `Model#getConvergenceLimits` | Yes | Yes | `resources/simcontrols.rb` | |
@@ -295,6 +292,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Node#setpointManagers` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel returns a vector that is not iterable from Ruby; the EPModel resource branch finds scheduled setpoint managers by their target node. The helper is intentionally narrower than the general getter, so a class-level override would change its semantics. |
 | `OSRunner#setLastEpwFilePath(path)` | Yes |  | `measure.rb`, `resources/epmodel.rb` | The OpenStudio 4.0 workflow resolves the weather file only at initialization (OSW `weather_file` or seed model) and runs EnergyPlus on `<run dir>/in.epw`; unlike 3.x, it ignores a weather file set by a model measure, so OSW runs failed with "no weather file found". When running under an OSW, the shim also copies the EPW to the workflow run directory as `in.epw`. Remaining work: the 4.0 workflow should pick up `runner.lastEpwFilePath` after model measures. |
 | `OutputDiagnostics#addKey(key)` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. EPModel exposes no OutputDiagnostics methods; shim appends a `Key` extensible group, skipping duplicates like OpenStudio 3.x. |
+| `PeopleDefinition#setMeanRadiantTemperatureCalculationType(value)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Part of the `PeopleDefinition` façade, which writes fields onto the EPModel `People` object. Maps the legacy OpenStudio `ZoneAveraged` value to EnergyPlus `EnclosureAveraged`, which the EnergyPlus IDD (and `Model#addObjects`) require. |
 | `People#numberOfPeople` / `#sensibleHeatFraction` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims read the fields as optional doubles. |
 | `People#setNumberofPeopleSchedule(schedule)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Shim writes the number-of-people schedule pointer and supplies the legacy `Fractional` type limits when the schedule has none (needed for detailed `ScheduleFile` schedules created without limits). |
 | `People#space` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |

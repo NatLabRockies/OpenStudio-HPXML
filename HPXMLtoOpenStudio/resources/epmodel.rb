@@ -939,7 +939,9 @@ if Version::UseEPModel
         set_double_field('Sensible Heat Fraction', value)
       end
 
+      # Maps the legacy OpenStudio ZoneAveraged value to its EnergyPlus equivalent, EnclosureAveraged.
       def setMeanRadiantTemperatureCalculationType(value)
+        value = 'EnclosureAveraged' if value.to_s == 'ZoneAveraged'
         set_string_field('Mean Radiant Temperature Calculation Type', value)
       end
 
@@ -1138,7 +1140,6 @@ if Version::UseEPModel
       add_output_sqlite(workspace)
       add_output_table_defaults(workspace)
       normalize_surface_types(workspace)
-      normalize_people_temperature_type(workspace)
       declare_ems_output_globals(workspace)
       repair_demand_branch_endpoints(workspace)
       normalize_boiler_load_distribution(workspace)
@@ -1313,20 +1314,6 @@ if Version::UseEPModel
       boundary_condition = surface.getString(boundary_condition_index.get).to_s
       is_envelope = boundary_condition.casecmp('Outdoors').zero? || ground_boundary_conditions.include?(boundary_condition)
       surface.setString(surface_type_index.get, is_envelope ? 'Roof' : 'Ceiling')
-    end
-
-    def self.normalize_people_temperature_type(workspace)
-      people_type = OpenStudio::IddObjectType.new('People')
-      workspace.getObjectsByType(people_type).each { |people| normalize_people_temperature(people) }
-    end
-
-    # Maps the legacy OpenStudio ZoneAveraged mean radiant temperature type to EnergyPlus EnclosureAveraged.
-    def self.normalize_people_temperature(people)
-      field_index = people.iddObject.getFieldIndex('Mean Radiant Temperature Calculation Type')
-      return unless field_index.is_initialized
-      return unless people.getString(field_index.get).to_s == 'ZoneAveraged'
-
-      people.setString(field_index.get, 'EnclosureAveraged')
     end
 
     def self.declare_ems_output_globals(workspace)
@@ -2425,8 +2412,8 @@ if Version::UseEPModel
     end
   end)
 
-  # EPModel setters accept legacy OpenStudio values (RoofCeiling surfaces, ZoneAveraged People) that addObjects
-  # rejects against the EnergyPlus IDD, so map them first (e.g., when merge_unit_models combines unit models).
+  # Surfaces hold a provisional Roof/Ceiling type (see the Surface#setSurfaceType shim) until the boundary condition is
+  # final, so re-derive it before addObjects copies them (e.g., when merge_unit_models combines unit models).
   # Also refresh actuated component, trend variable, output variable program and OA node list names, and carry the process-local additionalProperties features over
   # to the copies, which get new handles.
   native_add_objects = OpenStudio::EPModel::Model.instance_method(:addObjects)
@@ -2434,7 +2421,6 @@ if Version::UseEPModel
     objects.each do |object|
       case object.iddObject.name
       when 'BuildingSurface:Detailed' then EPModelCompatibility.normalize_surface_type(object)
-      when 'People' then EPModelCompatibility.normalize_people_temperature(object)
       when 'EnergyManagementSystem:Actuator'
         component_handle = EPModelCompatibility::ActuatedComponentHandles[object.handle.to_s]
         next if component_handle.nil?
