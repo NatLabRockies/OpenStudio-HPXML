@@ -863,7 +863,9 @@ module Model
     sch.setRowstoSkipatTop(rows_to_skip)
     sch.setNumberofHoursofData(num_hours)
     sch.setMinutesperItem(mins_per_item)
-    sch.setTranslateFileWithRelativePath(true)
+    if not Version::UseEPModel
+      sch.setTranslateFileWithRelativePath(true) # Deprecated in OpenStudio 4.0 (Schedule:File is no longer translated)
+    end
     sch.setInterpolatetoTimestep(true)
     add_schedule_type_limits(model, schedule: sch, limits: limits)
     return sch
