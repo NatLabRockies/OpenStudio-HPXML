@@ -47,6 +47,13 @@ Successful EPModel base runs emit these nonfatal OpenStudio messages:
 
 The `ZoneHVAC:EquipmentConnections`, one-branch BranchList, and connector port count messages are ignored by the run.log check in `workflow/tests/util.rb` when `Version::UseEPModel` is true. Remove those exceptions as the underlying causes are fixed.
 
+OSW runs (`openstudio run -w`) also log two OpenStudio 4.0 workflow messages, because the weather file is set by the `HPXMLtoOpenStudio` measure rather than the OSW or seed model (see `OSRunner#setLastEpwFilePath`):
+
+- Two `'UseWeatherFile' is selected in YearDescription, but there are no weather file set for the model.` errors at workflow initialization.
+- `EPW file not found` at translation; the measure has already staged `in.epw` in the run directory, so EnergyPlus still finds it.
+
+`test_template_osws` in `workflow/tests/test_other.rb` ignores these and the EPModel messages above when `Version::UseEPModel` is true. It and `test_run_simulation_output_formats` check for `in.idf` instead of the debug `in.osm` (see Debug Output).
+
 ## Direct IDF Export Normalization
 
 `EPModelCompatibility.normalize_workspace` in `resources/epmodel.rb` compensates for behavior normally provided by the legacy ForwardTranslator. The OpenStudio 4.0 workflow (`openstudio run -w`) serializes the post-measure EPModel directly as the EnergyPlus workspace, so `HPXMLtoOpenStudio/measure.rb` applies it to the model in place at the end of the measure. `run_simulation.rb` (`meta_measure.rb`) applies it again to its exported workspace after the reporting measures' output requests, so each step is idempotent:
@@ -343,7 +350,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ScheduleDay#addValue` | Yes | Yes | `resources/model.rb` | |
 | `ScheduleDay#setName` | Yes | Yes | `resources/model.rb` | |
 | `ScheduleDay#values` | Yes | Yes | `resources/constructions.rb` | |
-| `ScheduleFile#setTranslateFileWithRelativePath` | Yes |  | `resources/model.rb` | Deprecated no-op as of 4.0.0 (Schedule:File is no longer translated); logs a deprecation message per schedule. |
+| `ScheduleFile#setTranslateFileWithRelativePath` | Yes |  | `resources/model.rb` | Deprecated no-op as of 4.0.0 (Schedule:File is no longer translated) that logs a deprecation message per schedule, so `add_schedule_file` calls it only when `Version::UseEPModel` is false. The `ScheduleFile.new` shim keeps the relative file name instead. |
 | `ScheduleFile.new(model, file_path)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native constructor raises unless it can find `file_path` directly. Constructor shim resolves a relative name through the `Model#workflowJSON` shim's `findFile`, matching OpenStudio 3.12, then restores the relative name with `setFileName` (which does not check existence) so the IDF references the CSV relative to the run directory, as the legacy ForwardTranslator does with `setTranslateFileWithRelativePath(true)`. |
 | `ScheduleRule#daySchedule` | Yes | Yes | `resources/model.rb` | |
 | `ScheduleRule#setApplyFriday` | Yes | Yes | `resources/model.rb` | |
