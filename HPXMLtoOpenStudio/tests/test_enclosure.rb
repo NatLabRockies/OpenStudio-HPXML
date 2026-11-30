@@ -1154,9 +1154,9 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
             assert_equal('VeryRough', exterior_layer.roughness)
           when HPXML::SidingTypeBrick, HPXML::SidingTypeStone, HPXML::SidingTypeCompositeShingle, HPXML::SidingTypeNotPresent
             assert_equal('Rough', exterior_layer.roughness)
-          when HPXML::SidingTypeAsbestos, HPXML::SidingTypeFiberCement, HPXML::SidingTypeMasonite
+          when HPXML::SidingTypeFiberCement, HPXML::SidingTypeMasonite
             assert_equal('MediumRough', exterior_layer.roughness)
-          when HPXML::SidingTypeWood
+          when HPXML::SidingTypeWood, HPXML::SidingTypeAsbestos
             assert_equal('MediumSmooth', exterior_layer.roughness)
           when HPXML::SidingTypeVinyl, HPXML::SidingTypeAluminum
             assert_equal('Smooth', exterior_layer.roughness)
