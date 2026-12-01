@@ -283,10 +283,6 @@ if Version::UseEPModel
         @cooling_ratio = cooling_ratio
       end
 
-      def self.fromHeatingRatio(heating_ratio)
-        new(heating_ratio)
-      end
-
       def self.fromCoolingRatio(cooling_ratio)
         new(nil, cooling_ratio)
       end
@@ -1091,49 +1087,6 @@ if Version::UseEPModel
       end
     end
 
-    class ShadingSurfaceGroup
-      def initialize(model, object)
-        @model = model
-        @object = object
-      end
-
-      def name
-        @object.nameString
-      end
-
-      def shadingSurfaces
-        surface_type = OpenStudio::IddObjectType.new('OS_ShadingSurface')
-        group_handle = @object.handle.to_s
-        @model.getObjectsByType(surface_type).filter_map do |surface|
-          field_index = surface.iddObject.getFieldIndex('Shading Surface Group Name')
-          next unless field_index.is_initialized
-
-          target = surface.getTarget(field_index.get)
-          next unless target.is_initialized && target.get.handle.to_s == group_handle
-
-          ShadingSurface.new(surface)
-        end
-      end
-
-      def space
-        field_index = @object.iddObject.getFieldIndex('Space Name')
-        return OpenStudio::EPModel::OptionalSpace.new unless field_index.is_initialized
-
-        target = @object.getTarget(field_index.get)
-        return OpenStudio::EPModel::OptionalSpace.new unless target.is_initialized
-
-        target.get.to_Space
-      end
-
-      def shadesSubSurface?(subsurface)
-        field_index = @object.iddObject.getFieldIndex('Shaded Object Name')
-        return false unless field_index.is_initialized
-
-        target = @object.getTarget(field_index.get)
-        target.is_initialized && target.get.handle.to_s == subsurface.handle.to_s
-      end
-    end
-
     class AirTerminalSingleDuctUncontrolled
       def self.new(model, schedule)
         OpenStudio::EPModel::AirTerminalSingleDuctConstantVolumeNoReheat.new(model, schedule)
@@ -1564,8 +1517,8 @@ if Version::UseEPModel
         if scheme.get.numExtensibleGroups != 0
           uncontrolled_name = "#{plant_loop.name} Uncontrolled Operation Scheme"
           has_ground_scheme = scheme.get.extensibleGroups.any? do |group|
-            operation_name = group.getString(1)
-            operation_name.is_initialized && operation_name.get == uncontrolled_name
+            existing_name = group.getString(1)
+            existing_name.is_initialized && existing_name.get == uncontrolled_name
           end
           next unless has_ground_scheme
         end
@@ -3265,13 +3218,8 @@ if Version::UseEPModel
 
   unless OpenStudio::EPModel::Model.method_defined?(:getShadingSurfaceGroups)
     OpenStudio::EPModel::Model.define_method(:getShadingSurfaceGroups) do
-      group_type = OpenStudio::IddObjectType.new('OS_ShadingSurfaceGroup')
-      groups = getObjectsByType(group_type).map { |group| EPModelCompatibility::ShadingSurfaceGroup.new(self, group) }
-      group_ids = EPModelCompatibility.detailed_shading_objects(self).filter_map do |object|
-        group_id = EPModelCompatibility::AdditionalProperties.for_object(object).getFeatureAsString('EPModelCompatibility:ShadingGroupId')
-        group_id.get if group_id.is_initialized
-      end
-      groups + group_ids.uniq.map { |group_id| EPModelCompatibility::DetailedShadingSurfaceGroup.new(self, group_id) }
+      group_ids = EPModelCompatibility.detailed_shading_objects(self).filter_map { |object| EPModelCompatibility.shading_group_id(object) }
+      group_ids.uniq.map { |group_id| EPModelCompatibility::DetailedShadingSurfaceGroup.new(self, group_id) }
     end
   end
 
