@@ -7923,10 +7923,15 @@ module Defaults
   # Sets the degradation coefficient and Part Load Factor (PLF) curve for the HVAC system.
   #
   # @param hvac_system [HPXML::HeatingSystem or HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
-  # @param is_standard_ghp_model [Boolean] Whether the ground-to-air heat pump model type is "standard" (uses E+ single speed coil)
+  # @param is_standard_ghp_model [Boolean] Whether the ground-to-air heat pump model type is "standard"
   # @return [nil]
   def self.set_hvac_degradation_coefficient(hvac_system, is_standard_ghp_model = false)
     hvac_ap = hvac_system.additional_properties
+
+    # When modeling a 2-stage or variable-speed ground-to-air heat pump using the "standard"
+    # model (which uses E+'s single speed coil), we adjust the curve so that cycling losses are
+    # zero above certain PLR values. For all other HVAC system types or if using the
+    # "experimental" ground-to-air heat pump model, no adjustment is made.
     speed_model_adjustment_factor = 1.0
 
     # Degradation coefficient
