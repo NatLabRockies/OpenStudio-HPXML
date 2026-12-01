@@ -32,8 +32,13 @@ if Version::UseEPModel
       oa_node = mixer.get.getTarget(oa_node_index.get)
       return unless oa_node.is_initialized
 
-      oa_node = oa_node.get
-      fan_coil.model.getObjectsByType(OpenStudio::IddObjectType.new('OutdoorAir:NodeList')).each do |node_list|
+      record_outdoor_air_node_list_node(fan_coil.model, oa_node.get)
+    end
+
+    # Records the node handle for each OutdoorAir:NodeList entry that names the node (also used for the
+    # AirLoopHVACOutdoorAirSystem outboard OA node, which EPModel declares the same way).
+    def self.record_outdoor_air_node_list_node(model, oa_node)
+      model.getObjectsByType(OpenStudio::IddObjectType.new('OutdoorAir:NodeList')).each do |node_list|
         node_list.extensibleGroups.each_with_index do |group, i|
           next unless group.getString(0).to_s.casecmp?(oa_node.nameString)
 
@@ -1145,24 +1150,58 @@ if Version::UseEPModel
       normalize_boiler_load_distribution(workspace)
       add_ground_heat_exchanger_plant_schemes(workspace, model)
       add_default_heating_plant_schemes(workspace, model)
-      normalize_desuperheater_tank_outlets(workspace)
+      normalize_preheat_tank_outlets(workspace)
       normalize_wrapped_hpwh_plant_references(workspace)
+      add_water_heater_outdoor_air_nodes(workspace)
+      sort_electric_load_centers(workspace)
     end
 
-    def self.normalize_desuperheater_tank_outlets(workspace)
-      targets = {}
-      workspace.getObjectsByType('Coil:WaterHeating:Desuperheater'.to_IddObjectType).each do |coil|
-        type = coil.getString(coil.iddObject.getFieldIndex('Tank Object Type').get).get
-        name = coil.getString(coil.iddObject.getFieldIndex('Tank Name').get).get
-        targets[[type.downcase, name.downcase]] = workspace.getObjectByTypeAndName(type.to_IddObjectType, name).get
-      end
-      return if targets.empty?
+    # EnergyPlus dispatches load centers in input order, which matters when a battery tracks facility demand (e.g., a
+    # PV load center with storage after generator load centers). Like the legacy ForwardTranslator, which writes each
+    # object type sorted by name, reorder them by name; EPModel writes them in creation order.
+    def self.sort_electric_load_centers(workspace)
+      load_centers = workspace.getObjectsByType('ElectricLoadCenter:Distribution'.to_IddObjectType).to_a
+      names = load_centers.map { |load_center| load_center.nameString.downcase }
+      return if names == names.sort
 
+      copies = load_centers.sort_by { |load_center| load_center.nameString.downcase }.map(&:idfObject)
+      workspace.removeObjects(load_centers.map(&:handle))
+      raise 'Could not reorder ElectricLoadCenter:Distribution objects.' unless workspace.addObjects(copies).size == copies.size
+    end
+
+    # Like the legacy ForwardTranslator, declares an outdoor air node for WaterHeater:Mixed objects whose ambient
+    # temperature indicator is Outdoors; EnergyPlus requires the node.
+    def self.add_water_heater_outdoor_air_nodes(workspace)
+      workspace.getObjectsByType('WaterHeater:Mixed'.to_IddObjectType).each do |water_heater|
+        indicator_index = water_heater.iddObject.getFieldIndex('Ambient Temperature Indicator').get
+        node_index = water_heater.iddObject.getFieldIndex('Ambient Temperature Outdoor Air Node Name').get
+        next unless water_heater.getString(indicator_index).to_s.casecmp('Outdoors').zero?
+        next unless water_heater.getString(node_index).to_s.empty?
+
+        node_name = "#{water_heater.nameString} Ambient Temp OA Node"
+        node_list = OpenStudio::IdfObject.new('OutdoorAir:NodeList'.to_IddObjectType)
+        node_list.setString(0, node_name)
+        workspace.addObject(node_list)
+        water_heater.setString(node_index, node_name)
+      end
+    end
+
+    # Preheat tanks (desuperheater or solar storage tanks) with the main tank inserted downstream on their use-side branch.
+    def self.normalize_preheat_tank_outlets(workspace)
+      tank_types = ['waterheater:mixed', 'waterheater:stratified']
       workspace.getObjectsByType('Branch'.to_IddObjectType).each do |branch|
         branch.extensibleGroups.each_cons(2) do |upstream, downstream|
-          tank = targets[[upstream.getString(0).to_s.downcase, upstream.getString(1).to_s.downcase]]
-          next if tank.nil?
-          next unless ['waterheater:mixed', 'waterheater:stratified'].include?(downstream.getString(0).to_s.downcase)
+          next unless tank_types.include?(upstream.getString(0).to_s.downcase)
+          next unless tank_types.include?(downstream.getString(0).to_s.downcase)
+
+          upstream_entry = upstream.to_WorkspaceExtensibleGroup.get
+          tank = upstream_entry.getTarget(1)
+          inlet_node = upstream_entry.getTarget(2)
+          next unless tank.is_initialized && inlet_node.is_initialized
+
+          tank = tank.get
+          use_inlet = tank.getTarget(tank.iddObject.getFieldIndex('Use Side Inlet Node Name').get)
+          next unless use_inlet.is_initialized && use_inlet.get.handle == inlet_node.get.handle
 
           # Inserting the main tank updates the branch outlet but not the preheat tank.
           outlet_index = tank.iddObject.getFieldIndex('Use Side Outlet Node Name').get
@@ -1220,6 +1259,20 @@ if Version::UseEPModel
       workspace.getObjectsByType(hpwh_type.to_IddObjectType).each do |hpwh|
         tank_name = hpwh.getString(hpwh.iddObject.getFieldIndex('Tank Name').get).get
         wrappers_by_tank[tank_name.downcase] = hpwh.name.to_s
+
+        # The wrapper's tank use-side nodes don't follow the tank when it's moved downstream of a preheat
+        # (e.g., solar storage) tank; EnergyPlus requires them to match the tank's.
+        tank = workspace.getObjectByTypeAndName(tank_type.to_IddObjectType, tank_name)
+        next unless tank.is_initialized
+
+        ['Inlet', 'Outlet'].each do |side|
+          tank_node = tank.get.getTarget(tank.get.iddObject.getFieldIndex("Use Side #{side} Node Name").get)
+          next unless tank_node.is_initialized
+
+          unless hpwh.setPointer(hpwh.iddObject.getFieldIndex("Tank Use Side #{side} Node Name").get, tank_node.get.handle)
+            raise "Could not update the tank use-side #{side.downcase} node for '#{hpwh.name}'."
+          end
+        end
       end
       return if wrappers_by_tank.empty?
 
@@ -2149,6 +2202,8 @@ if Version::UseEPModel
   OpenStudio::EPModel::AirLoopHVACOutdoorAirSystem.singleton_class.prepend(Module.new do
     def new(model, controller = nil)
       oa_system = super(model)
+      outboard_oa_node = oa_system.outboardOANode
+      EPModelCompatibility.record_outdoor_air_node_list_node(model, outboard_oa_node.get) if outboard_oa_node.is_initialized
       return oa_system if controller.nil?
 
       default_controller = oa_system.getControllerOutdoorAir
@@ -2523,11 +2578,15 @@ if Version::UseEPModel
     end
     added_objects = native_add_objects.bind(self).call(objects, *args)
     if added_objects.size == objects.size
+      new_handles = {}
       objects.zip(added_objects) do |from, to|
         EPModelCompatibility::AdditionalProperties.copy_features(from, to)
         transformation = EPModelCompatibility::SpaceTransformations[from.handle.to_s]
         EPModelCompatibility.set_space_transformation(to, transformation) unless transformation.nil?
+        new_handles[from.handle.to_s] = to.handle.to_s
       end
+      # Space shading groups (e.g., window overhangs) must follow the copied space so that its transformation is applied.
+      EPModelCompatibility::ShadingGroupSpaceHandles.transform_values! { |space_handle| new_handles.fetch(space_handle, space_handle) }
     end
     added_objects
   end

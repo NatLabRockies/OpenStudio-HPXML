@@ -400,7 +400,7 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
     assert(desuperheater.addToHeatRejectionTarget(tank))
 
     workspace = OpenStudio::Workspace.new(model.toIdfFile)
-    EPModelCompatibility.normalize_desuperheater_tank_outlets(workspace)
+    EPModelCompatibility.normalize_preheat_tank_outlets(workspace)
     exported_loop = workspace.getObjectsByType('PlantLoop'.to_IddObjectType).fetch(0)
     supply_branches = exported_loop.getTarget(exported_loop.iddObject.getFieldIndex('Plant Side Branch List Name').get).get
     assert_equal(3, supply_branches.numExtensibleGroups) # Inlet, single tank branch, outlet.
