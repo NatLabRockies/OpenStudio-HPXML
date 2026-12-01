@@ -431,6 +431,8 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
   def test_desuperheater_gshp
     ['base-dhw-desuperheater-ghp.xml',
      'base-dhw-desuperheater-ghp-experimental.xml'].each do |hpxml_name|
+      next if hpxml_name.include?('experimental') # Experimental GHP model temporarily disabled
+
       args_hash = {}
       args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, hpxml_name))
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)

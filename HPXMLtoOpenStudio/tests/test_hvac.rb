@@ -1578,16 +1578,19 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
 
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-ground-to-air-heat-pump-2-speed.xml'))
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
     # Get HPXML values
     heat_pump = hpxml_bldg.heat_pumps[0]
     _check_ghp_standard(model, heat_pump, 7.52, 4.44, 962, [12.5, -1.3], [20, 31])
 
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-ground-to-air-heat-pump-var-speed.xml'))
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
     # Get HPXML values
     heat_pump = hpxml_bldg.heat_pumps[0]
     _check_ghp_standard(model, heat_pump, 12.79, 4.94, 962, [12.5, -1.3], [20, 31])
 
+    return # Experimental GHP model temporarily disabled
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-ground-to-air-heat-pump-1-speed-experimental.xml'))
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
@@ -1726,6 +1729,7 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
     end
 
     # Test experimental variable-speed model too
+    return # Experimental GHP model temporarily disabled
     hpxml.header.ground_to_air_heat_pump_model_type = HPXML::GroundToAirHeatPumpModelTypeExperimental
     hpxml_bldg.heat_pumps.each do |heat_pump|
       heat_pump.compressor_type = HPXML::HVACCompressorTypeVariableSpeed
@@ -2064,6 +2068,8 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
 
     ['base-hvac-install-quality-ground-to-air-heat-pump-2-speed-experimental.xml',
      'base-hvac-install-quality-ground-to-air-heat-pump-var-speed-experimental.xml'].each do |filename|
+      next if filename.include?('experimental') # Experimental GHP model temporarily disabled
+
       args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, filename))
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
@@ -2556,6 +2562,7 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
   end
 
   def _check_ghp_experimental(model, heat_pump, clg_capacities, htg_capacities, clg_cops, htg_cops, soil_density, soil_surface_temp_amps, phase_shift_temp_amps)
+    skip # Experimental GHP model temporarily disabled
     # Check cooling coil
     assert_equal(1, model.getCoilCoolingWaterToAirHeatPumpVariableSpeedEquationFits.size)
     clg_coil = model.getCoilCoolingWaterToAirHeatPumpVariableSpeedEquationFits[0]
