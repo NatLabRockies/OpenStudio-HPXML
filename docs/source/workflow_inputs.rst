@@ -72,7 +72,7 @@ These features may require shorter timesteps, allow more sophisticated simulatio
   .. [#] HeatPumpBackupCapacityIncrement is currently only allowed with a 1 minute timestep.
   .. [#] HeatPumpBackupCapacityIncrement allows modeling multi-stage electric heat pump backup with time-based staging.
          If not provided, the heat pump backup is modeled with a single stage.
-  .. [#] GroundToAirHeatPumpModelType choices are "standard" and "experimental".
+  .. [#] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental" is currently disabled.
   .. [#] Use "standard" for standard ground-to-air heat pump modeling.
          Use "experimental" for an improved model that better accounts for coil staging.
 

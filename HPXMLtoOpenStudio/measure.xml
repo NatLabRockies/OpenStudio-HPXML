@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>c32d5564-fa3a-457f-9f08-fe8b3b6dd536</version_id>
-  <version_modified>2026-11-30T18:18:03Z</version_modified>
+  <version_id>50058aa3-7e01-4847-99c7-128286df9d5c</version_id>
+  <version_modified>2026-12-01T22:02:58Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -421,7 +421,7 @@
       <filename>hpxml_schematron/EPvalidator.sch</filename>
       <filetype>sch</filetype>
       <usage_type>resource</usage_type>
-      <checksum>6A7EFD4A</checksum>
+      <checksum>477C8789</checksum>
     </file>
     <file>
       <filename>hpxml_schematron/iso-schematron.xsd</filename>
@@ -781,13 +781,13 @@
       <filename>test_hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>DA6EB76B</checksum>
+      <checksum>50EEA24A</checksum>
     </file>
     <file>
       <filename>test_hvac_sizing.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>90704749</checksum>
+      <checksum>4AC619E3</checksum>
     </file>
     <file>
       <filename>test_lighting.rb</filename>
@@ -841,7 +841,7 @@
       <filename>test_water_heater.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>B756BAD3</checksum>
+      <checksum>61C2A7A9</checksum>
     </file>
     <file>
       <filename>test_weather.rb</filename>

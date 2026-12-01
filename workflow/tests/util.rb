@@ -8,6 +8,8 @@ def run_simulation_tests(xmls)
   all_annual_results = {}
   Parallel.map(xmls, in_threads: Parallel.processor_count) do |xml|
     next if xml.end_with? '-10x.xml'
+    # Experimental GHP model temporarily disabled
+    next if xml.include?('experimental') && (xml.include?('ghp') || xml.include?('ground-to-air-heat-pump'))
 
     xml_name = File.basename(xml)
     results = _run_xml(xml, Parallel.worker_number)
