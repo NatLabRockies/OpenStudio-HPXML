@@ -484,29 +484,41 @@ if Version::UseEPModel
       end
     end
 
+    # EPModel has no Construction#reverseConstruction. Like OpenStudio 3.12, return the construction itself when its
+    # layers are symmetric, else an existing construction with the reversed layers, else a new "<name> Reversed".
+    unless OpenStudio::EPModel::Construction.method_defined?(:reverseConstruction)
+      OpenStudio::EPModel::Construction.define_method(:reverseConstruction) do
+        layer_handles = layers.map { |layer| layer.handle.to_s }
+        next self if layer_handles == layer_handles.reverse
+
+        reversed = model.getConstructions.find { |candidate| candidate.layers.map { |layer| layer.handle.to_s } == layer_handles.reverse }
+        next reversed unless reversed.nil?
+
+        reversed = OpenStudio::EPModel::Construction.new(model)
+        reversed.setName("#{nameString} Reversed")
+        reversed.setLayers(layers.reverse)
+        reversed
+      end
+    end
+
+    # EPModel's Surface#construction logs a warning whenever the adjacent surface has a different construction, which is
+    # expected for interzone pairs (the adjacent surface has the reverse construction); OpenStudio 3.12 doesn't. Read the
+    # Construction Name target directly (e.g., for check_surface_assembly_rvalue).
+    OpenStudio::EPModel::Surface.define_method(:construction) do
+      target = getTarget(iddObject.getFieldIndex('Construction Name').get)
+      target.is_initialized ? target.get.to_ConstructionBase : OpenStudio::EPModel::OptionalConstructionBase.new
+    end
+
     # EPModel createAdjacentSurface copies the construction, so both sides of the pair reference the same (possibly
     # non-symmetric) construction and EnergyPlus warns that the layers aren't reversed. OpenStudio 3.12 resets the new
-    # surface's construction and its ForwardTranslator then assigns it the reverse of the original's construction
-    # (an existing construction with the reversed layers, else a new "<name> Reversed"); do that here instead.
+    # surface's construction and its ForwardTranslator then assigns it the original's reverseConstruction; do that here.
     native_create_adjacent_surface = OpenStudio::EPModel::Surface.instance_method(:createAdjacentSurface)
     OpenStudio::EPModel::Surface.define_method(:createAdjacentSurface) do |*args|
       adjacent_surface = native_create_adjacent_surface.bind(self).call(*args)
       next adjacent_surface unless adjacent_surface.is_initialized && construction.is_initialized
 
       original = construction.get.to_Construction
-      next adjacent_surface unless original.is_initialized
-
-      original = original.get
-      layer_handles = original.layers.map { |layer| layer.handle.to_s }
-      next adjacent_surface if layer_handles == layer_handles.reverse
-
-      reversed = model.getConstructions.find { |c| c.layers.map { |layer| layer.handle.to_s } == layer_handles.reverse }
-      if reversed.nil?
-        reversed = OpenStudio::EPModel::Construction.new(model)
-        reversed.setName("#{original.nameString} Reversed")
-        reversed.setLayers(original.layers.reverse)
-      end
-      adjacent_surface.get.setConstruction(reversed)
+      adjacent_surface.get.setConstruction(original.get.reverseConstruction) if original.is_initialized
       adjacent_surface
     end
 

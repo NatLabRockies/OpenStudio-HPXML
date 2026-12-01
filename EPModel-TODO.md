@@ -91,9 +91,9 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 939 API methods in the table:
+**Coverage** of the 940 API methods in the table:
 
-- **Native EPModel?:** 659 (70.2%)
+- **Native EPModel?:** 660 (70.2%)
 - **Works As-Is?:** 572 (60.9%)
 
 Recount after editing the table:
@@ -213,7 +213,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `CoilWaterHeatingDesuperheater#heatRejectionTarget` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Shim returns the `Tank Name` target. |
 | `CoilWaterHeatingDesuperheater#setHeatingSource(coil)` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Native setter writes the source pointer; shim also sets the EnergyPlus object type. |
 | `Construction#name` | Yes | Yes | `resources/airflow.rb` |  |
-| `Construction#reverseConstruction` |  |  | `resources/constructions.rb` | Missing EPModel method; called only by the OpenStudio 3.12 branch when assigning a construction to interzone surfaces. The EPModel branch creates a new `<name> reversed` construction with `Model.add_construction` instead of reusing one with the reversed layers. Remaining work: replace the switch with a `reverseConstruction` shim that shares the `Surface#createAdjacentSurface` shim's reuse-or-create logic. |
+| `Construction#reverseConstruction` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | Missing EPModel method, used to assign interzone surfaces the reverse construction. Like OpenStudio 3.12, the shim returns the construction itself when its layers are symmetric, else an existing construction with the reversed layers, else a new `<name> Reversed`. The `Surface#createAdjacentSurface` shim uses it too. |
 | `Construction#setLayers` | Yes | Yes | `resources/model.rb` |  |
 | `Construction#setName` | Yes | Yes | `resources/model.rb` |  |
 | `Construction.new(model)` | Yes | Yes | `resources/model.rb` |  |
@@ -244,8 +244,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ElectricEquipment#setSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Schedule Name` object reference and supplies the legacy `Fractional` type limits when the schedule has none. |
 | `ElectricEquipment#setSpace(space)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Zone or ZoneList or Space or SpaceList Name` object reference. |
 | `ElectricEquipment#space` |  |  | `resources/epmodel.rb`, `resources/output.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `ElectricEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim returns the underlying EPModel ElectricEquipment object held by the definition façade. |
 | `ElectricEquipment.new(model)` | Yes | Yes | `resources/epmodel.rb` | Creates the object held by the ElectricEquipmentDefinition façade. |
+| `ElectricEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim returns the underlying EPModel ElectricEquipment object held by the definition façade. |
 | `ElectricEquipmentDefinition#setDesignLevel` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates the design level to the EPModel ElectricEquipment object. |
 | `ElectricEquipmentDefinition#setFractionLatent` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
 | `ElectricEquipmentDefinition#setFractionLost` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
@@ -297,8 +297,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `EnergyManagementSystemSensor#setKeyName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSensor#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSensor#setOutputVariableOrMeterName` | Yes | Yes | `resources/model.rb` | Used after construction as an overload workaround. |
-| `EnergyManagementSystemSensor.new(model, output_var_or_meter_name)` |  |  | `resources/model.rb` | Missing EPModel overload; called only by the OpenStudio 3.12 branch. The EPModel branch uses the model-only constructor and `setOutputVariableOrMeterName`. |
 | `EnergyManagementSystemSensor.new(model)` | Yes | Yes | `resources/model.rb` | Uses model-only constructor, then sets the output name because the two-argument overload is unavailable. |
+| `EnergyManagementSystemSensor.new(model, output_var_or_meter_name)` |  |  | `resources/model.rb` | Missing EPModel overload; called only by the OpenStudio 3.12 branch. The EPModel branch uses the model-only constructor and `setOutputVariableOrMeterName`. |
 | `EnergyManagementSystemSubroutine#addLine(line)` |  |  | `resources/airflow.rb`, `resources/epmodel.rb` | Shim appends a `ProgramLine` group, removes CR/LF and commas from program text, and stores `!` comments as field comments. |
 | `EnergyManagementSystemSubroutine#lines` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `EnergyManagementSystemProgram` line shims. |
 | `EnergyManagementSystemSubroutine#name` | Yes | Yes | `resources/airflow.rb` |  |
@@ -907,7 +907,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Surface#<=>` | Yes | Yes | `resources/geometry.rb` |  |
 | `Surface#adjacentFoundation` |  |  | `resources/geometry.rb`, `resources/epmodel.rb` | Shim resolves the stored Kiva handle to a typed optional. |
 | `Surface#adjacentSurface` | Yes | Yes | `resources/constructions.rb` |  |
-| `Surface#createAdjacentSurface` | Yes |  | `resources/geometry.rb`, `resources/model.rb`, `resources/epmodel.rb` | EPModel copies the construction to the new surface, so both sides reference the same construction and EnergyPlus warns that an interzone construction isn't reversed (whole SFA/MF building runs, where `merge_unit_models` links units after constructions are assigned). OpenStudio 3.12 resets the new surface's construction and its ForwardTranslator assigns the reverse; the shim assigns the new surface an existing construction with the reversed layers, else a new `<name> Reversed`, for non-symmetric constructions. Unlike 3.12, the reverse doesn't follow later construction changes on the original surface. |
+| `Surface#construction` | Yes |  | `resources/constructions.rb`, `resources/epmodel.rb` | Native getter logs `Surface '...' and its adjacent surface '...' have different constructions.` whenever an interzone pair has different constructions, which is expected (the adjacent surface has the reverse construction) and which OpenStudio 3.12 doesn't log; the run.log check rejects it. Shim reads the `Construction Name` target directly. |
+| `Surface#createAdjacentSurface` | Yes |  | `resources/geometry.rb`, `resources/model.rb`, `resources/epmodel.rb` | EPModel copies the construction to the new surface, so both sides reference the same construction and EnergyPlus warns that an interzone construction isn't reversed (whole SFA/MF building runs, where `merge_unit_models` links units after constructions are assigned). OpenStudio 3.12 resets the new surface's construction and its ForwardTranslator assigns the reverse; the shim assigns the new surface the original's `reverseConstruction` (see the `Construction#reverseConstruction` shim). Unlike 3.12, the reverse doesn't follow later construction changes on the original surface. |
 | `Surface#createSurfacePropertyExposedFoundationPerimeter` |  |  | `resources/constructions.rb` | Shim creates and links the property through `Surface Name`. |
 | `Surface#netArea` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Native `PlanarSurface#netArea` returns the gross area without subtracting subsurfaces; shim subtracts each subsurface's `multiplier * grossArea`, matching OpenStudio 3.x. |
 | `Surface#outsideBoundaryCondition` | Yes | Yes | `resources/geometry.rb` |  |
@@ -941,8 +942,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `SurfacePropertyIncidentSolarMultiplier#setIncidentSolarMultiplierSchedule` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | Compatibility shim writes the schedule reference. |
 | `SurfacePropertyIncidentSolarMultiplier#setSubSurface` |  |  | `resources/epmodel.rb` | Compatibility shim writes the subsurface reference. |
 | `SurfacePropertyIncidentSolarMultiplier#subSurface` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the fields (returning the object, not an optional, like OpenStudio 3.12). |
-| `SurfacePropertyIncidentSolarMultiplier.new(model)` | Yes | Yes | `resources/epmodel.rb` | Native constructor used by the subsurface overload. |
 | `SurfacePropertyIncidentSolarMultiplier.new(subsurface)` |  |  | `resources/constructions.rb` | Constructor overload supplied by the compatibility shim. |
+| `SurfacePropertyIncidentSolarMultiplier.new(model)` | Yes | Yes | `resources/epmodel.rb` | Native constructor used by the subsurface overload. |
 | `SurfacePropertyOtherSideCoefficients#setConstantTemperatureSchedule(schedule)` |  |  | `resources/geometry.rb`, `resources/epmodel.rb` | Class-level shim writes the `Constant Temperature Schedule Name` pointer. |
 | `SurfacePropertyOtherSideCoefficients.new(model)` | Yes | Yes | `resources/geometry.rb` |  |
 | `TableIndependentVariable#setExtrapolationMethod` | Yes | Yes | `resources/model.rb` |  |

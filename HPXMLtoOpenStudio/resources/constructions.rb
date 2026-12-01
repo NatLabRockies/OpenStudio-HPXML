@@ -3105,15 +3105,7 @@ class Construction
       next if surface.is_a?(OpenStudio::Model::SubSurface) || is_internal_mass_definition || (not surface.adjacentSurface.is_initialized)
 
       if revconstr.nil?
-        if Version::UseEPModel
-          revconstr = Model.add_construction(
-            model,
-            name: "#{@name} reversed",
-            layers: materials.reverse
-          )
-        else
-          revconstr = constr.reverseConstruction
-        end
+        revconstr = constr.reverseConstruction
       end
       adjacent_surface = surface.adjacentSurface.get
       adjacent_surface.setConstruction(revconstr)
