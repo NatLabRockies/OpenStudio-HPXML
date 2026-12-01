@@ -498,7 +498,11 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     assert((abs_clg_load_delta < 1.5 * unit_multiplier) || (!abs_clg_load_frac.nil? && abs_clg_load_frac < 0.1))
   end
 
-  return if (hpxml.buildings.size > 1) || (hpxml.buildings[0].building_construction.number_of_units > 1)
+  if (hpxml.buildings.size > 1) || (hpxml.buildings[0].building_construction.number_of_units > 1)
+    sqlFile.close
+    GC.start()
+    return
+  end
 
   # Timestep
   timestep = hpxml_header.timestep.nil? ? 60 : hpxml_header.timestep

@@ -188,12 +188,12 @@ class WorkflowOtherTest < Minitest::Test
       command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\""
       if not invalid_variable_only
         command += ' --hourly ALL'
-        command += " --hourly 'Zone People Occupant Count'"
-        command += " --hourly 'Zone People Total Heating Energy'"
-        command += " --hourly 'MainsWater:Facility'"
+        command += " --hourly \"Zone People Occupant Count\""
+        command += " --hourly \"Zone People Total Heating Energy\""
+        command += " --hourly \"MainsWater:Facility\""
       end
-      command += " --hourly 'Foobar Variable'" # Test invalid output variable request
-      command += " --hourly 'Foobar:Meter'" # Test invalid output variable request
+      command += " --hourly \"Foobar Variable\"" # Test invalid output variable request
+      command += " --hourly \"Foobar:Meter\"" # Test invalid output variable request
       system(command, err: File::NULL)
 
       # Check for output files
@@ -228,7 +228,7 @@ class WorkflowOtherTest < Minitest::Test
     # Check that the simulation produces timeseries with requested outputs
     rb_path = File.join(File.dirname(__FILE__), '..', 'run_simulation.rb')
     xml = File.join(File.dirname(__FILE__), '..', 'sample_files', 'base.xml')
-    command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\" --hourly 'Zone People Occupant Count,MainsWater:Facility'"
+    command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\" --hourly \"Zone People Occupant Count,MainsWater:Facility\""
     success = system(command, err: File::NULL)
 
     refute(success)
@@ -238,7 +238,7 @@ class WorkflowOtherTest < Minitest::Test
     # Check that we can correctly skip the EnergyPlus simulation and reporting measures
     rb_path = File.join(File.dirname(__FILE__), '..', 'run_simulation.rb')
     xml = File.join(File.dirname(__FILE__), '..', 'sample_files', 'base.xml')
-    command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\" --timestep weather --hourly enduses --daily temperatures --monthly ALL --monthly 'Zone People Total Heating Energy' --daily 'MainsWater:Facility'"
+    command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\" --timestep weather --hourly enduses --daily temperatures --monthly ALL --monthly \"Zone People Total Heating Energy\" --daily \"MainsWater:Facility\""
     system(command, err: File::NULL)
 
     # Check for output files
