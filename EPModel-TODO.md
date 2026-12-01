@@ -216,8 +216,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Construction#reverseConstruction` |  |  | `resources/constructions.rb` | Missing EPModel method; called only by the OpenStudio 3.12 branch when assigning a construction to interzone surfaces. The EPModel branch creates a new `<name> reversed` construction with `Model.add_construction` instead of reusing one with the reversed layers. Remaining work: replace the switch with a `reverseConstruction` shim that shares the `Surface#createAdjacentSurface` shim's reuse-or-create logic. |
 | `Construction#setLayers` | Yes | Yes | `resources/model.rb` |  |
 | `Construction#setName` | Yes | Yes | `resources/model.rb` |  |
-| `Construction#uFactor(film_coefficient)` |  |  | `resources/constructions.rb` | Missing EPModel method. `check_surface_assembly_rvalue` returns early under EPModel, so EPModel runs skip the check that fails (or warns) when the construction R-value differs from the HPXML assembly R-value. Remaining work: shim `uFactor` (layer thickness/conductivity sum) and remove the early return. |
 | `Construction.new(model)` | Yes | Yes | `resources/model.rb` |  |
+| `ConstructionBase#uFactor(film_resistance)` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | Missing EPModel method, used by `check_surface_assembly_rvalue` to verify construction R-values against HPXML assembly R-values. Shim returns 1 / (film resistance + the layers' thermal resistances) for opaque layered constructions, the glazing U-factor for a single simple glazing layer, and an empty optional otherwise, matching OpenStudio 3.12. |
 | `ControllerOutdoorAir#setMinimumFractionofOutdoorAirSchedule(schedule)` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Native setter rejects schedules with discrete `OnOff` type limits (e.g., `alwaysOnDiscreteSchedule`, which makes evaporative cooler loops 100% outdoor air); OpenStudio 3.12 and EnergyPlus accept them. Because the rejected call logs `Cannot set the minimum fraction of outdoor air schedule because its schedule type limits are incompatible.` (failing the run.log check), the shim writes the field pointer directly for schedules with `Discrete` numeric type limits and calls the native setter otherwise. Without it, evaporative cooler results differed substantially (e.g., 4x cooling fan energy, 138 unmet hours). |
 | `ConvergenceLimits#setMaximumHVACIterations` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `ConvergenceLimits#setMinimumSystemTimestep` | Yes | Yes | `resources/simcontrols.rb` |  |
@@ -244,8 +244,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ElectricEquipment#setSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Schedule Name` object reference and supplies the legacy `Fractional` type limits when the schedule has none. |
 | `ElectricEquipment#setSpace(space)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Zone or ZoneList or Space or SpaceList Name` object reference. |
 | `ElectricEquipment#space` |  |  | `resources/epmodel.rb`, `resources/output.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `ElectricEquipment.new(model)` | Yes | Yes | `resources/epmodel.rb` | Creates the object held by the ElectricEquipmentDefinition façade. |
 | `ElectricEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim returns the underlying EPModel ElectricEquipment object held by the definition façade. |
+| `ElectricEquipment.new(model)` | Yes | Yes | `resources/epmodel.rb` | Creates the object held by the ElectricEquipmentDefinition façade. |
 | `ElectricEquipmentDefinition#setDesignLevel` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates the design level to the EPModel ElectricEquipment object. |
 | `ElectricEquipmentDefinition#setFractionLatent` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
 | `ElectricEquipmentDefinition#setFractionLost` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
@@ -297,8 +297,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `EnergyManagementSystemSensor#setKeyName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSensor#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSensor#setOutputVariableOrMeterName` | Yes | Yes | `resources/model.rb` | Used after construction as an overload workaround. |
-| `EnergyManagementSystemSensor.new(model)` | Yes | Yes | `resources/model.rb` | Uses model-only constructor, then sets the output name because the two-argument overload is unavailable. |
 | `EnergyManagementSystemSensor.new(model, output_var_or_meter_name)` |  |  | `resources/model.rb` | Missing EPModel overload; called only by the OpenStudio 3.12 branch. The EPModel branch uses the model-only constructor and `setOutputVariableOrMeterName`. |
+| `EnergyManagementSystemSensor.new(model)` | Yes | Yes | `resources/model.rb` | Uses model-only constructor, then sets the output name because the two-argument overload is unavailable. |
 | `EnergyManagementSystemSubroutine#addLine(line)` |  |  | `resources/airflow.rb`, `resources/epmodel.rb` | Shim appends a `ProgramLine` group, removes CR/LF and commas from program text, and stores `!` comments as field comments. |
 | `EnergyManagementSystemSubroutine#lines` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `EnergyManagementSystemProgram` line shims. |
 | `EnergyManagementSystemSubroutine#name` | Yes | Yes | `resources/airflow.rb` |  |
@@ -514,8 +514,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model.new` | Yes | Yes | `resources/meta_measure.rb` |  |
 | `ModelObject class .iddObjectType` | Yes | Yes | `resources/model.rb` | `merge_unit_models` finds unique objects by `OpenStudio::Model.const_get(osm_class).iddObjectType`, which returns `OS:` types in OpenStudio 3.x and EnergyPlus types in EPModel. |
 | `ModelObject#additionalProperties` |  |  | `resources/epmodel.rb` | Returns the process-local compatibility adapter. |
-| `ModelObject#clone` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Most EPModel classes inherit `IdfObject#clone`, which does not add the copy to the model (so casts like `clone.to_ScheduleConstant` fail). Shim adds the copy to the model and returns the typed object via `Model#get<Class>(handle)`, with its features. Classes with their own `clone` (e.g., `Loop`, the `Space` shim) are unaffected; `IdfObject#clone(keep_handle)` still uses the native method. |
 | `ModelObject#clone(model)` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Most EPModel classes inherit `IdfObject#clone`, which does not add the copy to the model (so casts like `clone.to_ScheduleConstant` fail). Shim adds the copy to the model and returns the typed object via `Model#get<Class>(handle)`, with its features. Classes with their own `clone` (e.g., `Loop`, the `Space` shim) are unaffected; `IdfObject#clone(keep_handle)` still uses the native method. |
+| `ModelObject#clone` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Most EPModel classes inherit `IdfObject#clone`, which does not add the copy to the model (so casts like `clone.to_ScheduleConstant` fail). Shim adds the copy to the model and returns the typed object via `Model#get<Class>(handle)`, with its features. Classes with their own `clone` (e.g., `Loop`, the `Space` shim) are unaffected; `IdfObject#clone(keep_handle)` still uses the native method. |
 | `ModelObject#directUseCount` |  |  | `resources/meta_measure.rb` | Missing EPModel method; called only by the OpenStudio 3.12 branch to remove unused always-on/off schedules from the translated workspace. The EPModel branch calls `remove_unused_schedule_constants` instead. |
 | `ModelObject#getTarget` | Yes | Yes | `resources/epmodel.rb` | Resolves object references in association shims. |
 | `ModelObject#iddObject` | Yes | Yes | `resources/epmodel.rb`, `resources/location.rb`, `resources/schedules.rb` | Used for generic RunPeriod field access and shim field lookup. |
@@ -735,14 +735,14 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `PumpVariableSpeed#setRatedPowerConsumption` | Yes | Yes | `resources/model.rb` |  |
 | `PumpVariableSpeed#setRatedPumpHead` | Yes | Yes | `resources/model.rb` |  |
 | `PumpVariableSpeed.new` | Yes | Yes | `resources/model.rb` |  |
-| `RunPeriod#getInt` | Yes | Yes | `resources/schedules.rb` | Generic field-index read of Begin Year. |
+| `RunPeriod#getInt` | Yes | Yes | `resources/schedules.rb` | Generic field-index read of Begin Year. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
 | `RunPeriod#iddObject` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb` | Retrieves field indices for generic RunPeriod field access. |
 | `RunPeriod#setBeginDayOfMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setBeginMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setEndDayOfMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setEndMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
-| `RunPeriod#setInt` | Yes | Yes | `resources/location.rb` | Generic field-index writes for Begin/End Year. |
-| `RunPeriod#setString` | Yes | Yes | `resources/location.rb` | Generic field-index write for Day of Week for Start Day. |
+| `RunPeriod#setInt` | Yes | Yes | `resources/location.rb` | Generic field-index writes for Begin/End Year. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
+| `RunPeriod#setString` | Yes | Yes | `resources/location.rb` | Generic field-index write for Day of Week for Start Day. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
 | `RunPeriodControlDaylightSavingTime#endDate` | Yes |  | tests, `resources/epmodel.rb` | EPModel returns the raw field string (e.g., `Mar 12`); shim parses it into an `OpenStudio::Date` in `getYearDescription.assumedYear` as 3.12 does. Tests look the object up via `OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType` rather than the `OS:` IDD name. |
 | `RunPeriodControlDaylightSavingTime#setEndDate` | Yes | Yes | `resources/location.rb` |  |
 | `RunPeriodControlDaylightSavingTime#setStartDate` | Yes | Yes | `resources/location.rb` |  |

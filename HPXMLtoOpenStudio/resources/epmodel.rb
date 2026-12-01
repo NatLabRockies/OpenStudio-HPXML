@@ -465,6 +465,25 @@ if Version::UseEPModel
       space
     end
 
+    # EPModel has no ConstructionBase#uFactor. Like OpenStudio 3.12, return 1 / (film resistance + the layers' thermal
+    # resistances) for opaque layered constructions, the glazing U-factor for a single simple glazing layer, and an empty
+    # optional otherwise (e.g., no layers).
+    unless OpenStudio::EPModel::ConstructionBase.method_defined?(:uFactor)
+      OpenStudio::EPModel::ConstructionBase.define_method(:uFactor) do |film_resistance|
+        layered = to_LayeredConstruction
+        layers = layered.is_initialized ? layered.get.layers.to_a : []
+        next OpenStudio::OptionalDouble.new if layers.empty?
+
+        opaque_layers = layers.map(&:to_OpaqueMaterial)
+        if opaque_layers.all?(&:is_initialized)
+          next OpenStudio::OptionalDouble.new(1.0 / (film_resistance + opaque_layers.sum { |layer| layer.get.thermalResistance }))
+        end
+
+        glazing = layers.size == 1 ? layers[0].to_SimpleGlazing : nil
+        glazing&.is_initialized ? OpenStudio::OptionalDouble.new(glazing.get.uFactor) : OpenStudio::OptionalDouble.new
+      end
+    end
+
     # EPModel createAdjacentSurface copies the construction, so both sides of the pair reference the same (possibly
     # non-symmetric) construction and EnergyPlus warns that the layers aren't reversed. OpenStudio 3.12 resets the new
     # surface's construction and its ForwardTranslator then assigns it the reverse of the original's construction

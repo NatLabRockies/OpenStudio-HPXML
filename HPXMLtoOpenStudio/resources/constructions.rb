@@ -2956,10 +2956,6 @@ module Constructions
   # @param match [Boolean] Whether we are expecting the construction R-value to match the target assembly R-value
   # @return [nil]
   def self.check_surface_assembly_rvalue(runner, surfaces, interior_film, exterior_film, assembly_r, match)
-    if Version::UseEPModel
-      return
-    end
-
     film_r = 0.0
     film_r += interior_film.rvalue unless interior_film.nil?
     film_r += exterior_film.rvalue unless exterior_film.nil?
