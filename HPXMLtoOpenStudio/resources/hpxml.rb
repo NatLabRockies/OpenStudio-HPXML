@@ -2370,8 +2370,8 @@ class HPXML < Object
 
   # Object for /HPXML/Building/BuildingDetails/BuildingSummary/Site/Neighbors/NeighborBuilding.
   class NeighborBuilding < BaseElement
-    ATTRS = [:orientation, # [String] Orientation (HPXML::OrientationXXX)
-             :azimuth,     # [Integer] Azimuth (deg)
+    ATTRS = [:azimuth,     # [Integer] Azimuth (deg),
+             :orientation, # [String] Orientation (HPXML::OrientationXXX)
              :distance,    # [Double] Distance (ft)
              :height]      # [Double] Height (ft)
     attr_accessor(*ATTRS)
@@ -2400,8 +2400,8 @@ class HPXML < Object
 
       neighbors = XMLHelper.create_elements_as_needed(building, ['BuildingDetails', 'BuildingSummary', 'Site', 'Neighbors'])
       neighbor_building = XMLHelper.add_element(neighbors, 'NeighborBuilding')
-      XMLHelper.add_element(neighbor_building, 'Orientation', @orientation, :string, @orientation_isdefaulted) unless @orientation.nil?
       XMLHelper.add_element(neighbor_building, 'Azimuth', @azimuth, :integer, @azimuth_isdefaulted) unless @azimuth.nil?
+      XMLHelper.add_element(neighbor_building, 'Orientation', @orientation, :string, @orientation_isdefaulted) unless @orientation.nil?
       XMLHelper.add_element(neighbor_building, 'Distance', @distance, :float) unless @distance.nil?
       XMLHelper.add_element(neighbor_building, 'Height', @height, :float) unless @height.nil?
     end
@@ -2413,8 +2413,8 @@ class HPXML < Object
     def from_doc(neighbor_building)
       return if neighbor_building.nil?
 
-      @orientation = XMLHelper.get_value(neighbor_building, 'Orientation', :string)
       @azimuth = XMLHelper.get_value(neighbor_building, 'Azimuth', :integer)
+      @orientation = XMLHelper.get_value(neighbor_building, 'Orientation', :string)
       @distance = XMLHelper.get_value(neighbor_building, 'Distance', :float)
       @height = XMLHelper.get_value(neighbor_building, 'Height', :float)
     end
