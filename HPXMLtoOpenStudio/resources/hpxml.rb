@@ -2362,13 +2362,13 @@ class HPXML < Object
     def from_doc(building)
       return if building.nil?
 
-      XMLHelper.get_elements(building, 'BuildingDetails/BuildingSummary/Site/extension/Neighbors/NeighborBuilding').each do |neighbor_building|
+      XMLHelper.get_elements(building, 'BuildingDetails/BuildingSummary/Site/Neighbors/NeighborBuilding').each do |neighbor_building|
         self << NeighborBuilding.new(@parent_object, neighbor_building)
       end
     end
   end
 
-  # Object for /HPXML/Building/BuildingDetails/BuildingSummary/Site/extension/Neighbors/NeighborBuilding.
+  # Object for /HPXML/Building/BuildingDetails/BuildingSummary/Site/Neighbors/NeighborBuilding.
   class NeighborBuilding < BaseElement
     ATTRS = [:orientation, # [String] Orientation (HPXML::OrientationXXX)
              :azimuth,     # [Integer] Azimuth (deg)
@@ -2398,7 +2398,7 @@ class HPXML < Object
     def to_doc(building)
       return if nil?
 
-      neighbors = XMLHelper.create_elements_as_needed(building, ['BuildingDetails', 'BuildingSummary', 'Site', 'extension', 'Neighbors'])
+      neighbors = XMLHelper.create_elements_as_needed(building, ['BuildingDetails', 'BuildingSummary', 'Site', 'Neighbors'])
       neighbor_building = XMLHelper.add_element(neighbors, 'NeighborBuilding')
       XMLHelper.add_element(neighbor_building, 'Orientation', @orientation, :string, @orientation_isdefaulted) unless @orientation.nil?
       XMLHelper.add_element(neighbor_building, 'Azimuth', @azimuth, :integer, @azimuth_isdefaulted) unless @azimuth.nil?

@@ -37,18 +37,6 @@
             <Fuel>electricity</Fuel>
             <Fuel>natural gas</Fuel>
           </FuelTypesAvailable>
-          <extension>
-            <Neighbors>
-              <NeighborBuilding>
-                <Azimuth>270</Azimuth>
-                <Distance>15.0</Distance>
-              </NeighborBuilding>
-              <NeighborBuilding>
-                <Azimuth>90</Azimuth>
-                <Distance>15.0</Distance>
-              </NeighborBuilding>
-            </Neighbors>
-          </extension>
         </Site>
         <BuildingConstruction>
           <ResidentialFacilityType>single-family detached</ResidentialFacilityType>

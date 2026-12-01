@@ -395,8 +395,9 @@
   <sch:pattern>
     <sch:title>[Site]</sch:title>
     <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site'>
-      <sch:assert role='ERROR' test='count(h:extension/h:Neighbors) &lt;= 1'>Expected at most one extension/Neighbors</sch:assert>
-      <!-- Moved/deprecated ShelterCoefficient input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/653 -->
+      <!-- Moved/deprecated extension/Neighbors input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2293 -->
+      <sch:assert role='ERROR' test='count(h:extension/h:Neighbors) = 0'>extension/Neighbors has been replaced by Neighbors</sch:assert>
+      <!-- Moved/deprecated extension/ShelterCoefficient input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/653 -->
       <sch:assert role='ERROR' test='count(h:extension/h:ShelterCoefficient) = 0'>extension/ShelterCoefficient has been replaced by ShieldingofHome</sch:assert>
       <!-- Moved/deprecated extension/GroundConductivity input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1391 -->
       <sch:assert role='ERROR' test='count(h:extension/h:GroundConductivity) = 0'>extension/GroundConductivity has been replaced by Soil/Conductivity</sch:assert>
@@ -412,23 +413,10 @@
   </sch:pattern>
 
   <sch:pattern>
-    <sch:title>[Neighbors]</sch:title>
-    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:extension/h:Neighbors'>
-      <sch:assert role='ERROR' test='count(h:NeighborBuilding) &gt;= 1'>Expected NeighborBuilding</sch:assert>
-    </sch:rule>
-  </sch:pattern>
-
-  <sch:pattern>
     <sch:title>[NeighborBuilding]</sch:title>
-    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:extension/h:Neighbors/h:NeighborBuilding'>
+    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:Neighbors/h:NeighborBuilding'>
       <sch:assert role='ERROR' test='count(h:Azimuth) + count(h:Orientation) &gt;= 1'>Expected Azimuth or Orientation</sch:assert>
-      <sch:assert role='ERROR' test='number(h:Azimuth) &gt;= 0 or not(h:Azimuth)'>Expected Azimuth to be greater than or equal to 0</sch:assert>
-      <sch:assert role='ERROR' test='number(h:Azimuth) &lt; 360 or not(h:Azimuth)'>Expected Azimuth to be less than 360</sch:assert>
-      <sch:assert role='ERROR' test='h:Orientation[text()="northeast" or text()="east" or text()="southeast" or text()="south" or text()="southwest" or text()="west" or text()="northwest" or text()="north"] or not(h:Orientation)'>Expected Orientation to be 'northeast' or 'east' or 'southeast' or 'south' or 'southwest' or 'west' or 'northwest' or 'north'</sch:assert>
       <sch:assert role='ERROR' test='count(h:Distance) = 1'>Expected Distance</sch:assert>
-      <sch:assert role='ERROR' test='number(h:Distance) &gt; 0 or not(h:Distance)'>Expected Distance to be greater than 0</sch:assert>
-      <sch:assert role='ERROR' test='count(h:Height) &lt;= 1'>Expected at most one Height</sch:assert>
-      <sch:assert role='ERROR' test='number(h:Height) &gt; 0 or not(h:Height)'>Expected Height to be greater than 0</sch:assert>
     </sch:rule>
   </sch:pattern>
 

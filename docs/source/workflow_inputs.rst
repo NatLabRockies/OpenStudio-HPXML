@@ -474,7 +474,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
   ``Soil/MoistureType``             string                 See [#]_     No        mixed     Soil moisture type
   ``Soil/Conductivity``             double    Btu/hr-ft-F  > 0          No        See [#]_  Soil thermal conductivity
   ``Soil/extension/Diffusivity``    double    ft2/hr       > 0          No        See [#]_  Soil thermal diffusivity
-  ``extension/Neighbors``           element                             No        <none>    Presence of neighboring buildings for solar shading
+  ``Neighbors``                     element                             No        <none>    Presence of neighboring buildings for solar shading
   ================================  ========  ===========  ===========  ========  ========  ============================================================
 
   .. [#] SiteType choices are "rural", "suburban", or "urban".
@@ -556,7 +556,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
 HPXML Neighbor Buildings
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-For each neighboring building defined, additional information is entered in a ``extension/Neighbors/NeighborBuilding``.
+For each neighboring building defined, additional information is entered in a ``Neighbors/NeighborBuilding``.
 
   ==============================  =================  ================  ========================  ========  ========  =============================================
   Element                         Type               Units             Constraints               Required  Default   Notes
