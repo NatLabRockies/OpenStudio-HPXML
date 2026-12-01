@@ -46,6 +46,7 @@ __Bugfixes__
 - Fixes possibility of iteration limit error when providing detailed HVAC performance data.
 - Fixes requested EnergyPlus timeseries output variables/meters not displayed in DView if they don't have units (for csv, not csv_dview output format).
 - Fixes ground-source heat pump water flow rates when multiple attached to a shared geothermal loop.
+- Improves standard geothermal heat pump model accuracy by fixing catalog data processing, curve coefficient regeneration and implementing consistent cycling loss.
 
 ## OpenStudio-HPXML v1.12.0
 
