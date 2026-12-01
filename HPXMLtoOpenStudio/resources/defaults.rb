@@ -8028,10 +8028,10 @@ module Defaults
         # Note: Product's ANSI/AHRI/ASHRAE ISO Standard 13256 table doesn't specify fluid flow rate;
         # Took largest GPM because it gave higher COP/EER that's closer to ANSI/AHRI/ASHRAE ISO Standard 13256 rated values)
 
-        clg_ap.cool_cap_curve_spec = [[-5.309852452949899, 6.981204108567993, -1.322742300724104, 0.308130738384676, 0.191433304333023]]
-        clg_ap.cool_power_curve_spec = [[-4.702606846186376, 0.362383327695714, 5.189831054755097, 0.151551364956016, -0.287611014130881]]
+        clg_ap.cool_cap_curve_spec = [[-5.45673914743616, 7.21707804210836, -1.36290276406064, 0.238445366128931, 0.206922102348096]]
+        clg_ap.cool_power_curve_spec = [[-4.83113078450561, 0.375969164441876, 5.27721078991026, 0.180662914943918, -0.294225008430316]]
         # Sensible fit uses the shared gross rated SHR of 0.708.
-        clg_ap.cool_sh_curve_spec = [[0.937189737668870, 19.010749325933553, -19.991781393850481, -0.092669092254645, 0.506883610415943, 0.128597723397383]]
+        clg_ap.cool_sh_curve_spec = [[1.01968124256748, 20.2826934383797, -21.33380993447, -0.0785466222458431, 0.44614776858809, 0.128346557441794]]
 
         cool_cop_ratios = [1.0]
         set_hvac_degradation_coefficient(cooling_system, true)
@@ -8243,8 +8243,8 @@ module Defaults
         # ISO fit reference: 32F EWT, 68F DB, 1200 cfm, 9.0 gpm.
 
         # Heating Curves
-        htg_ap.heat_cap_curve_spec = [[-5.252742735243644, -1.232438245370919, 7.439533769336590, 0.184605051322044, 0.167309933740408]]
-        htg_ap.heat_power_curve_spec = [[-6.056405164044527, 5.500482850919175, 1.820815176408075, -0.391502000465452, -0.003345574966702]]
+        htg_ap.heat_cap_curve_spec = [[-5.34794058220367, -1.24202323429504, 7.55105898329455, 0.175627787447995, 0.173822064918784]]
+        htg_ap.heat_power_curve_spec = [[-5.74659301508528, 5.26098659767379, 1.64449089397701, -0.298121860837914, 0.0115137147086723]]
         heat_cop_ratios = [1.0]
         set_hvac_degradation_coefficient(heating_system, true)
       when HPXML::GroundToAirHeatPumpModelTypeExperimental
