@@ -17,16 +17,12 @@ module Constructions
     end
     interior_film = Material.AirFilmIndoorRoof(UnitConversions.convert(surfaces[0].tilt, 'rad', 'deg'), hpxml_header.apply_ashrae140_assumptions)
     exterior_film = Material.AirFilmOutside(false, hpxml_header.apply_ashrae140_assumptions)
-    if hpxml_header.apply_ashrae140_assumptions
-      mat_ext_finish = Material.RoofMaterialAndSheathing(roof.roof_type, 0.5) # Combined roof material + OSB sheathing
-    else
-      mat_ext_finish = Material.RoofMaterialAndSheathing(roof.roof_type) # Combined roof material + OSB sheathing
-    end
-    mat_int_finish = Material.InteriorFinishMaterial(roof.interior_finish_type, roof.interior_finish_thickness)
+    mat_ext_finish = Material.RoofMaterialAndSheathing(roof.roof_type, hpxml_header.apply_ashrae140_assumptions) # Combined roof material + OSB sheathing
+    mat_int_finish = Material.InteriorFinish(roof.interior_finish_type, roof.interior_finish_thickness)
     if mat_int_finish.nil?
       fallback_mat_int_finish = nil
     else
-      fallback_mat_int_finish = Material.InteriorFinishMaterial(mat_int_finish.name, 0.1) # Try thin material
+      fallback_mat_int_finish = Material.InteriorFinish(mat_int_finish.name, 0.1) # Try thin material
     end
 
     install_grade = 1
@@ -101,17 +97,17 @@ module Constructions
     interior_film = Material.AirFilmIndoorWall
     if wall.is_exterior
       exterior_film = Material.AirFilmOutside(false, hpxml_header.apply_ashrae140_assumptions)
-      mat_ext_finish = Material.ExteriorFinishMaterial(wall.siding)
+      mat_ext_finish = Material.ExteriorFinish(wall.siding, nil, hpxml_header.apply_ashrae140_assumptions)
     else
       exterior_film = Material.AirFilmIndoorWall
       mat_ext_finish = nil
     end
-    mat_int_finish = Material.InteriorFinishMaterial(wall.interior_finish_type, wall.interior_finish_thickness)
+    mat_int_finish = Material.InteriorFinish(wall.interior_finish_type, wall.interior_finish_thickness)
 
     apply_wall_construction(runner, model, surfaces, wall.id, wall.wall_type, wall.insulation_assembly_r_value,
                             mat_int_finish, has_radiant_barrier, interior_film, exterior_film,
                             radiant_barrier_grade, mat_ext_finish, wall.solar_absorptance,
-                            wall.emittance)
+                            wall.emittance, hpxml_header)
   end
 
   # Applies a rim joist construction to the OpenStudio surfaces.
@@ -120,12 +116,13 @@ module Constructions
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param rim_joist [HPXML::RimJoist] The HPXML surface that defines the construction
   # @param surfaces [Array<OpenStudio::Model::Surface>] The surfaces to apply the construction to
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_rim_joist(runner, model, rim_joist, surfaces)
+  def self.apply_rim_joist(runner, model, rim_joist, surfaces, hpxml_header)
     interior_film = Material.AirFilmIndoorWall
     if rim_joist.is_exterior
       exterior_film = Material.AirFilmOutside
-      mat_ext_finish = Material.ExteriorFinishMaterial(rim_joist.siding)
+      mat_ext_finish = Material.ExteriorFinish(rim_joist.siding, nil, hpxml_header.apply_ashrae140_assumptions)
     else
       exterior_film = Material.AirFilmIndoorWall
       mat_ext_finish = nil
@@ -164,7 +161,7 @@ module Constructions
     if floor.is_ceiling
       interior_film = Material.AirFilmIndoorFloorAverage
       exterior_film = Material.AirFilmIndoorFloorAverage
-      mat_int_finish_or_covering = Material.InteriorFinishMaterial(floor.interior_finish_type, floor.interior_finish_thickness)
+      mat_int_finish_or_covering = Material.InteriorFinish(floor.interior_finish_type, floor.interior_finish_thickness)
       has_radiant_barrier = floor.radiant_barrier
       if has_radiant_barrier
         radiant_barrier_grade = floor.radiant_barrier_grade
@@ -251,8 +248,8 @@ module Constructions
     height_ag = height - foundation_wall.depth_below_grade
 
     assembly_r = foundation_wall.insulation_assembly_r_value
-    mat_int_finish = Material.InteriorFinishMaterial(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
-    mat_wall = Material.FoundationWallMaterial(foundation_wall.type, foundation_wall.thickness)
+    mat_int_finish = Material.InteriorFinish(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
+    mat_wall = Material.FoundationWall(foundation_wall.type, foundation_wall.thickness)
     if not assembly_r.nil?
       ext_rigid_height = height
       ext_rigid_offset = 0.0
@@ -301,13 +298,14 @@ module Constructions
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param foundation_wall [HPXML::FoundationWall] The HPXML surface that defines the construction
   # @param surface [OpenStudio::Model::Surface] The surface to apply the construction to
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_interzonal_foundation_wall(runner, model, foundation_wall, surface)
+  def self.apply_interzonal_foundation_wall(runner, model, foundation_wall, surface, hpxml_header)
     wall_type = HPXML::WallTypeConcrete
     interior_film = Material.AirFilmIndoorWall
     exterior_film = Material.AirFilmIndoorWall
     assembly_r = foundation_wall.insulation_assembly_r_value
-    mat_int_finish = Material.InteriorFinishMaterial(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
+    mat_int_finish = Material.InteriorFinish(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
     if assembly_r.nil?
       concrete_thick_in = foundation_wall.thickness
       int_r = foundation_wall.insulation_interior_r_value
@@ -319,7 +317,7 @@ module Constructions
     mat_ext_finish = nil
 
     apply_wall_construction(runner, model, [surface], foundation_wall.id, wall_type, assembly_r, mat_int_finish,
-                            false, interior_film, exterior_film, nil, mat_ext_finish, nil, nil)
+                            false, interior_film, exterior_film, nil, mat_ext_finish, nil, nil, hpxml_header)
   end
 
   # Creates a wood stud wall construction and applies it to the specified surfaces.
@@ -1933,7 +1931,7 @@ module Constructions
       furnThickness = UnitConversions.convert(furnMass / (furnDensity * furnAreaFraction), 'ft', 'in')
 
       # Define materials
-      mat_fm = Material.new(name: "furniture material #{space.name}", thick_in: furnThickness, k_in: furnConductivity, rho: furnDensity, cp: furnSpecHeat, tAbsOutside: 0.9, sAbsOutside: furnSolarAbsorptance)
+      mat_fm = Material.new(name: "furniture material #{space.name}", thick_in: furnThickness, k_in: furnConductivity, rho: furnDensity, cp: furnSpecHeat, tAbs: 0.9, sAbs: furnSolarAbsorptance)
 
       # Define construction
       constr = Construction.new("furniture construction #{space.name}", [1])
@@ -2405,20 +2403,21 @@ module Constructions
   # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
   # @param solar_absorptance [Double] Solar absorptance of the outermost material (frac)
   # @param emittance [Double] Emittance of the outermost material (frac)
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
   def self.apply_wall_construction(runner, model, surfaces, wall_id, wall_type, assembly_r, mat_int_finish,
                                    has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade,
-                                   mat_ext_finish, solar_absorptance, emittance)
+                                   mat_ext_finish, solar_absorptance, emittance, hpxml_header)
 
     if mat_ext_finish.nil?
       fallback_mat_ext_finish = nil
     else
-      fallback_mat_ext_finish = Material.ExteriorFinishMaterial(mat_ext_finish.name, 0.1) # Try thin material
+      fallback_mat_ext_finish = Material.ExteriorFinish(mat_ext_finish.name, 0.1, hpxml_header.apply_ashrae140_assumptions) # Try thin material
     end
     if mat_int_finish.nil?
       fallback_mat_int_finish = nil
     else
-      fallback_mat_int_finish = Material.InteriorFinishMaterial(mat_int_finish.name, 0.1) # Try thin material
+      fallback_mat_int_finish = Material.InteriorFinish(mat_int_finish.name, 0.1) # Try thin material
     end
 
     case wall_type
@@ -2599,7 +2598,7 @@ module Constructions
       fallback_mat_int_finish_or_covering = nil
     else
       if is_ceiling
-        fallback_mat_int_finish_or_covering = Material.InteriorFinishMaterial(mat_int_finish_or_covering.name, 0.1) # Try thin material
+        fallback_mat_int_finish_or_covering = Material.InteriorFinish(mat_int_finish_or_covering.name, 0.1) # Try thin material
       else
         fallback_mat_int_finish_or_covering = Material.CoveringBare(0.8, 0.01) # Try thin material
       end
@@ -2707,8 +2706,8 @@ module Constructions
     return if surfaces.empty?
 
     if type == 'wall'
-      mat_int_finish = Material.InteriorFinishMaterial(HPXML::InteriorFinishGypsumBoard, 0.5)
-      mat_ext_finish = Material.ExteriorFinishMaterial(HPXML::SidingTypeWood)
+      mat_int_finish = Material.InteriorFinish(HPXML::InteriorFinishGypsumBoard, 0.5)
+      mat_ext_finish = Material.ExteriorFinish(HPXML::SidingTypeWood)
       apply_wood_stud_wall(model, surfaces, 'AdiabaticWallConstruction',
                            0, 1, 3.5, true, 0.1, mat_int_finish, 0, 99, mat_ext_finish, false,
                            Material.AirFilmIndoorWall, Material.AirFilmIndoorWall, nil)
@@ -3098,7 +3097,7 @@ class Construction
     end
   end
 
-  # Sets solar absorptance and emittance for the outside face of the outermost construction material.
+  # Sets solar absorptance and emittance for the outermost construction material.
   #
   # @param solar_absorptance [Double] Material solar absorptance (frac)
   # @param emittance [Double] Material emittance (frac)
@@ -3106,8 +3105,8 @@ class Construction
   def set_exterior_material_properties(solar_absorptance = 0.75, emittance = 0.9)
     # We use index 1 because 0 is the exterior air film
     @layers_materials[1].each do |exterior_material|
-      exterior_material.sAbsOutside = solar_absorptance
-      exterior_material.tAbsOutside = emittance
+      exterior_material.sAbs = solar_absorptance
+      exterior_material.tAbs = emittance
     end
   end
 
@@ -3182,11 +3181,11 @@ class Construction
     end
 
     # Material solar absorptance
-    mat.sAbsOutside = curr_layer_materials[0].sAbsOutside # All paths have equal outside face solar absorptance
+    mat.sAbs = curr_layer_materials[0].sAbs # All paths have equal solar absorptance
     mat.sAbsInside = curr_layer_materials[0].sAbsInside # All paths have equal inside face solar absorptance
 
     # Material thermal absorptance
-    mat.tAbsOutside = curr_layer_materials[0].tAbsOutside # All paths have equal outside face thermal absorptance
+    mat.tAbs = curr_layer_materials[0].tAbs # All paths have equal thermal absorptance
     mat.tAbsInside = curr_layer_materials[0].tAbsInside # All paths have equal inside face thermal absorptance
 
     return mat
@@ -3271,8 +3270,8 @@ class Construction
       next unless layer_materials.size > 1
 
       thick_in = nil
-      solar_abs_outside = nil
-      emitt_outside = nil
+      solar_abs = nil
+      emitt = nil
       solar_abs_inside = nil
       emitt_inside = nil
       layer_materials.each do |mat|
@@ -3281,24 +3280,24 @@ class Construction
         elsif thick_in != mat.thick_in
           fail 'Invalid construction: Materials in a layer have different thicknesses.'
         end
-        if solar_abs_outside.nil?
-          solar_abs_outside = mat.sAbsOutside
-        elsif solar_abs_outside != mat.sAbsOutside
-          fail 'Invalid construction: Materials in a layer have different outside face solar absorptances.'
+        if solar_abs.nil?
+          solar_abs = mat.sAbs
+        elsif solar_abs != mat.sAbs
+          fail 'Invalid construction: Materials in a layer have different solar absorptances.'
         end
-        if emitt_outside.nil?
-          emitt_outside = mat.tAbsOutside
-        elsif emitt_outside != mat.tAbsOutside
-          fail 'Invalid construction: Materials in a layer have different outside face thermal absorptances.'
+        if emitt.nil?
+          emitt = mat.tAbs
+        elsif emitt != mat.tAbs
+          fail 'Invalid construction: Materials in a layer have different thermal absorptances.'
         end
         if solar_abs_inside.nil?
-          solar_abs_inside = mat.sAbsInside || mat.sAbsOutside
-        elsif solar_abs_inside != (mat.sAbsInside || mat.sAbsOutside)
+          solar_abs_inside = mat.sAbsInside || mat.sAbs
+        elsif solar_abs_inside != (mat.sAbsInside || mat.sAbs)
           fail 'Invalid construction: Materials in a layer have different inside face solar absorptances.'
         end
         if emitt_inside.nil?
-          emitt_inside = mat.tAbsInside || mat.tAbsOutside
-        elsif emitt_inside != (mat.tAbsInside || mat.tAbsOutside)
+          emitt_inside = mat.tAbsInside || mat.tAbs
+        elsif emitt_inside != (mat.tAbsInside || mat.tAbs)
           fail 'Invalid construction: Materials in a layer have different inside face thermal absorptances.'
         end
       end
@@ -3340,10 +3339,11 @@ class Construction
         conductivity: UnitConversions.convert(material.k, 'Btu/(hr*ft*R)', 'W/(m*K)'),
         density: UnitConversions.convert(material.rho, 'lbm/ft^3', 'kg/m^3'),
         specific_heat: UnitConversions.convert(material.cp, 'Btu/(lbm*R)', 'J/(kg*K)'),
-        thermal_abs_outside: material.tAbsOutside,
-        solar_abs_outside: material.sAbsOutside,
+        thermal_abs: material.tAbs,
+        solar_abs: material.sAbs,
         thermal_abs_inside: material.tAbsInside,
-        solar_abs_inside: material.sAbsInside
+        solar_abs_inside: material.sAbsInside,
+        roughness: material.roughness
       )
     end
     return mat

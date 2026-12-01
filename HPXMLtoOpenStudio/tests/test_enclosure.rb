@@ -217,15 +217,15 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     end
     cases = []
 
-    materials = [material.call('outside solar 1'), material.call('outside solar 2')]
-    materials[0].sAbsOutside = 0.6
-    materials[1].sAbsOutside = 0.7
-    cases << [materials, 'Invalid construction: Materials in a layer have different outside face solar absorptances.']
+    materials = [material.call('solar 1'), material.call('solar 2')]
+    materials[0].sAbs = 0.6
+    materials[1].sAbs = 0.7
+    cases << [materials, 'Invalid construction: Materials in a layer have different solar absorptances.']
 
-    materials = [material.call('outside thermal 1'), material.call('outside thermal 2')]
-    materials[0].tAbsOutside = 0.8
-    materials[1].tAbsOutside = 0.9
-    cases << [materials, 'Invalid construction: Materials in a layer have different outside face thermal absorptances.']
+    materials = [material.call('thermal 1'), material.call('thermal 2')]
+    materials[0].tAbs = 0.8
+    materials[1].tAbs = 0.9
+    cases << [materials, 'Invalid construction: Materials in a layer have different thermal absorptances.']
 
     materials = [material.call('inside solar 1'), material.call('inside solar 2')]
     materials[0].sAbsInside = 0.6
@@ -1207,6 +1207,76 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     left_right_wall_length = wall_other_housing_unit.area / wall_height
     front_back_wall_length = ((wall_outside.area / wall_height) - left_right_wall_length) / 2.0
     assert_in_delta(0.6667, front_back_wall_length / left_right_wall_length, 0.01)
+  end
+
+  def test_material_roughnesses
+    def check_roughnesses(model, hpxml, hpxml_bldg)
+      hpxml_bldg.roofs.each do |roof|
+        os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with?("#{roof.id}:") || s.name.to_s == roof.id }
+        os_construction = os_surface.construction.get.to_LayeredConstruction.get
+        exterior_layer = os_construction.getLayer(0).to_StandardOpaqueMaterial.get
+        if hpxml.header.apply_ashrae140_assumptions
+          assert_equal('Rough', exterior_layer.roughness)
+        else
+          case roof.roof_type
+          when HPXML::RoofTypeConcrete
+            assert_equal('VeryRough', exterior_layer.roughness)
+          when HPXML::RoofTypeEPS
+            assert_equal('Rough', exterior_layer.roughness)
+          when HPXML::RoofTypeAsphaltShingles, HPXML::RoofTypeWoodShingles, HPXML::RoofTypeShingles
+            assert_equal('MediumRough', exterior_layer.roughness)
+          when HPXML::RoofTypeClayTile, HPXML::RoofTypePlasticRubber
+            assert_equal('MediumSmooth', exterior_layer.roughness)
+          when HPXML::RoofTypeMetal
+            assert_equal('Smooth', exterior_layer.roughness)
+          else
+            fail "Unexpected roof material: #{roof.roof_type}."
+          end
+        end
+      end
+
+      (hpxml_bldg.walls + hpxml_bldg.rim_joists).each do |wall|
+        os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with?("#{wall.id}:") || s.name.to_s == wall.id }
+        os_construction = os_surface.construction.get.to_LayeredConstruction.get
+        exterior_layer = os_construction.getLayer(0).to_StandardOpaqueMaterial.get
+        if hpxml.header.apply_ashrae140_assumptions
+          assert_equal('Rough', exterior_layer.roughness)
+        else
+          case wall.siding
+          when HPXML::SidingTypeStucco, HPXML::SidingTypeSyntheticStucco
+            assert_equal('VeryRough', exterior_layer.roughness)
+          when HPXML::SidingTypeBrick, HPXML::SidingTypeStone, HPXML::SidingTypeCompositeShingle, HPXML::SidingTypeNotPresent
+            assert_equal('Rough', exterior_layer.roughness)
+          when HPXML::SidingTypeFiberCement, HPXML::SidingTypeMasonite
+            assert_equal('MediumRough', exterior_layer.roughness)
+          when HPXML::SidingTypeWood, HPXML::SidingTypeAsbestos
+            assert_equal('MediumSmooth', exterior_layer.roughness)
+          when HPXML::SidingTypeVinyl, HPXML::SidingTypeAluminum
+            assert_equal('Smooth', exterior_layer.roughness)
+          else
+            fail "Unexpected siding: #{wall.siding}."
+          end
+        end
+      end
+    end
+
+    # Test roof exterior finishes
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-enclosure-rooftypes.xml'))
+    model, hpxml, hpxml_bldg = _test_measure(args_hash)
+    check_roughnesses(model, hpxml, hpxml_bldg)
+
+    # Test wall exterior finishes
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-enclosure-walltypes.xml'))
+    model, hpxml, hpxml_bldg = _test_measure(args_hash)
+    check_roughnesses(model, hpxml, hpxml_bldg)
+
+    # Test ASHRAE 140 exterior finishes
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, '../tests/ASHRAE_Standard_140/L100AC.xml'))
+    model, hpxml, hpxml_bldg = _test_measure(args_hash)
+    check_roughnesses(model, hpxml, hpxml_bldg)
   end
 
   def _check_surface(hpxml_surface, os_surface, expected_layer_names, radiant_barrier_emittance = nil)
