@@ -484,44 +484,6 @@ if Version::UseEPModel
       end
     end
 
-    # EPModel has no Construction#reverseConstruction. Like OpenStudio 3.12, return the construction itself when its
-    # layers are symmetric, else an existing construction with the reversed layers, else a new "<name> Reversed".
-    unless OpenStudio::EPModel::Construction.method_defined?(:reverseConstruction)
-      OpenStudio::EPModel::Construction.define_method(:reverseConstruction) do
-        layer_handles = layers.map { |layer| layer.handle.to_s }
-        next self if layer_handles == layer_handles.reverse
-
-        reversed = model.getConstructions.find { |candidate| candidate.layers.map { |layer| layer.handle.to_s } == layer_handles.reverse }
-        next reversed unless reversed.nil?
-
-        reversed = OpenStudio::EPModel::Construction.new(model)
-        reversed.setName("#{nameString} Reversed")
-        reversed.setLayers(layers.reverse)
-        reversed
-      end
-    end
-
-    # EPModel's Surface#construction logs a warning whenever the adjacent surface has a different construction, which is
-    # expected for interzone pairs (the adjacent surface has the reverse construction); OpenStudio 3.12 doesn't. Read the
-    # Construction Name target directly (e.g., for check_surface_assembly_rvalue).
-    OpenStudio::EPModel::Surface.define_method(:construction) do
-      target = getTarget(iddObject.getFieldIndex('Construction Name').get)
-      target.is_initialized ? target.get.to_ConstructionBase : OpenStudio::EPModel::OptionalConstructionBase.new
-    end
-
-    # EPModel createAdjacentSurface copies the construction, so both sides of the pair reference the same (possibly
-    # non-symmetric) construction and EnergyPlus warns that the layers aren't reversed. OpenStudio 3.12 resets the new
-    # surface's construction and its ForwardTranslator then assigns it the original's reverseConstruction; do that here.
-    native_create_adjacent_surface = OpenStudio::EPModel::Surface.instance_method(:createAdjacentSurface)
-    OpenStudio::EPModel::Surface.define_method(:createAdjacentSurface) do |*args|
-      adjacent_surface = native_create_adjacent_surface.bind(self).call(*args)
-      next adjacent_surface unless adjacent_surface.is_initialized && construction.is_initialized
-
-      original = construction.get.to_Construction
-      adjacent_surface.get.setConstruction(original.get.reverseConstruction) if original.is_initialized
-      adjacent_surface
-    end
-
     OpenStudio::EPModel::Space.define_method(:transformation) do
       EPModelCompatibility.space_transformation(self)
     end
@@ -554,19 +516,6 @@ if Version::UseEPModel
         true
       end
     end
-
-    # EPModel defaults new subsurfaces to Window. Like OpenStudio 3.x (SubSurface::defaultSubSurfaceType without a parent
-    # surface), default to Skylight for tilts below 60 or at least 179 degrees, otherwise FixedWindow.
-    OpenStudio::EPModel::SubSurface.singleton_class.prepend(Module.new do
-      def new(*args)
-        sub_surface = super
-        if (args.size == 2) && args[0].respond_to?(:each) && sub_surface.subSurfaceType.casecmp('Window').zero?
-          tilt_deg = sub_surface.tilt * 180.0 / Math::PI
-          sub_surface.setSubSurfaceType(((tilt_deg < 60) || (tilt_deg >= 179)) ? 'Skylight' : 'FixedWindow')
-        end
-        sub_surface
-      end
-    end)
 
     # EPModel removes only the object itself; like OpenStudio 3.x, also remove the children: a surface's subsurfaces,
     # and a space's surfaces (with their subsurfaces) and interior partition surfaces.

@@ -93,8 +93,8 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 **Coverage** of the 940 API methods in the table:
 
-- **Native EPModel?:** 660 (70.2%)
-- **Works As-Is?:** 572 (60.9%)
+- **Native EPModel?:** 661 (70.3%)
+- **Works As-Is?:** 576 (61.3%)
 
 Recount after editing the table:
 
@@ -213,7 +213,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `CoilWaterHeatingDesuperheater#heatRejectionTarget` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Shim returns the `Tank Name` target. |
 | `CoilWaterHeatingDesuperheater#setHeatingSource(coil)` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Native setter writes the source pointer; shim also sets the EnergyPlus object type. |
 | `Construction#name` | Yes | Yes | `resources/airflow.rb` |  |
-| `Construction#reverseConstruction` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | Missing EPModel method, used to assign interzone surfaces the reverse construction. Like OpenStudio 3.12, the shim returns the construction itself when its layers are symmetric, else an existing construction with the reversed layers, else a new `<name> Reversed`. The `Surface#createAdjacentSurface` shim uses it too. |
+| `Construction#reverseConstruction` | Yes | Yes | `resources/constructions.rb` |  |
 | `Construction#setLayers` | Yes | Yes | `resources/model.rb` |  |
 | `Construction#setName` | Yes | Yes | `resources/model.rb` |  |
 | `Construction.new(model)` | Yes | Yes | `resources/model.rb` |  |
@@ -899,7 +899,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `SubSurface#shadingSurfaceGroups` |  |  | `resources/geometry.rb`, `resources/epmodel.rb` | Missing EPModel APIs; shim ports the OpenStudio 3.12 algorithm, creating a `Shading:Zone:Detailed` object (base surface: the window's surface) in a process-local shading group that records the space and shaded subsurface. Space shading surfaces move with the virtual space transformation. |
 | `SubSurface#subSurfaceType` | Yes | Yes | `resources/epmodel.rb` | Validates allowed types in the incident-solar multiplier constructor shim. |
 | `SubSurface#vertices` | Yes | Yes | `resources/geometry.rb` |  |
-| `SubSurface.new(vertices, model)` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/geometry.rb`, `resources/epmodel.rb` | EPModel defaults the subsurface type to `Window`; constructor shim applies the OpenStudio 3.x default (`Skylight` below 60 or at least 179 degrees tilt, otherwise `FixedWindow`), which BuildResidentialHPXML relies on to identify skylights. |
+| `SubSurface.new(vertices, model)` | Yes | Yes | `BuildResidentialHPXML/resources/geometry.rb`, `resources/geometry.rb` | Native constructor applies the OpenStudio 3.x default type (`Skylight` or `FixedWindow` by tilt), which BuildResidentialHPXML relies on to identify skylights. |
 | `SubSurfaceVector#each` | Yes | Yes | `resources/geometry.rb` |  |
 | `SubSurfaceVector#to_ary` |  |  | `resources/epmodel.rb` | Converts the native vector to an Array for existing `Array#+` use in `geometry.rb`. |
 | `SupplyAirflowRatioField.fromCoolingRatio(cooling_ratio)` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Compatibility façade stores the cooling ratio and leaves the heating ratio for that speed as `Autosize`. |
@@ -907,8 +907,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Surface#<=>` | Yes | Yes | `resources/geometry.rb` |  |
 | `Surface#adjacentFoundation` |  |  | `resources/geometry.rb`, `resources/epmodel.rb` | Shim resolves the stored Kiva handle to a typed optional. |
 | `Surface#adjacentSurface` | Yes | Yes | `resources/constructions.rb` |  |
-| `Surface#construction` | Yes |  | `resources/constructions.rb`, `resources/epmodel.rb` | Native getter logs `Surface '...' and its adjacent surface '...' have different constructions.` whenever an interzone pair has different constructions, which is expected (the adjacent surface has the reverse construction) and which OpenStudio 3.12 doesn't log; the run.log check rejects it. Shim reads the `Construction Name` target directly. |
-| `Surface#createAdjacentSurface` | Yes |  | `resources/geometry.rb`, `resources/model.rb`, `resources/epmodel.rb` | EPModel copies the construction to the new surface, so both sides reference the same construction and EnergyPlus warns that an interzone construction isn't reversed (whole SFA/MF building runs, where `merge_unit_models` links units after constructions are assigned). OpenStudio 3.12 resets the new surface's construction and its ForwardTranslator assigns the reverse; the shim assigns the new surface the original's `reverseConstruction` (see the `Construction#reverseConstruction` shim). Unlike 3.12, the reverse doesn't follow later construction changes on the original surface. |
+| `Surface#construction` | Yes | Yes | `resources/constructions.rb` |  |
+| `Surface#createAdjacentSurface` | Yes | Yes | `resources/geometry.rb`, `resources/model.rb` | Native method assigns the new surface the original's `reverseConstruction`. Unlike 3.12, the reverse doesn't follow later construction changes on the original surface. |
 | `Surface#createSurfacePropertyExposedFoundationPerimeter` |  |  | `resources/constructions.rb` | Shim creates and links the property through `Surface Name`. |
 | `Surface#netArea` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Native `PlanarSurface#netArea` returns the gross area without subtracting subsurfaces; shim subtracts each subsurface's `multiplier * grossArea`, matching OpenStudio 3.x. |
 | `Surface#outsideBoundaryCondition` | Yes | Yes | `resources/geometry.rb` |  |
