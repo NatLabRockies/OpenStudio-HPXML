@@ -370,8 +370,8 @@ class WorkflowOtherTest < Minitest::Test
     annual_output_path = File.join(run_dir, 'results_annual.csv')
     assert(File.exist? annual_output_path)
     result_rows = CSV.read(annual_output_path, headers: false)
-    heating_loads_no_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Delivered' }[1]).round(2)
-    supp_heat_loads_no_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Heat Pump Backup' }[1]).round(2)
+    heating_loads_no_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Delivered' }[1])
+    supp_heat_loads_no_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Heat Pump Backup' }[1])
     supp_heat_energy_no_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'End Use: Electricity: Heating Heat Pump Backup (' }[1]).round(2)
 
     # Run the test file with supplemental heat during defrost
@@ -384,11 +384,11 @@ class WorkflowOtherTest < Minitest::Test
     annual_output_path = File.join(run_dir, 'results_annual.csv')
     assert(File.exist? annual_output_path)
     result_rows = CSV.read(annual_output_path, headers: false)
-    heating_loads_with_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Delivered' }[1]).round(2)
-    supp_heat_loads_with_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Heat Pump Backup' }[1]).round(2)
+    heating_loads_with_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Delivered' }[1])
+    supp_heat_loads_with_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'Load: Heating: Heat Pump Backup' }[1])
     supp_heat_energy_with_defrost_backup = Float(result_rows.find { |r| r[0].to_s.start_with? 'End Use: Electricity: Heating Heat Pump Backup (' }[1]).round(2)
-    assert_equal(heating_loads_no_defrost_backup, heating_loads_with_defrost_backup)
-    assert_equal(supp_heat_loads_no_defrost_backup, supp_heat_loads_with_defrost_backup)
+    assert_in_delta(heating_loads_no_defrost_backup, heating_loads_with_defrost_backup, 0.01)
+    assert_in_delta(supp_heat_loads_no_defrost_backup, supp_heat_loads_with_defrost_backup, 0.01)
     assert_operator(supp_heat_energy_with_defrost_backup, :>, supp_heat_energy_no_defrost_backup)
   end
 

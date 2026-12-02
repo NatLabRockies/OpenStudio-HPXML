@@ -8,6 +8,7 @@ __Features__
 - **Breaking change**: Conditioned crawlspaces are no longer allowed; use unvented crawlspace instead.
 - **Breaking change**: For heat pump water heaters, ``HeatingCapacity`` is now *input* rather than *output* capacity, similar to other water heater types.
 - **Breaking change**: Deprecates the ``--ep-input-format`` argument from run_simulation.rb.
+- **Breaking change**: Temporarily disables the experimental ground-source heat pump model.
 - Water heater updates:
   - Allows modeling 120V HPWHs (including dedicated vs shared circuits) using `WaterHeatingSystem/HPWHVoltage`.
   - Allows modeling water heaters with a mixing valve using `HasMixingValve` and `MixingValveSetpoint`; assumes a mixing valve when water heater setpoint > 140F.
@@ -20,6 +21,7 @@ __Features__
 - Updates garage ventilation rate to be SLA=1/150 (same as a vented crawlspace).
 - Reverts E+ radiant exchange algorithm from CarrollMRT to ScriptF.
 - Adds min/max value warnings for clothes washer and dishwasher label inputs (e.g., `LabelElectricRate` and `LabelGasRate`).
+- Adds wall/roof roughness to EnergyPlus materials depending on wall siding type and roofing material type.
 - HPXMLtoOpenStudio measure: Allow output files to be individually skipped from being written.
 
 __Bugfixes__
@@ -45,6 +47,7 @@ __Bugfixes__
 - Fixes possibility of iteration limit error when providing detailed HVAC performance data.
 - Fixes requested EnergyPlus timeseries output variables/meters not displayed in DView if they don't have units (for csv, not csv_dview output format).
 - Fixes ground-source heat pump water flow rates when multiple attached to a shared geothermal loop.
+- Improves standard geothermal heat pump model accuracy by fixing catalog data processing, curve coefficient regeneration and implementing consistent cycling loss.
 
 ## OpenStudio-HPXML v1.12.0
 

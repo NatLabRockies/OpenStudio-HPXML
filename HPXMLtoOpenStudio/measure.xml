@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>d557c766-e12f-42fc-bca5-3a07536256c9</version_id>
-  <version_modified>2026-11-25T18:20:54Z</version_modified>
+  <version_id>9f56c075-942b-419e-8f59-47a530266d51</version_id>
+  <version_modified>2026-12-02T16:34:33Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -211,13 +211,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>FFDAEBA9</checksum>
+      <checksum>99147B41</checksum>
     </file>
     <file>
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>184B9454</checksum>
+      <checksum>895E53CA</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -241,7 +241,7 @@
       <filename>constructions.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>65121C83</checksum>
+      <checksum>51B00BC8</checksum>
     </file>
     <file>
       <filename>data/Xing_okstate_0664D_13659_Table_A-3.csv</filename>
@@ -367,7 +367,7 @@
       <filename>defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>0FB3F82E</checksum>
+      <checksum>F7319A46</checksum>
     </file>
     <file>
       <filename>electric_panel.rb</filename>
@@ -379,13 +379,13 @@
       <filename>energyplus.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C8F6877C</checksum>
+      <checksum>17386180</checksum>
     </file>
     <file>
       <filename>epmodel.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C725F600</checksum>
+      <checksum>DEC141B0</checksum>
     </file>
     <file>
       <filename>generator.rb</filename>
@@ -397,7 +397,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>974D6D9E</checksum>
+      <checksum>2947B320</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -427,7 +427,7 @@
       <filename>hpxml_schematron/EPvalidator.sch</filename>
       <filetype>sch</filetype>
       <usage_type>resource</usage_type>
-      <checksum>6A7EFD4A</checksum>
+      <checksum>477C8789</checksum>
     </file>
     <file>
       <filename>hpxml_schematron/iso-schematron.xsd</filename>
@@ -439,13 +439,13 @@
       <filename>hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>491CB80F</checksum>
+      <checksum>C76D7036</checksum>
     </file>
     <file>
       <filename>hvac_sizing.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>5814AF12</checksum>
+      <checksum>567FF0D7</checksum>
     </file>
     <file>
       <filename>internal_gains.rb</filename>
@@ -469,7 +469,7 @@
       <filename>materials.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>421ED570</checksum>
+      <checksum>B552E6B4</checksum>
     </file>
     <file>
       <filename>math.rb</filename>
@@ -499,7 +499,7 @@
       <filename>model.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>099F9F71</checksum>
+      <checksum>1AC681D2</checksum>
     </file>
     <file>
       <filename>output.rb</filename>
@@ -679,7 +679,7 @@
       <filename>schedules.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>B06892D9</checksum>
+      <checksum>4AFFB40F</checksum>
     </file>
     <file>
       <filename>simcontrols.rb</filename>
@@ -721,7 +721,7 @@
       <filename>waterheater.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>FA046DD7</checksum>
+      <checksum>3949381A</checksum>
     </file>
     <file>
       <filename>weather.rb</filename>
@@ -769,13 +769,13 @@
       <filename>test_enclosure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>F05FC5C8</checksum>
+      <checksum>85F8A19C</checksum>
     </file>
     <file>
       <filename>test_epmodel.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>4E5D6AF0</checksum>
+      <checksum>8C6B05D1</checksum>
     </file>
     <file>
       <filename>test_generator.rb</filename>
@@ -793,13 +793,13 @@
       <filename>test_hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>DA6EB76B</checksum>
+      <checksum>3E8BDDAB</checksum>
     </file>
     <file>
       <filename>test_hvac_sizing.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>90704749</checksum>
+      <checksum>4AC619E3</checksum>
     </file>
     <file>
       <filename>test_lighting.rb</filename>
@@ -811,7 +811,7 @@
       <filename>test_location.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>1E1B5E1B</checksum>
+      <checksum>D2187C8A</checksum>
     </file>
     <file>
       <filename>test_miscloads.rb</filename>
@@ -853,7 +853,7 @@
       <filename>test_water_heater.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>34C3B473</checksum>
+      <checksum>61C2A7A9</checksum>
     </file>
     <file>
       <filename>test_weather.rb</filename>
