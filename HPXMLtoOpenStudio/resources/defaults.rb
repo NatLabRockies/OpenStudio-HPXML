@@ -1957,6 +1957,8 @@ module Defaults
 
     # Convert SEER/EER/HSPF to SEER2/EER2/HSPF2
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
+      next unless hvac_system.fraction_cool_load_served > 0
+
       if hvac_system.is_a?(HPXML::CoolingSystem)
         next unless [HPXML::HVACTypeCentralAirConditioner,
                      HPXML::HVACTypeMiniSplitAirConditioner].include? hvac_system.cooling_system_type
@@ -1976,6 +1978,8 @@ module Defaults
       hvac_system.cooling_efficiency_eer = nil
     end
     hpxml_bldg.heat_pumps.each do |heat_pump|
+      next unless heat_pump.fraction_heat_load_served > 0
+
       next unless [HPXML::HVACTypeHeatPumpAirToAir,
                    HPXML::HVACTypeHeatPumpMiniSplit].include? heat_pump.heat_pump_type
       next unless heat_pump.heating_efficiency_hspf2.nil?
@@ -1987,12 +1991,63 @@ module Defaults
 
     # Convert EER to CEER
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
+      next unless hvac_system.fraction_cool_load_served > 0
       next unless HVAC.is_room_dx_hvac_system(hvac_system)
       next unless hvac_system.cooling_efficiency_ceer.nil?
 
       hvac_system.cooling_efficiency_ceer = HVAC.calc_ceer_from_eer(hvac_system).round(2)
       hvac_system.cooling_efficiency_ceer_isdefaulted = true
       hvac_system.cooling_efficiency_eer = nil
+    end
+
+    # For HPs that *only* provide heating (or cooling), and where the efficiency
+    # for the other mode is omitted, guess at a reasonable efficiency value based
+    # on the provided efficiency of the other mode.
+    # Regressions derived from the options in BuildResidentialHPXML's
+    # hvac_heat_pump.tsv, which are based on the AHRI product listing.
+    hpxml_bldg.heat_pumps.each do |hp|
+      if [HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpMiniSplit].include? hp.heat_pump_type
+        # ASHP or MSHP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpMiniSplit && hp.distribution_system.nil? # Ductless MSHP
+          m, b = 0.323, 2.9624
+        else # Central system
+          m, b = 0.3041, 2.9434
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_seer2.nil?
+          hp.cooling_efficiency_seer2 = ((hp.heating_efficiency_hspf2 - b) / m).round(2)
+          hp.cooling_efficiency_seer2_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_hspf2.nil?
+          hp.heating_efficiency_hspf2 = (hp.cooling_efficiency_seer2 * m + b).round(2)
+          hp.heating_efficiency_hspf2_isdefaulted = true
+        end
+      elsif [HPXML::HVACTypeHeatPumpPTHP, HPXML::HVACTypeHeatPumpRoom].include? hp.heat_pump_type
+        # PTHP or Room HP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpPTHP # PTHP
+          m, b = 0.2626, 0.4865
+        else # Room HP
+          m, b = 0.26, 0.5125
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_ceer.nil?
+          hp.cooling_efficiency_ceer = ((hp.heating_efficiency_cop - b) / m).round(2)
+          hp.cooling_efficiency_ceer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = (hp.cooling_efficiency_ceer * m + b).round(2)
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
+        # GSHP
+        m, b = 0.052, 2.8238
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
+          hp.cooling_efficiency_eer = ((hp.heating_efficiency_cop - b) / m).round(2)
+          hp.cooling_efficiency_eer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = (hp.cooling_efficiency_eer * m + b).round(2)
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      end
     end
 
     # Default HVAC autosizing factors
