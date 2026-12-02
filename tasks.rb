@@ -41,6 +41,9 @@ def create_hpxmls
     # Uncomment following line to debug single file
     # next unless hpxml_filename.include? 'base-atticroof-conditioned.xml'
 
+    # Experimental GHP model temporarily disabled
+    next if hpxml_filename.include?('experimental') && (hpxml_filename.include?('ghp') || hpxml_filename.include?('ground-to-air-heat-pump'))
+
     puts "[#{hpxml_i + 1}/#{json_inputs.size}] Generating #{hpxml_filename}..."
     hpxml_path = File.join(workflow_dir, hpxml_filename)
     abs_hpxml_files << File.absolute_path(hpxml_path)
