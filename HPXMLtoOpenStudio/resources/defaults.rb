@@ -2014,11 +2014,11 @@ module Defaults
           m, b = 0.3041, 2.9434
         end
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_seer2.nil?
-          hp.cooling_efficiency_seer2 = ((hp.heating_efficiency_hspf2 - b) / m).round(2)
+          hp.cooling_efficiency_seer2 = ((hp.heating_efficiency_hspf2 - b) / m).round(1)
           hp.cooling_efficiency_seer2_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_hspf2.nil?
-          hp.heating_efficiency_hspf2 = (hp.cooling_efficiency_seer2 * m + b).round(2)
+          hp.heating_efficiency_hspf2 = (hp.cooling_efficiency_seer2 * m + b).round(1)
           hp.heating_efficiency_hspf2_isdefaulted = true
         end
       elsif [HPXML::HVACTypeHeatPumpPTHP, HPXML::HVACTypeHeatPumpRoom].include? hp.heat_pump_type
@@ -2029,22 +2029,22 @@ module Defaults
           m, b = 0.26, 0.5125
         end
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_ceer.nil?
-          hp.cooling_efficiency_ceer = ((hp.heating_efficiency_cop - b) / m).round(2)
+          hp.cooling_efficiency_ceer = ((hp.heating_efficiency_cop - b) / m).round(1)
           hp.cooling_efficiency_ceer_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
-          hp.heating_efficiency_cop = (hp.cooling_efficiency_ceer * m + b).round(2)
+          hp.heating_efficiency_cop = (hp.cooling_efficiency_ceer * m + b).round(1)
           hp.heating_efficiency_cop_isdefaulted = true
         end
       elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
         # GSHP
         m, b = 0.052, 2.8238
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
-          hp.cooling_efficiency_eer = ((hp.heating_efficiency_cop - b) / m).round(2)
+          hp.cooling_efficiency_eer = ((hp.heating_efficiency_cop - b) / m).round(1)
           hp.cooling_efficiency_eer_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
-          hp.heating_efficiency_cop = (hp.cooling_efficiency_eer * m + b).round(2)
+          hp.heating_efficiency_cop = (hp.cooling_efficiency_eer * m + b).round(1)
           hp.heating_efficiency_cop_isdefaulted = true
         end
       end
