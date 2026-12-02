@@ -1957,8 +1957,6 @@ module Defaults
 
     # Convert SEER/EER/HSPF to SEER2/EER2/HSPF2
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
-      next unless hvac_system.fraction_cool_load_served > 0
-
       if hvac_system.is_a?(HPXML::CoolingSystem)
         next unless [HPXML::HVACTypeCentralAirConditioner,
                      HPXML::HVACTypeMiniSplitAirConditioner].include? hvac_system.cooling_system_type
@@ -1966,7 +1964,7 @@ module Defaults
         next unless [HPXML::HVACTypeHeatPumpAirToAir,
                      HPXML::HVACTypeHeatPumpMiniSplit].include? hvac_system.heat_pump_type
       end
-      if hvac_system.cooling_efficiency_seer2.nil?
+      if hvac_system.cooling_efficiency_seer2.nil? && (not hvac_system.cooling_efficiency_seer.nil?)
         hvac_system.cooling_efficiency_seer2 = HVAC.calc_seer2_from_seer(hvac_system).round(2)
         hvac_system.cooling_efficiency_seer2_isdefaulted = true
         hvac_system.cooling_efficiency_seer = nil
@@ -1978,11 +1976,9 @@ module Defaults
       hvac_system.cooling_efficiency_eer = nil
     end
     hpxml_bldg.heat_pumps.each do |heat_pump|
-      next unless heat_pump.fraction_heat_load_served > 0
-
       next unless [HPXML::HVACTypeHeatPumpAirToAir,
                    HPXML::HVACTypeHeatPumpMiniSplit].include? heat_pump.heat_pump_type
-      next unless heat_pump.heating_efficiency_hspf2.nil?
+      next unless heat_pump.heating_efficiency_hspf2.nil? && (not heat_pump.heating_efficiency_hspf.nil?)
 
       heat_pump.heating_efficiency_hspf2 = HVAC.calc_hspf2_from_hspf(heat_pump).round(2)
       heat_pump.heating_efficiency_hspf2_isdefaulted = true
@@ -2014,11 +2010,11 @@ module Defaults
           m, b = 0.3041, 2.9434
         end
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_seer2.nil?
-          hp.cooling_efficiency_seer2 = ((hp.heating_efficiency_hspf2 - b) / m).round(1)
+          hp.cooling_efficiency_seer2 = [((hp.heating_efficiency_hspf2 - b) / m).round(1), 7.6].max
           hp.cooling_efficiency_seer2_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_hspf2.nil?
-          hp.heating_efficiency_hspf2 = (hp.cooling_efficiency_seer2 * m + b).round(1)
+          hp.heating_efficiency_hspf2 = [(hp.cooling_efficiency_seer2 * m + b).round(1), 5.1].max
           hp.heating_efficiency_hspf2_isdefaulted = true
         end
       elsif [HPXML::HVACTypeHeatPumpPTHP, HPXML::HVACTypeHeatPumpRoom].include? hp.heat_pump_type
@@ -2029,22 +2025,22 @@ module Defaults
           m, b = 0.26, 0.5125
         end
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_ceer.nil?
-          hp.cooling_efficiency_ceer = ((hp.heating_efficiency_cop - b) / m).round(1)
+          hp.cooling_efficiency_ceer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
           hp.cooling_efficiency_ceer_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
-          hp.heating_efficiency_cop = (hp.cooling_efficiency_ceer * m + b).round(1)
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_ceer * m + b).round(1), 2.0].max
           hp.heating_efficiency_cop_isdefaulted = true
         end
       elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
         # GSHP
         m, b = 0.052, 2.8238
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
-          hp.cooling_efficiency_eer = ((hp.heating_efficiency_cop - b) / m).round(1)
+          hp.cooling_efficiency_eer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
           hp.cooling_efficiency_eer_isdefaulted = true
         end
         if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
-          hp.heating_efficiency_cop = (hp.cooling_efficiency_eer * m + b).round(1)
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_eer * m + b).round(1), 2.0].max
           hp.heating_efficiency_cop_isdefaulted = true
         end
       end
