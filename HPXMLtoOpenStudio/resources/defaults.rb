@@ -1201,10 +1201,29 @@ module Defaults
 
       # Foundation type fractions
       fnd_type_fracs = {}
-      hpxml_bldg.foundations.each do |foundation|
-        fnd_type_fracs[foundation.foundation_type] = 0.0 if fnd_type_fracs[foundation.foundation_type].nil?
-        area = (hpxml_bldg.floors + hpxml_bldg.slabs).select { |surface| surface.interior_adjacent_to == foundation.to_location }.map { |surface| surface.area }.sum
-        fnd_type_fracs[foundation.foundation_type] += area
+      [HPXML::FoundationTypeSlab,
+       HPXML::FoundationTypeAboveApartment,
+       HPXML::FoundationTypeBasementConditioned,
+       HPXML::FoundationTypeCrawlspaceUnvented,
+       HPXML::FoundationTypeBasementUnconditioned,
+       HPXML::FoundationTypeCrawlspaceVented,
+       HPXML::FoundationTypeBellyAndWing,
+       HPXML::FoundationTypeAmbient].each do |foundation_type|
+        if foundation_type == HPXML::FoundationTypeAboveApartment
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationOtherHousingUnit && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeBellyAndWing
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationManufacturedHomeBelly }
+        elsif foundation_type == HPXML::FoundationTypeAmbient
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationOutside && floor.is_floor }
+        else
+          # Get area from slab surfaces
+          surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::get_location_from_foundation_type(foundation_type) }
+        end
+        area = surfaces.map { |surface| surface.area }.sum
+        next if area <= 0
+
+        fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
+        fnd_type_fracs[foundation_type] += area
       end
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
@@ -6103,7 +6122,7 @@ module Defaults
     duct_loc_fracs.each do |duct_location, area_fraction|
       if (HPXML::conditioned_locations + HPXML::multifamily_common_space_locations + [HPXML::LocationUnderSlab, HPXML::LocationExteriorWall, HPXML::LocationOutside, HPXML::LocationRoofDeck, HPXML::LocationManufacturedHomeBelly]).include? duct_location
         c_duct -= 0.12381 * area_fraction
-      elsif [HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
+      elsif [HPXML::LocationAtticVented, HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
         c_duct += 0.07126 * area_fraction
       elsif HPXML::vented_locations.include? duct_location
         c_duct += 0.18072 * area_fraction
