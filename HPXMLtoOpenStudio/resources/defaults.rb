@@ -1199,13 +1199,23 @@ module Defaults
        HPXML::FoundationTypeBasementUnconditioned,
        HPXML::FoundationTypeCrawlspaceVented,
        HPXML::FoundationTypeBellyAndWing,
-       HPXML::FoundationTypeAmbient].each do |foundation_type|
+       HPXML::FoundationTypeAmbient,
+       HPXML::FoundationTypeGarage].each do |foundation_type|
         if foundation_type == HPXML::FoundationTypeAboveApartment
           surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOtherHousingUnit, HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
         elsif foundation_type == HPXML::FoundationTypeBellyAndWing
           surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) }
         elsif foundation_type == HPXML::FoundationTypeAmbient
           surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOutside, HPXML::LocationOtherNonFreezingSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeGarage
+          # A floor between garage and conditioned space could represent a below-grade garage under conditioned space
+          # or an above-grade garage under a bonus room. So we'll use the presence of foundation walls to infer when
+          # the garage is below-grade.
+          if hpxml_bldg.foundation_walls.any? { |fw| fw.interior_adjacent_to == HPXML::LocationGarage }
+            surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::LocationGarage }
+          else
+            surfaces = []
+          end
         else
           # Get area from slab surfaces
           surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::get_location_from_foundation_type(foundation_type) }
@@ -6103,7 +6113,7 @@ module Defaults
         c_foundation -= 0.036992 * area_fraction
       when HPXML::FoundationTypeBasementConditioned, HPXML::FoundationTypeCrawlspaceUnvented
         c_foundation += 0.108713 * area_fraction
-      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
+      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeGarage, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
         c_foundation += 0.180352 * area_fraction
       else
         fail "Unexpected foundation type: #{foundation_type}"
