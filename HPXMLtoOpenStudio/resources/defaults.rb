@@ -1189,15 +1189,6 @@ module Defaults
           duct_loc_fracs[duct.duct_location] += duct.duct_fraction_area * supply_or_return_fraction * hvac_frac
         end
       end
-      sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
-      if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
-        fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
-      elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
-        # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
-        # This will ensure ductless systems have same result as ducts in conditioned space.
-        duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
-        duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
-      end
 
       # Foundation type fractions
       fnd_type_fracs = {}
@@ -1225,6 +1216,8 @@ module Defaults
         fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
         fnd_type_fracs[foundation_type] += area
       end
+      fail 'Could not determine foundation type fractions.' if fnd_type_fracs.empty?
+
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
         # Convert to fractions that sum to 1
@@ -6116,6 +6109,17 @@ module Defaults
       else
         fail "Unexpected foundation type: #{foundation_type}"
       end
+    end
+
+    # Ducts (weight by fraction)
+    sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
+    if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
+      fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
+    elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
+      # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
+      # This will ensure ductless systems have same result as ducts in conditioned space.
+      duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
+      duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
     end
 
     c_duct = 0.0
