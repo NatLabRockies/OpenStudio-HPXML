@@ -725,7 +725,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.air_infiltration_measurements[0].leakiness_description = HPXML::LeakinessTight
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_infiltration_values(default_hpxml_bldg, 2000 * 8, false, 9.7 * 0.686)
+    _test_default_infiltration_values(default_hpxml_bldg, 2000 * 8, false, 7.3)
 
     # Test for ductless == conditioned ducts
     hpxml, hpxml_bldg = _get_base_building()
