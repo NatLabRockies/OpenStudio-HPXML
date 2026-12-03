@@ -36,14 +36,12 @@
             <Fuel>electricity</Fuel>
             <Fuel>natural gas</Fuel>
           </FuelTypesAvailable>
-          <extension>
-            <Neighbors>
-              <NeighborBuilding>
-                <Azimuth>90</Azimuth>
-                <Distance>15.0</Distance>
-              </NeighborBuilding>
-            </Neighbors>
-          </extension>
+          <Neighbors>
+            <NeighborBuilding>
+              <Azimuth>90</Azimuth>
+              <Distance>15.0</Distance>
+            </NeighborBuilding>
+          </Neighbors>
         </Site>
         <BuildingConstruction>
           <ResidentialFacilityType>apartment unit</ResidentialFacilityType>

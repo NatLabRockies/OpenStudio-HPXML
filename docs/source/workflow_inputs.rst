@@ -72,7 +72,7 @@ These features may require shorter timesteps, allow more sophisticated simulatio
   .. [#] HeatPumpBackupCapacityIncrement is currently only allowed with a 1 minute timestep.
   .. [#] HeatPumpBackupCapacityIncrement allows modeling multi-stage electric heat pump backup with time-based staging.
          If not provided, the heat pump backup is modeled with a single stage.
-  .. [#] GroundToAirHeatPumpModelType choices are "standard" and "experimental".
+  .. [#] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental" is currently disabled.
   .. [#] Use "standard" for standard ground-to-air heat pump modeling.
          Use "experimental" for an improved model that better accounts for coil staging.
 
@@ -474,7 +474,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
   ``Soil/MoistureType``             string                 See [#]_     No        mixed     Soil moisture type
   ``Soil/Conductivity``             double    Btu/hr-ft-F  > 0          No        See [#]_  Soil thermal conductivity
   ``Soil/extension/Diffusivity``    double    ft2/hr       > 0          No        See [#]_  Soil thermal diffusivity
-  ``extension/Neighbors``           element                             No        <none>    Presence of neighboring buildings for solar shading
+  ``Neighbors``                     element                             No        <none>    Presence of neighboring buildings for solar shading
   ================================  ========  ===========  ===========  ========  ========  ============================================================
 
   .. [#] SiteType choices are "rural", "suburban", or "urban".
@@ -556,7 +556,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
 HPXML Neighbor Buildings
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-For each neighboring building defined, additional information is entered in a ``extension/Neighbors/NeighborBuilding``.
+For each neighboring building defined, additional information is entered in a ``Neighbors/NeighborBuilding``.
 
   ==============================  =================  ================  ========================  ========  ========  =============================================
   Element                         Type               Units             Constraints               Required  Default   Notes
@@ -846,8 +846,8 @@ Additional inputs for ACCA Manual J design loads, used for sizing HVAC equipment
   .. [#] DailyTemperatureRange choices are "low", "medium", or "high".
   .. [#] If DailyTemperatureRange not provided, the cooling drybulb temperature range is obtained from the DESIGN CONDITIONS header section inside the EPW weather file.
          If not available in the EPW header, it is calculated from the 8760 hourly temperatures in the EPW.
-  .. [#] Any heating setpoint other than 70F is not in compliance with Manual J.
-  .. [#] Any cooling setpoint other than 75F is not in compliance with Manual J.
+  .. [#] According to Manual J, a heating setpoint of 70F is mandatory, unless superseded by a code, regulation, or documented health requirement.
+  .. [#] According to Manual J, a cooling setpoint of 75F is mandatory, unless superseded by a code, regulation, or documented health requirement.
   .. [#] If HumiditySetpoint not provided, defaults to 0.45 in a dry climate, otherwise 0.5.
   .. [#] If HumidityDifference not provided, it is calculated from the other inputs/defaults and the cooling humidity ratio.
          The cooling humidity ratio is calculated from the DESIGN CONDITIONS header section inside the EPW weather file or, if not available, the 8760 hourly temperatures in the EPW.
@@ -1280,7 +1280,7 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
   .. [#] If neither Azimuth nor Orientation provided, and it's a *pitched* roof, modeled as four surfaces of equal area facing every direction.
          Azimuth/Orientation is irrelevant for *flat* roofs.
   .. [#] RoofType child element choices are ``WoodFrame``, ``StructuralInsulatedPanel``, ``SteelFrame``, or ``SolidConcrete``.
-  .. [#] RoofMaterial choices are "asphalt or fiberglass shingles", "wood shingles or shakes", "shingles", "slate or tile shingles", "metal surfacing", "plastic/rubber/synthetic sheeting", "expanded polystyrene sheathing", or "concrete tiles".
+  .. [#] RoofMaterial choices are "asphalt or fiberglass shingles", "wood shingles or shakes", "shingles", "slate or tile shingles", "metal surfacing", "plastic/rubber/synthetic sheeting", or "concrete tiles".
   .. [#] RoofColor choices are "dark", "medium dark", "medium", "medium light", "light", "white", or "reflective".
   .. [#] If SolarAbsorptance not provided, defaults based on RoofMaterial and RoofColor:
 
@@ -1295,8 +1295,6 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
          \- **metal surfacing**: dark=0.90, medium dark=0.80, medium=0.70, medium light=0.60, light=0.50, white=0.35, reflective=0.25
 
          \- **plastic/rubber/synthetic sheeting**: dark=0.90, medium dark=0.78, medium=0.65, medium light=0.53, light=0.40, white=0.30, reflective=0.25
-
-         \- **expanded polystyrene sheathing**: dark=0.92, medium dark=0.89, medium=0.85, medium light=0.80, light=0.75, white=0.75, reflective=0.25
 
          \- **concrete tiles**: dark=0.85, medium dark=0.80, medium=0.75, medium light=0.65, light=0.40, white=0.30, reflective=0.25
 

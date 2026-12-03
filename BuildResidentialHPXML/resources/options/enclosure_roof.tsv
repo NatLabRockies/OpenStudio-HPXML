@@ -10,7 +10,6 @@ Option Name	Type	Unconditioned Assembly R-Value [F-ft2-hr/Btu]	Conditioned Assem
 "Wood Frame, IECC U-0.030"	WoodFrame	33.33	33.33
 "Wood Frame, IECC U-0.026"	WoodFrame	38.46	38.46
 "Wood Frame, IECC U-0.024"	WoodFrame	41.67	41.67
-"ASHRAE 140 Tests: Wood Frame, Uninsulated"	WoodFrame	1.99	
 			
 # Type: The type of roof.			
 # Unconditioned Assembly R-Value: Assembly R-value for the roof if above an unconditioned attic.			
