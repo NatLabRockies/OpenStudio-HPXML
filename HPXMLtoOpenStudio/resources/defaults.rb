@@ -1987,9 +1987,8 @@ module Defaults
 
     # Convert EER to CEER
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
-      next unless hvac_system.fraction_cool_load_served > 0
       next unless HVAC.is_room_dx_hvac_system(hvac_system)
-      next unless hvac_system.cooling_efficiency_ceer.nil?
+      next unless hvac_system.cooling_efficiency_ceer.nil? && (not hvac_system.cooling_efficiency_eer.nil?)
 
       hvac_system.cooling_efficiency_ceer = HVAC.calc_ceer_from_eer(hvac_system).round(2)
       hvac_system.cooling_efficiency_ceer_isdefaulted = true
