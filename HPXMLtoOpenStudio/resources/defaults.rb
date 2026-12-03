@@ -1201,11 +1201,11 @@ module Defaults
        HPXML::FoundationTypeBellyAndWing,
        HPXML::FoundationTypeAmbient].each do |foundation_type|
         if foundation_type == HPXML::FoundationTypeAboveApartment
-          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationOtherHousingUnit && floor.is_floor }
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOtherHousingUnit, HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
         elsif foundation_type == HPXML::FoundationTypeBellyAndWing
-          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationManufacturedHomeBelly }
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) }
         elsif foundation_type == HPXML::FoundationTypeAmbient
-          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && floor.exterior_adjacent_to == HPXML::LocationOutside && floor.is_floor }
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOutside, HPXML::LocationOtherNonFreezingSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
         else
           # Get area from slab surfaces
           surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::get_location_from_foundation_type(foundation_type) }
@@ -1216,7 +1216,6 @@ module Defaults
         fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
         fnd_type_fracs[foundation_type] += area
       end
-      fail 'Could not determine foundation type fractions.' if fnd_type_fracs.empty?
 
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
