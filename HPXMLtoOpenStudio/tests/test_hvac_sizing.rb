@@ -35,8 +35,7 @@ class HPXMLtoOpenStudioHVACSizingTest < Minitest::Test
                            HPXML::HVACTypeHeatPumpRoom]
 
     sizing_results = {}
-    args_hash = { 'hpxml_path' => File.absolute_path(@tmp_hpxml_path),
-                  'skip_validation' => true }
+    args_hash = { 'hpxml_path' => File.absolute_path(@tmp_hpxml_path) }
     Dir["#{@sample_files_path}/base-hvac*.xml"].each do |hvac_hpxml|
       next if hvac_hpxml.include? 'autosize'
       next if hvac_hpxml.include? 'detailed-performance' # Autosizing not allowed

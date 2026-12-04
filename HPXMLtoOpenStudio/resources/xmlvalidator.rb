@@ -140,13 +140,13 @@ module XMLValidator
     unmergeable.each { |rule| patterns << [rule] }
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<!-- AUTO-GENERATED from EPvalidator.sch by "openstudio tasks.rb update_measures"; do not edit. -->',
-             '<sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron">']
+             "<!-- AUTO-GENERATED from #{File.basename(schematron_path)} by 'openstudio tasks.rb update_measures'; do not edit. -->",
+             "<sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>"]
     lines += ns_elements.map { |e| "  #{e}" }
     patterns.each_with_index do |rules, i|
       lines << '  <sch:pattern>'
       lines << "    <sch:title>[Merged #{i + 1}]</sch:title>"
-      rules.each { |rule| lines << "    #{rule.to_xml}" }
+      rules.each { |rule| lines << "    #{rule.to_xml.gsub('"', "'").gsub('&quot;', '"')}" }
       lines << '  </sch:pattern>'
     end
     lines << '</sch:schema>'
