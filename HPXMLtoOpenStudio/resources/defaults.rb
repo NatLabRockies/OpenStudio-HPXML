@@ -1196,30 +1196,57 @@ module Defaults
           duct_loc_fracs[duct.duct_location] += duct.duct_fraction_area * supply_or_return_fraction * hvac_frac
         end
       end
-      sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
-      if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
-        fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
-      elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
-        # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
-        # This will ensure ductless systems have same result as ducts in conditioned space.
-        duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
-        duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
-      end
 
       # Foundation type fractions
       fnd_type_fracs = {}
-      hpxml_bldg.foundations.each do |foundation|
-        fnd_type_fracs[foundation.foundation_type] = 0.0 if fnd_type_fracs[foundation.foundation_type].nil?
-        area = (hpxml_bldg.floors + hpxml_bldg.slabs).select { |surface| surface.interior_adjacent_to == foundation.to_location }.map { |surface| surface.area }.sum
-        fnd_type_fracs[foundation.foundation_type] += area
+      [HPXML::FoundationTypeSlab,
+       HPXML::FoundationTypeAboveApartment,
+       HPXML::FoundationTypeBasementConditioned,
+       HPXML::FoundationTypeCrawlspaceUnvented,
+       HPXML::FoundationTypeBasementUnconditioned,
+       HPXML::FoundationTypeCrawlspaceVented,
+       HPXML::FoundationTypeBellyAndWing,
+       HPXML::FoundationTypeAmbient,
+       HPXML::FoundationTypeGarage].each do |foundation_type|
+        if foundation_type == HPXML::FoundationTypeAboveApartment
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOtherHousingUnit, HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeBellyAndWing
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeAmbient
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOutside, HPXML::LocationOtherNonFreezingSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeGarage
+          if hpxml_bldg.foundation_walls.any? { |fw| fw.interior_adjacent_to == HPXML::LocationGarage }
+            # A floor between garage and conditioned space could represent a below-grade garage under conditioned space
+            # or an above-grade garage under a bonus room. So we'll use the presence of foundation walls to infer when
+            # the garage is below-grade.
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
+          elsif fnd_type_fracs.empty?
+            # Handle a dwelling unit entirely above a above-grade garage
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
+          else
+            surfaces = []
+          end
+        else
+          # Get area from slab surfaces
+          surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::get_location_from_foundation_type(foundation_type) }
+        end
+        area = surfaces.map { |surface| surface.area }.sum
+        next if area <= 0
+
+        fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
+        fnd_type_fracs[foundation_type] += area
       end
+      fail 'Could not determine foundation type fractions for infiltration.' if fnd_type_fracs.empty?
+
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
         # Convert to fractions that sum to 1
         fnd_type_fracs[foundation_type] /= sum_fnd_area unless sum_fnd_area == 0.0
       end
 
-      ach50 = get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz, fnd_type_fracs, duct_loc_fracs, infil_measurement.leakiness_description)
+      is_sealed = [HPXML::LeakinessVeryTight, HPXML::LeakinessTight].include? infil_measurement.leakiness_description
+
+      ach50 = get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz, fnd_type_fracs, duct_loc_fracs, is_sealed)
       infil_measurement.house_pressure = 50
       infil_measurement.house_pressure_isdefaulted = true
       infil_measurement.unit_of_measure = HPXML::UnitsACH
@@ -1971,7 +1998,7 @@ module Defaults
         next unless [HPXML::HVACTypeHeatPumpAirToAir,
                      HPXML::HVACTypeHeatPumpMiniSplit].include? hvac_system.heat_pump_type
       end
-      if hvac_system.cooling_efficiency_seer2.nil?
+      if hvac_system.cooling_efficiency_seer2.nil? && (not hvac_system.cooling_efficiency_seer.nil?)
         hvac_system.cooling_efficiency_seer2 = HVAC.calc_seer2_from_seer(hvac_system).round(2)
         hvac_system.cooling_efficiency_seer2_isdefaulted = true
         hvac_system.cooling_efficiency_seer = nil
@@ -1985,7 +2012,7 @@ module Defaults
     hpxml_bldg.heat_pumps.each do |heat_pump|
       next unless [HPXML::HVACTypeHeatPumpAirToAir,
                    HPXML::HVACTypeHeatPumpMiniSplit].include? heat_pump.heat_pump_type
-      next unless heat_pump.heating_efficiency_hspf2.nil?
+      next unless heat_pump.heating_efficiency_hspf2.nil? && (not heat_pump.heating_efficiency_hspf.nil?)
 
       heat_pump.heating_efficiency_hspf2 = HVAC.calc_hspf2_from_hspf(heat_pump).round(2)
       heat_pump.heating_efficiency_hspf2_isdefaulted = true
@@ -1995,11 +2022,61 @@ module Defaults
     # Convert EER to CEER
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
       next unless HVAC.is_room_dx_hvac_system(hvac_system)
-      next unless hvac_system.cooling_efficiency_ceer.nil?
+      next unless hvac_system.cooling_efficiency_ceer.nil? && (not hvac_system.cooling_efficiency_eer.nil?)
 
       hvac_system.cooling_efficiency_ceer = HVAC.calc_ceer_from_eer(hvac_system).round(2)
       hvac_system.cooling_efficiency_ceer_isdefaulted = true
       hvac_system.cooling_efficiency_eer = nil
+    end
+
+    # For HPs that *only* provide heating (or cooling), and where the efficiency
+    # for the other mode is omitted, guess at a reasonable efficiency value based
+    # on the provided efficiency of the other mode.
+    # Regressions derived from the options in BuildResidentialHPXML's
+    # hvac_heat_pump.tsv, which are based on the AHRI product listing.
+    hpxml_bldg.heat_pumps.each do |hp|
+      if [HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpMiniSplit].include? hp.heat_pump_type
+        # ASHP or MSHP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpMiniSplit && hp.distribution_system.nil? # Ductless MSHP
+          m, b = 0.323, 2.9624
+        else # Central system
+          m, b = 0.3041, 2.9434
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_seer2.nil?
+          hp.cooling_efficiency_seer2 = [((hp.heating_efficiency_hspf2 - b) / m).round(1), 7.6].max
+          hp.cooling_efficiency_seer2_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_hspf2.nil?
+          hp.heating_efficiency_hspf2 = [(hp.cooling_efficiency_seer2 * m + b).round(1), 5.1].max
+          hp.heating_efficiency_hspf2_isdefaulted = true
+        end
+      elsif [HPXML::HVACTypeHeatPumpPTHP, HPXML::HVACTypeHeatPumpRoom].include? hp.heat_pump_type
+        # PTHP or Room HP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpPTHP # PTHP
+          m, b = 0.2626, 0.4865
+        else # Room HP
+          m, b = 0.26, 0.5125
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_ceer.nil?
+          hp.cooling_efficiency_ceer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
+          hp.cooling_efficiency_ceer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_ceer * m + b).round(1), 2.0].max
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
+        # GSHP
+        m, b = 0.052, 2.8238
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
+          hp.cooling_efficiency_eer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
+          hp.cooling_efficiency_eer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_eer * m + b).round(1), 2.0].max
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      end
     end
 
     # Default HVAC autosizing factors
@@ -6012,21 +6089,13 @@ module Defaults
   # @param iecc_cz [String] IECC climate zone
   # @param fnd_type_fracs [Hash] Map of foundation type => area fraction
   # @param duct_loc_fracs [Hash] Map of duct location => area fraction
-  # @param leakiness_description [String] Leakiness description to qualitatively describe the dwelling unit infiltration
-  # @param is_sealed [Boolean] True if the dwelling unit was professionally air sealed (intended to be used by Home Energy Score)
+  # @param is_sealed [Boolean] True if the dwelling unit was professionally air sealed
   # @return [Double] Calculated ACH50 value
   def self.get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz,
-                                  fnd_type_fracs, duct_loc_fracs, leakiness_description = nil, is_sealed = false)
+                                  fnd_type_fracs, duct_loc_fracs, is_sealed)
     # Constants
     c_floor_area = -0.002078
     c_height = 0.06375
-    # Multiplier summarized from Manual J 5A & 5B tables, average of all (values at certain leakiness description / average leakiness)
-    leakage_multiplier_map = { HPXML::LeakinessVeryTight => 0.355,
-                               HPXML::LeakinessTight => 0.686,
-                               HPXML::LeakinessAverage => 1.0,
-                               HPXML::LeakinessLeaky => 1.549,
-                               HPXML::LeakinessVeryLeaky => 2.085 }
-    leakage_multiplier = leakiness_description.nil? ? 1.0 : leakage_multiplier_map[leakiness_description]
     c_sealed = is_sealed ? -0.288 : 0.0
 
     # Vintage
@@ -6084,18 +6153,29 @@ module Defaults
         c_foundation -= 0.036992 * area_fraction
       when HPXML::FoundationTypeBasementConditioned, HPXML::FoundationTypeCrawlspaceUnvented
         c_foundation += 0.108713 * area_fraction
-      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
+      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeGarage, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
         c_foundation += 0.180352 * area_fraction
       else
         fail "Unexpected foundation type: #{foundation_type}"
       end
     end
 
+    # Ducts (weight by fraction)
+    sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
+    if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
+      fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
+    elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
+      # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
+      # This will ensure ductless systems have same result as ducts in conditioned space.
+      duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
+      duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
+    end
+
     c_duct = 0.0
     duct_loc_fracs.each do |duct_location, area_fraction|
       if (HPXML::conditioned_locations + HPXML::multifamily_common_space_locations + [HPXML::LocationUnderSlab, HPXML::LocationExteriorWall, HPXML::LocationOutside, HPXML::LocationRoofDeck, HPXML::LocationManufacturedHomeBelly]).include? duct_location
         c_duct -= 0.12381 * area_fraction
-      elsif [HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
+      elsif [HPXML::LocationAtticVented, HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
         c_duct += 0.07126 * area_fraction
       elsif HPXML::vented_locations.include? duct_location
         c_duct += 0.18072 * area_fraction
@@ -6109,7 +6189,7 @@ module Defaults
 
     # Normalized leakage
     nl = Math.exp(floor_area_m2 * c_floor_area + height_m * c_height +
-                  c_sealed + c_vintage + c_iecc + c_foundation + c_duct) * leakage_multiplier
+                  c_sealed + c_vintage + c_iecc + c_foundation + c_duct)
 
     # Specific Leakage Area
     sla = nl / (1000.0 * ncfl_ag**0.3)
@@ -7959,9 +8039,16 @@ module Defaults
   # Sets the degradation coefficient and Part Load Factor (PLF) curve for the HVAC system.
   #
   # @param hvac_system [HPXML::HeatingSystem or HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
+  # @param is_standard_ghp_model [Boolean] Whether the ground-to-air heat pump model type is "standard"
   # @return [nil]
-  def self.set_hvac_degradation_coefficient(hvac_system)
+  def self.set_hvac_degradation_coefficient(hvac_system, is_standard_ghp_model = false)
     hvac_ap = hvac_system.additional_properties
+
+    # When modeling a 2-stage or variable-speed ground-to-air heat pump using the "standard"
+    # model (which uses E+'s single speed coil), we adjust the curve so that cycling losses are
+    # zero above certain PLR values. For all other HVAC system types or if using the
+    # "experimental" ground-to-air heat pump model, no adjustment is made.
+    speed_model_adjustment_factor = 1.0
 
     # Degradation coefficient
     if HVAC.is_room_dx_hvac_system(hvac_system)
@@ -7969,15 +8056,21 @@ module Defaults
     else
       # Per RESNET HERS Addendum 82
       case hvac_system.compressor_type
-      when HPXML::HVACCompressorTypeSingleStage, HPXML::HVACCompressorTypeTwoStage
+      when HPXML::HVACCompressorTypeSingleStage
         hvac_ap.c_d = 0.08
+      when HPXML::HVACCompressorTypeTwoStage
+        hvac_ap.c_d = 0.08
+        # reaching first speed at 50%
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.5 : 1.0
       when HPXML::HVACCompressorTypeVariableSpeed
         hvac_ap.c_d = 0.40
+        # reaching first speed at 30%
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.3 : 1.0
       end
     end
 
     # PLF curve (linear part load model)
-    hvac_ap.plf_fplr_spec = [(1.0 - hvac_ap.c_d), hvac_ap.c_d, 0.0]
+    hvac_ap.plf_fplr_spec = [(1.0 - hvac_ap.c_d), hvac_ap.c_d / speed_model_adjustment_factor, 0.0]
   end
 
   # Sets the ground-to-air heat pump gross rated heating/cooling cops based on COP ratios from spec sheets.
@@ -7988,24 +8081,11 @@ module Defaults
   # @return [nil]
   def self.set_ground_to_air_heat_pump_cops(heat_pump, cop_ratios, mode)
     hp_ap = heat_pump.additional_properties
-    # Fan/pump adjustments calculations
-    # Fan power to overcome the static pressure adjustment
-    rated_fan_watts_per_cfm = 0.5 * heat_pump.fan_watts_per_cfm # Calculate rated fan power by assuming the power to overcome the ductwork is approximately 50% of the total fan power (ANSI/RESNET/ICC 301 says 0.2 W/cfm is the fan power associated with ductwork, but we don't know if that was a PSC or BPM fan)
-    power_f = rated_fan_watts_per_cfm * HVAC::RatedCFMPerTonDX / UnitConversions.convert(1.0, 'ton', 'Btu/hr') # W per Btu/hr of capacity
-    rated_pump_watts_per_ton = 30.0 # ANSI/RESNET/ICC 301, estimated pump power required to overcome the internal resistance of the ground-water heat exchanger under AHRI test conditions for a closed loop system
-    power_p = rated_pump_watts_per_ton / UnitConversions.convert(1.0, 'ton', 'Btu/hr') # result is in W per Btu/hr of capacity
+    _, gross_cop = HVAC.convert_ground_source_net_to_gross_capacity_cop(heat_pump, mode)
     if mode == :clg
-      eir_rated = UnitConversions.convert(((1 - UnitConversions.convert(power_f, 'Wh', 'Btu')) / heat_pump.cooling_efficiency_eer - power_f - power_p), 'Wh', 'Btu')
-      hp_ap.cool_rated_cops = []
-      for i in 0..(cop_ratios.size - 1)
-        hp_ap.cool_rated_cops << 1.0 / eir_rated * cop_ratios[i]
-      end
+      hp_ap.cool_rated_cops = cop_ratios.map { |ratio| gross_cop * ratio }
     elsif mode == :htg
-      eir_rated = (1 + UnitConversions.convert(power_f, 'Wh', 'Btu')) / heat_pump.heating_efficiency_cop - UnitConversions.convert(power_f + power_p, 'Wh', 'Btu')
-      hp_ap.heat_rated_cops = []
-      for i in 0..(cop_ratios.size - 1)
-        hp_ap.heat_rated_cops << 1.0 / eir_rated * cop_ratios[i]
-      end
+      hp_ap.heat_rated_cops = cop_ratios.map { |ratio| gross_cop * ratio }
     end
   end
 
@@ -8062,17 +8142,21 @@ module Defaults
         clg_ap.cool_capacity_ratios = [1.0]
 
         # E+ equation fit coil coefficients generated following approach in Tang's thesis:
-        # See Appendix B of  https://shareok.org/bitstream/handle/11244/10075/Tang_okstate_0664M_1318.pdf?sequence=1&isAllowed=y
-        # Coefficients generated by catalog data: https://files.climatemaster.com/Genesis-GS-Series-Product-Catalog.pdf, p180
+        # See Appendix B of https://openresearch.okstate.edu/server/api/core/bitstreams/75bae825-3f8e-4ad0-b08d-59d33b89eac3/content
+        # Coefficients generated by catalog data: https://www.climatemaster.com/download/18.274be999165850ccd5b5b73/1535543867815/lc377-climatemaster-commercial-tranquility-20-single-stage-ts-series-water-source-heat-pump-submittal-set.pdf
         # Data point taken as rated condition:
-        # EWT: 80F EAT:80/67F, AFR: 1200cfm, WFR: 4.5gpm
+        # ISO fit reference: 77F EWT, 80.6F DB / 66.2F WB, 1200 cfm, 9.0 gpm.
+        # Note: Product's ANSI/AHRI/ASHRAE ISO Standard 13256 table doesn't specify fluid flow rate;
+        # Took largest GPM because it gave higher COP/EER that's closer to ANSI/AHRI/ASHRAE ISO Standard 13256 rated values)
+        # See the Github Pull Request Descriptions for more details about data processing and curve generation: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2208
 
-        # Cooling Curves
-        clg_ap.cool_cap_curve_spec = [[-5.45013866666657, 7.42301402824225, -1.43760846638838, 0.249103937703341, 0.0378875477019811]]
-        clg_ap.cool_power_curve_spec = [[-4.21572180554818, 0.322682268675807, 4.56870615863483, 0.154605773589744, -0.167531037948482]]
-        clg_ap.cool_sh_curve_spec = [[0.56143829895505, 18.7079597251858, -19.1482655264078, -0.138154731772664, 0.4823357726442, -0.00164644360129174]]
+        clg_ap.cool_cap_curve_spec = [[-5.45673914743616, 7.21707804210836, -1.36290276406064, 0.238445366128931, 0.206922102348096]]
+        clg_ap.cool_power_curve_spec = [[-4.83113078450561, 0.375969164441876, 5.27721078991026, 0.180662914943918, -0.294225008430316]]
+        # Sensible fit uses the RESNET HERS SHR of 0.708 to define sensible capacity at rated condition.
+        clg_ap.cool_sh_curve_spec = [[1.01968124256748, 20.2826934383797, -21.33380993447, -0.0785466222458431, 0.44614776858809, 0.128346557441794]]
 
         cool_cop_ratios = [1.0]
+        set_hvac_degradation_coefficient(cooling_system, true)
 
       when HPXML::GroundToAirHeatPumpModelTypeExperimental
         case cooling_system.compressor_type
@@ -8138,6 +8222,7 @@ module Defaults
           # Catalog data from WaterFurnace 7 Series 700A11: https://www.waterfurnace.com/literature/7series/SDW7-0018W.pdf
           cool_cop_ratios = [1.059467645, 1.0]
         end
+        set_hvac_degradation_coefficient(cooling_system)
       end
 
       set_ground_to_air_heat_pump_cops(cooling_system, cool_cop_ratios, :clg)
@@ -8274,15 +8359,17 @@ module Defaults
       when HPXML::GroundToAirHeatPumpModelTypeStandard
         htg_ap.heat_capacity_ratios = [1.0]
         # E+ equation fit coil coefficients following approach from Tang's thesis:
-        # See Appendix B Figure B.3 of  https://shareok.org/bitstream/handle/11244/10075/Tang_okstate_0664M_1318.pdf?sequence=1&isAllowed=y
+        # See Appendix B Figure B.3 of https://openresearch.okstate.edu/server/api/core/bitstreams/75bae825-3f8e-4ad0-b08d-59d33b89eac3/content
         # Coefficients generated by catalog data: https://www.climatemaster.com/download/18.274be999165850ccd5b5b73/1535543867815/lc377-climatemaster-commercial-tranquility-20-single-stage-ts-series-water-source-heat-pump-submittal-set.pdf
         # Data point taken as rated condition:
-        # EWT: 60F EAT: 70F AFR: 1200 cfm, WFR: 4.5 gpm
+        # ISO fit reference: 32F EWT, 68F DB, 1200 cfm, 9.0 gpm.
+        # See the Github Pull Request Descriptions for more details about data processing and curve generation: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2208
 
         # Heating Curves
-        htg_ap.heat_cap_curve_spec = [[-3.75031847962047, -2.18062040443483, 6.8363364819032, 0.188376814356582, 0.0869274802923634]]
-        htg_ap.heat_power_curve_spec = [[-8.4754723813072, 8.10952801956388, 1.38771494628738, -0.33766445915032, 0.0223085217874051]]
+        htg_ap.heat_cap_curve_spec = [[-5.34794058220367, -1.24202323429504, 7.55105898329455, 0.175627787447995, 0.173822064918784]]
+        htg_ap.heat_power_curve_spec = [[-5.74659301508528, 5.26098659767379, 1.64449089397701, -0.298121860837914, 0.0115137147086723]]
         heat_cop_ratios = [1.0]
+        set_hvac_degradation_coefficient(heating_system, true)
       when HPXML::GroundToAirHeatPumpModelTypeExperimental
         case heating_system.compressor_type
         when HPXML::HVACCompressorTypeSingleStage
@@ -8345,6 +8432,7 @@ module Defaults
           # Catalog data from WaterFurnace 7 Series 700A11: https://www.waterfurnace.com/literature/7series/SDW7-0018W.pdf
           heat_cop_ratios = [1.15012987, 1.0]
         end
+        set_hvac_degradation_coefficient(heating_system)
       end
 
       set_ground_to_air_heat_pump_cops(heating_system, heat_cop_ratios, :htg)

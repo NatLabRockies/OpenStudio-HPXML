@@ -6,17 +6,23 @@ __Features__
   - `Roof/RoofColor` now has an additional option of "white".
 - **Breaking change**: Conditioned crawlspaces are no longer allowed; use unvented crawlspace instead.
 - **Breaking change**: For heat pump water heaters, ``HeatingCapacity`` is now *input* rather than *output* capacity, similar to other water heater types.
+- **Breaking change**: Deprecates the ``--ep-input-format`` argument from run_simulation.rb.
+- **Breaking change**: Temporarily disables the experimental ground-source heat pump model.
 - Water heater updates:
   - Allows modeling 120V HPWHs (including dedicated vs shared circuits) using `WaterHeatingSystem/HPWHVoltage`.
   - Allows modeling water heaters with a mixing valve using `HasMixingValve` and `MixingValveSetpoint`; assumes a mixing valve when water heater setpoint > 140F.
 - PV systems:
   - Allows `CollectorArea` or `NumberOfPanels` instead of `MaxPowerOutput`.
   - Allows `YearInstalled` instead of `YearModulesManufactured` for age-based degradation.
+- Allows batteries to be located in multifamily spaces; these locations are modeled as outside, so battery heat gains are not assigned to the dwelling unit.
 - To accommodate electric furnaces/boilers, allows heating efficiency with units of "Percent" as an alternative to "AFUE"; the two units are modeled identically.
 - Updates to some roof/wall solar absorptance defaults.
 - Updates garage ventilation rate to be SLA=1/150 (same as a vented crawlspace).
 - Reverts E+ radiant exchange algorithm from CarrollMRT to ScriptF.
 - Adds min/max value warnings for clothes washer and dishwasher label inputs (e.g., `LabelElectricRate` and `LabelGasRate`).
+- Adds wall/roof roughness to EnergyPlus materials depending on wall siding type and roofing material type.
+- Allows HPs that, e.g., only provide heating (FractionCoolLoadServed = 0) to not require the efficiency of the other mode (i.e. SEER2 for air-source HPs). Similar for HPs that only provide cooling.
+- Updates infiltration described using `LeakinessDescription` to match Home Energy Score approach: the home is now considered professionally air sealed for the LBL regression if "tight" or "very tight".
 - HPXMLtoOpenStudio measure: Allow output files to be individually skipped from being written.
 
 __Bugfixes__
@@ -25,6 +31,8 @@ __Bugfixes__
 - **Breaking change**: Water heater `HotWaterTemperature` must now be >= 105F (previously > 0F).
 - **Breaking change**: HVAC efficiencies must be paired by generation, i.e., SEER2 with EER2/HSPF2 or SEER with EER/HSPF; a mixed pair previously passed validation and could cause an EnergyPlus error.
 - Fixes heat pump water heater modeled COP (derived from EF/UEF).
+- Fixes fan energy for variable-speed air conditioners and heat pumps; now uses continuous speed control (except when cycling on/off).
+- Fixes fan energy and duct losses when only heat pump backup heating is running (i.e., heat pump locked out due to temperature); workaround for E+ bug.
 - Fixes possibility of MaxLoad heat pump sizing methodology producing autosized capacities that were too large.
 - Fixes ERV supply outlet enthalpy calculation used to calculate latent effectiveness.
 - Runs EnergyPlus without an intermediate shell when using run_simulation.rb or meta_measure.rb.
@@ -34,6 +42,13 @@ __Bugfixes__
 - Fixes specific heat for drywall (0.2 -> 0.26 Btu/lb-F).
 - Fixes order-dependent effective below-grade depth when collapsing similar foundation walls.
 - Fixes default water heater location hierarchy for locations where the IECC climate zone cannot be determined.
+- Expands schematron validation tolerances in power order checks for heating/cooling detailed performance datapoints.
+- Fixes missing timeseries temperature outputs for manufactured home belly and wing foundation type.
+- Removes `Location` input for "instantaneous water heater" and "space-heating boiler with tankless coil" water heater types.
+- Fixes possibility of iteration limit error when providing detailed HVAC performance data.
+- Fixes requested EnergyPlus timeseries output variables/meters not displayed in DView if they don't have units (for csv, not csv_dview output format).
+- Fixes ground-source heat pump water flow rates when multiple attached to a shared geothermal loop.
+- Improves standard geothermal heat pump model accuracy by fixing catalog data processing, curve coefficient regeneration and implementing consistent cycling loss.
 
 ## OpenStudio-HPXML v1.12.0
 
