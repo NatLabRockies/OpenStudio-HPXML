@@ -786,7 +786,7 @@ module Constructions
     # Define materials
     spline_thick_in = 0.5
     middle_thick_in = ins_thick_in - (2.0 * spline_thick_in) # in
-    mat_int_sheath = Material.OSBSheathing(sheath_thick_in) # Assumed to be OSB, but could be gyp, crete, etc.
+    mat_sheath = Material.OSBSheathing(sheath_thick_in) # Assumed to be OSB, but could be gyp, crete, etc.
     mat_framing_inner_outer = Material.new(thick_in: spline_thick_in, mat_base: BaseMaterial.Wood)
     mat_framing_middle = Material.new(thick_in: middle_thick_in, mat_base: BaseMaterial.Wood)
     mat_spline = Material.new(thick_in: spline_thick_in, mat_base: BaseMaterial.Wood)
@@ -827,7 +827,7 @@ module Constructions
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], 'wall spline layer')
     constr.add_layer([mat_framing_middle, mat_ins_middle, mat_ins_middle], 'wall ins layer')
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], 'wall spline layer')
-    constr.add_layer(mat_int_sheath)
+    constr.add_layer(mat_sheath)
     if not mat_int_finish.nil?
       constr.add_layer(mat_int_finish)
     end
@@ -855,7 +855,7 @@ module Constructions
   # @param mat_int_finish [Material] Material properties for the interior finish (e.g., drywall)
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
-  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
+  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., roofing material)
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
@@ -1131,7 +1131,7 @@ module Constructions
   # @param mat_int_finish [Material] Material properties for the interior finish (e.g., drywall)
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
-  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
+  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., roofing material)
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
@@ -1726,14 +1726,13 @@ module Constructions
   # @param mat_int_finish [Material] Material properties for the interior finish (e.g., drywall)
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
-  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic floor)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
   # @return [nil]
   def self.apply_sip_floor_ceiling(model, surfaces, constr_name, is_ceiling, ins_r, ins_thick_in,
-                                   framing_factor, sheath_thick_in, mat_int_finish, osb_thick_in, rigid_r, mat_ext_finish,
+                                   framing_factor, sheath_thick_in, mat_int_finish, osb_thick_in, rigid_r,
                                    has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
 
     return if surfaces.empty?
@@ -1781,20 +1780,17 @@ module Constructions
     if not mat_rb.nil?
       constr.add_layer(mat_rb)
     end
-    if not mat_ext_finish.nil?
-      constr.add_layer(mat_ext_finish)
-    end
     if not mat_sheath.nil?
       constr.add_layer(mat_sheath)
     end
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], "#{constr_type} spline layer")
     constr.add_layer([mat_framing_middle, mat_ins_middle, mat_ins_middle], "#{constr_type} ins layer")
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], "#{constr_type} spline layer")
-    if not mat_rigid.nil?
-      constr.add_layer(mat_rigid)
-    end
     if not mat_osb.nil?
       constr.add_layer(mat_osb)
+    end
+    if not mat_rigid.nil?
+      constr.add_layer(mat_rigid)
     end
     if not mat_int_finish.nil?
       constr.add_layer(mat_int_finish)
@@ -1821,7 +1817,6 @@ module Constructions
   # @param mat_int_finish [Material] Material properties for the interior finish (e.g., drywall)
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
-  # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic floor)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
@@ -1829,8 +1824,7 @@ module Constructions
   # @return [nil]
   def self.apply_generic_layered_floor_ceiling(model, surfaces, constr_name, is_ceiling, layers_thick_in, layers_conductivity_in,
                                                layers_density, layers_spec_heat, mat_int_finish, osb_thick_in, rigid_r,
-                                               mat_ext_finish, has_radiant_barrier, interior_film, exterior_film,
-                                               radiant_barrier_grade)
+                                               has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
 
     return if surfaces.empty?
 
@@ -1883,9 +1877,6 @@ module Constructions
     constr.add_layer(exterior_film)
     if not mat_rb.nil?
       constr.add_layer(mat_rb)
-    end
-    if not mat_ext_finish.nil?
-      constr.add_layer(mat_ext_finish)
     end
     mats.each do |mat|
       constr.add_layer(mat)
@@ -2929,7 +2920,7 @@ module Constructions
 
       apply_sip_floor_ceiling(model, surface, "#{floor_id} construction", is_ceiling, cavity_r,
                               constr_set.ins_thick_in, constr_set.framing_factor, constr_set.sheath_thick_in,
-                              constr_set.mat_int_finish, constr_set.osb_thick_in, constr_set.rigid_r, constr_set.mat_ext_finish,
+                              constr_set.mat_int_finish, constr_set.osb_thick_in, constr_set.rigid_r,
                               has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
 
     when HPXML::FloorTypeConcrete
@@ -2954,7 +2945,7 @@ module Constructions
 
       apply_generic_layered_floor_ceiling(model, surface, "#{floor_id} construction", is_ceiling, thick_ins,
                                           conds, denss, specheats, constr_set.mat_int_finish, constr_set.osb_thick_in,
-                                          constr_set.rigid_r, constr_set.mat_ext_finish, has_radiant_barrier,
+                                          constr_set.rigid_r, has_radiant_barrier,
                                           interior_film, exterior_film, radiant_barrier_grade)
 
     else
