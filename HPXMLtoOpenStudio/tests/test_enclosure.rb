@@ -210,6 +210,48 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     assert_equal(0.7, reversed_inside_material.visibleAbsorptanceInsideFace)
   end
 
+  def test_single_layer_reversed_construction_swaps_face_absorptances
+    # Ensures the adjacent surface of a single-layer construction sees swapped outside and inside faces.
+    model = OpenStudio::Model::Model.new
+    construction = Construction.new('single-layer adjacent construction', [1.0])
+    construction.add_layer(Material.AirFilmOutside)
+    construction.add_layer(Material.new(name: 'single opaque layer', thick_in: 1.0, mat_base: BaseMaterial.Wood))
+    construction.add_layer(Material.AirFilmIndoorWall)
+    construction.set_exterior_material_properties(0.7, 0.8)
+    construction.set_interior_material_properties(0.4, 0.5)
+
+    points = OpenStudio::Point3dVector.new
+    points << OpenStudio::Point3d.new(0, 0, 0)
+    points << OpenStudio::Point3d.new(0, 0, 3)
+    points << OpenStudio::Point3d.new(0, 3, 3)
+    points << OpenStudio::Point3d.new(0, 3, 0)
+    surface = OpenStudio::Model::Surface.new(points, model)
+    adjacent_surface = OpenStudio::Model::Surface.new(OpenStudio::Point3dVector.new(points.to_a.reverse), model)
+    assert(surface.setAdjacentSurface(adjacent_surface))
+
+    construction.create_and_assign_constructions([surface], model)
+
+    original_construction = surface.construction.get.to_Construction.get
+    assert_equal(1, original_construction.numLayers)
+    original_material = original_construction.getLayer(0).to_StandardOpaqueMaterial.get
+    assert_equal(0.8, original_material.thermalAbsorptance)
+    assert_equal(0.7, original_material.solarAbsorptance)
+    assert_equal(0.5, original_material.thermalAbsorptanceInsideFace)
+    assert_equal(0.4, original_material.solarAbsorptanceInsideFace)
+
+    reversed_construction = adjacent_surface.construction.get.to_Construction.get
+    refute_equal(original_construction, reversed_construction)
+    assert_equal(1, reversed_construction.numLayers)
+    reversed_material = reversed_construction.getLayer(0).to_StandardOpaqueMaterial.get
+    refute_equal(original_material, reversed_material)
+    assert_equal(0.5, reversed_material.thermalAbsorptance)
+    assert_equal(0.4, reversed_material.solarAbsorptance)
+    assert_equal(0.4, reversed_material.visibleAbsorptance)
+    assert_equal(0.8, reversed_material.thermalAbsorptanceInsideFace)
+    assert_equal(0.7, reversed_material.solarAbsorptanceInsideFace)
+    assert_equal(0.7, reversed_material.visibleAbsorptanceInsideFace)
+  end
+
   def test_parallel_layer_rejects_different_face_absorptances
     # Ensures parallel materials with inconsistent face absorptances fail validation.
     material = lambda do |name|
