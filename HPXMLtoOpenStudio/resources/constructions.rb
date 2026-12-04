@@ -18,6 +18,7 @@ module Constructions
     interior_film = Material.AirFilmIndoorRoof(UnitConversions.convert(surfaces[0].tilt, 'rad', 'deg'), hpxml_header.apply_ashrae140_assumptions)
     exterior_film = Material.AirFilmOutside(false, hpxml_header.apply_ashrae140_assumptions)
     mat_ext_finish = Material.RoofMaterialAndSheathing(roof.roof_material, hpxml_header.apply_ashrae140_assumptions) # Combined roof material + OSB sheathing
+    osb_thick_in = 0.0 # OSB is included in mat_ext_finish
     mat_int_finish = Material.InteriorFinish(roof.interior_finish_type, roof.interior_finish_thickness)
     if mat_int_finish.nil?
       fallback_mat_int_finish = nil
@@ -36,11 +37,11 @@ module Constructions
         corr_factor = nil
         if roof.roof_type == HPXML::RoofTypeWoodFrame
           wood_frame_constr_sets = [
-            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 20.0, 0.0, mat_int_finish, mat_ext_finish),         # 2x8, 24" o.c. + R20
-            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 10.0, 0.0, mat_int_finish, mat_ext_finish),         # 2x8, 24" o.c. + R10
-            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 0.0, 0.0, mat_int_finish, mat_ext_finish),          # 2x8, 24" o.c.
-            WoodStudConstructionSet.new(Material.Stud2x(6), 0.07, 0.0, 0.0, mat_int_finish, mat_ext_finish),          # 2x6, 24" o.c.
-            WoodStudConstructionSet.new(Material.Stud2x(4), 0.01, 0.0, 0.0, fallback_mat_int_finish, mat_ext_finish), # Fallback
+            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 20.0, osb_thick_in, mat_int_finish, mat_ext_finish),         # 2x8, 24" o.c. + R20
+            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 10.0, osb_thick_in, mat_int_finish, mat_ext_finish),         # 2x8, 24" o.c. + R10
+            WoodStudConstructionSet.new(Material.Stud2x(8), 0.07, 0.0, osb_thick_in, mat_int_finish, mat_ext_finish),          # 2x8, 24" o.c.
+            WoodStudConstructionSet.new(Material.Stud2x(6), 0.07, 0.0, osb_thick_in, mat_int_finish, mat_ext_finish),          # 2x6, 24" o.c.
+            WoodStudConstructionSet.new(Material.Stud2x(4), 0.01, 0.0, osb_thick_in, fallback_mat_int_finish, mat_ext_finish), # Fallback
           ]
           match, constr_set, cavity_r = pick_wood_stud_construction_set(assembly_r, wood_frame_constr_sets, interior_film, exterior_film)
           framing_factor = constr_set.framing_factor
@@ -48,13 +49,11 @@ module Constructions
         else
           corr_factor = 0.82
           steel_frame_constr_sets = [
-            SteelStudConstructionSet.new(5.5, corr_factor, 50.0, 0.0, mat_int_finish, mat_ext_finish), # 2x8 + R50
-            SteelStudConstructionSet.new(5.5, corr_factor, 40.0, 0.0, mat_int_finish, mat_ext_finish), # 2x8 + R40
-            SteelStudConstructionSet.new(5.5, corr_factor, 30.0, 0.0, mat_int_finish, mat_ext_finish), # 2x8 + R30
-            SteelStudConstructionSet.new(5.5, corr_factor, 20.0, 0.0, mat_int_finish, mat_ext_finish), # 2x8 + R20
-            SteelStudConstructionSet.new(5.5, corr_factor, 10.0, 0.0, mat_int_finish, mat_ext_finish), # 2x8 + R10
-            SteelStudConstructionSet.new(3.5, corr_factor, 0.0, 0.0, mat_int_finish, mat_ext_finish), # 2x6
-            SteelStudConstructionSet.new(3.5, 1.0, 0.0, 0.0, fallback_mat_int_finish, mat_ext_finish), # Fallback
+            SteelStudConstructionSet.new(8.0, corr_factor, 30.0, osb_thick_in, mat_int_finish, mat_ext_finish), # 8" + R30
+            SteelStudConstructionSet.new(8.0, corr_factor, 20.0, osb_thick_in, mat_int_finish, mat_ext_finish), # 8" + R20
+            SteelStudConstructionSet.new(8.0, corr_factor, 10.0, osb_thick_in, mat_int_finish, mat_ext_finish), # 8" + R10
+            SteelStudConstructionSet.new(6.0, corr_factor, 0.0, osb_thick_in, mat_int_finish, mat_ext_finish),  # 6"
+            SteelStudConstructionSet.new(6.0, 1.0, 0.0, osb_thick_in, fallback_mat_int_finish, mat_ext_finish), # Fallback
           ]
           match, constr_set, cavity_r = pick_steel_stud_construction_set(assembly_r, steel_frame_constr_sets, interior_film, exterior_film)
           corr_factor = constr_set.corr_factor
@@ -64,13 +63,13 @@ module Constructions
                                        cavity_r, install_grade, cavity_depth_in, true,
                                        constr_set.mat_int_finish, constr_set.osb_thick_in, constr_set.rigid_r,
                                        constr_set.mat_ext_finish, has_radiant_barrier,
-                                       interior_film, exterior_film, radiant_barrier_grade,
-                                       roof.solar_absorptance, roof.emittance, framing_factor, corr_factor)
+                                       interior_film, exterior_film, framing_factor, radiant_barrier_grade,
+                                       roof.solar_absorptance, roof.emittance, corr_factor)
       else
         # Open cavity
         constr_sets = [
-          GenericConstructionSet.new(10.0, 0.0, nil, mat_ext_finish), # w/R-10 rigid
-          GenericConstructionSet.new(0.0, 0.0, nil, mat_ext_finish),  # Standard
+          GenericConstructionSet.new(10.0, osb_thick_in, nil, mat_ext_finish), # w/R-10 rigid
+          GenericConstructionSet.new(0.0, osb_thick_in, nil, mat_ext_finish),  # Standard
         ]
         match, constr_set, layer_r = pick_generic_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
 
@@ -83,6 +82,7 @@ module Constructions
           constr_set.rigid_r = 0
         end
 
+        # We model rigid insulation only, so framing acts like fins and is ignored
         cavity_r = 0
         cavity_ins_thick_in = 0
         framing_factor = 0
@@ -92,11 +92,10 @@ module Constructions
                                      cavity_r, install_grade, cavity_ins_thick_in, framing_thick_in,
                                      constr_set.osb_thick_in, layer_r + constr_set.rigid_r,
                                      constr_set.mat_ext_finish, has_radiant_barrier,
-                                     interior_film, exterior_film, radiant_barrier_grade,
-                                     roof.solar_absorptance, roof.emittance, framing_factor)
+                                     interior_film, exterior_film, framing_factor, radiant_barrier_grade,
+                                     roof.solar_absorptance, roof.emittance)
       end
     when HPXML::RoofTypeSIP
-      osb_thick_in = 0.5
       sheath_thick_in = 0.44
       constr_sets = [
         SIPConstructionSet.new(16.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish, mat_ext_finish), # 16" SIP core
@@ -114,10 +113,10 @@ module Constructions
 
     when HPXML::RoofTypeConcrete
       constr_sets = [
-        GenericConstructionSet.new(20.0, 0.0, mat_int_finish, mat_ext_finish), # w/R-20 rigid
-        GenericConstructionSet.new(10.0, 0.0, mat_int_finish, mat_ext_finish), # w/R-10 rigid
-        GenericConstructionSet.new(0.0, 0.0, mat_int_finish, mat_ext_finish),  # Standard
-        GenericConstructionSet.new(0.0, 0.0, mat_int_finish, mat_ext_finish),  # Fallback
+        GenericConstructionSet.new(20.0, osb_thick_in, mat_int_finish, mat_ext_finish), # w/R-20 rigid
+        GenericConstructionSet.new(10.0, osb_thick_in, mat_int_finish, mat_ext_finish), # w/R-10 rigid
+        GenericConstructionSet.new(0.0, osb_thick_in, mat_int_finish, mat_ext_finish),  # Standard
+        GenericConstructionSet.new(0.0, osb_thick_in, fallback_mat_int_finish, mat_ext_finish), # Fallback
       ]
       match, constr_set, layer_r = pick_generic_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
 
@@ -409,7 +408,7 @@ module Constructions
   def self.apply_wood_stud_wall(model, surfaces, constr_name, cavity_r, install_grade, stud_depth_in,
                                 cavity_filled, framing_factor, mat_int_finish, osb_thick_in, rigid_r,
                                 mat_ext_finish, has_radiant_barrier, interior_film, exterior_film,
-                                radiant_barrier_grade, solar_absorptance = nil, emittance = nil)
+                                radiant_barrier_grade = nil, solar_absorptance = nil, emittance = nil)
     return if surfaces.empty?
 
     # Define materials
@@ -468,7 +467,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -572,7 +571,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -671,7 +670,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -751,7 +750,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -838,7 +837,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -857,7 +856,7 @@ module Constructions
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
   # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
-  # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic gable wall)
+  # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
@@ -882,6 +881,10 @@ module Constructions
     mat_osb = nil
     if osb_thick_in > 0
       mat_osb = Material.OSBSheathing(osb_thick_in)
+    end
+    mat_sheath = nil
+    if sheath_thick_in > 0
+      mat_sheath = Material.OSBSheathing(sheath_thick_in)
     end
     mat_rigid = nil
     if rigid_r > 0
@@ -914,8 +917,8 @@ module Constructions
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], 'roof spline layer')
     constr.add_layer([mat_framing_middle, mat_ins_middle, mat_ins_middle], 'roof ins layer')
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], 'roof spline layer')
-    if sheath_thick_in > 0
-      constr.add_layer(Material.OSBSheathing(sheath_thick_in))
+    if not mat_sheath.nil?
+      constr.add_layer(mat_sheath)
     end
     if not mat_int_finish.nil?
       constr.add_layer(mat_int_finish)
@@ -926,7 +929,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1015,7 +1018,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1110,7 +1113,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1129,7 +1132,7 @@ module Constructions
   # @param osb_thick_in [Double] Thickness of the OSB sheathing (in)
   # @param rigid_r [Double] R-value of the continuous insulation (hr-ft2-F/Btu)
   # @param mat_ext_finish [Material] Material properties for the exterior finish (e.g., siding)
-  # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic gable wall)
+  # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
@@ -1193,19 +1196,19 @@ module Constructions
     if not mat_osb.nil?
       constr.add_layer(mat_osb)
     end
-    if not mat_rb.nil?
-      constr.add_layer(mat_rb)
-    end
     mats.each do |mat|
       constr.add_layer(mat)
     end
     if not mat_int_finish.nil?
       constr.add_layer(mat_int_finish)
     end
+    if not mat_rb.nil?
+      constr.add_layer(mat_rb)
+    end
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1301,16 +1304,16 @@ module Constructions
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
+  # @param framing_factor [Double] Fraction of total surface area comprised of structural framing (frac)
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
   # @param solar_absorptance [Double] Solar absorptance of the outermost material (frac)
   # @param emittance [Double] Emittance of the outermost material (frac)
-  # @param framing_factor [Double] Fraction of total surface area comprised of structural framing (frac)
   # @param corr_factor [Double] Parallel path correction factor per ASHRAE 90.1 to determine the effective thermal resistance of steel construction (frac)
   # @return [nil]
   def self.apply_open_cavity_frame_roof(model, surfaces, constr_name, roof_type, cavity_r, install_grade,
-                                        cavity_ins_thick_in, framing_thick_in, osb_thick_in,
-                                        rigid_r, mat_ext_finish, has_radiant_barrier, interior_film, exterior_film,
-                                        radiant_barrier_grade, solar_absorptance = nil, emittance = nil, framing_factor = nil, corr_factor = nil)
+                                        cavity_ins_thick_in, framing_thick_in, osb_thick_in, rigid_r,
+                                        mat_ext_finish, has_radiant_barrier, interior_film, exterior_film, framing_factor,
+                                        radiant_barrier_grade = nil, solar_absorptance = nil, emittance = nil, corr_factor = nil)
 
     return if surfaces.empty?
 
@@ -1372,16 +1375,16 @@ module Constructions
     if not mat_osb.nil?
       constr.add_layer(mat_osb)
     end
-    if not mat_rb.nil?
-      constr.add_layer(mat_rb)
-    end
     if framing_thick_in > 0
       constr.add_layer(stud_cavity_layers, 'roof stud and cavity')
+    end
+    if not mat_rb.nil?
+      constr.add_layer(mat_rb)
     end
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to roof surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1404,17 +1407,16 @@ module Constructions
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic roof)
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
+  # @param framing_factor [Double] Fraction of total surface area comprised of structural framing (frac)
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
   # @param solar_absorptance [Double] Solar absorptance of the outermost material (frac)
   # @param emittance [Double] Emittance of the outermost material (frac)
-  # @param framing_factor [Double] Fraction of total surface area comprised of structural framing (frac)
   # @param corr_factor [Double] Parallel path correction factor per ASHRAE 90.1 to determine the effective thermal resistance of steel construction (frac)
   # @return [nil]
   def self.apply_closed_cavity_frame_roof(model, surfaces, constr_name, roof_type, cavity_r, install_grade, cavity_depth_in,
-                                          cavity_filled, mat_int_finish,
-                                          osb_thick_in, rigid_r, mat_ext_finish, has_radiant_barrier,
-                                          interior_film, exterior_film, radiant_barrier_grade,
-                                          solar_absorptance = nil, emittance = nil, framing_factor = nil, corr_factor = nil)
+                                          cavity_filled, mat_int_finish, osb_thick_in, rigid_r, mat_ext_finish, has_radiant_barrier,
+                                          interior_film, exterior_film, framing_factor, radiant_barrier_grade,
+                                          solar_absorptance = nil, emittance = nil, corr_factor = nil)
 
     return if surfaces.empty?
 
@@ -1483,7 +1485,7 @@ module Constructions
     constr.add_layer(interior_film)
 
     constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_interior_material_properties() if mat_rb.nil?
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1510,14 +1512,11 @@ module Constructions
   def self.apply_wood_frame_floor_ceiling(model, surfaces, constr_name, is_ceiling, cavity_r, install_grade,
                                           framing_factor, joist_height_in, osb_thick_in,
                                           rigid_r, mat_int_finish_or_covering, has_radiant_barrier,
-                                          interior_film, exterior_film, radiant_barrier_grade)
-
-    # Interior finish below, open cavity above (e.g., attic floor)
-    # Open cavity below, floor covering above (e.g., crawlspace ceiling)
+                                          interior_film, exterior_film, radiant_barrier_grade = nil)
 
     return if surfaces.empty?
 
-    if is_ceiling
+    if is_ceiling # Ceiling: Interior finish below, open cavity above (e.g., attic floor)
       # Define materials
       mat_addtl_ins = nil
       if cavity_r == 0
@@ -1558,20 +1557,23 @@ module Constructions
         constr.add_layer(mat_int_finish_or_covering)
       end
       constr.add_layer(interior_film)
-    else # floors
+    else # Floor: Open cavity below, floor covering above (e.g., crawlspace ceiling)
       # Define materials
-      mat_2x = Material.Stud2x(joist_height_in.ceil)
       if cavity_r == 0
-        mat_cavity = Material.AirCavityOpen(mat_2x.thick_in)
+        mat_cavity = Material.AirCavityOpen(joist_height_in)
       else
-        mat_cavity = Material.new(thick_in: mat_2x.thick_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: mat_2x.thick_in / cavity_r)
+        mat_cavity = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: joist_height_in / cavity_r)
       end
-      mat_framing = Material.new(thick_in: mat_2x.thick_in, mat_base: BaseMaterial.Wood)
+      mat_framing = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.Wood)
       mat_gap = Material.AirCavityOpen(joist_height_in)
       mat_rigid = nil
       if rigid_r > 0
         rigid_thick_in = rigid_r * BaseMaterial.InsulationRigid.k_in
         mat_rigid = Material.new(name: 'floor rigid ins', thick_in: rigid_thick_in, mat_base: BaseMaterial.InsulationRigid, k_in: rigid_thick_in / rigid_r)
+      end
+      mat_osb = nil
+      if osb_thick_in > 0
+        mat_osb = Material.OSBSheathing(osb_thick_in)
       end
 
       # Set paths
@@ -1582,15 +1584,12 @@ module Constructions
       # Define construction
       constr = Construction.new(constr_name, path_fracs)
       constr.add_layer(exterior_film)
-      if not mat_rb.nil?
-        constr.add_layer(mat_rb)
-      end
       constr.add_layer([mat_framing, mat_cavity, mat_gap], 'floor stud and cavity')
       if not mat_rigid.nil?
         constr.add_layer(mat_rigid)
       end
-      if osb_thick_in > 0
-        constr.add_layer(Material.OSBSheathing(osb_thick_in))
+      if not mat_osb.nil?
+        constr.add_layer(mat_osb)
       end
       if not mat_int_finish_or_covering.nil?
         constr.add_layer(mat_int_finish_or_covering)
@@ -1598,7 +1597,8 @@ module Constructions
       constr.add_layer(interior_film)
     end
 
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_exterior_material_properties() if mat_rb.nil?
+    constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1626,12 +1626,9 @@ module Constructions
                                            joist_height_in, osb_thick_in, rigid_r, mat_int_finish_or_covering,
                                            has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
 
-    # Interior finish below, open cavity above (e.g., attic floor)
-    # Open cavity below, floor covering above (e.g., crawlspace ceiling)
-
     return if surfaces.empty?
 
-    if is_ceiling
+    if is_ceiling # Ceiling: Interior finish below, open cavity above (e.g., attic floor)
       # Define materials
       mat_addtl_ins = nil
       effective_r = cavity_r * corr_factor # The effective R-value of the cavity insulation with steel stud framing
@@ -1670,20 +1667,23 @@ module Constructions
         constr.add_layer(mat_int_finish_or_covering)
       end
       constr.add_layer(interior_film)
-    else # floors
+    else # Floor: Open cavity below, floor covering above (e.g., crawlspace ceiling)
       # Define materials
-      mat_2x = Material.Stud2x(joist_height_in.ceil)
       effective_r = cavity_r * corr_factor # The effective R-value of the cavity insulation with steel stud framing
       if effective_r == 0
-        mat_cavity = Material.AirCavityOpen(mat_2x.thick_in)
+        mat_cavity = Material.AirCavityOpen(joist_height_in)
       else
-        mat_cavity = Material.new(thick_in: mat_2x.thick_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: mat_2x.thick_in / effective_r)
+        mat_cavity = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: joist_height_in / effective_r)
       end
       mat_gap = Material.AirCavityOpen(joist_height_in)
       mat_rigid = nil
       if rigid_r > 0
         rigid_thick_in = rigid_r * BaseMaterial.InsulationRigid.k_in
         mat_rigid = Material.new(name: 'floor rigid ins', thick_in: rigid_thick_in, mat_base: BaseMaterial.InsulationRigid, k_in: rigid_thick_in / rigid_r)
+      end
+      mat_osb = nil
+      if osb_thick_in > 0
+        mat_osb = Material.OSBSheathing(osb_thick_in)
       end
 
       # Set paths
@@ -1697,8 +1697,8 @@ module Constructions
       if not mat_rigid.nil?
         constr.add_layer(mat_rigid)
       end
-      if osb_thick_in > 0
-        constr.add_layer(Material.OSBSheathing(osb_thick_in))
+      if not mat_osb.nil?
+        constr.add_layer(mat_osb)
       end
       if not mat_int_finish_or_covering.nil?
         constr.add_layer(mat_int_finish_or_covering)
@@ -1706,7 +1706,8 @@ module Constructions
       constr.add_layer(interior_film)
     end
 
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_exterior_material_properties() if mat_rb.nil?
+    constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1730,13 +1731,10 @@ module Constructions
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
-  # @param solar_absorptance [Double] Solar absorptance of the outermost material (frac)
-  # @param emittance [Double] Emittance of the outermost material (frac)
   # @return [nil]
   def self.apply_sip_floor_ceiling(model, surfaces, constr_name, is_ceiling, ins_r, ins_thick_in,
                                    framing_factor, sheath_thick_in, mat_int_finish, osb_thick_in, rigid_r, mat_ext_finish,
-                                   has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade,
-                                   solar_absorptance = nil, emittance = nil)
+                                   has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
 
     return if surfaces.empty?
 
@@ -1758,13 +1756,17 @@ module Constructions
     if osb_thick_in > 0
       mat_osb = Material.OSBSheathing(osb_thick_in)
     end
+    mat_sheath = nil
+    if sheath_thick_in > 0
+      mat_sheath = Material.OSBSheathing(sheath_thick_in)
+    end
     mat_rigid = nil
     if rigid_r > 0
       rigid_thick_in = rigid_r * BaseMaterial.InsulationRigid.k_in
       mat_rigid = Material.new(name: "#{constr_type} rigid ins", thick_in: rigid_thick_in, mat_base: BaseMaterial.InsulationRigid, k_in: rigid_thick_in / rigid_r)
     end
     mat_rb = nil
-    if has_radiant_barrier
+    if has_radiant_barrier && is_ceiling
       mat_rb = Material.RadiantBarrier(radiant_barrier_grade, true)
     end
 
@@ -1776,14 +1778,14 @@ module Constructions
     # Define construction
     constr = Construction.new(constr_name, path_fracs)
     constr.add_layer(exterior_film)
-    if not mat_ext_finish.nil?
-      constr.add_layer(mat_ext_finish)
-    end
     if not mat_rb.nil?
       constr.add_layer(mat_rb)
     end
-    if sheath_thick_in > 0
-      constr.add_layer(Material.OSBSheathing(sheath_thick_in))
+    if not mat_ext_finish.nil?
+      constr.add_layer(mat_ext_finish)
+    end
+    if not mat_sheath.nil?
+      constr.add_layer(mat_sheath)
     end
     constr.add_layer([mat_framing_inner_outer, mat_spline, mat_ins_inner_outer], "#{constr_type} spline layer")
     constr.add_layer([mat_framing_middle, mat_ins_middle, mat_ins_middle], "#{constr_type} ins layer")
@@ -1799,8 +1801,8 @@ module Constructions
     end
     constr.add_layer(interior_film)
 
-    constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_exterior_material_properties() if mat_rb.nil?
+    constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -1824,13 +1826,11 @@ module Constructions
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
-  # @param solar_absorptance [Double] Solar absorptance of the outermost material (frac)
-  # @param emittance [Double] Emittance of the outermost material (frac)
   # @return [nil]
   def self.apply_generic_layered_floor_ceiling(model, surfaces, constr_name, is_ceiling, layers_thick_in, layers_conductivity_in,
                                                layers_density, layers_spec_heat, mat_int_finish, osb_thick_in, rigid_r,
                                                mat_ext_finish, has_radiant_barrier, interior_film, exterior_film,
-                                               radiant_barrier_grade, solar_absorptance = nil, emittance = nil)
+                                               radiant_barrier_grade)
 
     return if surfaces.empty?
 
@@ -1874,18 +1874,18 @@ module Constructions
       mat_rigid = Material.new(name: "#{constr_type} rigid ins", thick_in: rigid_thick_in, mat_base: BaseMaterial.InsulationRigid, k_in: rigid_thick_in / rigid_r)
     end
     mat_rb = nil
-    if has_radiant_barrier
+    if has_radiant_barrier && is_ceiling
       mat_rb = Material.RadiantBarrier(radiant_barrier_grade, true)
     end
 
     # Define construction
     constr = Construction.new(constr_name, [1])
     constr.add_layer(exterior_film)
-    if not mat_ext_finish.nil?
-      constr.add_layer(mat_ext_finish)
-    end
     if not mat_rb.nil?
       constr.add_layer(mat_rb)
+    end
+    if not mat_ext_finish.nil?
+      constr.add_layer(mat_ext_finish)
     end
     mats.each do |mat|
       constr.add_layer(mat)
@@ -1901,8 +1901,8 @@ module Constructions
     end
     constr.add_layer(interior_film)
 
-    constr.set_exterior_material_properties(solar_absorptance, emittance)
-    constr.set_interior_material_properties() unless has_radiant_barrier
+    constr.set_exterior_material_properties() if mat_rb.nil?
+    constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
     constr.create_and_assign_constructions(surfaces, model)
@@ -2157,7 +2157,7 @@ module Constructions
     imdef = im.internalMassDefinition
 
     apply_wood_stud_wall(model, [imdef], constr_name, 0, 1, 3.5, false, 0.16, mat_int_finish, 0, 0, mat_int_finish,
-                         false, Material.AirFilmIndoorWall, Material.AirFilmIndoorWall, 1, nil, nil)
+                         false, Material.AirFilmIndoorWall, Material.AirFilmIndoorWall)
   end
 
   # Creates an OpenStudio internal mass object to represent furniture and furnishings
@@ -2666,7 +2666,7 @@ module Constructions
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param surfaces [Array<OpenStudio::Model::Surface>] array of OpenStudio::Model::Surface objects
   # @param wall_id [String] HPXML Wall ID
-  # @param wall_type [HPXML::WallTypeXXX] The wall construction type
+  # @param wall_type [String] The wall construction type (HPXML::WallTypeXXX)
   # @param assembly_r [Double] Air-to-air insulation assembly R-value (hr-ft2-F/Btu)
   # @param mat_int_finish [Material] Material properties for the interior finish (e.g., drywall)
   # @param has_radiant_barrier [Boolean] Whether a radiant barrier is present (for an attic gable wall)
@@ -2719,11 +2719,11 @@ module Constructions
       corr_factor = 0.45
 
       constr_sets = [
-        SteelStudConstructionSet.new(5.5, corr_factor, 10.0, 0.5, mat_int_finish, mat_ext_finish),          # 2x6 + R20
-        SteelStudConstructionSet.new(5.5, corr_factor, 10.0, 0.5, mat_int_finish, mat_ext_finish),          # 2x6 + R10
-        SteelStudConstructionSet.new(5.5, corr_factor, 0.0, 0.5, mat_int_finish, mat_ext_finish),           # 2x6
-        SteelStudConstructionSet.new(3.5, corr_factor, 0.0, 0.5, mat_int_finish, mat_ext_finish),           # 2x4
-        SteelStudConstructionSet.new(3.5, 1.0, 0.0, 0.0, fallback_mat_int_finish, fallback_mat_ext_finish), # Fallback
+        SteelStudConstructionSet.new(6.0, corr_factor, 20.0, 0.5, mat_int_finish, mat_ext_finish),            # 6" + R20
+        SteelStudConstructionSet.new(6.0, corr_factor, 10.0, 0.5, mat_int_finish, mat_ext_finish),            # 6" + R10
+        SteelStudConstructionSet.new(6.0, corr_factor, 0.0, 0.5, mat_int_finish, mat_ext_finish),             # 6"
+        SteelStudConstructionSet.new(3.625, corr_factor, 0.0, 0.5, mat_int_finish, mat_ext_finish),           # 3.625"
+        SteelStudConstructionSet.new(3.625, 1.0, 0.0, 0.0, fallback_mat_int_finish, fallback_mat_ext_finish), # Fallback
       ]
       match, constr_set, cavity_r = pick_steel_stud_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
 
@@ -2854,7 +2854,7 @@ module Constructions
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param surface [OpenStudio::Model::Surface] an OpenStudio::Model::Surface object
   # @param floor_id [String] HPXML Floor ID
-  # @param floor_type [HPXML::FloorTypeXXX] The floor construction type
+  # @param floor_type [String] The floor construction type (HPXML::FloorTypeXXX)
   # @param is_ceiling [Boolean] Whether the HPXML Floor represents a ceiling or floor surface
   # @param assembly_r [Double] Air-to-air insulation assembly R-value (hr-ft2-F/Btu)
   # @param mat_int_finish_or_covering [Material] Material properties for the ceiling interior finish (e.g., drywall) or floor covering (e.g., carpet)
@@ -2882,8 +2882,6 @@ module Constructions
     when HPXML::FloorTypeWoodFrame
       install_grade = 1
       constr_sets = [
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 50.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R50
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 40.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R40
         WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 30.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R30
         WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 20.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R20
         WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 10.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R10
@@ -2904,13 +2902,11 @@ module Constructions
       corr_factor = 0.82
       osb_thick_in = (is_ceiling ? 0.0 : 0.75)
       constr_sets = [
-        SteelStudConstructionSet.new(5.5, corr_factor, 50.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6 + R50
-        SteelStudConstructionSet.new(5.5, corr_factor, 40.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6 + R40
-        SteelStudConstructionSet.new(5.5, corr_factor, 30.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6 + R30
-        SteelStudConstructionSet.new(5.5, corr_factor, 20.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6 + R20
-        SteelStudConstructionSet.new(5.5, corr_factor, 10.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6 + R10
-        SteelStudConstructionSet.new(3.5, corr_factor, 0.0, osb_thick_in, mat_int_finish_or_covering, nil),  # 2x4
-        SteelStudConstructionSet.new(3.5, 1.0, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil),          # Fallback
+        SteelStudConstructionSet.new(8.0, corr_factor, 30.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R30
+        SteelStudConstructionSet.new(8.0, corr_factor, 20.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R20
+        SteelStudConstructionSet.new(8.0, corr_factor, 10.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R10
+        SteelStudConstructionSet.new(6.0, corr_factor, 0.0, osb_thick_in, mat_int_finish_or_covering, nil),  # 6"
+        SteelStudConstructionSet.new(6.0, 1.0, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil),          # Fallback
       ]
       match, constr_set, cavity_r = pick_steel_stud_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
       constr_int_finish_or_covering = constr_set.mat_int_finish
@@ -2985,17 +2981,17 @@ module Constructions
       mat_ext_finish = Material.ExteriorFinish(HPXML::SidingTypeWood)
       apply_wood_stud_wall(model, surfaces, 'AdiabaticWallConstruction',
                            0, 1, 3.5, true, 0.1, mat_int_finish, 0, 99, mat_ext_finish, false,
-                           Material.AirFilmIndoorWall, Material.AirFilmIndoorWall, nil)
+                           Material.AirFilmIndoorWall, Material.AirFilmIndoorWall)
     elsif type == 'floor'
       apply_wood_frame_floor_ceiling(model, surfaces, 'AdiabaticFloorConstruction', false,
                                      0, 1, 0.07, 5.5, 0.75, 99, Material.CoveringBare, false,
-                                     Material.AirFilmIndoorFloorAverage, Material.AirFilmIndoorFloorAverage, nil)
+                                     Material.AirFilmIndoorFloorAverage, Material.AirFilmIndoorFloorAverage)
     elsif type == 'roof'
       apply_open_cavity_frame_roof(model, surfaces, 'AdiabaticRoofConstruction', HPXML::RoofTypeWoodFrame,
                                    0, 1, 7.25, 7.25, 0.0, 99,
                                    Material.RoofMaterialAndSheathing(HPXML::RoofMaterialAsphaltShingles),
                                    false, Material.AirFilmIndoorRoof(UnitConversions.convert(surfaces[0].tilt, 'rad', 'deg')),
-                                   Material.AirFilmOutside, nil, nil, nil, 0.07)
+                                   Material.AirFilmOutside, 0.07)
     end
   end
 
@@ -3247,7 +3243,7 @@ module Constructions
   # Returns a window U-factor and SHGC that accounts for the effect of a storm window.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
-  # @param storm_type [HPXML::WindowGlassTypeXXX] The type of storm
+  # @param storm_type [String] The type of storm (HPXML::WindowGlassTypeXXX)
   # @param base_ufactor [Double] Full-assembly NFRC U-factor (Btu/F-ft2-hr)
   # @param base_shgc [Double] Full-assembly NFRC solar heat gain coefficient (frac)
   # @return [Array<Double, Double>] Storm-adjusted U-factor (Btu/F-ft2-hr) and SHGC (frac)

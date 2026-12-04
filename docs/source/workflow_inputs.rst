@@ -1248,8 +1248,8 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
   ``InteriorAdjacentTo``                  string                               See [#]_                  Yes                                        Interior adjacent space type
   ``Area``                                double             ft2               > 0                       Yes                                        Gross area (including skylights)
   ``Azimuth`` or ``Orientation``          integer or string  deg or direction  >= 0, <= 359 or See [#]_  No         See [#]_                        Direction (clockwise from North)
-  ``RoofType``                            element                              See [#]_                  Yes                                        Roof Construction Type
-  ``RoofMaterial``                        string                               See [#]_                  No         asphalt or fiberglass shingles  Roof Material
+  ``RoofType``                            element                              See [#]_                  Yes                                        Roof type (for thermal mass)
+  ``RoofMaterial``                        string                               See [#]_                  No         asphalt or fiberglass shingles  Roofing material
   ``CoolRoof``                            boolean                                                        No                                         Only used to default roof color
   ``RoofColor`` or ``SolarAbsorptance``   string or double                     See [#]_ or >= 0, <= 1    No         medium (or white if cool roof)  Roof color or solar absorptance of outermost material [#]_
   ``Emittance``                           double                               >= 0, <= 1                No         0.90                            Emittance of outermost material
