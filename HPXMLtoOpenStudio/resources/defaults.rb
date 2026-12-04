@@ -1204,15 +1204,18 @@ module Defaults
         if foundation_type == HPXML::FoundationTypeAboveApartment
           surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOtherHousingUnit, HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
         elsif foundation_type == HPXML::FoundationTypeBellyAndWing
-          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) }
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) && floor.is_floor }
         elsif foundation_type == HPXML::FoundationTypeAmbient
           surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOutside, HPXML::LocationOtherNonFreezingSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
         elsif foundation_type == HPXML::FoundationTypeGarage
-          # A floor between garage and conditioned space could represent a below-grade garage under conditioned space
-          # or an above-grade garage under a bonus room. So we'll use the presence of foundation walls to infer when
-          # the garage is below-grade.
           if hpxml_bldg.foundation_walls.any? { |fw| fw.interior_adjacent_to == HPXML::LocationGarage }
-            surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::LocationGarage }
+            # A floor between garage and conditioned space could represent a below-grade garage under conditioned space
+            # or an above-grade garage under a bonus room. So we'll use the presence of foundation walls to infer when
+            # the garage is below-grade.
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
+          elsif fnd_type_fracs.empty?
+            # Handle a dwelling unit entirely above a above-grade garage
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
           else
             surfaces = []
           end
@@ -1226,6 +1229,7 @@ module Defaults
         fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
         fnd_type_fracs[foundation_type] += area
       end
+      fail "Could not determine foundation type fractions for infiltration." if fnd_type_fracs.empty?
 
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|

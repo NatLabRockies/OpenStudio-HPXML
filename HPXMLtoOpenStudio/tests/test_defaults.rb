@@ -627,10 +627,9 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
   end
 
   def test_infiltration_leakiness_description
-    # Tests from ResDB.Infiltration.Model.v2.xlsx
-
     def _get_base_building(retain_cond_bsmt: false)
       hpxml, hpxml_bldg = _create_hpxml('base-enclosure-2stories.xml')
+      hpxml_bldg.foundations.clear
       hpxml_bldg.building_construction.year_built = 1999
       hpxml_bldg.building_construction.conditioned_floor_area = 2000.0
       hpxml_bldg.hvac_distributions[0].conditioned_floor_area_served = 2000.0
@@ -652,14 +651,13 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
       hpxml_bldg.slabs[0].area = 1000.0
       hpxml_bldg.floors[0].area = 1000.0
       if not retain_cond_bsmt
-        hpxml_bldg.foundations[0].foundation_type = HPXML::FoundationTypeSlab
-        hpxml_bldg.foundation_walls.reverse_each do |fw|
-          fw.delete
-        end
+        hpxml_bldg.foundation_walls.clear
         hpxml_bldg.slabs[0].interior_adjacent_to = HPXML::LocationConditionedSpace
       end
       return hpxml, hpxml_bldg
     end
+
+    # Tests from ResDB.Infiltration.Model.v2.xlsx
 
     # Test Base
     hpxml, _hpxml_bldg = _get_base_building()
@@ -752,6 +750,35 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_infiltration_values(default_hpxml_bldg, 2000 * 8, false, 8.0 + (9.7 - 8.0) * 0.25)
+
+    # Test different foundation types
+    ['base-foundation-ambient.xml',
+     'base-foundation-basement-garage.xml',
+     'base-foundation-belly-wing-skirt.xml',
+     'base-foundation-slab.xml',
+     'base-foundation-unconditioned-basement.xml',
+     'base-foundation-unvented-crawlspace.xml',
+     'base-foundation-vented-crawlspace.xml',
+     'base-bldgtype-mf-unit.xml',
+     'base-bldgtype-mf-unit-adjacent-to-multiple.xml'].each do |sample_file|
+      hpxml, hpxml_bldg = _create_hpxml(sample_file)
+      hpxml_bldg.building_construction.year_built = 1975
+      infil_measurement = hpxml_bldg.air_infiltration_measurements[0]
+      infil_measurement.leakiness_description = HPXML::LeakinessAverage
+      infil_measurement.air_leakage = nil
+      infil_measurement.unit_of_measure = nil
+      infil_measurement.house_pressure = nil
+      infil_measurement.infiltration_volume = nil
+
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      default_measurement = default_hpxml_bldg.air_infiltration_measurements[0]
+
+      assert_operator(default_measurement.air_leakage, :>, 5)
+      assert_operator(default_measurement.air_leakage, :<, 20)
+      assert_equal(HPXML::UnitsACH, default_measurement.unit_of_measure)
+      assert_equal(50, default_measurement.house_pressure)
+    end
   end
 
   def test_infiltration_compartmentalization_test_adjustment
