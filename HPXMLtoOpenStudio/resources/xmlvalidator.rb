@@ -146,7 +146,7 @@ module XMLValidator
     patterns.each_with_index do |rules, i|
       lines << '  <sch:pattern>'
       lines << "    <sch:title>[Merged #{i + 1}]</sch:title>"
-      rules.each { |rule| lines << "    #{rule.to_xml.gsub('"', "'").gsub('&quot;', '"')}" }
+      rules.each { |rule| lines << "    #{rule.to_xml}" }
       lines << '  </sch:pattern>'
     end
     lines << '</sch:schema>'

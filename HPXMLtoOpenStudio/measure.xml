@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>1b5c1802-0655-4eba-bdd2-c188e524a064</version_id>
-  <version_modified>2026-12-04T08:01:16Z</version_modified>
+  <version_id>497c5f6e-3112-4c13-ba38-3ced0630760b</version_id>
+  <version_modified>2026-12-04T15:16:23Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -427,7 +427,7 @@
       <filename>hpxml_schematron/EPvalidator_faster.sch</filename>
       <filetype>sch</filetype>
       <usage_type>resource</usage_type>
-      <checksum>8A9B95E2</checksum>
+      <checksum>D50A8E27</checksum>
     </file>
     <file>
       <filename>hpxml_schematron/README.md</filename>
@@ -745,7 +745,7 @@
       <filename>xmlvalidator.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>ABEF9D03</checksum>
+      <checksum>6E0C2F6C</checksum>
     </file>
     <file>
       <filename>test_airflow.rb</filename>
