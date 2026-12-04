@@ -752,15 +752,15 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_infiltration_values(default_hpxml_bldg, 2000 * 8, false, 8.0 + (9.7 - 8.0) * 0.25)
 
     # Test different foundation types
-    ['base-foundation-ambient.xml',
-     'base-foundation-basement-garage.xml',
-     'base-foundation-belly-wing-skirt.xml',
-     'base-foundation-slab.xml',
-     'base-foundation-unconditioned-basement.xml',
-     'base-foundation-unvented-crawlspace.xml',
-     'base-foundation-vented-crawlspace.xml',
-     'base-bldgtype-mf-unit.xml',
-     'base-bldgtype-mf-unit-adjacent-to-multiple.xml'].each do |sample_file|
+    { 'base-foundation-ambient.xml' => 14.8,
+      'base-foundation-basement-garage.xml' => 11.8,
+      'base-foundation-belly-wing-skirt.xml' => 12.2,
+      'base-foundation-slab.xml' => 9.8,
+      'base-foundation-unconditioned-basement.xml' => 14.8,
+      'base-foundation-unvented-crawlspace.xml' => 13.8,
+      'base-foundation-vented-crawlspace.xml' => 16.6,
+      'base-bldgtype-mf-unit.xml' => 10.7,
+      'base-bldgtype-mf-unit-adjacent-to-multiple.xml' => 12.2 }.each do |sample_file, expected_ach50|
       hpxml, hpxml_bldg = _create_hpxml(sample_file)
       hpxml_bldg.building_construction.year_built = 1975
       infil_measurement = hpxml_bldg.air_infiltration_measurements[0]
@@ -774,8 +774,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
       _default_hpxml, default_hpxml_bldg = _test_measure()
       default_measurement = default_hpxml_bldg.air_infiltration_measurements[0]
 
-      assert_operator(default_measurement.air_leakage, :>, 5)
-      assert_operator(default_measurement.air_leakage, :<, 20)
+      assert_in_delta(expected_ach50, default_measurement.air_leakage, 0.1)
       assert_equal(HPXML::UnitsACH, default_measurement.unit_of_measure)
       assert_equal(50, default_measurement.house_pressure)
     end

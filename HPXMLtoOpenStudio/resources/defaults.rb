@@ -1229,7 +1229,7 @@ module Defaults
         fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
         fnd_type_fracs[foundation_type] += area
       end
-      fail "Could not determine foundation type fractions for infiltration." if fnd_type_fracs.empty?
+      fail 'Could not determine foundation type fractions for infiltration.' if fnd_type_fracs.empty?
 
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
