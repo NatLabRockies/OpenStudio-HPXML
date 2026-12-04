@@ -1117,23 +1117,13 @@ If entering air leakage using the Leakiness Description, additional information 
   ====================================  ======  =======  ===========  =========  =========================  ===============================================
   Element                               Type    Units    Constraints  Required   Default                    Notes
   ====================================  ======  =======  ===========  =========  =========================  ===============================================
-  ``LeakinessDescription``              string           See [#]_     Yes                                   Qualitative description of leakiness [#]_
+  ``LeakinessDescription``              string           See [#]_     Yes                                   Qualitative description of leakiness
   ====================================  ======  =======  ===========  =========  =========================  ===============================================
 
   .. [#] LeakinessDescription choices are "very tight", "tight", "average", "leaky" or "very leaky".
-  .. [#] For energy modeling, average air leakage is estimated via a regression developed by LBNL using ResDB data (https://resdb.lbl.gov) that takes into account IECC climate zone, conditioned floor area, year built, foundation type, duct location, etc.
-         The leakiness description is then used to further adjust the default (average) infiltration rate using leakage multipliers derived from ACCA Manual J Table 5A.
-         HPXML inputs map to Manual J Table 5A inputs as follows:
 
-         \- "very tight" => "Tight"
-
-         \- "tight" => "Semi-Tight"
-
-         \- "average" => "Average"
-
-         \- "leaky" => "Semi-Loose"
-
-         \- "very leaky" => "Loose"
+When using the leakiness description, infiltration is estimated via an LBL regression of 134,000 homes as described in `Analysis of air leakage measurements of US homes <https://www.sciencedirect.com/science/article/pii/S0378778813004386?via%3Dihub>`_ that takes into account IECC climate zone, conditioned floor area, year built, foundation type, duct location, etc.
+For the regression, the home is assumed to be professionally air sealed if the leakiness description is "very tight" or "tight".
 
 .. _flueorchimney:
 
