@@ -44,9 +44,11 @@ module Model
   # @param specific_heat [Double] Specific heat (J/kg-K)
   # @param thermal_abs [Double] Thermal absorptance (emittance)
   # @param solar_abs [Double] Solar absorptance
+  # @param thermal_abs_inside [Double] Inside face thermal absorptance (emittance), if different from thermal_abs
+  # @param solar_abs_inside [Double] Inside face solar absorptance, if different from solar_abs
   # @param roughness [String] Roughness for convection (Rough, Smooth, etc.)
   # @return [OpenStudio::Model::StandardOpaqueMaterial] The model object
-  def self.add_opaque_material(model, name:, thickness:, conductivity:, density:, specific_heat:, thermal_abs: nil, solar_abs: nil, roughness: 'Rough')
+  def self.add_opaque_material(model, name:, thickness:, conductivity:, density:, specific_heat:, thermal_abs: nil, solar_abs: nil, thermal_abs_inside: nil, solar_abs_inside: nil, roughness: 'Rough')
     # Material already exists?
     tolerance = 0.0001
     model.getStandardOpaqueMaterials.each do |mat|
@@ -58,6 +60,9 @@ module Model
       next if (mat.specificHeat - specific_heat).abs > tolerance
       next if (mat.thermalAbsorptance - thermal_abs.to_f).abs > tolerance
       next if (mat.solarAbsorptance - solar_abs.to_f).abs > tolerance
+      # Inside face values default to the outside face values when no override is provided.
+      next if (mat.thermalAbsorptanceInsideFace - (thermal_abs_inside || thermal_abs).to_f).abs > tolerance
+      next if (mat.solarAbsorptanceInsideFace - (solar_abs_inside || solar_abs).to_f).abs > tolerance
 
       return mat
     end
@@ -73,9 +78,16 @@ module Model
     if not thermal_abs.nil?
       mat.setThermalAbsorptance(thermal_abs)
     end
+    if not thermal_abs_inside.nil?
+      mat.setThermalAbsorptanceInsideFace(thermal_abs_inside)
+    end
     if not solar_abs.nil?
       mat.setSolarAbsorptance(solar_abs)
       mat.setVisibleAbsorptance(solar_abs)
+    end
+    if not solar_abs_inside.nil?
+      mat.setSolarAbsorptanceInsideFace(solar_abs_inside)
+      mat.setVisibleAbsorptanceInsideFace(solar_abs_inside)
     end
     return mat
   end
