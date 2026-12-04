@@ -440,10 +440,13 @@ class ScheduleGenerator
     return event_duration_probabilites_map
   end
 
-  # Read activity duration probability distributions from CSV files.
+  # Read activity duration probability distributions from CSV files (cached across instances).
   #
   # @return [Hash] Map of activity name to array containing durations and probabilities
   def read_activity_duration_prob()
+    @@activity_duration_prob_cache ||= {}
+    return @@activity_duration_prob_cache[@resources_path] if @@activity_duration_prob_cache.key?(@resources_path)
+
     cluster_types = ['0', '1', '2', '3']
     day_types = ['weekday', 'weekend']
     time_of_days = ['morning', 'midday', 'evening']
@@ -463,6 +466,7 @@ class ScheduleGenerator
         end
       end
     end
+    @@activity_duration_prob_cache[@resources_path] = activity_duration_prob_map
     return activity_duration_prob_map
   end
 
