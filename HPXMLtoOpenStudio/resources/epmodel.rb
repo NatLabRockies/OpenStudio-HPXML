@@ -1277,8 +1277,19 @@ if Version::UseEPModel
     # EPModel's ScheduleFile constructor requires a path it can find directly. Like OpenStudio 3.x, resolve a relative
     # file name against the model's (native) workflowJSON file paths first, then restore the relative name so the IDF
     # references it relative to the run directory.
+    # TODO: Remove the fallback (no native path constructor or fileName/setFileName) once
+    # https://github.com/NatLabRockies/OpenStudio/pull/5640 is in every OpenStudio 4.0 build we test.
+    native_path_ctor = OpenStudio::EPModel::ScheduleFile.method_defined?(:setFileName)
+    unless native_path_ctor
+      OpenStudio::EPModel::ScheduleFile.define_method(:fileName) do
+        getString(iddObject.getFieldIndex('File Name').get).get
+      end
+      OpenStudio::EPModel::ScheduleFile.define_method(:setFileName) do |file_name|
+        setString(iddObject.getFieldIndex('File Name').get, file_name.to_s)
+      end
+    end
     OpenStudio::EPModel::ScheduleFile.singleton_class.prepend(Module.new do
-      def new(model, file_path, *args)
+      define_method(:new) do |model, file_path, *args|
         relative_path = nil
         if (not File.absolute_path?(file_path.to_s)) && model.respond_to?(:workflowJSON)
           found_path = model.workflowJSON.findFile(file_path.to_s)
@@ -1287,7 +1298,17 @@ if Version::UseEPModel
             file_path = found_path.get.to_s
           end
         end
-        schedule_file = super(model, file_path, *args)
+        if native_path_ctor
+          schedule_file = super(model, file_path, *args)
+        else
+          raise "Cannot find file '#{file_path}' for ScheduleFile." unless File.exist?(file_path.to_s)
+
+          column, rows_to_skip = args
+          schedule_file = super(model)
+          schedule_file.setFileName(File.absolute_path(file_path.to_s))
+          schedule_file.setColumnNumber(column.nil? ? 1 : column)
+          schedule_file.setRowstoSkipatTop(rows_to_skip.nil? ? 0 : rows_to_skip)
+        end
         if (not relative_path.nil?) && (not schedule_file.setFileName(relative_path))
           raise "Could not set relative file name '#{relative_path}' on ScheduleFile."
         end
