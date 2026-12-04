@@ -363,6 +363,8 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include?('setupIHGOutputs: Output variables=Space Other Equipment') && message.include?('are not available')
     next if message.include? 'Multiple speed fan will be applied to this unit. The speed number is determined by load.'
     next if message.include?('Maximum iterations') && message.include?('for all HVAC loops')
+    # FIXME: Remove when https://github.com/NatLabRockies/EnergyPlus/issues/11983 is resolved
+    next if message.include?('does not have the same materials in the reverse order') && message.include?('REVERSED')
 
     # HPWHs
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } > 0 }
