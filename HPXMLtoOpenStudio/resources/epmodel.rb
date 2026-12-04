@@ -2473,84 +2473,26 @@ if Version::UseEPModel
       end
     end)
 
-    # EPModel's constructor takes the EMS variable name as text; OpenStudio 3.12's takes the EMS object, whose renames
-    # propagate. Record the object handle so the addObjects shim can refresh the name after prefix_object_names.
+    # EPModel stores the trend variable's EMS variable by its Erl name, so it doesn't follow renames as in OpenStudio
+    # 3.12. Record the object handle so the addObjects shim can refresh the name after prefix_object_names.
     OpenStudio::EPModel::EnergyManagementSystemTrendVariable.singleton_class.prepend(Module.new do
       def new(model, ems_variable)
-        return super if ems_variable.is_a?(String)
-
-        trend_variable = super(model, ems_variable.name.to_s)
-        EPModelCompatibility::TrendVariableEMSObjectHandles[trend_variable.handle.to_s] = ems_variable.handle.to_s
+        trend_variable = super
+        unless ems_variable.is_a?(String)
+          EPModelCompatibility::TrendVariableEMSObjectHandles[trend_variable.handle.to_s] = ems_variable.handle.to_s
+        end
         trend_variable
       end
     end)
 
-    OpenStudio::EPModel::EnergyManagementSystemGlobalVariable.define_method(:name) do
-      group = extensibleGroups.first
-      next '' if group.nil?
-
-      variable_name = group.getString(0)
-      variable_name.is_initialized ? variable_name.get : ''
-    end
-
-    OpenStudio::EPModel::EnergyManagementSystemGlobalVariable.define_method(:setName) do |new_name|
-      group = extensibleGroups.first || pushExtensibleGroup
-      next OpenStudio::OptionalString.new unless group.setString(0, new_name.to_s)
-
-      OpenStudio::OptionalString.new(new_name.to_s)
-    end
-
-    # EPModel EMS programs and subroutines have no line accessors. addLine appends a ProgramLine group, removing CR/LF and
-    # commas (which would split the IDF field) and keeping any ! comment as a field comment; like OpenStudio 3.x, lines
-    # returns newline-terminated lines (with any comment) and setLines replaces them.
-    [OpenStudio::EPModel::EnergyManagementSystemProgram, OpenStudio::EPModel::EnergyManagementSystemSubroutine].each do |program_class|
-      unless program_class.method_defined?(:addLine)
-        program_class.define_method(:addLine) do |line|
-          program_line, *comments = line.delete("\r\n").split('!', -1)
-          next false unless EPModelCompatibility.push_extensible_group(self, [program_line.to_s.strip.delete(',')])
-
-          getExtensibleGroup(numExtensibleGroups - 1).setFieldComment(0, comments.join(', ')) unless comments.empty?
-          true
-        end
-      end
-
-      unless program_class.method_defined?(:lines)
-        program_class.define_method(:lines) do
-          extensibleGroups.map do |group|
-            comment = group.fieldComment(0).to_s
-            "#{group.getString(0)}#{comment.empty? ? '' : " #{comment}"}\n"
-          end
-        end
-      end
-
-      next if program_class.method_defined?(:setLines)
-
-      program_class.define_method(:setLines) do |lines|
-        clearExtensibleGroups
-        lines.all? { |line| addLine(line) }
-      end
-    end
-
-    # EPModel returns the sensor key name as an OptionalString; OpenStudio 3.x returns a String.
-    OpenStudio::EPModel::EnergyManagementSystemSensor.define_method(:keyName) do
-      getString(iddObject.getFieldIndex('Output:Variable or Output:Meter Index Key Name').get).to_s
-    end
-
-    # EPModel EMS output variables reference EMS variables by name only.
-    unless OpenStudio::EPModel::EnergyManagementSystemOutputVariable.method_defined?(:emsVariableObject)
-      OpenStudio::EPModel::EnergyManagementSystemOutputVariable.define_method(:emsVariableObject) do
-        OpenStudio::EPModel::OptionalModelObject.new
-      end
-    end
-
-    # The field is plain alpha (not an object reference) in the EnergyPlus IDD, so the program name doesn't follow renames
-    # as in OpenStudio 3.12; record the program handle for rename tracking.
-    unless OpenStudio::EPModel::EnergyManagementSystemOutputVariable.method_defined?(:setEMSProgramOrSubroutineName)
-      OpenStudio::EPModel::EnergyManagementSystemOutputVariable.define_method(:setEMSProgramOrSubroutineName) do |program_or_subroutine|
+    # EPModel stores the program name as text (the field is plain alpha in the EnergyPlus IDD), so it doesn't follow
+    # renames as in OpenStudio 3.12; record the program handle for rename tracking.
+    OpenStudio::EPModel::EnergyManagementSystemOutputVariable.prepend(Module.new do
+      def setEMSProgramOrSubroutineName(program_or_subroutine)
         EPModelCompatibility::OutputVariableProgramHandles[handle.to_s] = program_or_subroutine.handle.to_s
-        setString(iddObject.getFieldIndex('EMS Program or Subroutine Name').get, program_or_subroutine.nameString)
+        super
       end
-    end
+    end)
 
     [OpenStudio::EPModel::MeterCustom, OpenStudio::EPModel::MeterCustomDecrement].each do |meter_class|
       unless meter_class.method_defined?(:keyVarGroups)
@@ -2632,8 +2574,9 @@ if Version::UseEPModel
       end
     end
 
-    # Model#objects returns untyped WorkspaceObjects, which bypass the GlobalVariable name/setName shims
-    # (e.g., when prefix_object_names renames unit model objects), so return the typed objects instead.
+    # Model#objects returns untyped WorkspaceObjects, whose name is empty for EMS global variables (EPModel's
+    # GlobalVariable#name reads the Erl variable name only on the typed object), so prefix_object_names would skip them.
+    # Return the typed objects instead.
     native_objects = OpenStudio::EPModel::Model.instance_method(:objects)
     OpenStudio::EPModel::Model.define_method(:objects) do |*args|
       global_variables = getEnergyManagementSystemGlobalVariables.to_h { |global_variable| [global_variable.handle.to_s, global_variable] }
@@ -2721,7 +2664,6 @@ if Version::UseEPModel
       add_output_sqlite(workspace)
       add_output_table_defaults(workspace)
       normalize_surface_types(workspace)
-      declare_ems_output_globals(workspace)
       repair_demand_branch_endpoints(workspace)
       normalize_boiler_load_distribution(workspace)
       add_ground_heat_exchanger_plant_schemes(workspace, model)
@@ -2803,38 +2745,6 @@ if Version::UseEPModel
       boundary_condition = surface.getString(boundary_condition_index.get).to_s
       is_envelope = boundary_condition.casecmp('Outdoors').zero? || ground_boundary_conditions.include?(boundary_condition)
       surface.setString(surface_type_index.get, is_envelope ? 'Roof' : 'Ceiling')
-    end
-
-    def self.declare_ems_output_globals(workspace)
-      ems_global_type = OpenStudio::IddObjectType.new('EnergyManagementSystem_GlobalVariable')
-      existing_ems_globals = workspace.getObjectsByType(ems_global_type).flat_map do |global_variable|
-        global_variable.extensibleGroups.filter_map do |group|
-          variable_name = group.getString(0)
-          variable_name.get if variable_name.is_initialized
-        end
-      end
-      ems_actuator_type = OpenStudio::IddObjectType.new('EnergyManagementSystem_Actuator')
-      existing_ems_variables = existing_ems_globals + workspace.getObjectsByType(ems_actuator_type).filter_map do |actuator|
-        name_index = actuator.iddObject.getFieldIndex('Name')
-        next unless name_index.is_initialized
-
-        name = actuator.getString(name_index.get)
-        name.get if name.is_initialized
-      end
-      ems_output_type = OpenStudio::IddObjectType.new('EnergyManagementSystem_OutputVariable')
-      workspace.getObjectsByType(ems_output_type).each do |output_variable|
-        variable_index = output_variable.iddObject.getFieldIndex('EMS Variable Name')
-        next unless variable_index.is_initialized
-
-        variable_name = output_variable.getString(variable_index.get)
-        next unless variable_name.is_initialized
-        next if existing_ems_variables.any? { |existing_name| existing_name.casecmp(variable_name.get).zero? }
-
-        global_variable = OpenStudio::IdfObject.new(ems_global_type)
-        push_extensible_group(global_variable, [variable_name.get])
-        workspace.addObject(global_variable)
-        existing_ems_variables << variable_name.get
-      end
     end
 
     def self.repair_demand_branch_endpoints(workspace)

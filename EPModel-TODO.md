@@ -61,7 +61,6 @@ OSW runs (`openstudio run -w`) also log two OpenStudio 4.0 workflow messages, be
 - Adds `Output:SQLite` (`SimpleAndTabular`) when `OutputControl:Files` requests SQLite output; otherwise EnergyPlus writes an empty `eplusout.sql`.
 - Adds `Output:Table:SummaryReports` (`AllSummary`) and `OutputControl:Table:Style` (`HTML`) when missing, matching the legacy ForwardTranslator defaults that tests query from `eplusout.sql`.
 - Maps `RoofCeiling`, and EPModel `Roof`/`Ceiling`, to EnergyPlus `Roof` or `Ceiling` based on envelope boundary conditions, matching the legacy ForwardTranslator.
-- Adds missing EMS global declarations referenced by `EnergyManagementSystem:OutputVariable`, except when the name already belongs to a global variable or actuator.
 - Fills empty `PlantEquipmentOperationSchemes` with an uncontrolled scheme for vertical ground heat exchangers using the corresponding `GroundHeatExchanger:System` objects, matching the legacy ForwardTranslator; it also adds a default heating-load scheme for heating supply components.
 - Adds adiabatic pipes to empty demand-side endpoint branches to match the PlantLoop inlet and outlet nodes. Other cooling and uncontrolled schemes are not synthesized: EPModel `HVACComponent#componentType` currently reports `Heating` for some cooling equipment, so it is not a reliable general classifier.
 - Sets blank load distribution schemes to `Optimal` on boiler loops serving water baseboards or heating coils. Preserves explicit schemes and leaves dedicated DHW loops unchanged.
@@ -91,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 940 API methods in the table:
+**Coverage** of the 939 API methods in the table:
 
-- **Native EPModel?:** 661 (70.3%)
-- **Works As-Is?:** 576 (61.3%)
+- **Native EPModel?:** 671 (71.5%)
+- **Works As-Is?:** 586 (62.4%)
 
 Recount after editing the table:
 
@@ -271,41 +270,40 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `EnergyManagementSystemActuator.new(model_object, component_type, control_type)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel path uses the constructor without a SpaceLoadInstance cast; OpenStudio 3.12 retains its SpaceLoadInstance branch. EPModel stores the actuated component name as text, so the constructor shim adds [rename tracking](#recurring-terms). |
 | `EnergyManagementSystemGlobalVariable#<=>` | Yes | Yes | `ReportSimulationOutput/measure.rb` |  |
 | `EnergyManagementSystemGlobalVariable#handle` | Yes | Yes | `resources/airflow.rb` |  |
-| `EnergyManagementSystemGlobalVariable#name` |  |  | `resources/airflow.rb`, `resources/epmodel.rb` | Shim returns the ERL variable name from the first extensible group; EPModel's inherited ModelObject name is empty. |
-| `EnergyManagementSystemGlobalVariable#setName` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Shim writes the ERL variable name to the first extensible group; EPModel's inherited `setName` has no Name field to set. |
+| `EnergyManagementSystemGlobalVariable#name` | Yes | Yes | `resources/airflow.rb` | Returns the Erl variable name only on the typed object (see `Model#objects`). |
+| `EnergyManagementSystemGlobalVariable#setName` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). Writes the Erl variable name. |
 | `EnergyManagementSystemGlobalVariable.new` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemOutputVariable#emsVariableObject` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). EPModel references EMS variables by name only, so the shim returns an empty optional. |
+| `EnergyManagementSystemOutputVariable#emsVariableObject` | Yes |  | `resources/model.rb` | Used by [unit merging](#recurring-terms), only in the OpenStudio 3.12 branch. EPModel stores the Erl name and finds the EMS object that currently has it, while OpenStudio 3.12 returns an object only for output variables made with one (whose renames propagate); HPXML makes them with a name, so under EPModel `merge_unit_models` always renames the EMS variable name. |
 | `EnergyManagementSystemOutputVariable#name` | Yes | Yes | `ReportSimulationOutput/measure.rb` |  |
-| `EnergyManagementSystemOutputVariable#setEMSProgramOrSubroutineName(program)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the program name to `EMS Program or Subroutine Name`, which is plain alpha (not an object reference) in the EnergyPlus IDD, so a pointer can't be set. Without it, EnergyPlus looks up the EMS variable only among global variables and fails for program-local variables (e.g., the `ReportSimulationOutput` load and unmet hours output variables, which are added after the measure's export normalization). The shim adds [rename tracking](#recurring-terms) for the program name (whole SFA/MF building runs). |
+| `EnergyManagementSystemOutputVariable#setEMSProgramOrSubroutineName(program)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel stores the program name as text (plain alpha in the EnergyPlus IDD), so it does not follow renames as in OpenStudio 3.12. Shim records the program for [rename tracking](#recurring-terms) and calls the native setter; without it, unit-merged EMS output variables name the unprefixed program and EnergyPlus fails (e.g., `base-bldgtype-mf-whole-building.xml`). |
 | `EnergyManagementSystemOutputVariable#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemOutputVariable#setTypeOfDataInVariable` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemOutputVariable#setUnits` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemOutputVariable#setUpdateFrequency` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemOutputVariable.new` | Yes |  | `resources/model.rb` | Native constructor; [Direct IDF Export Normalization](#direct-idf-export-normalization) declares any EMS variable it references that is not a global variable or actuator (see also `EnergyManagementSystemOutputVariable#setEMSProgramOrSubroutineName` for program-local variables). |
-| `EnergyManagementSystemProgram#addLine(line)` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Shim appends a `ProgramLine` group, removes CR/LF and commas from program text, and stores `!` comments as field comments. |
-| `EnergyManagementSystemProgram#lines` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Shim returns newline-terminated program lines, including any `!` field comment, like OpenStudio 3.x. |
+| `EnergyManagementSystemOutputVariable.new` | Yes | Yes | `resources/model.rb` | |
+| `EnergyManagementSystemProgram#addLine(line)` | Yes | Yes | `resources/hvac.rb` | Removes CR/LF and commas and keeps `!` comments as field comments. |
+| `EnergyManagementSystemProgram#lines` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). Returns newline-terminated lines with any comment, like OpenStudio 3.x. |
 | `EnergyManagementSystemProgram#name` | Yes | Yes | `resources/airflow.rb`, `resources/hotwater_appliances.rb`, `resources/hvac.rb`, `resources/output.rb`, `resources/waterheater.rb` |  |
-| `EnergyManagementSystemProgram#setLines(lines)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Shim clears the program lines and re-adds them through the `addLine` shim. |
+| `EnergyManagementSystemProgram#setLines(lines)` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). |
 | `EnergyManagementSystemProgram#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemProgram.new` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemProgramCallingManager#addProgram` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemProgramCallingManager#setCallingPoint` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemProgramCallingManager#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemProgramCallingManager.new` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemSensor#keyName` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). EPModel returns an `OptionalString`; shim returns a String like OpenStudio 3.x. |
+| `EnergyManagementSystemSensor#keyName` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). |
 | `EnergyManagementSystemSensor#name` | Yes | Yes | `resources/airflow.rb`, `resources/hotwater_appliances.rb`, `resources/hvac.rb`, `resources/output.rb`, `resources/waterheater.rb` |  |
 | `EnergyManagementSystemSensor#setKeyName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSensor#setName` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemSensor#setOutputVariableOrMeterName` | Yes | Yes | `resources/model.rb` | Used after construction as an overload workaround. |
-| `EnergyManagementSystemSensor.new(model)` | Yes | Yes | `resources/model.rb` | Uses model-only constructor, then sets the output name because the two-argument overload is unavailable. |
-| `EnergyManagementSystemSensor.new(model, output_var_or_meter_name)` |  |  | `resources/model.rb` | Missing EPModel overload; called only by the OpenStudio 3.12 branch. The EPModel branch uses the model-only constructor and `setOutputVariableOrMeterName`. |
-| `EnergyManagementSystemSubroutine#addLine(line)` |  |  | `resources/airflow.rb`, `resources/epmodel.rb` | Shim appends a `ProgramLine` group, removes CR/LF and commas from program text, and stores `!` comments as field comments. |
-| `EnergyManagementSystemSubroutine#lines` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `EnergyManagementSystemProgram` line shims. |
+| `EnergyManagementSystemSensor#setOutputVariableOrMeterName` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). |
+| `EnergyManagementSystemSensor.new(model, output_var_or_meter_name)` | Yes | Yes | `resources/model.rb` |  |
+| `EnergyManagementSystemSubroutine#addLine(line)` | Yes | Yes | `resources/airflow.rb` | Same as `EnergyManagementSystemProgram#addLine`. |
+| `EnergyManagementSystemSubroutine#lines` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). |
 | `EnergyManagementSystemSubroutine#name` | Yes | Yes | `resources/airflow.rb` |  |
-| `EnergyManagementSystemSubroutine#setLines(lines)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `EnergyManagementSystemProgram` line shims. |
+| `EnergyManagementSystemSubroutine#setLines(lines)` | Yes | Yes | `resources/model.rb` | Used by [unit merging](#recurring-terms). |
 | `EnergyManagementSystemSubroutine#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemSubroutine.new` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemTrendVariable.new(model, ems_object)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native constructor takes the EMS variable name as text; shim passes the object's name (a global variable's ERL variable name) and adds [rename tracking](#recurring-terms). |
+| `EnergyManagementSystemTrendVariable.new(model, ems_object)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel stores the EMS object's Erl name, which does not follow renames as in OpenStudio 3.12; constructor shim adds [rename tracking](#recurring-terms). |
 | `EvaporativeCoolerDirectResearchSpecial.new(model, availability_schedule)` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Native constructor takes only the model; shim sets the availability schedule. |
 | `FanSystemModel#addSpeed` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Native call writes speed groups but leaves `Number of Speeds` blank. The shim writes the actual count for both EMS sensor setup and direct IDF export. |
 | `FanSystemModel#designMaximumAirFlowRate` | Yes | Yes | `resources/airflow.rb` |  |
@@ -503,7 +501,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getZoneCapacitanceMultiplierResearchSpecial` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getZoneHVACDehumidifierDXs` | Yes | Yes | `resources/output.rb` |  |
 | `Model#getZoneHVACFourPipeFanCoils` | Yes | Yes | `resources/airflow.rb` |  |
-| `Model#objects` | Yes |  | `resources/model.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Native method returns untyped `WorkspaceObject`s; shim substitutes typed `EnergyManagementSystemGlobalVariable` objects so their `name`/`setName` shims apply when `prefix_object_names` renames objects. |
+| `Model#objects` | Yes |  | `resources/model.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Native method returns untyped `WorkspaceObject`s, whose `name` is empty for `EnergyManagementSystemGlobalVariable` (EPModel returns the Erl variable name only on the typed object); shim substitutes the typed objects so `prefix_object_names` renames them. |
 | `Model#setStrictnessLevel` | Yes | Yes | `measure.rb` |  |
 | `Model#to_s` | Yes |  | `resources/output.rb` | Called only by the OpenStudio 3.12 branch to write the debug `in.osm`; under EPModel it returns EnergyPlus IDF text, so the file is not written (see [Debug Output](#debug-output)). |
 | `Model#toIdfFile` | Yes |  | `resources/epmodel.rb`, `resources/meta_measure.rb` | Used for direct EPModel export because the legacy ForwardTranslator accepts only OpenStudio Model. See [Direct IDF Export Normalization](#direct-idf-export-normalization). Shim first applies the virtual space transformations to the vertices, as the legacy ForwardTranslator does. |

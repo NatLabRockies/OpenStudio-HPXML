@@ -917,12 +917,7 @@ module Model
   # @param key_name [OpenStudio::Model::XXX] Model object name or 'Environment' or nil
   # @return [OpenStudio::Model::EnergyManagementSystemSensor] The model object
   def self.add_ems_sensor(model, name:, output_var_or_meter_name:, key_name:)
-    if Version::UseEPModel
-      sensor = OpenStudio::Model::EnergyManagementSystemSensor.new(model)
-      sensor.setOutputVariableOrMeterName(output_var_or_meter_name)
-    else
-      sensor = OpenStudio::Model::EnergyManagementSystemSensor.new(model, output_var_or_meter_name)
-    end
+    sensor = OpenStudio::Model::EnergyManagementSystemSensor.new(model, output_var_or_meter_name)
     sensor.setName(ems_friendly_name(name))
     sensor.setKeyName(key_name.to_s) unless key_name.nil?
     return sensor
@@ -1455,7 +1450,8 @@ module Model
     end
 
     unit_model.getEnergyManagementSystemOutputVariables.each do |output_variable|
-      next if output_variable.emsVariableObject.is_initialized
+      # OpenStudio 3.12 output variables made with an EMS object follow its renames; EPModel's only store the Erl name
+      next if !Version::UseEPModel && output_variable.emsVariableObject.is_initialized
 
       new_ems_variable_name = make_unit_variable_name(output_variable.emsVariableName, unit_number)
       ems_map[output_variable.emsVariableName.to_s] = new_ems_variable_name
