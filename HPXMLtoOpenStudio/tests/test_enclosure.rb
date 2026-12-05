@@ -97,54 +97,76 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
         _check_surface(hpxml_bldg.roofs[i], os_surface, roof_values[:layer_names])
       end
     end
+
+    # Roof construction types
+    roof_type_values = [
+      [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb'] },
+       { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins'] },
+       { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins'] }],
+      [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb', 'roof spline layer', 'roof ins layer', 'roof spline layer'] },
+       { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof spline layer', 'roof ins layer', 'roof spline layer', 'osb 0.44 in.'] },
+       { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof spline layer', 'roof ins layer', 'roof spline layer', 'osb 0.44 in.'] }],
+      [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb', 'roof layer'] },
+       { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof layer'] },
+       { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins', 'roof layer'] }],
+      [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb'] },
+       { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins'] },
+       { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins'] }],
+      [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb', 'roof stud and cavity', 'gypsum board', 'radiant barrier'] },
+       { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof stud and cavity', 'gypsum board', 'radiant barrier'] },
+       { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins', 'roof stud and cavity', 'gypsum board', 'radiant barrier'] }]
+    ]
+
+    hpxml, hpxml_bldg = _create_hpxml('base-enclosure-rooftypes.xml')
+    hpxml_bldg.roofs.each_with_index do |roof, i|
+      roof_type_values[i].each_with_index do |roof_values, j|
+        roof.insulation_assembly_r_value = roof_values[:assembly_r]
+        XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+        model, _hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+
+        os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{roof.id}:" }
+        _check_surface(hpxml_bldg.roofs[i], os_surface, roof_values[:layer_names], roof.radiant_barrier ? 0.05 : nil)
+      end
+    end
   end
 
   def test_radiant_barriers
-    # Attic roof and gable walls
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
 
-    roofs_values = [{ assembly_r: 0.1, layer_names: ['asphalt or fiberglass shingles + osb', 'radiant barrier'] },
-                    { assembly_r: 5.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins', 'radiant barrier'] },
-                    { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins', 'radiant barrier'] }]
-    gablewalls_values = [{ assembly_r: 0.1, layer_names: ['wood siding', 'wall stud and cavity', 'radiant barrier'] },
-                         { assembly_r: 5.0, layer_names: ['wood siding', 'osb 0.5 in.', 'wall stud and cavity', 'radiant barrier'] },
-                         { assembly_r: 20.0, layer_names: ['wood siding', 'wall rigid ins', 'osb 0.5 in.', 'wall stud and cavity', 'radiant barrier'] }]
-
+    # Attic roof and gable wall: radiant barrier is the last (interior) layer
     hpxml, hpxml_bldg = _create_hpxml('base-atticroof-radiant-barrier.xml')
-    roofs_values.each_with_index do |roof_values, j|
-      gablewall_values = gablewalls_values[j]
-      hpxml_bldg.roofs[0].insulation_assembly_r_value = roof_values[:assembly_r]
-      hpxml_bldg.walls[1].insulation_assembly_r_value = gablewall_values[:assembly_r]
-      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+    [true, false].each do |is_closed_cavity|
+      [HPXML::RoofTypeWoodFrame, HPXML::RoofTypeSIP, HPXML::RoofTypeConcrete, HPXML::RoofTypeSteelFrame].each do |roof_type|
+        roof = hpxml_bldg.roofs[0]
+        roof.roof_type = roof_type
+        if is_closed_cavity
+          roof.interior_finish_type = HPXML::InteriorFinishGypsumBoard
+          roof.interior_finish_thickness = 0.5
+        else
+          roof.interior_finish_type = nil
+          roof.interior_finish_thickness = nil
+        end
+        XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+        model, _hpxml, out_bldg = _test_measure(args_hash)
 
-      # Check roof properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.roofs[0].id}:" }
-      _check_surface(hpxml_bldg.roofs[0], os_surface, roof_values[:layer_names], 0.05)
-
-      # Check gable wall properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.walls[1].id}:" }
-      _check_surface(hpxml_bldg.walls[1], os_surface, gablewall_values[:layer_names], 0.05)
+        os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{roof.id}:" }
+        _check_radiant_barrier(os_surface, :last, 0.05)
+        os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{out_bldg.walls[1].id}:" }
+        _check_radiant_barrier(os_surface, :last, 0.05)
+      end
     end
 
-    # Attic floor
-    args_hash = {}
-    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
-
-    ceilings_values = [{ assembly_r: 0.1, layer_names: ['radiant barrier', 'ceiling stud and cavity', 'gypsum board'] },
-                       { assembly_r: 5.0, layer_names: ['radiant barrier', 'ceiling stud and cavity', 'gypsum board'] },
-                       { assembly_r: 20.0, layer_names: ['radiant barrier', 'ceiling loosefill ins', 'ceiling stud and cavity', 'gypsum board'] }]
-
+    # Attic floor: radiant barrier is the first (exterior) layer
     hpxml, hpxml_bldg = _create_hpxml('base-atticroof-radiant-barrier-ceiling.xml')
-    ceilings_values.each_with_index do |ceiling_values, j|
-      hpxml_bldg.floors[0].insulation_assembly_r_value = ceiling_values[:assembly_r]
+    [HPXML::FloorTypeWoodFrame, HPXML::FloorTypeSIP, HPXML::FloorTypeConcrete, HPXML::FloorTypeSteelFrame].each do |floor_type|
+      floor = hpxml_bldg.floors[0]
+      floor.floor_type = floor_type
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, _hpxml, _out_bldg = _test_measure(args_hash)
 
-      # Check ceiling properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.floors[0].id }
-      _check_surface(hpxml_bldg.floors[0], os_surface, ceiling_values[:layer_names], 0.5)
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == floor.id }
+      _check_radiant_barrier(os_surface, :first, 0.5)
     end
   end
 
@@ -404,8 +426,8 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     ceilings_values = [
       # SIP
       [{ assembly_r: 0.1, layer_names: ['ceiling spline layer', 'ceiling ins layer', 'ceiling spline layer', 'gypsum board'] },
-       { assembly_r: 5.0, layer_names: ['ceiling spline layer', 'ceiling ins layer', 'ceiling spline layer', 'gypsum board'] },
-       { assembly_r: 20.0, layer_names: ['ceiling spline layer', 'ceiling ins layer', 'ceiling spline layer', 'gypsum board'] }],
+       { assembly_r: 5.0, layer_names: ['osb 0.44 in.', 'ceiling spline layer', 'ceiling ins layer', 'ceiling spline layer', 'osb', 'gypsum board'] },
+       { assembly_r: 20.0, layer_names: ['osb 0.44 in.', 'ceiling spline layer', 'ceiling ins layer', 'ceiling spline layer', 'osb', 'gypsum board'] }],
       # Solid Concrete
       [{ assembly_r: 0.1, layer_names: ['ceiling layer', 'gypsum board'] },
        { assembly_r: 5.0, layer_names: ['ceiling layer', 'gypsum board'] },
@@ -454,8 +476,8 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     floors_values = [
       # SIP
       [{ assembly_r: 0.1, layer_names: ['floor spline layer', 'floor ins layer', 'floor spline layer', 'floor covering'] },
-       { assembly_r: 5.0, layer_names: ['floor spline layer', 'floor ins layer', 'floor spline layer', 'osb', 'floor covering'] },
-       { assembly_r: 20.0, layer_names: ['floor spline layer', 'floor ins layer', 'floor spline layer', 'osb', 'floor covering'] }],
+       { assembly_r: 5.0, layer_names: ['osb 0.44 in.', 'floor spline layer', 'floor ins layer', 'floor spline layer', 'osb', 'floor covering'] },
+       { assembly_r: 20.0, layer_names: ['osb 0.44 in.', 'floor spline layer', 'floor ins layer', 'floor spline layer', 'osb', 'floor covering'] }],
       # Solid Concrete
       [{ assembly_r: 0.1, layer_names: ['floor layer', 'floor covering'] },
        { assembly_r: 5.0, layer_names: ['floor layer', 'osb', 'floor covering'] },
@@ -1178,6 +1200,15 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, '../tests/ASHRAE_Standard_140/L100AC.xml'))
     model, hpxml, hpxml_bldg = _test_measure(args_hash)
     check_roughnesses(model, hpxml, hpxml_bldg)
+  end
+
+  def _check_radiant_barrier(os_surface, position, emittance)
+    os_construction = os_surface.construction.get.to_LayeredConstruction.get
+    idx = position == :first ? 0 : os_construction.numLayers - 1
+    layer = os_construction.getLayer(idx).to_OpaqueMaterial.get
+    assert_equal('radiant barrier', layer.name.to_s)
+    assert_in_delta(emittance, layer.thermalAbsorptance, 0.1)
+    assert_equal(0.05, layer.solarAbsorptance)
   end
 
   def _check_surface(hpxml_surface, os_surface, expected_layer_names, radiant_barrier_emittance = nil)

@@ -202,7 +202,7 @@ class Material
 
   # Creates a material for the wall exterior finish (siding).
   #
-  # @param type [HPXML::SidingTypeXXX] Type of siding
+  # @param type [String] Type of siding (HPXML::SidingTypeXXX)
   # @param thick_in [Double] Thickness of the siding (in)
   # @param apply_ashrae140_assumptions [Boolean] True if an ASHRAE 140 test case where we want to override our normal assumptions
   # @return [Material] The material object
@@ -289,7 +289,7 @@ class Material
 
   # Creates a material for the wall interior finish (e.g., gypsum board/drywall).
   #
-  # @param type [HPXML::InteriorFinishXXX] Type of interior finish
+  # @param type [String] Type of interior finish (HPXML::InteriorFinishXXX)
   # @param thick_in [Double] Thickness of the siding (in)
   # @return [Material] The material object
   def self.InteriorFinish(type, thick_in = nil)
@@ -364,7 +364,7 @@ class Material
 
   # Creates a material for the roof exterior layers (e.g. shingles + osb sheathing).
   #
-  # @param roof_material [HPXML::RoofMaterialXXX] Type of roof material
+  # @param roof_material [String] Type of roof material (HPXML::RoofMaterialXXX)
   # @param apply_ashrae140_assumptions [Boolean] True if an ASHRAE 140 test case where we want to override our normal assumptions
   # @return [Material] The material object
   def self.RoofMaterialAndSheathing(roof_material, apply_ashrae140_assumptions = nil)

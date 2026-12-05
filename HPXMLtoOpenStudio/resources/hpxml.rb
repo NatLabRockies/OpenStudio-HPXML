@@ -386,6 +386,10 @@ class HPXML < Object
   RoofMaterialPlasticRubber = 'plastic/rubber/synthetic sheeting'
   RoofMaterialShingles = 'shingles'
   RoofMaterialWoodShingles = 'wood shingles or shakes'
+  RoofTypeWoodFrame = 'WoodFrame'
+  RoofTypeSIP = 'StructuralInsulatedPanel'
+  RoofTypeSteelFrame = 'SteelFrame'
+  RoofTypeConcrete = 'SolidConcrete'
   ScheduleRegular = 'regular schedule'
   ScheduleAvailable = 'always available'
   ScheduleUnavailable = 'always unavailable'
@@ -1274,7 +1278,7 @@ class HPXML < Object
              :wood_marginal_rate,                               # [Double] UtilityRate[FuelType="wood"]/MarginalRate ($/kBtu)
              :wood_pellets_fixed_charge,                        # [Double] UtilityRate[FuelType="wood pellets"]/FixedCharge ($/month)
              :wood_pellets_marginal_rate,                       # [Double] UtilityRate[FuelType="wood pellets"]/MarginalRate ($/kBtu)
-             :pv_compensation_type,                             # [String] PVCompensation/CompensationType/*
+             :pv_compensation_type,                             # [String] PVCompensation/CompensationType/* (HPXML::PVCompensationTypeXXX)
              :pv_net_metering_annual_excess_sellback_rate_type, # [String] PVCompensation/CompensationType/NetMetering/AnnualExcessSellbackRateType (HPXML::PVAnnualExcessSellbackRateTypeXXX)
              :pv_net_metering_annual_excess_sellback_rate,      # [Double] PVCompensation/CompensationType/NetMetering/AnnualExcessSellbackRate ($/kWh)
              :pv_feed_in_tariff_rate,                           # [Double] PVCompensation/CompensationType/FeedInTariff/FeedInTariffRate ($/kWh)
@@ -3378,7 +3382,7 @@ class HPXML < Object
   class Attic < BaseElement
     ATTRS = [:id,                         # [String] SystemIdentifier/@id
              :sameas_id,                  # [String] SystemIdentifier/@sameas
-             :attic_type,                 # [String] AtticType/*
+             :attic_type,                 # [String] AtticType/* (HPXML::AtticTypeXXX)
              :vented_attic_sla,           # [Double] AtticType/Vented/VentilationRate[UnitofMeasure="SLA"]/Value
              :vented_attic_ach,           # [Double] AtticType/Vented/VentilationRate[UnitofMeasure="ACHnatural"]/Value
              :within_infiltration_volume, # [Boolean] WithinInfiltrationVolume
@@ -3592,7 +3596,7 @@ class HPXML < Object
   class Foundation < BaseElement
     ATTRS = [:id,                                 # [String] SystemIdentifier/@id
              :sameas_id,                          # [String] SystemIdentifier/@sameas
-             :foundation_type,                    # [String] FoundationType/*
+             :foundation_type,                    # [String] FoundationType/* (HPXML::FoundationTypeXXX)
              :vented_crawlspace_sla,              # [Double] FoundationType/Crawlspace[Vented="true"]/VentilationRate[UnitofMeasure="SLA"]/Value
              :belly_wing_skirt_present,           # [Boolean] FoundationType/BellyAndWing/SkirtPresent
              :within_infiltration_volume,         # [Boolean] WithinInfiltrationVolume
@@ -3903,6 +3907,7 @@ class HPXML < Object
              :area,                           # [Double] Area (ft2)
              :orientation,                    # [String] Orientation (HPXML::OrientationXXX)
              :azimuth,                        # [Integer] Azimuth (deg)
+             :roof_type,                      # [String] RoofType/* (HPXML::RoofTypeXXX)
              :roof_material,                  # [String] RoofMaterial (HPXML::RoofMaterialXXX)
              :cool_roof,                      # [Boolean] CoolRoof
              :roof_color,                     # [String] RoofColor (HPXML::ColorXXX)
@@ -4045,6 +4050,10 @@ class HPXML < Object
       XMLHelper.add_element(roof, 'Area', @area, :float) unless @area.nil?
       XMLHelper.add_element(roof, 'Orientation', @orientation, :string, @orientation_isdefaulted) unless @orientation.nil?
       XMLHelper.add_element(roof, 'Azimuth', @azimuth, :integer, @azimuth_isdefaulted) unless @azimuth.nil?
+      if not @roof_type.nil?
+        roof_type_el = XMLHelper.add_element(roof, 'RoofType')
+        XMLHelper.add_element(roof_type_el, @roof_type)
+      end
       XMLHelper.add_element(roof, 'RoofMaterial', @roof_material, :string, @roof_material_isdefaulted) unless @roof_material.nil?
       XMLHelper.add_element(roof, 'CoolRoof', @cool_roof, :boolean, @cool_roof_isdefaulted) unless @cool_roof.nil?
       XMLHelper.add_element(roof, 'RoofColor', @roof_color, :string, @roof_color_isdefaulted) unless @roof_color.nil?
@@ -4097,6 +4106,7 @@ class HPXML < Object
       @area = XMLHelper.get_value(roof, 'Area', :float)
       @orientation = XMLHelper.get_value(roof, 'Orientation', :string)
       @azimuth = XMLHelper.get_value(roof, 'Azimuth', :integer)
+      @roof_type = XMLHelper.get_child_name(roof, 'RoofType')
       @roof_material = XMLHelper.get_value(roof, 'RoofMaterial', :string)
       @cool_roof = XMLHelper.get_value(roof, 'CoolRoof', :boolean)
       @roof_color = XMLHelper.get_value(roof, 'RoofColor', :string)
@@ -4377,7 +4387,7 @@ class HPXML < Object
              :exterior_adjacent_to,           # [String] ExteriorAdjacentTo (HPXML::LocationXXX)
              :interior_adjacent_to,           # [String] InteriorAdjacentTo (HPXML::LocationXXX)
              :attic_wall_type,                # [String] AtticWallType (HPXML::AtticWallTypeXXX)
-             :wall_type,                      # [String] WallType/*
+             :wall_type,                      # [String] WallType/* (HPXML::WallTypeXXX)
              :optimum_value_engineering,      # [Boolean] WallType/WoodStud/OptimumValueEngineering
              :area,                           # [Double] Area (ft2)
              :orientation,                    # [String] Orientation (HPXML::OrientationXXX)
