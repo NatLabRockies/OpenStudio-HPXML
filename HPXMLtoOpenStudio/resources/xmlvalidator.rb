@@ -7,7 +7,10 @@ module XMLValidator
   # @param schema_or_schematron_path [String] Path to the XSD schema or Schematron file
   # @return [OpenStudio::XMLValidator] OpenStudio XMLValidator object
   def self.get_xml_validator(schema_or_schematron_path)
-    return OpenStudio::XMLValidator.new(schema_or_schematron_path)
+    # Validators are expensive to create (they parse the schema/schematron), so reuse them
+    @validators ||= {}
+    @validators[schema_or_schematron_path] ||= OpenStudio::XMLValidator.new(schema_or_schematron_path)
+    return @validators[schema_or_schematron_path]
   end
 
   # Validates an HPXML file against a XSD schema file.
