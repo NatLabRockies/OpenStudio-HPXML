@@ -17,7 +17,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
     @schema_validator = XMLValidator.get_xml_validator(schema_path)
     @schematron_path = File.join(@root_path, 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator.sch')
     @schematron_faster_path = File.join(@root_path, 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator_faster.sch')
-    @schematron_validator = XMLValidator.get_xml_validator(@schematron_faster_path)
+    # Capture the file before any validator is created, since creating a validator regenerates
+    # a stale file. Only the first capture in the process reflects the file as checked in.
+    @@faster_contents_before ||= File.binread(@schematron_faster_path)
+    @faster_contents_before = @@faster_contents_before
+    @schematron_validator = XMLValidator.get_xml_validator(@schematron_path)
 
     @tmp_hpxml_path = File.join(File.dirname(__FILE__), 'tmp.xml')
     @tmp_csv_path = File.join(@sample_files_path, 'tmp.csv')
@@ -38,11 +42,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
   end
 
   def test_faster_schematron_doc_is_up_to_date
-    # Check that EPvalidator_faster.sch (used for faster validation) reflects EPvalidator.sch
+    # Check that EPvalidator_faster.sch (used for faster validation) as checked in reflects EPvalidator.sch
     tmp_faster_path = File.join(File.dirname(__FILE__), 'tmp_faster.sch')
     begin
       XMLValidator.merge_schematron_patterns(@schematron_path, tmp_faster_path)
-      assert_equal(File.read(tmp_faster_path).gsub("\r\n", "\n"), File.read(@schematron_faster_path).gsub("\r\n", "\n"), 'EPvalidator_faster.sch is out of date; run "openstudio tasks.rb update_measures".')
+      assert_equal(File.read(tmp_faster_path).gsub("\r\n", "\n"), @faster_contents_before.gsub("\r\n", "\n"), 'EPvalidator_faster.sch is out of date; run a simulation to regenerate it.')
     ensure
       cleanup_output_files([tmp_faster_path])
     end

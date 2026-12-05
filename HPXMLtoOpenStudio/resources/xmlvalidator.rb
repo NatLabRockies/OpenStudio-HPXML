@@ -1,12 +1,23 @@
 # frozen_string_literal: true
 
+require 'digest'
+require 'tempfile'
+
 # Collection of helper methods related to XML validation.
 module XMLValidator
+  CHECKSUM_PREFIX = 'Based on EPvalidator.sch checksum (SHA256): '
+
   # Gets an OpenStudio::XMLValidator object for the supplied XSD schema or Schematron path.
+  # If the path is EPvalidator.sch, the merged (faster) Schematron file is first regenerated
+  # when its stored checksum is missing or out of date, and that file is used instead.
   #
   # @param schema_or_schematron_path [String] Path to the XSD schema or Schematron file
   # @return [OpenStudio::XMLValidator] OpenStudio XMLValidator object
   def self.get_xml_validator(schema_or_schematron_path)
+    if File.basename(schema_or_schematron_path) == 'EPvalidator.sch'
+      merged_path = File.join(File.dirname(schema_or_schematron_path), 'EPvalidator_faster.sch')
+      schema_or_schematron_path = update_merged_schematron_if_needed(schema_or_schematron_path, merged_path)
+    end
     return OpenStudio::XMLValidator.new(schema_or_schematron_path)
   end
 
@@ -99,6 +110,44 @@ module XMLValidator
     end
   end
 
+  # Computes the checksum of a Schematron file (line endings are normalized so the
+  # result is the same regardless of git autocrlf settings).
+  #
+  # @param schematron_path [String] Path to the Schematron file
+  # @return [String] SHA256 hex digest
+  def self.get_schematron_checksum(schematron_path)
+    return Digest::SHA256.hexdigest(File.binread(schematron_path).gsub("\r\n", "\n"))
+  end
+
+  # Regenerates the merged (faster) Schematron file if its stored checksum of the source
+  # Schematron file is missing or out of date. Only developers editing EPvalidator.sch should
+  # ever trigger regeneration (the checked-in file is otherwise up to date), so write
+  # permission is assumed.
+  #
+  # @param schematron_path [String] Path to the source Schematron file
+  # @param merged_path [String] Path to the merged Schematron file
+  # @return [String] Path to the up-to-date merged Schematron file
+  def self.update_merged_schematron_if_needed(schematron_path, merged_path)
+    checksum = get_schematron_checksum(schematron_path)
+    if File.exist?(merged_path)
+      File.foreach(merged_path).first(5).each do |line|
+        return merged_path if line.include?("#{CHECKSUM_PREFIX}#{checksum}")
+      end
+    end
+
+    # Write to a uniquely-named Tempfile (in the destination directory) and then rename it into
+    # place, so concurrent simulations never read a partial file
+    tmp_file = Tempfile.create(['EPvalidator_faster', '.tmp'], File.dirname(merged_path))
+    tmp_file.close
+    begin
+      merge_schematron_patterns(schematron_path, tmp_file.path)
+      File.rename(tmp_file.path, merged_path)
+    ensure
+      File.delete(tmp_file.path) if File.exist?(tmp_file.path)
+    end
+    return merged_path
+  end
+
   # Merges the single-rule patterns of a Schematron file into fewer patterns to speed up validation.
   # Every pattern causes a separate traversal of the HPXML document, so rules whose contexts can never
   # match the same element (i.e., different final element names) are grouped into the same pattern.
@@ -140,7 +189,8 @@ module XMLValidator
     unmergeable.each { |rule| patterns << [rule] }
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             "<!-- AUTO-GENERATED from #{File.basename(schematron_path)} by 'openstudio tasks.rb update_measures'; do not edit. -->",
+             "<!-- AUTO-GENERATED from #{File.basename(schematron_path)}; do not edit. -->",
+             "<!-- #{CHECKSUM_PREFIX}#{get_schematron_checksum(schematron_path)} -->",
              "<sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>"]
     lines += ns_elements.map { |e| "  #{e}" }
     patterns.each_with_index do |rules, i|

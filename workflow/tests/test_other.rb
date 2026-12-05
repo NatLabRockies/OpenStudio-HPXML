@@ -42,6 +42,44 @@ class WorkflowOtherTest < Minitest::Test
     end
   end
 
+  def test_run_simulation_regenerates_faster_schematron
+    # Check that a simulation regenerates EPvalidator_faster.sch when its stored
+    # EPvalidator.sch checksum is stale or missing
+    rb_path = File.join(File.dirname(__FILE__), '..', 'run_simulation.rb')
+    xml = File.join(File.dirname(__FILE__), '..', 'sample_files', 'base.xml')
+    schematron_dir = File.join(File.dirname(__FILE__), '..', '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron')
+    faster_path = File.join(schematron_dir, 'EPvalidator_faster.sch')
+    checksum = XMLValidator.get_schematron_checksum(File.join(schematron_dir, 'EPvalidator.sch'))
+    checksum_comment = "#{XMLValidator::CHECKSUM_PREFIX}#{checksum}"
+    run_dir = File.join(File.dirname(xml), 'run')
+
+    orig_contents = File.binread(faster_path)
+    begin
+      assert(orig_contents.include?(checksum_comment), 'EPvalidator_faster.sch is out of date; run a simulation to regenerate it.')
+
+      [orig_contents.gsub(checksum, '0' * 64), # stale checksum
+       orig_contents.gsub(/^<!-- #{Regexp.escape(XMLValidator::CHECKSUM_PREFIX)}.*-->\r?\n/, '')].each do |modified_contents| # no checksum
+        File.binwrite(faster_path, modified_contents)
+        refute_equal(orig_contents, modified_contents)
+
+        FileUtils.rm_rf(run_dir)
+        command = "\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\""
+        system(command, err: File::NULL)
+
+        # Simulation succeeded and the file was regenerated
+        assert(File.exist?(File.join(run_dir, 'results_annual.csv')))
+        assert_equal(orig_contents.gsub("\r\n", "\n"), File.binread(faster_path).gsub("\r\n", "\n"))
+      end
+
+      # Up-to-date file is left untouched
+      mtime = File.mtime(faster_path)
+      system("\"#{OpenStudio.getOpenStudioCLI}\" \"#{rb_path}\" -x \"#{xml}\"", err: File::NULL)
+      assert_equal(mtime, File.mtime(faster_path))
+    ensure
+      File.binwrite(faster_path, orig_contents)
+    end
+  end
+
   def test_run_simulation_epw_path_with_shell_characters
     # Check that a weather file path containing shell metacharacters is not
     # interpreted by a shell

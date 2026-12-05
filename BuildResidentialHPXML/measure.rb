@@ -1135,7 +1135,7 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
       # Validators are expensive to create, so create them once and reuse for each validation
       schema_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schema', 'HPXML.xsd')
       schema_validator = XMLValidator.get_xml_validator(schema_path)
-      schematron_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator_faster.sch')
+      schematron_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator.sch')
       schematron_validator = XMLValidator.get_xml_validator(schematron_path)
     end
 
