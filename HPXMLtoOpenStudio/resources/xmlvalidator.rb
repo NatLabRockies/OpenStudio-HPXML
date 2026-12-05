@@ -177,8 +177,8 @@ module XMLValidator
       fail 'Expected exactly one rule per pattern.' if rules.size != 1
 
       rule = rules[0]
-      stripped = rule.get('context').dup
-      stripped = stripped.gsub(/\[[^\[\]]*\]/, '') while stripped.include?('[')
+      stripped = rule.get('context').gsub(/"[^"]*"|'[^']*'/, '') # String literals may contain brackets
+      loop { break unless stripped.gsub!(/\[[^\[\]]*\]/, '') } # Remove predicates, innermost first
       if stripped.match?(/\A(\/h:[A-Za-z0-9_]+)+\z/)
         element_name = stripped.split('/')[-1]
         groups[element_name] = [] if groups[element_name].nil?
@@ -190,7 +190,7 @@ module XMLValidator
 
     # The Nth pattern comprises the Nth rule of every element name
     patterns = []
-    (0...groups.values.map { |v| v.size }.max).each do |i|
+    (0...groups.values.map { |v| v.size }.max.to_i).each do |i|
       patterns << groups.values.select { |v| v.size > i }.map { |v| v[i] }
     end
     unmergeable.each { |rule| patterns << [rule] }
