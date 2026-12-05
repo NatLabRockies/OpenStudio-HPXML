@@ -19,7 +19,6 @@ if Version::UseEPModel
     # EPModel doesn't update when prefix_object_names renames the referenced object.
     FeaturesByHandle = {} # object => { feature name => value } (additionalProperties adapter)
     SpaceTransformations = {} # space => virtual OpenStudio::Transformation
-    SpaceTypesByHandle = {} # space type => SpaceType (Space#setSpaceType)
     MultiSpeedCoilStages = {} # DX coil => [StageData] (addStage/stages; not copied by addObjects)
     ShadingGroupNames = {} # shading group id => name
     ShadingGroupSpaceHandles = {} # shading group id => space (window overhangs)
@@ -547,23 +546,6 @@ if Version::UseEPModel
       next true if ['Roof', 'Ceiling'].include?(native_surface_type.bind(self).call)
 
       native_set_surface_type.bind(self).call('Roof') || native_set_surface_type.bind(self).call('Ceiling')
-    end
-
-    # EPModel Space has no SpaceType reference, and EPModel SpaceType objects (IDD SpaceList) are not found by
-    # Model#getSpaceType, so keep the SpaceType handle as a process-local feature and the objects by handle.
-    unless OpenStudio::EPModel::Space.method_defined?(:setSpaceType)
-      OpenStudio::EPModel::Space.define_method(:setSpaceType) do |space_type|
-        EPModelCompatibility::SpaceTypesByHandle[space_type.handle.to_s] = space_type
-        EPModelCompatibility::AdditionalProperties.for_object(self).setFeature('EPModelCompatibility:SpaceTypeHandle', space_type.handle.to_s)
-      end
-    end
-
-    unless OpenStudio::EPModel::Space.method_defined?(:spaceType)
-      OpenStudio::EPModel::Space.define_method(:spaceType) do
-        space_type_handle = EPModelCompatibility::AdditionalProperties.for_object(self).getFeatureAsString('EPModelCompatibility:SpaceTypeHandle')
-        space_type = space_type_handle.is_initialized ? EPModelCompatibility::SpaceTypesByHandle[space_type_handle.get] : nil
-        space_type.nil? ? OpenStudio::EPModel::OptionalSpaceType.new : OpenStudio::EPModel::OptionalSpaceType.new(space_type)
-      end
     end
 
     # Port of OpenStudio 3.x Surface::splitSurfaceForSubSurfaces: splits a wall so that each group of overlapping

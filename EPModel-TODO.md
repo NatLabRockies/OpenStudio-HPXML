@@ -92,8 +92,8 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 **Coverage** of the 939 API methods in the table:
 
-- **Native EPModel?:** 671 (71.5%)
-- **Works As-Is?:** 586 (62.4%)
+- **Native EPModel?:** 673 (71.7%)
+- **Works As-Is?:** 588 (62.6%)
 
 Recount after editing the table:
 
@@ -838,14 +838,14 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Space#remove` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Native methods remove only the object; shims also remove children like OpenStudio 3.x (a space's surfaces and interior partitions, a surface's subsurfaces). |
 | `Space#setName` | Yes | Yes | `resources/geometry.rb` |  |
 | `Space#setPartofTotalFloorArea(false)` |  |  | `resources/geometry.rb` | Missing EPModel method (EnergyPlus Space has no such field); called only by the OpenStudio 3.12 branch for unconditioned spaces. Under EPModel those spaces count toward total floor area in EnergyPlus. Remaining work: shim it through the EnergyPlus Zone `Part of Total Floor Area` field. |
-| `Space#setSpaceType(space_type)` |  |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | EPModel Space has no SpaceType reference, and EPModel SpaceType objects (IDD `SpaceList`) are not found by `Model#getSpaceType`; shim keeps the SpaceType handle as a process-local feature and the objects by handle. |
+| `Space#setSpaceType(space_type)` | Yes | Yes | `BuildResidentialHPXML/resources/geometry.rb` | Native; EPModel SpaceType is a `SpaceList`. |
 | `Space#setThermalZone` | Yes | Yes | `resources/geometry.rb` |  |
 | `Space#setTransformation(transformation)` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Native setter returns false and the getter is always identity. Part of the [virtual space transformation](#recurring-terms). |
 | `Space#setVolume` | Yes | Yes | `resources/geometry.rb` |  |
 | `Space#setXOrigin` |  |  | `resources/geometry.rb`, `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Setting an origin changes the translation without moving the relative vertices; used by `merge_unit_models` and BuildResidentialHPXML. |
 | `Space#setYOrigin` |  |  | `resources/geometry.rb`, `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Setting an origin changes the translation without moving the relative vertices; used by `merge_unit_models` and BuildResidentialHPXML. |
 | `Space#setZOrigin` |  |  | `resources/geometry.rb`, `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Setting an origin changes the translation without moving the relative vertices; used by `merge_unit_models` and BuildResidentialHPXML. |
-| `Space#spaceType` |  |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | EPModel Space has no SpaceType reference, and EPModel SpaceType objects (IDD `SpaceList`) are not found by `Model#getSpaceType`; shim keeps the SpaceType handle as a process-local feature and the objects by handle. |
+| `Space#spaceType` | Yes | Yes | `BuildResidentialHPXML/resources/geometry.rb` | Native; EPModel SpaceType is a `SpaceList`. |
 | `Space#surfaces` | Yes | Yes | `resources/airflow.rb` |  |
 | `Space#thermalZone` | Yes | Yes | `resources/constructions.rb`, `resources/geometry.rb`, `resources/hvac.rb` |  |
 | `Space#transformation` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Native setter returns false and the getter is always identity. Part of the [virtual space transformation](#recurring-terms). |
