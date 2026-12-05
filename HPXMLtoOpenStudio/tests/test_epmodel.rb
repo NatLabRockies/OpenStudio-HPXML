@@ -123,7 +123,7 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
     custom = OpenStudio::Model::ScheduleTypeLimits.new(model)
     custom.setName('Custom Limits')
     assert(activity.setScheduleTypeLimits(custom))
-    assert(people.setActivityLevelSchedule(activity))
+    refute(people.setActivityLevelSchedule(activity)) # incompatible limits are rejected, not replaced
     assert_equal(custom.handle, activity.scheduleTypeLimits.get.handle)
   end
 

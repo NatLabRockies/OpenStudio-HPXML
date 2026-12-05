@@ -923,123 +923,115 @@ if Version::UseEPModel
     # Internal loads, infiltration, thermal zones, and zone mixing
     # --------------------------------------------------------------------------------------------------------------------
 
-    # EPModel space loads carry their definition fields, so each definition façade creates the load object and delegates
-    # the definition setters to it; the <Load>.new(definition) shims below return that object.
-    def self.definition_facade(load_class, delegated_methods, &block)
-      Class.new do
-        extend Forwardable
+    # EPModel has native <load>Definition and <load>Instance classes (EnergyPlus *:Definition and *:Instance objects) for
+    # these space loads. Like OpenStudio 3.12, <load>.new(definition) creates the instance, and the model getters and casts
+    # named after the load return instances. The native instance constructors also create default schedules (e.g.,
+    # alwaysOnDiscreteSchedule), which 3.12 doesn't; keep their handles so the schedule setters below can remove them.
+    LoadDefaultScheduleHandles = {} # schedule constant handle => true
+    { OpenStudio::EPModel::OtherEquipment => OpenStudio::EPModel::OtherEquipmentInstance,
+      OpenStudio::EPModel::ElectricEquipment => OpenStudio::EPModel::ElectricEquipmentInstance,
+      OpenStudio::EPModel::Lights => OpenStudio::EPModel::LightsInstance,
+      OpenStudio::EPModel::People => OpenStudio::EPModel::PeopleInstance }.each do |load_class, instance_class|
+      load_name = load_class.name.split('::').last
+      definition_class = OpenStudio::EPModel.const_get("#{load_name}Definition")
+      native_new = load_class.method(:new)
+      load_class.define_singleton_method(:new) do |model_or_definition|
+        next native_new.call(model_or_definition) unless model_or_definition.is_a?(definition_class)
 
-        attr_reader :equipment
+        model = model_or_definition.model
+        constants_before = model.getScheduleConstants.map { |schedule| schedule.handle.to_s }
+        instance = instance_class.new(model_or_definition)
+        model.getScheduleConstants.each do |schedule|
+          LoadDefaultScheduleHandles[schedule.handle.to_s] = true unless constants_before.include?(schedule.handle.to_s)
+        end
+        instance
+      end
+      OpenStudio::EPModel::Model.define_method("get#{load_name}s") { send("get#{load_name}Instances") }
+      OpenStudio::EPModel::ModelObject.define_method("to_#{load_name}") { send("to_#{load_name}Instance") }
+    end
 
-        def_delegators :@equipment, *delegated_methods
-        define_method(:initialize) { |model| @equipment = load_class.new(model) }
-        class_eval(&block) unless block.nil?
+    def self.remove_unused_load_default_schedules(model)
+      model.getScheduleConstants.each do |schedule|
+        next unless LoadDefaultScheduleHandles.key?(schedule.handle.to_s) && schedule.sources.empty?
+
+        LoadDefaultScheduleHandles.delete(schedule.handle.to_s)
+        schedule.remove
       end
     end
 
-    equipment_definition_methods = [:setName, :setDesignLevel, :setFractionRadiant, :setFractionLatent, :setFractionLost]
-    OtherEquipmentDefinition = definition_facade(OpenStudio::EPModel::OtherEquipment, equipment_definition_methods)
-    ElectricEquipmentDefinition = definition_facade(OpenStudio::EPModel::ElectricEquipment, equipment_definition_methods)
-    LightsDefinition = definition_facade(OpenStudio::EPModel::Lights,
-                                         [:setName, :setLightingLevel, :setFractionRadiant, :setFractionVisible, :setReturnAirFraction])
-    WaterUseEquipmentDefinition = definition_facade(OpenStudio::EPModel::WaterUseEquipment, [:setName, :setPeakFlowRate, :setEndUseSubcategory]) do
+    # Like OpenStudio 3.12's schedule type registry, give schedules without type limits the legacy limits, reused by name
+    # (the native setters add a new, suffixed limits object for each schedule). Then remove the constructor's default
+    # schedules once unused.
+    { OpenStudio::EPModel::OtherEquipmentInstance => { setSchedule: nil },
+      OpenStudio::EPModel::ElectricEquipmentInstance => { setSchedule: 'Fractional' },
+      OpenStudio::EPModel::LightsInstance => { setSchedule: 'Fractional' },
+      OpenStudio::EPModel::PeopleInstance => { setNumberofPeopleSchedule: 'Fractional', setActivityLevelSchedule: 'ActivityLevel' } }.each do |instance_class, setters|
+      instance_class.prepend(Module.new do
+        setters.each do |method_name, limits_name|
+          define_method(method_name) do |schedule|
+            EPModelCompatibility.set_default_schedule_type_limits(schedule, limits_name) unless limits_name.nil?
+            result = super(schedule)
+            EPModelCompatibility.remove_unused_load_default_schedules(model) if result
+            result
+          end
+        end
+      end)
+    end
+
+    # Maps the legacy OpenStudio ZoneAveraged value to its EnergyPlus equivalent, EnclosureAveraged.
+    OpenStudio::EPModel::PeopleDefinition.prepend(Module.new do
+      def setMeanRadiantTemperatureCalculationType(value)
+        super(value.to_s == 'ZoneAveraged' ? 'EnclosureAveraged' : value)
+      end
+    end)
+
+    # EPModel WaterUseEquipment carries its definition fields, so the definition façade creates the equipment and delegates
+    # the definition setters to it; WaterUseEquipment.new(definition) returns that equipment.
+    class WaterUseEquipmentDefinition
+      extend Forwardable
+
+      attr_reader :equipment
+
+      def_delegators :@equipment, :setName, :setPeakFlowRate, :setEndUseSubcategory
+
+      def initialize(model)
+        @equipment = OpenStudio::EPModel::WaterUseEquipment.new(model)
+      end
+
       def setTargetTemperatureSchedule(schedule)
         EPModelCompatibility.set_pointer(@equipment, 'Target Temperature Schedule Name', schedule)
       end
     end
-    PeopleDefinition = definition_facade(OpenStudio::EPModel::People, [:setName]) do
-      { setNumberofPeople: 'Number of People', setFractionRadiant: 'Fraction Radiant',
-        setSensibleHeatFraction: 'Sensible Heat Fraction', setCarbonDioxideGenerationRate: 'Carbon Dioxide Generation Rate' }.each do |method_name, field_name|
-        define_method(method_name) { |value| @equipment.setDouble(@equipment.iddObject.getFieldIndex(field_name).get, value) }
-      end
+    expose_classes(:WaterUseEquipmentDefinition)
 
-      # Maps the legacy OpenStudio ZoneAveraged value to its EnergyPlus equivalent, EnclosureAveraged.
-      def setMeanRadiantTemperatureCalculationType(value)
-        value = 'EnclosureAveraged' if value.to_s == 'ZoneAveraged'
-        @equipment.setString(@equipment.iddObject.getFieldIndex('Mean Radiant Temperature Calculation Type').get, value)
-      end
-
-      def setEnableASHRAE55ComfortWarnings(value)
-        @equipment.setString(@equipment.iddObject.getFieldIndex('Enable ASHRAE 55 Comfort Warnings').get, value ? 'Yes' : 'No')
-      end
-    end
-    expose_classes(:OtherEquipmentDefinition, :ElectricEquipmentDefinition, :LightsDefinition, :WaterUseEquipmentDefinition, :PeopleDefinition)
-
-    load_definition_classes = { OpenStudio::EPModel::OtherEquipment => OtherEquipmentDefinition,
-                                OpenStudio::EPModel::ElectricEquipment => ElectricEquipmentDefinition,
-                                OpenStudio::EPModel::Lights => LightsDefinition,
-                                OpenStudio::EPModel::WaterUseEquipment => WaterUseEquipmentDefinition,
-                                OpenStudio::EPModel::People => PeopleDefinition }
-    load_definition_classes.each do |load_class, definition_class|
-      native_new = load_class.method(:new)
-      load_class.define_singleton_method(:new) do |model_or_definition|
-        model_or_definition.is_a?(definition_class) ? model_or_definition.equipment : native_new.call(model_or_definition)
-      end
-
-      # Like OpenStudio 3.12, <load>.<load>Definition and #definition return the object carrying the definition fields.
-      definition_getter = definition_class.name.split('::').last.sub(/\A./, &:downcase)
-      [definition_getter, 'definition'].each do |method_name|
-        next if load_class.method_defined?(method_name)
-
-        load_class.define_method(method_name) { self }
-      end
-
-      # EnergyPlus space loads have no multiplier field (HPXML only sets zone multipliers); report 3.12's default of 1.
-      load_class.define_method(:multiplier) { 1.0 } unless load_class.method_defined?(:multiplier)
+    native_water_use_equipment_new = OpenStudio::EPModel::WaterUseEquipment.method(:new)
+    OpenStudio::EPModel::WaterUseEquipment.define_singleton_method(:new) do |model_or_definition|
+      model_or_definition.is_a?(WaterUseEquipmentDefinition) ? model_or_definition.equipment : native_water_use_equipment_new.call(model_or_definition)
     end
 
-    # Casting the "definition" (the equipment object itself) back to its definition type, e.g.
-    # oe.definition.to_OtherEquipmentDefinition.get; the inherited SWIG casts call module functions EPModel lacks.
-    [OpenStudio::EPModel::OtherEquipment, OpenStudio::EPModel::ElectricEquipment].each do |load_class|
-      load_class.define_method("to_#{load_definition_classes[load_class].name.split('::').last}") do
-        EPModelCompatibility::OptionalFacade.new(self)
-      end
+    # Like OpenStudio 3.12, #waterUseEquipmentDefinition and #definition return the object carrying the definition fields.
+    [:waterUseEquipmentDefinition, :definition].each do |method_name|
+      next if OpenStudio::EPModel::WaterUseEquipment.method_defined?(method_name)
+
+      OpenStudio::EPModel::WaterUseEquipment.define_method(method_name) { self }
     end
 
-    # EPModel equipment objects carry the definition fields, so return them as the definitions.
-    { getElectricEquipmentDefinitions: :getElectricEquipments, getOtherEquipmentDefinitions: :getOtherEquipments }.each do |definitions_getter, equipment_getter|
-      next if OpenStudio::EPModel::Model.method_defined?(definitions_getter)
+    # EnergyPlus WaterUse:Equipment has no multiplier field; report 3.12's default of 1.
+    OpenStudio::EPModel::WaterUseEquipment.define_method(:multiplier) { 1.0 } unless OpenStudio::EPModel::WaterUseEquipment.method_defined?(:multiplier)
 
-      OpenStudio::EPModel::Model.define_method(definitions_getter) { send(equipment_getter) }
+    { flowRateFractionSchedule: 'Flow Rate Fraction Schedule Name',
+      targetTemperatureSchedule: 'Target Temperature Schedule Name' }.each do |method_name, field_name|
+      define_target_getters(OpenStudio::EPModel::WaterUseEquipment, { method_name => [field_name, :to_Schedule, OpenStudio::EPModel::OptionalSchedule] })
     end
+    define_pointer_setters(OpenStudio::EPModel::WaterUseEquipment, { setFlowRateFractionSchedule: 'Flow Rate Fraction Schedule Name' })
 
-    # Space and schedule accessors missing from EPModel space loads and infiltration. Like OpenStudio 3.12's schedule type
-    # registry, the setters supply legacy type limits to schedules without them (e.g., detailed ScheduleFile schedules).
+    # Space and schedule accessors missing from EPModel infiltration.
     space_field = 'Zone or ZoneList or Space or SpaceList Name'
-    { OpenStudio::EPModel::OtherEquipment => { setSpace: space_field, setSchedule: 'Schedule Name' },
-      OpenStudio::EPModel::ElectricEquipment => { setSpace: space_field, setSchedule: ['Schedule Name', 'Fractional'] },
-      OpenStudio::EPModel::Lights => { setSpace: space_field, setSchedule: ['Schedule Name', 'Fractional'] },
-      OpenStudio::EPModel::People => { setSpace: space_field, setNumberofPeopleSchedule: ['Number of People Schedule Name', 'Fractional'],
-                                       setActivityLevelSchedule: ['Activity Level Schedule Name', 'ActivityLevel'] },
-      OpenStudio::EPModel::WaterUseEquipment => { setFlowRateFractionSchedule: 'Flow Rate Fraction Schedule Name' },
-      OpenStudio::EPModel::SpaceInfiltrationDesignFlowRate => { setSpace: space_field, setSchedule: 'Schedule Name' },
+    { OpenStudio::EPModel::SpaceInfiltrationDesignFlowRate => { setSpace: space_field, setSchedule: 'Schedule Name' },
       OpenStudio::EPModel::SpaceInfiltrationEffectiveLeakageArea => { setSpace: 'Zone or Space Name', setSchedule: 'Schedule Name' } }.each do |load_class, setters|
       define_pointer_setters(load_class, setters)
     end
-
-    optional_space = [space_field, :to_Space, OpenStudio::EPModel::OptionalSpace]
-    schedule_getter = ->(field_name) { [field_name, :to_Schedule, OpenStudio::EPModel::OptionalSchedule] }
-    { OpenStudio::EPModel::OtherEquipment => { space: optional_space, schedule: schedule_getter.call('Schedule Name') },
-      OpenStudio::EPModel::ElectricEquipment => { space: optional_space, schedule: schedule_getter.call('Schedule Name') },
-      OpenStudio::EPModel::Lights => { space: optional_space, schedule: schedule_getter.call('Schedule Name') },
-      OpenStudio::EPModel::People => { space: optional_space, numberofPeopleSchedule: schedule_getter.call('Number of People Schedule Name'),
-                                       activityLevelSchedule: schedule_getter.call('Activity Level Schedule Name') },
-      OpenStudio::EPModel::WaterUseEquipment => { flowRateFractionSchedule: schedule_getter.call('Flow Rate Fraction Schedule Name'),
-                                                  targetTemperatureSchedule: schedule_getter.call('Target Temperature Schedule Name') },
-      OpenStudio::EPModel::SpaceInfiltrationDesignFlowRate => { space: optional_space } }.each do |load_class, getters|
-      define_target_getters(load_class, getters)
-    end
-
-    # EPModel People has Number of People and Sensible Heat Fraction fields but no getters (empty when autocalculated).
-    { numberOfPeople: 'Number of People', numberofPeople: 'Number of People',
-      sensibleHeatFraction: 'Sensible Heat Fraction' }.each do |method_name, field_name|
-      next if OpenStudio::EPModel::People.method_defined?(method_name)
-
-      OpenStudio::EPModel::People.define_method(method_name) do
-        value = getDouble(iddObject.getFieldIndex(field_name).get)
-        value.is_initialized ? OpenStudio::OptionalDouble.new(value.get) : OpenStudio::OptionalDouble.new
-      end
-    end
+    define_target_getters(OpenStudio::EPModel::SpaceInfiltrationDesignFlowRate, { space: [space_field, :to_Space, OpenStudio::EPModel::OptionalSpace] })
 
     # Sequential fraction schedule accessors, delegated to the zone's ZoneHVAC:EquipmentList.
     ['Heating', 'Cooling'].each do |mode|
@@ -2557,12 +2549,21 @@ if Version::UseEPModel
     end
 
     # Model#objects returns untyped WorkspaceObjects, whose name is empty for EMS global variables (EPModel's
-    # GlobalVariable#name reads the Erl variable name only on the typed object), so prefix_object_names would skip them.
-    # Return the typed objects instead.
+    # GlobalVariable#name reads the Erl variable name only on the typed object), so prefix_object_names would skip them,
+    # and which lack the space load instance casts (to_ElectricEquipmentInstance, ...). Return the typed objects instead.
     native_objects = OpenStudio::EPModel::Model.instance_method(:objects)
+    instance_getters = [OpenStudio::EPModel::OtherEquipmentInstance, OpenStudio::EPModel::ElectricEquipmentInstance,
+                        OpenStudio::EPModel::LightsInstance, OpenStudio::EPModel::PeopleInstance].to_h do |instance_class|
+      [instance_class.iddObjectType.valueName, "get#{instance_class.name.split('::').last}"]
+    end
     OpenStudio::EPModel::Model.define_method(:objects) do |*args|
       global_variables = getEnergyManagementSystemGlobalVariables.to_h { |global_variable| [global_variable.handle.to_s, global_variable] }
-      native_objects.bind(self).call(*args).map { |object| global_variables.fetch(object.handle.to_s, object) }
+      native_objects.bind(self).call(*args).map do |object|
+        instance_getter = instance_getters[object.iddObject.type.valueName]
+        next send(instance_getter, object.handle).get unless instance_getter.nil?
+
+        global_variables.fetch(object.handle.to_s, object)
+      end
     end
 
     # Most EPModel classes inherit IdfObject#clone, which copies the object without adding it to the model (so casts such

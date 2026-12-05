@@ -90,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 939 API methods in the table:
+**Coverage** of the 935 API methods in the table:
 
-- **Native EPModel?:** 673 (71.7%)
-- **Works As-Is?:** 588 (62.6%)
+- **Native EPModel?:** 730 (78.1%)
+- **Works As-Is?:** 634 (67.8%)
 
 Recount after editing the table:
 
@@ -229,28 +229,24 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `CurveQuadratic#setMinimumValueofx` | Yes | Yes | `resources/model.rb` |  |
 | `CurveQuadratic#setName` | Yes | Yes | `resources/model.rb` |  |
 | `CurveQuadratic.new` | Yes | Yes | `resources/model.rb` |  |
-| `ElectricEquipment#definition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
-| `ElectricEquipment#electricEquipmentDefinition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
+| `ElectricEquipment#definition` | Yes | Yes | tests | Used by unit tests. Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
+| `ElectricEquipment#electricEquipmentDefinition` | Yes | Yes | tests | Used by unit tests. Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
 | `ElectricEquipment#endUseSubcategory` | Yes | Yes | `resources/output.rb` |  |
-| `ElectricEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus space loads have no multiplier field and HPXML sets none, so shims return OpenStudio 3.12's default of 1. |
+| `ElectricEquipment#multiplier` | Yes | Yes | tests | Used by unit tests. Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
 | `ElectricEquipment#name` | Yes | Yes | `resources/airflow.rb` |  |
-| `ElectricEquipment#schedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the schedule fields. |
+| `ElectricEquipment#schedule` | Yes | Yes | tests | Used by unit tests. Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
 | `ElectricEquipment#setEndUseSubcategory` | Yes | Yes | `resources/model.rb` |  |
-| `ElectricEquipment#setFractionLatent` | Yes | Yes | `resources/model.rb` |  |
-| `ElectricEquipment#setFractionLost` | Yes | Yes | `resources/model.rb` |  |
-| `ElectricEquipment#setFractionRadiant` | Yes | Yes | `resources/model.rb` |  |
 | `ElectricEquipment#setName` | Yes | Yes | `resources/model.rb` |  |
-| `ElectricEquipment#setSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Schedule Name` object reference and supplies the legacy `Fractional` type limits when the schedule has none. |
-| `ElectricEquipment#setSpace(space)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Zone or ZoneList or Space or SpaceList Name` object reference. |
-| `ElectricEquipment#space` |  |  | `resources/epmodel.rb`, `resources/output.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `ElectricEquipment.new(model)` | Yes | Yes | `resources/epmodel.rb` | Creates the object held by the ElectricEquipmentDefinition façade. |
-| `ElectricEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim returns the underlying EPModel ElectricEquipment object held by the definition façade. |
-| `ElectricEquipmentDefinition#setDesignLevel` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates the design level to the EPModel ElectricEquipment object. |
-| `ElectricEquipmentDefinition#setFractionLatent` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
-| `ElectricEquipmentDefinition#setFractionLost` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
-| `ElectricEquipmentDefinition#setFractionRadiant` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
-| `ElectricEquipmentDefinition#setName` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel ElectricEquipment object. |
-| `ElectricEquipmentDefinition.new(model)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Creates the underlying EPModel ElectricEquipment object. |
+| `ElectricEquipment#setSchedule(schedule)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. Shim supplies the legacy `Fractional` type limits, reused by name, when the schedule has none (the native setter adds a new, suffixed limits object for each schedule; needed for detailed `ScheduleFile` schedules created without limits), then removes the default schedules the instance constructor created once unused. |
+| `ElectricEquipment#setSpace(space)` | Yes | Yes | `resources/model.rb` | Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
+| `ElectricEquipment#space` | Yes | Yes | `resources/output.rb` | Native on `ElectricEquipmentInstance`, which `ElectricEquipment.new(definition)` returns. |
+| `ElectricEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel `ElectricEquipment` is the combined EnergyPlus object, whose constructor takes a model; shim returns `ElectricEquipmentInstance.new(definition)` (EnergyPlus `ElectricEquipment:Instance`). |
+| `ElectricEquipmentDefinition#setDesignLevel` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
+| `ElectricEquipmentDefinition#setFractionLatent` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
+| `ElectricEquipmentDefinition#setFractionLost` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
+| `ElectricEquipmentDefinition#setFractionRadiant` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
+| `ElectricEquipmentDefinition#setName` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
+| `ElectricEquipmentDefinition.new(model)` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
 | `ElectricLoadCenterDistribution#addGenerator(generator)` |  |  | `resources/generator.rb`, `resources/pv.rb`, `resources/epmodel.rb` | Shim attaches microturbines and PVWatts generators through an `ElectricLoadCenter:Generators` list and sets `Baseload` if no operation scheme was specified. |
 | `ElectricLoadCenterDistribution#electricalStorage` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim resolves the electrical storage pointer for meter creation. |
 | `ElectricLoadCenterDistribution#generators` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim reads generator pointers from the load center's generator list. |
@@ -267,7 +263,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ElectricLoadCenterStorageLiIonNMCBattery#thermalZone` |  |  | `resources/battery.rb`, `tests/test_battery.rb`, `resources/epmodel.rb` | Missing EPModel accessors; shims use the `Zone Name` field. |
 | `EnergyManagementSystemActuator#name` | Yes | Yes | `resources/airflow.rb`, `resources/hotwater_appliances.rb`, `resources/hvac.rb`, `resources/waterheater.rb` |  |
 | `EnergyManagementSystemActuator#setName` | Yes | Yes | `resources/model.rb` |  |
-| `EnergyManagementSystemActuator.new(model_object, component_type, control_type)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel path uses the constructor without a SpaceLoadInstance cast; OpenStudio 3.12 retains its SpaceLoadInstance branch. EPModel stores the actuated component name as text, so the constructor shim adds [rename tracking](#recurring-terms). |
+| `EnergyManagementSystemActuator.new(model_object, component_type, control_type)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel path uses the constructor without a space argument; OpenStudio 3.12 retains its SpaceLoadInstance branch. EPModel stores the actuated component name as text, so the constructor shim adds [rename tracking](#recurring-terms). |
 | `EnergyManagementSystemGlobalVariable#<=>` | Yes | Yes | `ReportSimulationOutput/measure.rb` |  |
 | `EnergyManagementSystemGlobalVariable#handle` | Yes | Yes | `resources/airflow.rb` |  |
 | `EnergyManagementSystemGlobalVariable#name` | Yes | Yes | `resources/airflow.rb` | Returns the Erl variable name only on the typed object (see `Model#objects`). |
@@ -405,23 +401,23 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `InternalMassDefinition#setSpace` |  |  | `resources/model.rb` | Writes the EnergyPlus Space reference. |
 | `InternalMassDefinition#setSurfaceArea` |  |  | `resources/model.rb` | Delegates to `InteriorPartitionSurface#setSurfaceArea`. |
 | `InternalMassDefinition.new(model)` |  |  | `resources/model.rb` | Creates an `InteriorPartitionSurface` with placeholder vertices, then sets its explicit area. |
-| `Lights#definition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
+| `Lights#definition` | Yes | Yes | tests | Used by unit tests. Native on `LightsInstance`, which `Lights.new(definition)` returns. |
 | `Lights#endUseSubcategory` | Yes | Yes | `resources/output.rb` |  |
-| `Lights#lightsDefinition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
-| `Lights#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus space loads have no multiplier field and HPXML sets none, so shims return OpenStudio 3.12's default of 1. |
-| `Lights#schedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the schedule fields. |
+| `Lights#lightsDefinition` | Yes | Yes | tests | Used by unit tests. Native on `LightsInstance`, which `Lights.new(definition)` returns. |
+| `Lights#multiplier` | Yes | Yes | tests | Used by unit tests. Native on `LightsInstance`, which `Lights.new(definition)` returns. |
+| `Lights#schedule` | Yes | Yes | tests | Used by unit tests. Native on `LightsInstance`, which `Lights.new(definition)` returns. |
 | `Lights#setEndUseSubcategory` | Yes | Yes | `resources/model.rb` |  |
 | `Lights#setName` | Yes | Yes | `resources/model.rb` |  |
-| `Lights#setSchedule(schedule)` |  |  | `resources/lighting.rb`, `resources/epmodel.rb` | Shim writes the `Schedule Name` object reference and supplies the legacy `Fractional` type limits when the schedule has none, as OpenStudio 3.12's schedule type registry does (needed for detailed `ScheduleFile` schedules created without limits). |
-| `Lights#setSpace` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | Shims write the `Zone or ZoneList or Space or SpaceList Name` and `Schedule Name` object references. |
-| `Lights#space` |  |  | `resources/epmodel.rb`, `resources/output.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `Lights.new(definition)` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | Shims return the underlying EPModel object held by the definition façade. |
-| `LightsDefinition#setFractionRadiant` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
-| `LightsDefinition#setFractionVisible` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
-| `LightsDefinition#setLightingLevel` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
-| `LightsDefinition#setName` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
-| `LightsDefinition#setReturnAirFraction` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
-| `LightsDefinition.new(model)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel Lights object and delegates to it. |
+| `Lights#setSchedule(schedule)` | Yes |  | `resources/lighting.rb`, `resources/epmodel.rb` | Native on `LightsInstance`, which `Lights.new(definition)` returns. Shim supplies the legacy `Fractional` type limits, reused by name, when the schedule has none (the native setter adds a new, suffixed limits object for each schedule; needed for detailed `ScheduleFile` schedules created without limits), then removes the default schedules the instance constructor created once unused. |
+| `Lights#setSpace` | Yes | Yes | `resources/model.rb`, `resources/internal_gains.rb` | Native on `LightsInstance`, which `Lights.new(definition)` returns. |
+| `Lights#space` | Yes | Yes | `resources/output.rb` | Native on `LightsInstance`, which `Lights.new(definition)` returns. |
+| `Lights.new(definition)` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | EPModel `Lights` is the combined EnergyPlus object, whose constructor takes a model; shim returns `LightsInstance.new(definition)` (EnergyPlus `Lights:Instance`). |
+| `LightsDefinition#setFractionRadiant` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
+| `LightsDefinition#setFractionVisible` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
+| `LightsDefinition#setLightingLevel` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
+| `LightsDefinition#setName` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
+| `LightsDefinition#setReturnAirFraction` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
+| `LightsDefinition.new(model)` | Yes | Yes | `resources/model.rb` | Native `LightsDefinition` (EnergyPlus `Lights:Definition`). |
 | `MasslessOpaqueMaterial#setName` | Yes | Yes | `resources/model.rb` |  |
 | `MasslessOpaqueMaterial.new` | Yes | Yes | `resources/model.rb` |  |
 | `Material#name` | Yes | Yes | `resources/airflow.rb` |  |
@@ -452,7 +448,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getCoilWaterHeatingDesuperheaters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
 | `Model#getConstructions` | Yes | Yes | `resources/airflow.rb` |  |
 | `Model#getConvergenceLimits` | Yes | Yes | `resources/simcontrols.rb` |  |
-| `Model#getElectricEquipmentDefinitions` |  |  | `tests/test_airflow.rb`, `resources/epmodel.rb` | EPModel equipment objects carry the definition fields (as the definition façades do), so the shims return `getElectricEquipments` / `getOtherEquipments`. |
+| `Model#getElectricEquipmentDefinitions` | Yes | Yes | `tests/test_airflow.rb` | Native. |
 | `Model#getElectricLoadCenterDistributions` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
 | `Model#getElectricLoadCenterStorageConverters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
 | `Model#getEnergyManagementSystemGlobalVariables` | Yes | Yes | `resources/airflow.rb`, `resources/output.rb` |  |
@@ -465,10 +461,10 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getInternalMassDefinitions` |  |  | `tests/test_enclosure.rb`, `resources/epmodel.rb` | Used by unit tests. Shim returns `getInteriorPartitionSurfaces`, like `Model#getInternalMasss`. |
 | `Model#getInternalMasss` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Shim returns `getInteriorPartitionSurfaces`, which EPModel exports as EnergyPlus `InternalMass` objects. |
 | `Model#getMaterials` | Yes | Yes | `resources/airflow.rb` |  |
-| `Model#getModelObjects` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim delegates to EPModel's `Model#objects`, which returns an Array. |
+| `Model#getModelObjects` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim delegates to `Model#objects`, which returns an Array of typed space load instances and EMS global variables (see `Model#objects`). |
 | `Model#getObjectsByType` | Yes | Yes | `resources/epmodel.rb` | Enumerates generic shading IDD objects for the shading-group shim. |
-| `Model#getOtherEquipmentDefinitions` |  |  | `tests/test_airflow.rb`, `resources/epmodel.rb` | EPModel equipment objects carry the definition fields (as the definition façades do), so the shims return `getElectricEquipments` / `getOtherEquipments`. |
-| `Model#getOtherEquipments` | Yes | Yes | `resources/hvac.rb` | Counts existing equipment for unique names. |
+| `Model#getOtherEquipmentDefinitions` | Yes | Yes | `tests/test_airflow.rb` | Native. |
+| `Model#getOtherEquipments` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Counts existing equipment for unique names. Shim returns `getOtherEquipmentInstances` (likewise `getElectricEquipments`, `getLightss`, and `getPeoples`), since HPXML creates the space loads as instances. |
 | `Model#getOutputControlFiles` | Yes | Yes | `resources/output.rb` |  |
 | `Model#getOutputControlReportingTolerances` | Yes | Yes | `resources/output.rb` |  |
 | `Model#getOutputJSON` | Yes | Yes | `resources/output.rb` |  |
@@ -501,7 +497,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getZoneCapacitanceMultiplierResearchSpecial` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getZoneHVACDehumidifierDXs` | Yes | Yes | `resources/output.rb` |  |
 | `Model#getZoneHVACFourPipeFanCoils` | Yes | Yes | `resources/airflow.rb` |  |
-| `Model#objects` | Yes |  | `resources/model.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Native method returns untyped `WorkspaceObject`s, whose `name` is empty for `EnergyManagementSystemGlobalVariable` (EPModel returns the Erl variable name only on the typed object); shim substitutes the typed objects so `prefix_object_names` renames them. |
+| `Model#objects` | Yes |  | `resources/model.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Native method returns untyped `WorkspaceObject`s, whose `name` is empty for `EnergyManagementSystemGlobalVariable` (EPModel returns the Erl variable name only on the typed object), and which lack the space load instance casts (`to_ElectricEquipmentInstance`, ...; `IdfObject` defines only the casts to the combined objects). Shim substitutes the typed objects so `prefix_object_names` renames them and output lookups (`Outputs.get_object_outputs_by_key`) find the space loads. |
 | `Model#setStrictnessLevel` | Yes | Yes | `measure.rb` |  |
 | `Model#to_s` | Yes |  | `resources/output.rb` | Called only by the OpenStudio 3.12 branch to write the debug `in.osm`; under EPModel it returns EnergyPlus IDF text, so the file is not written (see [Debug Output](#debug-output)). |
 | `Model#toIdfFile` | Yes |  | `resources/epmodel.rb`, `resources/meta_measure.rb` | Used for direct EPModel export because the legacy ForwardTranslator accepts only OpenStudio Model. See [Direct IDF Export Normalization](#direct-idf-export-normalization). Shim first applies the virtual space transformations to the vertices, as the legacy ForwardTranslator does. |
@@ -535,7 +531,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ModelObject#to_CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_CoilWaterHeatingAirToWaterHeatPumpWrapped` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_CoilWaterHeatingDesuperheater` | Yes | Yes | `resources/output.rb` |  |
-| `ModelObject#to_ElectricEquipment` | Yes | Yes | `resources/output.rb` |  |
+| `ModelObject#to_ElectricEquipment` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Shim returns `to_ElectricEquipmentInstance` (the native cast is to the combined EnergyPlus `ElectricEquipment` object). |
 | `ModelObject#to_ElectricLoadCenterInverterPVWatts` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_ElectricLoadCenterStorageLiIonNMCBattery` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_EnergyManagementSystemOutputVariable` | Yes | Yes | `resources/output.rb` |  |
@@ -543,12 +539,12 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ModelObject#to_FanSystemModel` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_GeneratorMicroTurbine` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_GeneratorPVWatts` | Yes | Yes | `resources/output.rb` |  |
-| `ModelObject#to_Lights` | Yes | Yes | `resources/output.rb` |  |
+| `ModelObject#to_Lights` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Shim returns `to_LightsInstance` (the native cast is to the combined EnergyPlus `Lights` object). |
 | `ModelObject#to_Node` | Yes | Yes | `resources/airflow.rb` |  |
-| `ModelObject#to_OtherEquipment` | Yes | Yes | `resources/output.rb` |  |
+| `ModelObject#to_OtherEquipment` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Shim returns `to_OtherEquipmentInstance` (the native cast is to the combined EnergyPlus `OtherEquipment` object). |
 | `ModelObject#to_PumpConstantSpeed` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_ScheduleConstant` | Yes | Yes | `resources/schedules.rb` |  |
-| `ModelObject#to_SpaceLoadInstance` |  |  | `resources/model.rb` | Used only by the OpenStudio 3.12 actuator path; EPModel exposes no SpaceLoadInstance type or cast. |
+| `ModelObject#to_SpaceLoadInstance` | Yes |  | `resources/model.rb` | Used only by the OpenStudio 3.12 actuator path; the EPModel path uses the actuator constructor without the space. |
 | `ModelObject#to_WaterHeaterMixed` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_WaterHeaterStratified` | Yes | Yes | `resources/output.rb` |  |
 | `ModelObject#to_WaterUseConnections` | Yes | Yes | `resources/output.rb` |  |
@@ -622,26 +618,26 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `OptionalZoneHVACBaseboardConvectiveWater#is_initialized` | Yes | Yes | `resources/output.rb` |  |
 | `OptionalZoneHVACDehumidifierDX#is_initialized` | Yes | Yes | `resources/output.rb` |  |
 | `OSRunner#setLastEpwFilePath(path)` | Yes |  | `measure.rb`, `resources/epmodel.rb` | The OpenStudio 4.0 workflow resolves the weather file only at initialization (OSW `weather_file` or seed model) and runs EnergyPlus on `<run dir>/in.epw`; unlike 3.x, it ignores a weather file set by a model measure, so OSW runs failed with "no weather file found". When running under an OSW, the shim also copies the EPW to the workflow run directory as `in.epw`. Remaining work: the 4.0 workflow should pick up `runner.lastEpwFilePath` after model measures. |
-| `OtherEquipment#definition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
+| `OtherEquipment#definition` | Yes | Yes | tests | Used by unit tests. Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
 | `OtherEquipment#endUseSubcategory` | Yes | Yes | `resources/output.rb`, `resources/waterheater.rb` |  |
 | `OtherEquipment#fuelType` | Yes | Yes | `resources/output.rb` |  |
-| `OtherEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus space loads have no multiplier field and HPXML sets none, so shims return OpenStudio 3.12's default of 1. |
+| `OtherEquipment#multiplier` | Yes | Yes | tests | Used by unit tests. Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
 | `OtherEquipment#name` | Yes | Yes | `resources/airflow.rb`, `resources/hvac.rb` |  |
-| `OtherEquipment#otherEquipmentDefinition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
-| `OtherEquipment#schedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the schedule fields. |
+| `OtherEquipment#otherEquipmentDefinition` | Yes | Yes | tests | Used by unit tests. Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
+| `OtherEquipment#schedule` | Yes | Yes | tests | Used by unit tests. Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
 | `OtherEquipment#setEndUseSubcategory` | Yes | Yes | `resources/model.rb` |  |
 | `OtherEquipment#setFuelType` | Yes | Yes | `resources/model.rb` |  |
 | `OtherEquipment#setName` | Yes | Yes | `resources/model.rb` |  |
-| `OtherEquipment#setSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Schedule Name` object reference. |
-| `OtherEquipment#setSpace(space)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Zone or ZoneList or Space or SpaceList Name` object reference. |
-| `OtherEquipment#space` |  |  | `resources/epmodel.rb`, `resources/output.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `OtherEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim returns the underlying EPModel OtherEquipment object held by the definition façade. |
-| `OtherEquipmentDefinition#setDesignLevel` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates the design level to the EPModel OtherEquipment object. |
-| `OtherEquipmentDefinition#setFractionLatent` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel OtherEquipment object. |
-| `OtherEquipmentDefinition#setFractionLost` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel OtherEquipment object. |
-| `OtherEquipmentDefinition#setFractionRadiant` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel OtherEquipment object. |
-| `OtherEquipmentDefinition#setName` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade delegates to the EPModel OtherEquipment object. |
-| `OtherEquipmentDefinition.new(model)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Creates the underlying EPModel OtherEquipment object. |
+| `OtherEquipment#setSchedule(schedule)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. Shim removes the default schedules the instance constructor created once unused. |
+| `OtherEquipment#setSpace(space)` | Yes | Yes | `resources/model.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
+| `OtherEquipment#space` | Yes | Yes | `resources/output.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
+| `OtherEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel `OtherEquipment` is the combined EnergyPlus object, whose constructor takes a model; shim returns `OtherEquipmentInstance.new(definition)` (EnergyPlus `OtherEquipment:Instance`). |
+| `OtherEquipmentDefinition#setDesignLevel` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
+| `OtherEquipmentDefinition#setFractionLatent` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
+| `OtherEquipmentDefinition#setFractionLost` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
+| `OtherEquipmentDefinition#setFractionRadiant` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
+| `OtherEquipmentDefinition#setName` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
+| `OtherEquipmentDefinition.new(model)` | Yes | Yes | `resources/model.rb` | Native `OtherEquipmentDefinition` (EnergyPlus `OtherEquipment:Definition`). |
 | `OutputControlFiles#setOutputAUDIT` | Yes | Yes | `resources/output.rb` |  |
 | `OutputControlFiles#setOutputBND` | Yes | Yes | `resources/output.rb` |  |
 | `OutputControlFiles#setOutputCSV` | Yes | Yes | `resources/output.rb` |  |
@@ -680,27 +676,27 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `OutputVariable#variableName` | Yes | Yes | `resources/model.rb` |  |
 | `OutputVariable.new` | Yes | Yes | `resources/model.rb` |  |
 | `OutsideSurfaceConvectionAlgorithm#setAlgorithm` | Yes | Yes | `resources/simcontrols.rb` |  |
-| `People#activityLevelSchedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the schedule fields. |
-| `People#definition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
-| `People#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus space loads have no multiplier field and HPXML sets none, so shims return OpenStudio 3.12's default of 1. |
-| `People#numberOfPeople` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims read the fields as optional doubles. |
-| `People#numberofPeopleSchedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the schedule fields. |
-| `People#peopleDefinition` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel objects carry the definition fields, so shims return the object itself; `to_OtherEquipmentDefinition` / `to_ElectricEquipmentDefinition` return it wrapped in an optional-like object (the inherited SWIG casts call module functions EPModel lacks). |
-| `People#sensibleHeatFraction` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims read the fields as optional doubles. |
-| `People#setActivityLevelSchedule(schedule)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Shim writes the activity schedule pointer and supplies the legacy `ActivityLevel` type limits when the schedule has none. |
+| `People#activityLevelSchedule` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#definition` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#multiplier` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#numberOfPeople` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#numberofPeopleSchedule` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#peopleDefinition` | Yes | Yes | tests | Used by unit tests. Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#setActivityLevelSchedule(schedule)` | Yes |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Native on `PeopleInstance`, which `People.new(definition)` returns. Shim supplies the legacy `ActivityLevel` type limits, reused by name, when the schedule has none (the native setter adds a new, suffixed limits object for each schedule; needed for detailed `ScheduleFile` schedules created without limits), then removes the default schedules the instance constructor created once unused. |
 | `People#setName` | Yes | Yes | `resources/internal_gains.rb` |  |
-| `People#setNumberofPeopleSchedule(schedule)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Shim writes the number-of-people schedule pointer and supplies the legacy `Fractional` type limits when the schedule has none (needed for detailed `ScheduleFile` schedules created without limits). |
-| `People#setSpace` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | Shims write the `Zone or ZoneList or Space or SpaceList Name` and `Schedule Name` object references. |
-| `People#space` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Shares the space-load `space` shim that resolves `Zone or ZoneList or Space or SpaceList Name`. |
-| `People.new(definition)` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | Shims return the underlying EPModel object held by the definition façade. |
-| `PeopleDefinition#setCarbonDioxideGenerationRate` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition#setEnableASHRAE55ComfortWarnings` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition#setFractionRadiant` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition#setMeanRadiantTemperatureCalculationType(value)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Part of the `PeopleDefinition` façade, which writes fields onto the EPModel `People` object. Maps the legacy OpenStudio `ZoneAveraged` value to EnergyPlus `EnclosureAveraged`, which the EnergyPlus IDD (and `Model#addObjects`) require. |
-| `PeopleDefinition#setName` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition#setNumberofPeople` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition#setSensibleHeatFraction` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
-| `PeopleDefinition.new(model)` |  |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel People object and writes the fields onto it. |
+| `People#setNumberofPeopleSchedule(schedule)` | Yes |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Native on `PeopleInstance`, which `People.new(definition)` returns. Shim supplies the legacy `Fractional` type limits, reused by name, when the schedule has none (the native setter adds a new, suffixed limits object for each schedule; needed for detailed `ScheduleFile` schedules created without limits), then removes the default schedules the instance constructor created once unused. |
+| `People#setSpace` | Yes | Yes | `resources/model.rb`, `resources/internal_gains.rb` | Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People#space` | Yes | Yes | `resources/output.rb` | Native on `PeopleInstance`, which `People.new(definition)` returns. |
+| `People.new(definition)` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | EPModel `People` is the combined EnergyPlus object, whose constructor takes a model; shim returns `PeopleInstance.new(definition)` (EnergyPlus `People:Instance`). |
+| `PeopleDefinition#sensibleHeatFraction` | Yes | Yes | tests | Used by unit tests. Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setCarbonDioxideGenerationRate` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setEnableASHRAE55ComfortWarnings` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setFractionRadiant` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setMeanRadiantTemperatureCalculationType(value)` | Yes |  | `resources/internal_gains.rb`, `resources/epmodel.rb` | Shim maps the legacy OpenStudio `ZoneAveraged` value to `EnclosureAveraged`; the native setter writes `ZoneAveraged`, which EnergyPlus 26.2 rejects. |
+| `PeopleDefinition#setName` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setNumberofPeople` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition#setSensibleHeatFraction` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
+| `PeopleDefinition.new(model)` | Yes | Yes | `resources/internal_gains.rb` | Native `PeopleDefinition` (EnergyPlus `People:Definition`). |
 | `PipeAdiabatic#addToNode` | Yes | Yes | `resources/waterheater.rb` |  |
 | `PipeAdiabatic.new` | Yes | Yes | `resources/model.rb` |  |
 | `PlantLoop#addAvailabilityManager(availability_manager)` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel SDK gap: only `AvailabilityManagerNightCycle` derives from `AvailabilityManager`, so the native method rejects other types (e.g., `AvailabilityManagerDifferentialThermostat`). Shim appends them to the loop's `AvailabilityManagerAssignmentList` by object type and name. |
@@ -1022,11 +1018,11 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `WaterUseConnections.new` | Yes | Yes | `resources/hotwater_appliances.rb` |  |
 | `WaterUseEquipment#endUseSubcategory` | Yes | Yes | `resources/output.rb` |  |
 | `WaterUseEquipment#flowRateFractionSchedule` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim resolves the flow-rate fraction schedule pointer and returns an optional schedule. |
-| `WaterUseEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus space loads have no multiplier field and HPXML sets none, so shims return OpenStudio 3.12's default of 1. |
+| `WaterUseEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus `WaterUse:Equipment` has no multiplier field and HPXML sets none, so the shim returns OpenStudio 3.12's default of 1. |
 | `WaterUseEquipment#setFlowRateFractionSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Flow Rate Fraction Schedule Name` pointer. |
 | `WaterUseEquipment#setName` | Yes | Yes | `resources/model.rb` |  |
 | `WaterUseEquipment#targetTemperatureSchedule` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim resolves the target-temperature schedule pointer. An unset pointer returns an empty optional, preserving the combi EMS fallback to the heater setpoint schedule. |
-| `WaterUseEquipment#waterUseEquipmentDefinition` |  |  | `resources/epmodel.rb`, `resources/output.rb` | EPModel objects carry the definition fields, so the shim returns the object itself (see `ElectricEquipment#electricEquipmentDefinition`). |
+| `WaterUseEquipment#waterUseEquipmentDefinition` |  |  | `resources/epmodel.rb`, `resources/output.rb` | EPModel WaterUseEquipment carries the definition fields (EnergyPlus has no `WaterUse:Equipment` definition object), so the shim returns the object itself. |
 | `WaterUseEquipment.new(definition)` |  |  | `resources/model.rb`, `resources/internal_gains.rb`, `resources/epmodel.rb` | Shims return the underlying EPModel object held by the definition façade. |
 | `WaterUseEquipmentDefinition#setEndUseSubcategory` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel WaterUseEquipment object and delegates to it. |
 | `WaterUseEquipmentDefinition#setName` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel WaterUseEquipment object and delegates to it. |
