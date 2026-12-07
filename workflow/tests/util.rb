@@ -1415,8 +1415,7 @@ def _get_simulation_hot_water_results(results)
 end
 
 def _check_ashrae_140_results(htg_loads, clg_loads)
-  return # FIXME: Need updated criteria
-  # Pub 002-2024 (Working Draft, 8/14/2026)
+  # Pub 002-2024 (Working Draft retrieved 12/7/2026)
   htg_min = [48.06, 74.30, 35.98, 39.74, 45.72, 39.11, 42.15, 48.30, 58.15, 121.75, 126.70, 21.72, 24.97, 56.21, 45.93]
   htg_max = [61.35, 82.94, 48.09, 49.95, 51.97, 55.54, 58.15, 63.39, 74.24, 137.67, 146.84, 82.54, 71.04, 96.55, 56.36]
   htg_dt_min = [17.53, -16.08, -12.92, -12.14, -10.90, -0.56, -1.95, 8.16, 71.15, 3.21, -28.64, -3.25, 7.61, 8.10]
