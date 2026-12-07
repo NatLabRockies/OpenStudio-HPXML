@@ -9,9 +9,6 @@
   <SoftwareInfo>
     <extension>
       <ApplyASHRAE140Assumptions>true</ApplyASHRAE140Assumptions>
-      <ERICalculation>
-        <Version>2022CE</Version>
-      </ERICalculation>
     </extension>
   </SoftwareInfo>
   <Building>
@@ -364,7 +361,7 @@
               </AnnualHeatingEfficiency>
               <FractionHeatLoadServed>1.0</FractionHeatLoadServed>
               <extension>
-                <FanPowerWattsPerCFM>0.5</FanPowerWattsPerCFM>
+                <FanPowerWattsPerCFM>0.414</FanPowerWattsPerCFM>
               </extension>
             </HeatingSystem>
             <CoolingSystem>
@@ -377,10 +374,14 @@
               <FractionCoolLoadServed>1.0</FractionCoolLoadServed>
               <AnnualCoolingEfficiency>
                 <Units>SEER2</Units>
-                <Value>12.4</Value>
+                <Value>12.435</Value>
+              </AnnualCoolingEfficiency>
+              <AnnualCoolingEfficiency>
+                <Units>EER2</Units>
+                <Value>10.93</Value>
               </AnnualCoolingEfficiency>
               <extension>
-                <FanPowerWattsPerCFM>0.5</FanPowerWattsPerCFM>
+                <FanPowerWattsPerCFM>0.414</FanPowerWattsPerCFM>
               </extension>
             </CoolingSystem>
           </HVACPlant>

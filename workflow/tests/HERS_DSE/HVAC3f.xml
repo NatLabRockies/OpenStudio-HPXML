@@ -9,9 +9,6 @@
   <SoftwareInfo>
     <extension>
       <ApplyASHRAE140Assumptions>true</ApplyASHRAE140Assumptions>
-      <ERICalculation>
-        <Version>2022CE</Version>
-      </ERICalculation>
     </extension>
   </SoftwareInfo>
   <Building>
@@ -364,7 +361,7 @@
               </AnnualHeatingEfficiency>
               <FractionHeatLoadServed>1.0</FractionHeatLoadServed>
               <extension>
-                <FanPowerWattsPerCFM>0.5</FanPowerWattsPerCFM>
+                <FanPowerWattsPerCFM>0.414</FanPowerWattsPerCFM>
               </extension>
             </HeatingSystem>
             <CoolingSystem>
@@ -379,8 +376,12 @@
                 <Units>SEER2</Units>
                 <Value>9.5</Value>
               </AnnualCoolingEfficiency>
+              <AnnualCoolingEfficiency>
+                <Units>EER2</Units>
+                <Value>8.32</Value>
+              </AnnualCoolingEfficiency>
               <extension>
-                <FanPowerWattsPerCFM>0.5</FanPowerWattsPerCFM>
+                <FanPowerWattsPerCFM>0.414</FanPowerWattsPerCFM>
               </extension>
             </CoolingSystem>
           </HVACPlant>
@@ -413,15 +414,15 @@
                 <Ducts>
                   <SystemIdentifier id='Ducts1'/>
                   <DuctType>supply</DuctType>
-                  <DuctEffectiveRValue>1.5</DuctEffectiveRValue>
-                  <DuctLocation>attic - vented</DuctLocation>
+                  <DuctInsulationRValue>0.0</DuctInsulationRValue>
+                  <DuctLocation>outside</DuctLocation>
                   <DuctSurfaceArea>308.0</DuctSurfaceArea>
                 </Ducts>
                 <Ducts>
                   <SystemIdentifier id='Ducts2'/>
                   <DuctType>return</DuctType>
-                  <DuctEffectiveRValue>1.5</DuctEffectiveRValue>
-                  <DuctLocation>attic - vented</DuctLocation>
+                  <DuctInsulationRValue>0.0</DuctInsulationRValue>
+                  <DuctLocation>outside</DuctLocation>
                   <DuctSurfaceArea>77.0</DuctSurfaceArea>
                 </Ducts>
               </AirDistribution>
