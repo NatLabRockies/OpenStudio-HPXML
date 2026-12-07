@@ -6,13 +6,7 @@
     <CreatedDateAndTime>2000-01-01T00:00:00-07:00</CreatedDateAndTime>
     <Transaction>create</Transaction>
   </XMLTransactionHeaderInformation>
-  <SoftwareInfo>
-    <extension>
-      <ERICalculation>
-        <Version>2022CE</Version>
-      </ERICalculation>
-    </extension>
-  </SoftwareInfo>
+  <SoftwareInfo/>
   <Building>
     <BuildingID id='MyBuilding'/>
     <ProjectStatus>
@@ -30,7 +24,7 @@
           <NumberofConditionedFloors>1.0</NumberofConditionedFloors>
           <NumberofConditionedFloorsAboveGrade>1.0</NumberofConditionedFloorsAboveGrade>
           <AverageCeilingHeight>8.0</AverageCeilingHeight>
-          <NumberofBedrooms>4</NumberofBedrooms>
+          <NumberofBedrooms>2</NumberofBedrooms>
           <ConditionedFloorArea>1539.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>12312.0</ConditionedBuildingVolume>
         </BuildingConstruction>
@@ -117,7 +111,7 @@
             <Emittance>0.9</Emittance>
             <Insulation>
               <SystemIdentifier id='Wall1Insulation'/>
-              <AssemblyEffectiveRValue>17.54</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>12.2</AssemblyEffectiveRValue>
             </Insulation>
           </Wall>
           <Wall>
@@ -133,7 +127,7 @@
             <Emittance>0.9</Emittance>
             <Insulation>
               <SystemIdentifier id='Wall2Insulation'/>
-              <AssemblyEffectiveRValue>17.54</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>12.2</AssemblyEffectiveRValue>
             </Insulation>
           </Wall>
           <Wall>
@@ -149,7 +143,7 @@
             <Emittance>0.9</Emittance>
             <Insulation>
               <SystemIdentifier id='Wall3Insulation'/>
-              <AssemblyEffectiveRValue>17.54</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>12.2</AssemblyEffectiveRValue>
             </Insulation>
           </Wall>
           <Wall>
@@ -165,7 +159,7 @@
             <Emittance>0.9</Emittance>
             <Insulation>
               <SystemIdentifier id='Wall4Insulation'/>
-              <AssemblyEffectiveRValue>17.54</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>12.2</AssemblyEffectiveRValue>
             </Insulation>
           </Wall>
           <Wall>
@@ -215,7 +209,7 @@
             <Area>1539.0</Area>
             <Insulation>
               <SystemIdentifier id='Floor1Insulation'/>
-              <AssemblyEffectiveRValue>30.3</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>15.63</AssemblyEffectiveRValue>
             </Insulation>
           </Floor>
           <Floor>
@@ -229,7 +223,7 @@
             <Area>1539.0</Area>
             <Insulation>
               <SystemIdentifier id='Floor2Insulation'/>
-              <AssemblyEffectiveRValue>38.46</AssemblyEffectiveRValue>
+              <AssemblyEffectiveRValue>28.57</AssemblyEffectiveRValue>
             </Insulation>
           </Floor>
         </Floors>
@@ -238,7 +232,7 @@
             <SystemIdentifier id='Window1'/>
             <Area>90.0</Area>
             <Azimuth>0</Azimuth>
-            <UFactor>0.35</UFactor>
+            <UFactor>1.2</UFactor>
             <SHGC>0.4</SHGC>
             <InteriorShading>
               <SystemIdentifier id='Window1InteriorShading'/>
@@ -251,7 +245,7 @@
             <SystemIdentifier id='Window2'/>
             <Area>45.0</Area>
             <Azimuth>90</Azimuth>
-            <UFactor>0.35</UFactor>
+            <UFactor>1.2</UFactor>
             <SHGC>0.4</SHGC>
             <InteriorShading>
               <SystemIdentifier id='Window2InteriorShading'/>
@@ -264,7 +258,7 @@
             <SystemIdentifier id='Window3'/>
             <Area>90.0</Area>
             <Azimuth>180</Azimuth>
-            <UFactor>0.35</UFactor>
+            <UFactor>1.2</UFactor>
             <SHGC>0.4</SHGC>
             <InteriorShading>
               <SystemIdentifier id='Window3InteriorShading'/>
@@ -277,7 +271,7 @@
             <SystemIdentifier id='Window4'/>
             <Area>45.0</Area>
             <Azimuth>270</Azimuth>
-            <UFactor>0.35</UFactor>
+            <UFactor>1.2</UFactor>
             <SHGC>0.4</SHGC>
             <InteriorShading>
               <SystemIdentifier id='Window4InteriorShading'/>
@@ -293,7 +287,7 @@
             <AttachedToWall idref='Wall3'/>
             <Area>40.0</Area>
             <Azimuth>180</Azimuth>
-            <RValue>2.86</RValue>
+            <RValue>0.83</RValue>
           </Door>
         </Doors>
       </Enclosure>
@@ -347,13 +341,13 @@
         <WaterHeating>
           <WaterHeatingSystem>
             <SystemIdentifier id='WaterHeatingSystem1'/>
-            <FuelType>natural gas</FuelType>
-            <WaterHeaterType>storage water heater</WaterHeaterType>
+            <FuelType>electricity</FuelType>
+            <WaterHeaterType>heat pump water heater</WaterHeaterType>
             <Location>conditioned space</Location>
-            <TankVolume>40.0</TankVolume>
+            <TankVolume>80.0</TankVolume>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
-            <EnergyFactor>0.56</EnergyFactor>
-            <RecoveryEfficiency>0.78</RecoveryEfficiency>
+            <UniformEnergyFactor>4.1</UniformEnergyFactor>
+            <FirstHourRating>87.0</FirstHourRating>
           </WaterHeatingSystem>
           <HotWaterDistribution>
             <SystemIdentifier id='HotWaterDistribution1'/>
@@ -367,12 +361,12 @@
           <WaterFixture>
             <SystemIdentifier id='WaterFixture1'/>
             <WaterFixtureType>shower head</WaterFixtureType>
-            <LowFlow>true</LowFlow>
+            <LowFlow>false</LowFlow>
           </WaterFixture>
           <WaterFixture>
             <SystemIdentifier id='WaterFixture2'/>
             <WaterFixtureType>faucet</WaterFixtureType>
-            <LowFlow>true</LowFlow>
+            <LowFlow>false</LowFlow>
           </WaterFixture>
         </WaterHeating>
       </Systems>
@@ -404,7 +398,7 @@
         </Dishwasher>
         <Refrigerator>
           <SystemIdentifier id='Refrigerator1'/>
-          <RatedAnnualkWh>709.0</RatedAnnualkWh>
+          <RatedAnnualkWh>673.0</RatedAnnualkWh>
         </Refrigerator>
         <CookingRange>
           <SystemIdentifier id='CookingRange1'/>

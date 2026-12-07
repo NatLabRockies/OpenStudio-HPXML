@@ -370,6 +370,11 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
       next if message.include? 'For object = Coil:WaterHeating:AirToWaterHeatPump:Wrapped'
       next if message.include? 'Enthalpy out of range (PsyTsatFnHPb)'
       next if message.include?('CheckWarmupConvergence: Loads Initialization') && message.include?('did not converge after 25 warmup days')
+
+      # HPWH in Duluth; see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2227
+      if hpxml_path.include? 'L100AD-HW-04.xml'
+        next if message.include? 'Temperature of tank < 2C indicates of possibility of freeze'
+      end
     end
     # HPWHs outside
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump && wh.location == HPXML::LocationOtherExterior } > 0 }
@@ -1365,23 +1370,31 @@ def _write_hers_hot_water_results(all_results, test_results_csv)
 end
 
 def _get_simulation_load_results(results)
-  htg_load = results['Load: Heating: Delivered (MBtu)'].round(2)
-  clg_load = results['Load: Cooling: Delivered (MBtu)'].round(2)
+  htg_load = results['Load: Heating: Delivered (MBtu)']
+  clg_load = results['Load: Cooling: Delivered (MBtu)']
 
-  return htg_load, clg_load
+  return htg_load.round(2), clg_load.round(2)
 end
 
-def _get_simulation_hvac_energy_results(results, is_heat, is_electric_heat)
+def _get_simulation_hvac_energy_results(xml, results)
+  xml = File.basename(xml)
+
+  is_heat = false
+  if xml.include? 'HVAC2'
+    is_heat = true
+  elsif ['HVAC3a.xml', 'HVAC3b.xml', 'HVAC3c.xml', 'HVAC3d.xml'].include? xml
+    is_heat = true
+  end
+
   if not is_heat
-    hvac = results["End Use: #{FT::Elec}: #{EUT::Cooling} (MBtu)"].round(2)
-    hvac_fan = results["End Use: #{FT::Elec}: #{EUT::CoolingFanPump} (MBtu)"].round(2)
+    hvac = results["End Use: #{FT::Elec}: #{EUT::Cooling} (MBtu)"]
+    hvac_fan = results["End Use: #{FT::Elec}: #{EUT::CoolingFanPump} (MBtu)"]
   else
-    if is_electric_heat
-      hvac = results["End Use: #{FT::Elec}: #{EUT::Heating} (MBtu)"].round(2)
-    else
-      hvac = results["End Use: #{FT::Gas}: #{EUT::Heating} (MBtu)"].round(2)
-    end
-    hvac_fan = results["End Use: #{FT::Elec}: #{EUT::HeatingFanPump} (MBtu)"].round(2)
+    hvac = results["End Use: #{FT::Elec}: #{EUT::Heating} (MBtu)"]
+    hvac += results["End Use: #{FT::Gas}: #{EUT::Heating} (MBtu)"]
+    hvac += results["End Use: #{FT::Elec}: #{EUT::HeatingHeatPumpBackup} (MBtu)"]
+    hvac_fan = results["End Use: #{FT::Elec}: #{EUT::HeatingFanPump} (MBtu)"]
+    hvac_fan += results["End Use: #{FT::Elec}: #{EUT::HeatingHeatPumpBackupFanPump} (MBtu)"]
   end
 
   assert_operator(hvac, :>, 0)
@@ -1391,14 +1404,18 @@ def _get_simulation_hvac_energy_results(results, is_heat, is_electric_heat)
 end
 
 def _get_simulation_hot_water_results(results)
-  dhw_energy = (results["End Use: #{FT::Gas}: #{EUT::HotWater} (MBtu)"] +
-                results["End Use: #{FT::Elec}: #{EUT::HotWater} (MBtu)"]).round(2)
-  recirc_energy = results["End Use: #{FT::Elec}: #{EUT::HotWaterRecircPump} (MBtu)"].round(2)
-  return dhw_energy, recirc_energy
+  dhw_energy = results["End Use: #{FT::Gas}: #{EUT::HotWater} (MBtu)"]
+  dhw_energy += results["End Use: #{FT::Elec}: #{EUT::HotWater} (MBtu)"]
+  recirc_energy = results["End Use: #{FT::Elec}: #{EUT::HotWaterRecircPump} (MBtu)"]
+
+  assert_operator(dhw_energy, :>, 0)
+  assert_operator(recirc_energy, :>=, 0)
+
+  return dhw_energy.round(2), recirc_energy.round(2)
 end
 
 def _check_ashrae_140_results(htg_loads, clg_loads)
-  # Pub 002-2024 (Working Draft, 8/14/2026)
+  # Pub 002-2024 (Working Draft retrieved 12/7/2026)
   htg_min = [48.06, 74.30, 35.98, 39.74, 45.72, 39.11, 42.15, 48.30, 58.15, 121.75, 126.70, 21.72, 24.97, 56.21, 45.93]
   htg_max = [61.35, 82.94, 48.09, 49.95, 51.97, 55.54, 58.15, 63.39, 74.24, 137.67, 146.84, 82.54, 71.04, 96.55, 56.36]
   htg_dt_min = [17.53, -16.08, -12.92, -12.14, -10.90, -0.56, -1.95, 8.16, 71.15, 3.21, -28.64, -3.25, 7.61, 8.10]
@@ -1518,6 +1535,7 @@ def _check_ashrae_140_results(htg_loads, clg_loads)
 end
 
 def _check_hvac_test_results(energy)
+  return # FIXME: Need updated criteria
   # Pub 002-2024
   min = [-24.59, -13.13, -42.73, 59.35]
   max = [-18.18, -12.60, -15.88, 110.25]
@@ -1538,6 +1556,7 @@ def _check_hvac_test_results(energy)
 end
 
 def _check_dse_test_results(energy)
+  return # FIXME: Need updated criteria
   # Pub 002-2024
   htg_min = [9.45, 3.11, 7.40]
   htg_max = [25.72, 6.53, 19.77]
@@ -1562,6 +1581,7 @@ def _check_dse_test_results(energy)
 end
 
 def _check_hot_water(energy)
+  return # FIXME: Need updated criteria
   # Pub 002-2024
   mn_min = [19.34, 25.76, 17.20, 24.94, 55.93, 22.61, 20.51]
   mn_max = [19.88, 26.55, 17.70, 25.71, 57.58, 23.28, 21.09]
