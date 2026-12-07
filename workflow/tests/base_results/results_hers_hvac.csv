@@ -1,8 +1,8 @@
 Test Case,Heat/Cool Energy (MBtu),Fan Energy (MBtu)
-HVAC1a.xml,20.36,2.89
-HVAC1b.xml,15.59,2.89
-HVAC2a.xml,62.98,1.66
-HVAC2b.xml,54.58,1.66
-HVAC2c.xml,27.66,3.9
-HVAC2d.xml,16.01,3.9
-HVAC2e.xml,49.12,1.66
+HVAC1a.xml,20.4,2.37
+HVAC1b.xml,14.94,2.37
+HVAC2a.xml,63.33,1.39
+HVAC2b.xml,54.89,1.39
+HVAC2c.xml,31.3,3.32
+HVAC2d.xml,24.1,0.53
+HVAC2e.xml,49.4,1.39
