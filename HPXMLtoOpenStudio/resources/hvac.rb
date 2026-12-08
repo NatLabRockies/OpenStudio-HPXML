@@ -5548,7 +5548,7 @@ module HVAC
       # Populate zones
       shared_system_ids = shared_systems.map { |h| h.id }
       shared_systems_map.each do |hpxml_bldg, hvac_systems2|
-        next unless hvac_systems2.select { |h| !h.sameas_id.nil? && shared_system_ids.include?(h.sameas_id) }
+        next unless hvac_systems2.any? { |h| shared_system_ids.include?(h.sameas_id || h.id) }
 
         unit_model = hpxml_osm_map[hpxml_bldg]
         thermal_zone_name = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }.name.to_s
