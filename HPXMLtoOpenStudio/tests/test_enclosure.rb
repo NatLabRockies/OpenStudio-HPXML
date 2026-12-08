@@ -119,10 +119,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-rooftypes.xml')
     hpxml_bldg.roofs.each_with_index do |roof, i|
-      roof_type_values[i].each_with_index do |roof_values, j|
+      roof_type_values[i].each do |roof_values|
         roof.insulation_assembly_r_value = roof_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, _hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{roof.id}:" }
         _check_surface(hpxml_bldg.roofs[i], os_surface, roof_values[:layer_names], roof.radiant_barrier ? 0.05 : nil)
