@@ -5633,6 +5633,8 @@ module HVAC
     # Hot Water Boilers
     total_heating_capacity = 0
     hpxml_boilers.each do |hpxml_boiler|
+      heating_efficiency = hpxml_boiler.heating_efficiency_afue
+      heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
       boiler_eff_curve = Model.add_curve_bicubic(
         model,
         name: 'NonCondensingBoilerEff',
@@ -5643,7 +5645,7 @@ module HVAC
         model,
         name: obj_name,
         fuel_type: hpxml_boiler.heating_system_fuel,
-        efficiency: hpxml_boiler.heating_efficiency_afue,
+        efficiency: heating_efficiency,
         efficiency_curve: boiler_eff_curve,
         efficiency_curve_temp_variable: 'LeavingBoiler',
         capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
