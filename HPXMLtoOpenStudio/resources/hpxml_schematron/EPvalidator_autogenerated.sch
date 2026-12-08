@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): d7f5d937b3c944b5ebd9d1c7cd8725e2f5d18efeac8be118d4b581a08a773389 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): b7c5cade0c7477aa65a582721fb7b907e4ffe7a43b1ca9449c64b9f718b81553 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -824,8 +824,8 @@
       <!-- Warnings -->
       <sch:report role="WARN" test="count(h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]) &gt; 1">While multiple conditioned zones are specified, the EnergyPlus model will only include a single conditioned thermal zone.</sch:report>
       <sch:report role="WARN" test="count(h:Enclosure/h:Windows/h:Window) = 0">No windows specified, the model will not include window heat transfer.</sch:report>
-      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionHeatLoadServed) + sum(h:Systems/h:HVAC/h:HVACPlant/*/h:IntegratedHeatingSystemFractionHeatLoadServed) = 0">No space heating specified, the model will not include space heating energy use.</sch:report>
-      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionCoolLoadServed) = 0">No space cooling specified, the model will not include space cooling energy use.</sch:report>
+      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionHeatLoadServed) + sum(h:Systems/h:HVAC/h:HVACPlant/*/h:IntegratedHeatingSystemFractionHeatLoadServed) = 0 and count(h:Systems/h:HVAC/h:HVACPlant/h:HeatingSystem[(h:SystemIdentifier/@sameas or h:IsSharedSystem=&quot;true&quot;) and not(h:FractionHeatLoadServed) and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;]) + count(h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[(h:SystemIdentifier/@sameas or h:IsSharedSystem=&quot;true&quot;) and not(h:FractionHeatLoadServed) and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;]) = 0">No space heating specified, the model will not include space heating energy use.</sch:report>
+      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionCoolLoadServed) = 0 and count(h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem[(h:SystemIdentifier/@sameas or h:IsSharedSystem=&quot;true&quot;) and not(h:FractionCoolLoadServed) and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;]) + count(h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[(h:SystemIdentifier/@sameas or h:IsSharedSystem=&quot;true&quot;) and not(h:FractionCoolLoadServed) and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;]) = 0">No space cooling specified, the model will not include space cooling energy use.</sch:report>
       <sch:report role="WARN" test="sum(h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:FractionDHWLoadServed) = 0">No water heating specified, the model will not include water heating energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:PlugInHybridElectricVehicle]) &gt; 0">Vehicle type 'PlugInHybridElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:HybridElectricVehicle]) &gt; 0">Vehicle type 'HybridElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>

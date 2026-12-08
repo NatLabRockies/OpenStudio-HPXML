@@ -777,6 +777,10 @@ class HPXML < Object
   # Delete any shared HVAC systems that are actually modeled as systems serving multiple dwelling units.
   # Shared systems that are modeled as equivalent in-unit systems per ANSI 301 are not deleted.
   #
+  # Because the deleted systems still serve the dwelling unit's load, the fractions of heating/cooling
+  # load they serve are stored on the HPXML Building so that Building#total_fraction_heat_load_served
+  # and Building#total_fraction_cool_load_served continue to account for them.
+  #
   # @return [Hash] Map of HPXML Building => [deleted_systems]
   def delete_shared_systems_serving_multiple_dwelling_units()
     deleted_systems_map = {}
@@ -787,6 +791,32 @@ class HPXML < Object
         deleted_systems_map[hpxml_bldg] = [] if deleted_systems_map[hpxml_bldg].nil?
         deleted_systems_map[hpxml_bldg] << hvac_system
       end
+    end
+    deleted_systems_map.each do |hpxml_bldg, deleted_systems|
+      serves_heating = false
+      serves_cooling = false
+      deleted_systems.each do |deleted_system|
+        if deleted_system.sameas_id.nil?
+          shared_system = deleted_system
+        else
+          shared_system = deleted_system.sameas
+        end
+
+        # A missing fraction (e.g., not required for shared boilers) is treated as serving the load
+        if shared_system.is_a?(HPXML::HeatingSystem) || shared_system.is_a?(HPXML::HeatPump)
+          serves_heating = true if shared_system.fraction_heat_load_served.nil? || shared_system.fraction_heat_load_served > 0
+        end
+        if shared_system.is_a?(HPXML::CoolingSystem)
+          serves_heating = true if shared_system.integrated_heating_system_fraction_heat_load_served.to_f > 0
+        end
+        if shared_system.is_a?(HPXML::CoolingSystem) || shared_system.is_a?(HPXML::HeatPump)
+          serves_cooling = true if shared_system.fraction_cool_load_served.nil? || shared_system.fraction_cool_load_served > 0
+        end
+      end
+
+      # Shared systems serve the entire load of each dwelling unit (see, e.g., HVAC.apply_shared_boiler)
+      hpxml_bldg.additional_properties.shared_fraction_heat_load_served = 1.0 if serves_heating
+      hpxml_bldg.additional_properties.shared_fraction_cool_load_served = 1.0 if serves_cooling
     end
     deleted_systems_map.values.each do |deleted_systems|
       deleted_systems.reverse_each do |deleted_system|
@@ -1954,17 +1984,29 @@ class HPXML < Object
     end
 
     # Returns the total fraction of building's cooling load served by HVAC systems.
+    # Includes any shared systems serving multiple dwelling units that were removed
+    # via HPXML#delete_shared_systems_serving_multiple_dwelling_units.
     #
     # @return [Double] Total fraction of building's cooling load served
     def total_fraction_cool_load_served
-      return @cooling_systems.total_fraction_cool_load_served + @heat_pumps.total_fraction_cool_load_served
+      total = @cooling_systems.total_fraction_cool_load_served + @heat_pumps.total_fraction_cool_load_served
+      if @additional_properties.respond_to? :shared_fraction_cool_load_served
+        total += @additional_properties.shared_fraction_cool_load_served
+      end
+      return total
     end
 
     # Returns the total fraction of building's heating load served by HVAC systems.
+    # Includes any shared systems serving multiple dwelling units that were removed
+    # via HPXML#delete_shared_systems_serving_multiple_dwelling_units.
     #
     # @return [Double] Total fraction of building's heating load served
     def total_fraction_heat_load_served
-      return @heating_systems.total_fraction_heat_load_served + @heat_pumps.total_fraction_heat_load_served + @cooling_systems.total_fraction_heat_load_served
+      total = @heating_systems.total_fraction_heat_load_served + @heat_pumps.total_fraction_heat_load_served + @cooling_systems.total_fraction_heat_load_served
+      if @additional_properties.respond_to? :shared_fraction_heat_load_served
+        total += @additional_properties.shared_fraction_heat_load_served
+      end
+      return total
     end
 
     # Calculates above-grade and below-grade thermal boundary wall areas.
