@@ -5687,10 +5687,11 @@ module HVAC
     hvac_sequential_load_fracs = { htg: [1], clg: [1] }
 
     if distribution_system.distribution_system_type == HPXML::HVACDistributionTypeHydronic
-      total_heating_design_load = thermal_zones_map.keys.map { |hpxml_bldg| hpxml_bldg.hvac_plant.hdl_total }.sum
+      total_heating_design_load = thermal_zones_map.keys.map { |hpxml_bldg| hpxml_bldg.hvac_plant.hdl_total * hpxml_bldg.building_construction.number_of_units }.sum
       thermal_zones_map.each do |hpxml_bldg, thermal_zone|
-        # Apportion total boiler heating capacity to each zone based on the HPXML Building's heating design load
+        # Apportion total boiler heating capacity to each zone based on the HPXML Building's heating design load (including unit multiplier)
         zone_heating_capacity = hpxml_bldg.hvac_plant.hdl_total / total_heating_design_load * total_heating_capacity
+        zone_heating_capacity *= hpxml_bldg.building_construction.number_of_units
 
         bb_ua = calc_hydronic_terminal_ua(zone_heating_capacity, supply_temp, return_temp) # W/K
         max_water_flow = calc_hydronic_terminal_max_water_flow(zone_heating_capacity, supply_temp, return_temp) # m^3/s
