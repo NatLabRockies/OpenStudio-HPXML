@@ -140,9 +140,11 @@ module Battery
     if is_ev
       elcs.setDCtoDCChargingEfficiency(1.0) # Charging efficiency is captured in the ev_discharge_program
       # EVs always get their own ELCD, not PV
-      elcd = OpenStudio::Model::ElectricLoadCenterDistribution.new(model)
-      elcd.setName("#{obj_name} elec load center dist")
-      elcd.setElectricalBussType('AlternatingCurrentWithStorage')
+      elcd = Model.add_electric_load_center_distribution(
+        model,
+        name: "#{obj_name} elec load center dist",
+        electrical_buss_type: 'AlternatingCurrentWithStorage'
+      )
       elcs.setInitialFractionalStateofCharge(maximum_storage_state_of_charge_fraction)
     else
       elcs.setDCtoDCChargingEfficiency(battery.round_trip_efficiency) # Note: This is currently unused in E+, so we use an EMS program below instead
@@ -162,9 +164,11 @@ module Battery
           elcd.setStorageControlTrackMeterName(meter_name)
         end
       else
-        elcd = OpenStudio::Model::ElectricLoadCenterDistribution.new(model)
-        elcd.setName("#{obj_name} elec load center dist")
-        elcd.setElectricalBussType('AlternatingCurrentWithStorage')
+        elcd = Model.add_electric_load_center_distribution(
+          model,
+          name: "#{obj_name} elec load center dist",
+          electrical_buss_type: 'AlternatingCurrentWithStorage'
+        )
       end
     end
 

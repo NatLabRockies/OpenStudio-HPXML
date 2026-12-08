@@ -1216,9 +1216,6 @@ module HVAC
     # Boiler
     heating_efficiency = heating_system.heating_efficiency_afue
     heating_efficiency = heating_system.heating_efficiency_percent if heating_efficiency.nil?
-    boiler = OpenStudio::Model::BoilerHotWater.new(model)
-    boiler.setName(obj_name)
-    boiler.setFuelType(EPlus.fuel_type(heating_system.heating_system_fuel))
     if is_condensing
       # Convert Rated Efficiency at 80F and 1.0PLR where the performance curves are derived from to Design condition as input
       boiler_RatedHWRT = UnitConversions.convert(80.0, 'F', 'C')
@@ -1229,8 +1226,8 @@ module HVAC
       condBlr_TE_Coeff = [1.058343061, 0.052650153, 0.0087272, 0.001742217, 0.00000333715, 0.000513723]
       boilerEff_Norm = heating_efficiency / (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Rated - condBlr_TE_Coeff[2] * plr_Rated**2 - condBlr_TE_Coeff[3] * boiler_RatedHWRT + condBlr_TE_Coeff[4] * boiler_RatedHWRT**2 + condBlr_TE_Coeff[5] * boiler_RatedHWRT * plr_Rated)
       boilerEff_Design = boilerEff_Norm * (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Design - condBlr_TE_Coeff[2] * plr_Design**2 - condBlr_TE_Coeff[3] * boiler_DesignHWRT + condBlr_TE_Coeff[4] * boiler_DesignHWRT**2 + condBlr_TE_Coeff[5] * boiler_DesignHWRT * plr_Design)
-      boiler.setNominalThermalEfficiency(boilerEff_Design)
-      boiler.setEfficiencyCurveTemperatureEvaluationVariable('EnteringBoiler')
+      nominal_efficiency = boilerEff_Design
+      efficiency_curve_temp_variable = 'EnteringBoiler'
       boiler_eff_curve = Model.add_curve_biquadratic(
         model,
         name: 'CondensingBoilerEff',
@@ -1238,8 +1235,8 @@ module HVAC
         min_x: 0.2, max_x: 1.0, min_y: 30.0, max_y: 85.0
       )
     else
-      boiler.setNominalThermalEfficiency(heating_efficiency)
-      boiler.setEfficiencyCurveTemperatureEvaluationVariable('LeavingBoiler')
+      nominal_efficiency = heating_efficiency
+      efficiency_curve_temp_variable = 'LeavingBoiler'
       boiler_eff_curve = Model.add_curve_bicubic(
         model,
         name: 'NonCondensingBoilerEff',
@@ -1247,15 +1244,16 @@ module HVAC
         min_x: 0.1, max_x: 1.0, min_y: 20.0, max_y: 80.0
       )
     end
-    boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
-    boiler.setMinimumPartLoadRatio(0.0)
-    boiler.setMaximumPartLoadRatio(1.0)
-    boiler.setBoilerFlowMode('LeavingSetpointModulated')
-    boiler.setOptimumPartLoadRatio(1.0)
-    boiler.setWaterOutletUpperTemperatureLimit(99.9)
-    boiler.setOnCycleParasiticElectricLoad(0)
-    boiler.setNominalCapacity(UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'))
-    boiler.setOffCycleParasiticFuelLoad(UnitConversions.convert(heating_system.pilot_light_btuh.to_f, 'Btu/hr', 'W'))
+    boiler = Model.add_boiler_hot_water(
+      model,
+      name: obj_name,
+      fuel_type: heating_system.heating_system_fuel,
+      efficiency: nominal_efficiency,
+      efficiency_curve: boiler_eff_curve,
+      efficiency_curve_temp_variable: efficiency_curve_temp_variable,
+      capacity: UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'),
+      off_cycle_fuel_load: UnitConversions.convert(heating_system.pilot_light_btuh.to_f, 'Btu/hr', 'W')
+    )
     plant_loop.addSupplyBranchForComponent(boiler)
     boiler.additionalProperties.setFeature('HPXML_ID', heating_system.id) # Used by reporting measure
     boiler.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
@@ -1279,9 +1277,11 @@ module HVAC
       limits: EPlus::ScheduleTypeLimitsTemperature
     )
 
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, supply_setpoint)
-    setpoint_manager.setName(obj_name + ' hydronic heat loop setpoint manager')
-    setpoint_manager.setControlVariable('Temperature')
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} hydronic heat loop setpoint manager",
+      schedule: supply_setpoint
+    )
     setpoint_manager.addToNode(plant_loop.supplyOutletNode)
 
     pipe_supply_bypass = Model.add_pipe_adiabatic(model)
@@ -1313,30 +1313,23 @@ module HVAC
       plant_loop.addDemandBranchForComponent(htg_coil)
 
       # Cooling Coil (always off)
-      clg_coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
-      clg_coil.setName(obj_name + ' clg coil')
-      clg_coil.setDesignWaterFlowRate(0.0022)
-      clg_coil.setDesignAirFlowRate(1.45)
-      clg_coil.setDesignInletWaterTemperature(6.1)
-      clg_coil.setDesignInletAirTemperature(25.0)
-      clg_coil.setDesignOutletAirTemperature(10.0)
-      clg_coil.setDesignInletAirHumidityRatio(0.012)
-      clg_coil.setDesignOutletAirHumidityRatio(0.008)
+      clg_coil = Model.add_coil_cooling_water(
+        model,
+        name: "#{obj_name} clg coil"
+      )
       plant_loop.addDemandBranchForComponent(clg_coil)
 
       # Fan Coil
-      zone_hvac = OpenStudio::Model::ZoneHVACFourPipeFanCoil.new(model, model.alwaysOnDiscreteSchedule, fan, clg_coil, htg_coil)
-      zone_hvac.setCapacityControlMethod('CyclingFan')
-      zone_hvac.setName(obj_name + ' fan coil')
-      zone_hvac.setMaximumSupplyAirTemperatureInHeatingMode(UnitConversions.convert(120.0, 'F', 'C'))
-      zone_hvac.setHeatingConvergenceTolerance(0.001)
-      zone_hvac.setMinimumSupplyAirTemperatureInCoolingMode(UnitConversions.convert(55.0, 'F', 'C'))
-      zone_hvac.setMaximumColdWaterFlowRate(0.0)
-      zone_hvac.setCoolingConvergenceTolerance(0.001)
-      zone_hvac.setMaximumOutdoorAirFlowRate(0.0)
-      zone_hvac.setMaximumSupplyAirFlowRate(UnitConversions.convert(fan_cfm, 'cfm', 'm^3/s'))
-      zone_hvac.setMaximumHotWaterFlowRate(max_water_flow)
-      zone_hvac.addToThermalZone(control_zone)
+      zone_hvac = Model.add_zone_hvac_four_pipe_fan_coil(
+        model,
+        name: "#{obj_name} fan coil",
+        fan: fan,
+        heating_coil: htg_coil,
+        cooling_coil: clg_coil,
+        max_hot_water_flow_rate: max_water_flow,
+        max_supply_air_flow_rate: UnitConversions.convert(fan_cfm, 'cfm', 'm^3/s'),
+        thermal_zone: control_zone
+      )
       add_fan_pump_disaggregation_ems_program(model, pump, zone_hvac, nil, nil, heating_system)
     else
       # Heating Coil
@@ -1350,9 +1343,12 @@ module HVAC
       plant_loop.addDemandBranchForComponent(htg_coil)
 
       # Baseboard
-      zone_hvac = OpenStudio::Model::ZoneHVACBaseboardConvectiveWater.new(model, model.alwaysOnDiscreteSchedule, htg_coil)
-      zone_hvac.setName(obj_name + ' baseboard')
-      zone_hvac.addToThermalZone(control_zone)
+      zone_hvac = Model.add_zone_hvac_baseboard_convective_water(
+        model,
+        name: "#{obj_name} baseboard",
+        heating_coil: htg_coil,
+        thermal_zone: control_zone
+      )
       zone_hvac.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
       if heating_system.is_heat_pump_backup_system
         add_fan_pump_disaggregation_ems_program(model, pump, nil, nil, zone_hvac, heating_system)
@@ -5591,13 +5587,13 @@ module HVAC
     return_temp = distribution_system.hydronic_return_temp # deg-F
 
     # Plant Loop
-    plant_loop = OpenStudio::Model::PlantLoop.new(model)
-    plant_loop.setName(obj_name + ' hydronic heat loop')
-    plant_loop.setFluidType('Water')
-    plant_loop.setMaximumLoopTemperature(100)
-    plant_loop.setMinimumLoopTemperature(0)
-    plant_loop.setMinimumLoopFlowRate(0)
-    plant_loop.autocalculatePlantLoopVolume()
+    plant_loop = Model.add_plant_loop(
+      model,
+      name: "#{obj_name} hydronic heat loop",
+      min_temp: 0,
+      max_temp: 100,
+      min_flow_rate: 0
+    )
     # Set plant loop distribution scheme
     if hpxml.header.shared_boiler_operation == HPXML::SharedBoilerOperationSequenced
       plant_loop.setLoadDistributionScheme('SequentialLoad')
@@ -5637,26 +5633,22 @@ module HVAC
     # Hot Water Boilers
     total_heating_capacity = 0
     hpxml_boilers.each do |hpxml_boiler|
-      boiler = OpenStudio::Model::BoilerHotWater.new(model)
-      boiler.setName(obj_name)
-      boiler.setFuelType(EPlus.fuel_type(hpxml_boiler.heating_system_fuel))
-      boiler.setNominalThermalEfficiency(hpxml_boiler.heating_efficiency_afue)
-      boiler.setEfficiencyCurveTemperatureEvaluationVariable('LeavingBoiler')
       boiler_eff_curve = Model.add_curve_bicubic(
         model,
         name: 'NonCondensingBoilerEff',
         coeff: [1.111720116, 0.078614078, -0.400425756, 0.0, -0.000156783, 0.009384599, 0.234257955, 1.32927e-06, -0.004446701, -1.22498e-05],
         min_x: 0.1, max_x: 1.0, min_y: 20.0, max_y: 80.0
       )
-      boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
-      boiler.setMinimumPartLoadRatio(0.0)
-      boiler.setMaximumPartLoadRatio(1.0)
-      boiler.setBoilerFlowMode('LeavingSetpointModulated')
-      boiler.setOptimumPartLoadRatio(1.0)
-      boiler.setWaterOutletUpperTemperatureLimit(99.9)
-      boiler.setOnCycleParasiticElectricLoad(0)
-      boiler.setNominalCapacity(UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'))
-      boiler.setOffCycleParasiticFuelLoad(UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W'))
+      boiler = Model.add_boiler_hot_water(
+        model,
+        name: obj_name,
+        fuel_type: hpxml_boiler.heating_system_fuel,
+        efficiency: hpxml_boiler.heating_efficiency_afue,
+        efficiency_curve: boiler_eff_curve,
+        efficiency_curve_temp_variable: 'LeavingBoiler',
+        capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
+        off_cycle_fuel_load: UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W')
+      )
       plant_loop.addSupplyBranchForComponent(boiler)
       boiler.additionalProperties.setFeature('HPXML_ID', hpxml_boiler.id) # Used by reporting measure
 
@@ -5670,20 +5662,22 @@ module HVAC
       limits: EPlus::ScheduleTypeLimitsTemperature
     )
 
-    setpoint_manager_scheduled = OpenStudio::Model::SetpointManagerScheduled.new(model, supply_setpoint)
-    setpoint_manager_scheduled.setName(obj_name + ' hydronic heat loop setpoint manager')
-    setpoint_manager_scheduled.setControlVariable('Temperature')
+    setpoint_manager_scheduled = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} hydronic heat loop setpoint manager",
+      schedule: supply_setpoint
+    )
     setpoint_manager_scheduled.addToNode(plant_loop.supplyOutletNode)
 
-    pipe_supply_bypass = OpenStudio::Model::PipeAdiabatic.new(model)
+    pipe_supply_bypass = Model.add_pipe_adiabatic(model)
     plant_loop.addSupplyBranchForComponent(pipe_supply_bypass)
-    pipe_supply_outlet = OpenStudio::Model::PipeAdiabatic.new(model)
+    pipe_supply_outlet = Model.add_pipe_adiabatic(model)
     pipe_supply_outlet.addToNode(plant_loop.supplyOutletNode)
-    pipe_demand_bypass = OpenStudio::Model::PipeAdiabatic.new(model)
+    pipe_demand_bypass = Model.add_pipe_adiabatic(model)
     plant_loop.addDemandBranchForComponent(pipe_demand_bypass)
-    pipe_demand_inlet = OpenStudio::Model::PipeAdiabatic.new(model)
+    pipe_demand_inlet = Model.add_pipe_adiabatic(model)
     pipe_demand_inlet.addToNode(plant_loop.demandInletNode)
-    pipe_demand_outlet = OpenStudio::Model::PipeAdiabatic.new(model)
+    pipe_demand_outlet = Model.add_pipe_adiabatic(model)
     pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
 
     # FIXME: Doesn't currently respond to Heating/Cooling seasons, if defined
@@ -5710,9 +5704,12 @@ module HVAC
         plant_loop.addDemandBranchForComponent(htg_coil)
 
         # Baseboard
-        zone_hvac = OpenStudio::Model::ZoneHVACBaseboardConvectiveWater.new(model, model.alwaysOnDiscreteSchedule, htg_coil)
-        zone_hvac.setName(obj_name + ' baseboard')
-        zone_hvac.addToThermalZone(thermal_zone)
+        zone_hvac = Model.add_zone_hvac_baseboard_convective_water(
+          model,
+          name: "#{obj_name} baseboard",
+          heating_coil: htg_coil,
+          thermal_zone: thermal_zone
+        )
 
         set_sequential_load_fractions(model, thermal_zone, zone_hvac, hvac_sequential_load_fracs, hvac_unavailable_periods)
       end

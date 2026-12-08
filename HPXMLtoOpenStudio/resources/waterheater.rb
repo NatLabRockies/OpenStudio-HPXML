@@ -679,9 +679,11 @@ module Waterheater
     sizing_plant.setDesignLoopExitTemperature(dhw_loop.sizingPlant.designLoopExitTemperature)
     sizing_plant.setLoopDesignTemperatureDifference(UnitConversions.convert(10.0, 'deltaF', 'deltaC'))
 
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, dhw_setpoint_manager.schedule)
-    setpoint_manager.setName(obj_name + ' setpoint mgr')
-    setpoint_manager.setControlVariable('Temperature')
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} setpoint mgr",
+      schedule: dhw_setpoint_manager.schedule
+    )
 
     pump = Model.add_pump_constant_speed(model,
                                          name: "#{obj_name} pump",
@@ -2143,7 +2145,11 @@ module Waterheater
       name: 'dhw temp',
       value: t_set_c
     )
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, temp_schedule)
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{name} setpoint manager",
+      schedule: temp_schedule
+    )
     setpoint_manager.addToNode(plant_loop.supplyOutletNode)
 
     return plant_loop
