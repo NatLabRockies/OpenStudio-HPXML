@@ -481,7 +481,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
       model,
       name: 'ground_temp_s',
       output_var_or_meter_name: 'Site Surface Ground Temperature',
-      key_name: nil
+      key_name: 'Environment'
     )
     s.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSensorSiteGroundTemp)
 

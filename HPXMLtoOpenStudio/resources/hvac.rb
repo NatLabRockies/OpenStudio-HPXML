@@ -1429,7 +1429,7 @@ module HVAC
                                    hvac_unavailable_periods, hvac_remaining_load_fracs)
     conditioned_zone = spaces[HPXML::LocationConditionedSpace].thermalZone.get
 
-    if hpxml_header.apply_ashrae140_assumptions && (hpxml_bldg.total_fraction_heat_load_served + hpxml_bldg.total_fraction_heat_load_served == 0.0)
+    if hpxml_header.apply_ashrae140_assumptions && (hpxml_bldg.total_fraction_heat_load_served + hpxml_bldg.total_fraction_cool_load_served == 0.0)
       cooling_load_frac = 1.0
       heating_load_frac = 1.0
       if hpxml_header.apply_ashrae140_assumptions
@@ -1854,8 +1854,14 @@ module HVAC
 
     # Apply thermostat offset due to onoff control
     sign = (mode == :htg ? -1 : 1)
-    wd_setpoints = wd_setpoints.map { |i| i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } }
-    we_setpoints = we_setpoints.map { |i| i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } }
+    # Most days have identical setpoints, so only convert each unique day once
+    converted_days = {}
+    [wd_setpoints, we_setpoints].each do |setpoints|
+      setpoints.map! do |i|
+        converted_days[i] = i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } if converted_days[i].nil?
+        converted_days[i].dup
+      end
+    end
 
     return wd_setpoints, we_setpoints
   end
