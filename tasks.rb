@@ -37,7 +37,7 @@ def create_hpxmls
 
   puts "Generating #{json_inputs.size} HPXML files..."
 
-  json_inputs.keys.each_with_index do |hpxml_filename, hpxml_i|
+  json_inputs.keys.sort.each_with_index do |hpxml_filename, hpxml_i|
     # Uncomment following line to debug single file
     # next unless hpxml_filename.include? 'base-atticroof-conditioned.xml'
 
