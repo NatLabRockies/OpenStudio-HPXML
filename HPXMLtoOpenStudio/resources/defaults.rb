@@ -2972,13 +2972,17 @@ module Defaults
       if hvac_distribution.hydronic_supply_temp.nil?
         if not hvac_distribution.hydronic_return_temp.nil?
           hvac_distribution.hydronic_supply_temp = hvac_distribution.hydronic_return_temp + default_delta_t # deg-F
+          min_supply_temp = 90.0 # deg-F; required by schematron
+          max_supply_temp = 200.0 # deg-F; required by schematron
+          hvac_distribution.hydronic_supply_temp = [[hvac_distribution.hydronic_supply_temp, min_supply_temp].max, max_supply_temp].min # deg-F
         else
           hvac_distribution.hydronic_supply_temp = 180.0 # deg-F
         end
         hvac_distribution.hydronic_supply_temp_isdefaulted = true
       end
       if hvac_distribution.hydronic_return_temp.nil?
-        hvac_distribution.hydronic_return_temp = hvac_distribution.hydronic_supply_temp - default_delta_t # deg-F
+        min_return_temp = 40.0 # deg-F; required by schematron
+        hvac_distribution.hydronic_return_temp = [hvac_distribution.hydronic_supply_temp - default_delta_t, min_return_temp].max # deg-F
         hvac_distribution.hydronic_return_temp_isdefaulted = true
       end
       if hvac_distribution.hydronic_variable_speed_pump.nil?

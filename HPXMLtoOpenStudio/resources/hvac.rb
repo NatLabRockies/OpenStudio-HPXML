@@ -1137,6 +1137,33 @@ module HVAC
     return 0.0
   end
 
+  # Calculates the UA value of a hydronic terminal unit (e.g., baseboard, fan coil heating coil) served by a boiler.
+  #
+  # @param heating_capacity [Double] Heating capacity of the terminal unit (Btu/hr)
+  # @param supply_temp [Double] Design hydronic supply water temperature (F)
+  # @param return_temp [Double] Design hydronic return water temperature (F)
+  # @return [Double] UA value (W/K)
+  def self.calc_hydronic_terminal_ua(heating_capacity, supply_temp, return_temp)
+    avg_water_temp = (supply_temp + return_temp) / 2.0 # deg-F, average of design supply/return water temperatures
+    avg_air_temp = 95.0 # deg-F, assumed average of inlet/outlet air temperatures across the terminal unit at design conditions
+    min_delta_t = 10.0 # deg-F, prevents an unreasonable (or negative) UA for low water temperatures
+    ua_oversize_factor = 3.0 # ensures the terminal unit can deliver its design capacity
+    return UnitConversions.convert(heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert([avg_water_temp - avg_air_temp, min_delta_t].max, 'deltaF', 'deltaC') * ua_oversize_factor # W/K
+  end
+
+  # Calculates the maximum water flow rate of a hydronic terminal unit (e.g., baseboard, fan coil heating coil) served by a boiler.
+  #
+  # @param heating_capacity [Double] Heating capacity of the terminal unit (Btu/hr)
+  # @param supply_temp [Double] Design hydronic supply water temperature (F)
+  # @param return_temp [Double] Design hydronic return water temperature (F)
+  # @return [Double] Maximum water flow rate (m^3/s)
+  def self.calc_hydronic_terminal_max_water_flow(heating_capacity, supply_temp, return_temp)
+    flow_oversize_factor = 2.0 # ensures the terminal unit can deliver its design capacity
+    water_flow_ft3_per_hr = heating_capacity / (Liquid.Water.cp * Liquid.Water.rho * (supply_temp - return_temp)) # ft^3/hr
+    water_flow_m3_per_s = UnitConversions.convert(water_flow_ft3_per_hr, 'ft^3/hr', 'm^3/s') # m^3/s
+    return water_flow_m3_per_s * flow_oversize_factor
+  end
+
   # Adds the HPXML boiler system to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
@@ -1268,8 +1295,8 @@ module HVAC
     pipe_demand_outlet = Model.add_pipe_adiabatic(model)
     pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
 
-    bb_ua = UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert(UnitConversions.convert(loop_sizing.designLoopExitTemperature, 'C', 'F') - 10.0 - 95.0, 'deltaF', 'deltaC') * 3.0 # W/K
-    max_water_flow = UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W') / loop_sizing.loopDesignTemperatureDifference / 4.186 / 998.2 / 1000.0 * 2.0 # m^3/s
+    bb_ua = calc_hydronic_terminal_ua(heating_system.heating_capacity, supply_temp, return_temp) # W/K
+    max_water_flow = calc_hydronic_terminal_max_water_flow(heating_system.heating_capacity, supply_temp, return_temp) # m^3/s
     if heating_system.distribution_system.air_type.to_s == HPXML::AirTypeFanCoil
       # Fan
       fan_cfm = ActualCFMPerTonHeat * UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'ton') # CFM
@@ -5669,8 +5696,8 @@ module HVAC
         # Apportion total boiler heating capacity to each zone based on the HPXML Building's heating design load
         zone_heating_capacity = hpxml_bldg.hvac_plant.hdl_total / total_heating_design_load * total_heating_capacity
 
-        bb_ua = UnitConversions.convert(zone_heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert(UnitConversions.convert(loop_sizing.designLoopExitTemperature, 'C', 'F') - 10.0 - 95.0, 'deltaF', 'deltaC') * 3.0 # W/K
-        max_water_flow = UnitConversions.convert(zone_heating_capacity, 'Btu/hr', 'W') / loop_sizing.loopDesignTemperatureDifference / 4.186 / 998.2 / 1000.0 * 2.0 # m^3/s
+        bb_ua = calc_hydronic_terminal_ua(zone_heating_capacity, supply_temp, return_temp) # W/K
+        max_water_flow = calc_hydronic_terminal_max_water_flow(zone_heating_capacity, supply_temp, return_temp) # m^3/s
 
         # Heating Coil
         htg_coil = Model.add_coil_heating_water_baseboard(

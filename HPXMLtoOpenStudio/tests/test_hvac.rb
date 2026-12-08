@@ -831,6 +831,22 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
     assert_equal(EPlus.fuel_type(fuel), boiler.fuelType)
   end
 
+  def test_boiler_gas_low_water_temps
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 90.0
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 40.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
+    # Check baseboard UA uses the minimum delta T (10F) rather than going negative
+    capacity = UnitConversions.convert(hpxml_bldg.heating_systems[0].heating_capacity, 'Btu/hr', 'W')
+    assert_equal(1, model.getCoilHeatingWaterBaseboards.size)
+    bb_coil = model.getCoilHeatingWaterBaseboards[0]
+    assert_in_epsilon(capacity / UnitConversions.convert(10.0, 'deltaF', 'deltaC') * 3.0, bb_coil.uFactorTimesAreaValue.get, 0.01)
+  end
+
   def test_boiler_coal
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-boiler-coal-only.xml'))

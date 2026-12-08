@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): b7c5cade0c7477aa65a582721fb7b907e4ffe7a43b1ca9449c64b9f718b81553 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 1edef2c9cf49b2ad32a5812921f7714837b58e56124a81d41d4f90b63ad4ddbf -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -470,6 +470,7 @@
       <sch:assert role="ERROR" test="number(h:SupplyTemperature) &gt;= 90 or not(h:SupplyTemperature)">Expected SupplyTemperature to be greater than or equal to 90</sch:assert>
       <sch:assert role="ERROR" test="number(h:SupplyTemperature) &lt;= 200 or not(h:SupplyTemperature)">Expected SupplyTemperature to be less than or equal to 200</sch:assert>
       <sch:assert role="ERROR" test="number(h:ReturnTemperature) &gt;= 40 or not(h:ReturnTemperature)">Expected ReturnTemperature to be greater than or equal to 40</sch:assert>
+      <sch:assert role="ERROR" test="number(h:ReturnTemperature) &lt; 200 or not(h:ReturnTemperature)">Expected ReturnTemperature to be less than 200</sch:assert>
       <sch:assert role="ERROR" test="number(h:ReturnTemperature) &lt; number(h:SupplyTemperature) or not(h:ReturnTemperature) or not(h:SupplyTemperature)">Expected ReturnTemperature to be less than SupplyTemperature</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh) &lt;= 1">Expected at most one extension/ManualJInputs/HotWaterPipingBtuh</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh) &gt;= 0 or not(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh)">Expected extension/ManualJInputs/HotWaterPipingBtuh to be greater than or equal to 0</sch:assert>

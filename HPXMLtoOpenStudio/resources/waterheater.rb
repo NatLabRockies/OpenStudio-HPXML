@@ -636,7 +636,7 @@ module Waterheater
       pump_power = 0.8 * collector_area
     end
 
-    test_flow = 55.0 / UnitConversions.convert(1.0, 'lbm/min', 'kg/hr') / Liquid.H2O_l.rho * UnitConversions.convert(1.0, 'ft^2', 'm^2') # cfm/ft^2
+    test_flow = 55.0 / UnitConversions.convert(1.0, 'lbm/min', 'kg/hr') / Liquid.Water.rho * UnitConversions.convert(1.0, 'ft^2', 'm^2') # cfm/ft^2
     coll_flow = test_flow * collector_area # cfm
     if fluid_type == EPlus::FluidWater # Direct, make the storage tank a dummy tank with 0 tank losses
       tank_u = 0.0
