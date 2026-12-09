@@ -1620,6 +1620,7 @@ module Outputs
     vars = {}
     model.getModelObjects.sort.each do |object|
       next if object.to_AdditionalProperties.is_initialized
+      next unless object.hasAdditionalProperties # Avoid creating AdditionalProperties objects
 
       obj_id = object.additionalProperties.getFeatureAsString('HPXML_ID')
       next unless obj_id.is_initialized
@@ -1644,8 +1645,17 @@ module Outputs
   # @param class_type [Module] The output class type
   # @return [Hash] Map of output key => array of EnergyPlus output variable/meter names
   def self.get_object_outputs_by_key(object, class_type)
-    object_type = object.additionalProperties.getFeatureAsString('ObjectType')
-    object_type = object_type.get if object_type.is_initialized
+    # Quickly skip object types previously found to never have outputs for this class type.
+    # Note: This requires the top-level if/elsif conditions below to only check the object type.
+    @types_without_outputs ||= {}
+    types_key = [class_type, object.iddObjectType.value]
+    return {} if @types_without_outputs[types_key]
+
+    object_type = nil
+    if object.hasAdditionalProperties # Avoid creating AdditionalProperties objects
+      object_type = object.additionalProperties.getFeatureAsString('ObjectType')
+      object_type = object_type.get if object_type.is_initialized
+    end
 
     # Map of EPlus => FT fuel
     to_ft = FT_to_EPlus_fuel_map.invert
@@ -1864,6 +1874,8 @@ module Outputs
           return { ems: [object.name.to_s] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == HWT
@@ -1877,6 +1889,8 @@ module Outputs
                           Constants::ObjectTypeDishwasher => HWT::Dishwasher }[object.to_WaterUseEquipment.get.waterUseEquipmentDefinition.endUseSubcategory]
         return { hot_water_use => ['Water Use Equipment Hot Water Volume'] }
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == LT
@@ -1926,6 +1940,8 @@ module Outputs
           return { LT::HeatingHeatPumpBackup => [object.name.to_s] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == RT
@@ -1937,6 +1953,8 @@ module Outputs
           return { RT::Battery => ['Electric Storage Charge Fraction'] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
     end
 
