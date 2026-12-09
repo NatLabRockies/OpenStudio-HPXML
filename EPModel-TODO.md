@@ -92,8 +92,8 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 **Coverage** of the 928 API methods in the table:
 
-- **Native EPModel?:** 739 (79.6%)
-- **Works As-Is?:** 643 (69.3%)
+- **Native EPModel?:** 741 (79.8%)
+- **Works As-Is?:** 644 (69.4%)
 
 Recount after editing the table:
 
@@ -1010,9 +1010,9 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `WaterUseConnections#waterUseEquipment` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | The native vector is not iterable from Ruby. The override resolves each equipment reference at group-local field index 0, not the parent field index, so the combi source-pump EMS includes water draws. |
 | `WaterUseConnections.new` | Yes | Yes | `resources/hotwater_appliances.rb` |  |
 | `WaterUseEquipment#endUseSubcategory` | Yes | Yes | `resources/output.rb` |  |
-| `WaterUseEquipment#flowRateFractionSchedule` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim resolves the flow-rate fraction schedule pointer and returns an optional schedule. |
+| `WaterUseEquipment#flowRateFractionSchedule` | Yes | Yes | `resources/waterheater.rb` |  |
 | `WaterUseEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus `WaterUse:Equipment` has no multiplier field and HPXML sets none, so the shim returns OpenStudio 3.12's default of 1. |
-| `WaterUseEquipment#setFlowRateFractionSchedule(schedule)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shim writes the `Flow Rate Fraction Schedule Name` pointer. |
+| `WaterUseEquipment#setFlowRateFractionSchedule(schedule)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel SDK bug: the native setter always returns false because EPModel's schedule type registry (`ModelObject.cpp`) has no `WaterUseEquipment` `Flow Rate Fraction` entry, leaving the field blank (EnergyPlus then runs fixtures at peak flow; `base.xml` hot water roughly doubles). Shim calls the native setter and falls back to writing the `Flow Rate Fraction Schedule Name` pointer. Remove the fallback once the registry entry is added. |
 | `WaterUseEquipment#setName` | Yes | Yes | `resources/model.rb` |  |
 | `WaterUseEquipment#targetTemperatureSchedule` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim resolves the target-temperature schedule pointer. An unset pointer returns an empty optional, preserving the combi EMS fallback to the heater setpoint schedule. |
 | `WaterUseEquipment#waterUseEquipmentDefinition` |  |  | `resources/epmodel.rb`, `resources/output.rb` | EPModel WaterUseEquipment carries the definition fields (EnergyPlus has no `WaterUse:Equipment` definition object), so the shim returns the object itself. |

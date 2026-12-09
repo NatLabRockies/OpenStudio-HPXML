@@ -946,11 +946,19 @@ if Version::UseEPModel
     # EnergyPlus WaterUse:Equipment has no multiplier field; report 3.12's default of 1.
     OpenStudio::EPModel::WaterUseEquipment.define_method(:multiplier) { 1.0 } unless OpenStudio::EPModel::WaterUseEquipment.method_defined?(:multiplier)
 
-    { flowRateFractionSchedule: 'Flow Rate Fraction Schedule Name',
-      targetTemperatureSchedule: 'Target Temperature Schedule Name' }.each do |method_name, field_name|
-      define_target_getters(OpenStudio::EPModel::WaterUseEquipment, { method_name => [field_name, :to_Schedule, OpenStudio::EPModel::OptionalSchedule] })
+    define_target_getters(OpenStudio::EPModel::WaterUseEquipment,
+                          { targetTemperatureSchedule: ['Target Temperature Schedule Name', :to_Schedule, OpenStudio::EPModel::OptionalSchedule] })
+    # The native setter always returns false: EPModel's schedule type registry has no WaterUseEquipment
+    # "Flow Rate Fraction" entry. Fall back to writing the pointer, as before the native setter existed.
+    if OpenStudio::EPModel::WaterUseEquipment.method_defined?(:setFlowRateFractionSchedule)
+      native_set_flow_rate_fraction_schedule = OpenStudio::EPModel::WaterUseEquipment.instance_method(:setFlowRateFractionSchedule)
+      OpenStudio::EPModel::WaterUseEquipment.define_method(:setFlowRateFractionSchedule) do |schedule|
+        native_set_flow_rate_fraction_schedule.bind(self).call(schedule) ||
+          EPModelCompatibility.set_pointer(self, 'Flow Rate Fraction Schedule Name', schedule)
+      end
+    else
+      define_pointer_setters(OpenStudio::EPModel::WaterUseEquipment, { setFlowRateFractionSchedule: 'Flow Rate Fraction Schedule Name' })
     end
-    define_pointer_setters(OpenStudio::EPModel::WaterUseEquipment, { setFlowRateFractionSchedule: 'Flow Rate Fraction Schedule Name' })
 
     # Space and schedule accessors missing from EPModel infiltration.
     space_field = 'Zone or ZoneList or Space or SpaceList Name'
