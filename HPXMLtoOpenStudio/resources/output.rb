@@ -69,23 +69,27 @@ module Outputs
       conditioned_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }
       conditioned_zone_name = conditioned_zone.name.to_s
 
-      # EMS sensors
-      htg_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: "#{conditioned_zone_name} htg unmet s",
-        output_var_or_meter_name: 'Zone Heating Setpoint Not Met Time',
-        key_name: conditioned_zone_name
-      )
-
-      clg_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: "#{conditioned_zone_name} clg unmet s",
-        output_var_or_meter_name: 'Zone Cooling Setpoint Not Met Time',
-        key_name: conditioned_zone_name
-      )
-
       total_heat_load_serveds[unit] = hpxml_bldg.total_fraction_heat_load_served
       total_cool_load_serveds[unit] = hpxml_bldg.total_fraction_cool_load_served
+
+      # EMS sensors
+      if total_heat_load_serveds[unit] > 0
+        htg_sensors[unit] = Model.add_ems_sensor(
+          model,
+          name: "#{conditioned_zone_name} htg unmet s",
+          output_var_or_meter_name: 'Zone Heating Setpoint Not Met Time',
+          key_name: conditioned_zone_name
+        )
+      end
+
+      if total_cool_load_serveds[unit] > 0
+        clg_sensors[unit] = Model.add_ems_sensor(
+          model,
+          name: "#{conditioned_zone_name} clg unmet s",
+          output_var_or_meter_name: 'Zone Cooling Setpoint Not Met Time',
+          key_name: conditioned_zone_name
+        )
+      end
 
       hvac_control = hpxml_bldg.hvac_controls[0]
       next if hvac_control.nil?

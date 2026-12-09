@@ -664,9 +664,7 @@ class HPXML < Object
 
     # Check for additional errors (those hard to check via Schematron)
     @errors += header.check_for_errors
-    @buildings.each do |_building|
-      @errors += buildings.check_for_errors()
-    end
+    @errors += buildings.check_for_errors()
     @errors.map! { |e| "#{hpxml_path}: #{e}" }
     return unless @errors.empty?
   end
