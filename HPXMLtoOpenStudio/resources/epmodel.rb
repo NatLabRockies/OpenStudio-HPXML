@@ -384,8 +384,6 @@ if Version::UseEPModel
       end
     end
 
-    CustomBlock = Struct.new(:material, :depth, :xPosition, :zPosition)
-
     class InternalMassDefinition
       def initialize(model)
         vertices = [OpenStudio::Point3d.new(0, 0, 0),
@@ -795,51 +793,13 @@ if Version::UseEPModel
       subSurfaces.inject(grossArea) { |area, sub_surface| area - sub_surface.multiplier * sub_surface.grossArea }
     end
 
-    # Like OpenStudio 3.12, setting an adjacent foundation or other side coefficients also sets the boundary condition.
-    # The native setOutsideBoundaryCondition doesn't keep OtherSideCoefficients, so that one writes the field directly.
-    { setAdjacentFoundation: 'Foundation', setSurfacePropertyOtherSideCoefficients: 'OtherSideCoefficients' }.each do |method_name, boundary_condition|
-      next if OpenStudio::EPModel::Surface.method_defined?(method_name)
-
-      OpenStudio::EPModel::Surface.define_method(method_name) do |object|
+    # Like OpenStudio 3.12, setting other side coefficients also sets the boundary condition. The native
+    # setOutsideBoundaryCondition doesn't keep OtherSideCoefficients, so the shim writes the field directly.
+    unless OpenStudio::EPModel::Surface.method_defined?(:setSurfacePropertyOtherSideCoefficients)
+      OpenStudio::EPModel::Surface.define_method(:setSurfacePropertyOtherSideCoefficients) do |object|
         next false unless EPModelCompatibility.set_pointer(self, 'Outside Boundary Condition Object', object)
-        next setOutsideBoundaryCondition(boundary_condition) if boundary_condition == 'Foundation'
 
-        setString(iddObject.getFieldIndex('Outside Boundary Condition').get, boundary_condition)
-      end
-    end
-
-    unless OpenStudio::EPModel::Surface.method_defined?(:adjacentFoundation)
-      OpenStudio::EPModel::Surface.define_method(:adjacentFoundation) do
-        target = getTarget(iddObject.getFieldIndex('Outside Boundary Condition Object').get)
-        foundation = target.is_initialized ? model.getFoundationKivas.find { |kiva| kiva.handle.to_s == target.get.handle.to_s } : nil
-        foundation.nil? ? OpenStudio::EPModel::OptionalFoundationKiva.new : OpenStudio::EPModel::OptionalFoundationKiva.new(foundation)
-      end
-    end
-
-    if not OpenStudio::EPModel::Surface.method_defined?(:createSurfacePropertyExposedFoundationPerimeter)
-      OpenStudio::EPModel::Surface.define_method(:createSurfacePropertyExposedFoundationPerimeter) do |calculation_method, exposed_perimeter|
-        optional_property = OpenStudio::EPModel::OptionalSurfacePropertyExposedFoundationPerimeter
-        existing_property = model.getSurfacePropertyExposedFoundationPerimeters.find do |property|
-          target = property.getTarget(property.iddObject.getFieldIndex('Surface Name').get)
-          target.is_initialized && target.get.handle.to_s == handle.to_s
-        end
-        return optional_property.new unless existing_property.nil?
-
-        property = OpenStudio::EPModel::SurfacePropertyExposedFoundationPerimeter.new(model)
-        fields_set = EPModelCompatibility.set_pointer(property, 'Surface Name', self)
-        fields_set &&= property.setExposedPerimeterCalculationMethod(calculation_method)
-        if calculation_method == 'TotalExposedPerimeter'
-          fields_set &&= property.setTotalExposedPerimeter(exposed_perimeter)
-        elsif calculation_method == 'ExposedPerimeterFraction'
-          fields_set &&= property.setExposedPerimeterFraction(exposed_perimeter)
-        end
-
-        if not fields_set
-          property.remove
-          return optional_property.new
-        end
-
-        return optional_property.new(property)
+        setString(iddObject.getFieldIndex('Outside Boundary Condition').get, 'OtherSideCoefficients')
       end
     end
 
@@ -879,43 +839,10 @@ if Version::UseEPModel
     define_pointer_setters(OpenStudio::EPModel::SurfacePropertyOtherSideCoefficients,
                            { setConstantTemperatureSchedule: 'Constant Temperature Schedule Name' })
 
-    # Getters missing from EPModel surface properties. Like OpenStudio 3.12, these return the object (not an optional).
-    { [OpenStudio::EPModel::SurfacePropertyIncidentSolarMultiplier, :subSurface] => :to_SubSurface,
-      [OpenStudio::EPModel::SurfacePropertyExposedFoundationPerimeter, :surface] => :to_Surface }.each do |(object_class, method_name), cast|
-      next if object_class.method_defined?(method_name)
-
-      object_class.define_method(method_name) do
-        getTarget(iddObject.getFieldIndex('Surface Name').get).get.send(cast).get
-      end
-    end
-
-    # Kiva insulation material accessors missing from EPModel.
-    [['Interior', 'Horizontal'], ['Interior', 'Vertical'], ['Exterior', 'Horizontal'], ['Exterior', 'Vertical']].each do |side, direction|
-      field_name = "#{side} #{direction} Insulation Material Name"
-      define_target_getters(OpenStudio::EPModel::FoundationKiva,
-                            { "#{side.downcase}#{direction}InsulationMaterial": [field_name, :to_Material, OpenStudio::EPModel::OptionalMaterial] })
-      define_pointer_setters(OpenStudio::EPModel::FoundationKiva, { "set#{side}#{direction}InsulationMaterial": field_name })
-    end
-
-    unless OpenStudio::EPModel::FoundationKiva.method_defined?(:customBlocks)
-      OpenStudio::EPModel::FoundationKiva.define_method(:customBlocks) do
-        extensibleGroups.map do |group|
-          workspace_group = group.to_WorkspaceExtensibleGroup.get
-          EPModelCompatibility::CustomBlock.new(workspace_group.getTarget(0).get.to_Material.get,
-                                                group.getDouble(1).get, group.getDouble(2).get, group.getDouble(3).get)
-        end
-      end
-    end
-
-    unless OpenStudio::EPModel::FoundationKiva.method_defined?(:numberofCustomBlocks)
-      OpenStudio::EPModel::FoundationKiva.define_method(:numberofCustomBlocks) do
-        numExtensibleGroups
-      end
-    end
-
-    unless OpenStudio::EPModel::FoundationKiva.method_defined?(:addCustomBlock)
-      OpenStudio::EPModel::FoundationKiva.define_method(:addCustomBlock) do |material, depth, x_position, z_position|
-        numExtensibleGroups < 10 && EPModelCompatibility.push_extensible_group(self, [material.name.to_s, depth, x_position, z_position])
+    # Getter missing from EPModel. Like OpenStudio 3.12, it returns the object (not an optional).
+    unless incident_solar_multiplier_class.method_defined?(:subSurface)
+      incident_solar_multiplier_class.define_method(:subSurface) do
+        getTarget(iddObject.getFieldIndex('Surface Name').get).get.to_SubSurface.get
       end
     end
 

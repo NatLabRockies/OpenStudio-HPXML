@@ -3,7 +3,7 @@
 Objective: run OpenStudio-HPXML on the OpenStudio 4.0 EPModel API with simulation results equivalent to the OpenStudio 3.12 workflow, without breaking the 3.12 workflow.
 
 - `Version::UseEPModel` selects the temporary OpenStudio 4.0 EPModel path when `OpenStudio::EPModel` is present; when false, retain the OpenStudio 3.12 workflow.
-- A shim is Ruby compatibility code in `resources/epmodel.rb` that lets existing resource code work around an EPModel API gap using available EPModel APIs. For example, `Surface#setAdjacentFoundation` writes the foundation pointer and boundary-condition field.
+- A shim is Ruby compatibility code in `resources/epmodel.rb` that lets existing resource code work around an EPModel API gap using available EPModel APIs. For example, `Surface#setSurfacePropertyOtherSideCoefficients` writes the coefficients pointer and boundary-condition field.
 - Keep shims in `resources/epmodel.rb` and preserve existing resource calls whenever possible. When EPModel lacks a constructor, provide a compatible class-level `.new` implementation under the expected namespace; if the returned object needs downstream behavior EPModel also lacks, override that method there as well.
 - `resources/epmodel.rb` is organized into sections: shared helpers and process-local state; geometry; internal loads and zones; schedules, calendar, site, and workflow; HVAC; plant loops and water heating; electric load centers; EMS and output objects; model-level getters, cloning, and `Model#addObjects`; and direct IDF export normalization. Add a shim to its section, and any handle-keyed state to the state block at the top. For simple field accessors, use the shared helpers instead of writing each method: `define_pointer_setters` and `define_target_getters` (object reference fields), `push_extensible_group`, and `expose_classes` (compatibility classes under `OpenStudio::Model`).
 - Do not add a resource-level `Version::UseEPModel` switch merely to work around a missing API. Use resource-level switches only when EPModel requires a genuinely different algorithm or call sequence.
@@ -90,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 935 API methods in the table:
+**Coverage** of the 928 API methods in the table:
 
-- **Native EPModel?:** 730 (78.1%)
-- **Works As-Is?:** 634 (67.8%)
+- **Native EPModel?:** 738 (79.5%)
+- **Works As-Is?:** 642 (69.2%)
 
 Recount after editing the table:
 
@@ -319,20 +319,18 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `FanSystemModel.new(model)` | Yes |  | `resources/hvac.rb`, `resources/model.rb`, `resources/epmodel.rb` | EPModel constructors create an unnamed `Schedule:Constant` as the availability schedule, orphaned once a real schedule is set (some other setters, e.g. the water heater ones, do clean up their replaced defaults). Constructor shim defaults to `alwaysOnDiscreteSchedule` as 3.12 does and removes the placeholder, so in-model `ScheduleConstant` counts match 3.12 (`tests/test_schedules.rb`). |
 | `ForwardTranslator#setExcludeLCCObjects` |  |  | `resources/meta_measure.rb` | OpenStudio 3.12 only (see `ForwardTranslator#translateModel`). |
 | `ForwardTranslator#translateModel(model)` |  |  | `resources/meta_measure.rb` | OpenStudio 3.12 only; the legacy ForwardTranslator accepts only OpenStudio Model. The EPModel branch exports with `Model#toIdfFile` and applies [Direct IDF Export Normalization](#direct-idf-export-normalization). |
-| `FoundationKiva#addCustomBlock(material, depth, x, z)` |  |  | `resources/constructions.rb` | Implemented with extensible-group field writes in `epmodel.rb`. |
-| `FoundationKiva#customBlocks` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#exteriorHorizontalInsulationMaterial` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#exteriorVerticalInsulationMaterial` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#interiorHorizontalInsulationMaterial` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#interiorVerticalInsulationMaterial` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#numberofCustomBlocks` |  |  | `resources/constructions.rb`, tests, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the material fields and read the custom block extensible groups into simple block objects. |
-| `FoundationKiva#numExtensibleGroups` | Yes | Yes | `resources/epmodel.rb` | Used to enforce the ten-group limit. |
-| `FoundationKiva#pushExtensibleGroup` | Yes | Yes | `resources/epmodel.rb` | Used by the `addCustomBlock` shim. |
-| `FoundationKiva#setExteriorHorizontalInsulationMaterial(material)` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | EPModel lacks the typed material setter; a class-level override writes the material pointer to the corresponding `Foundation:Kiva` field. |
-| `FoundationKiva#setExteriorVerticalInsulationMaterial(material)` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | EPModel lacks the typed material setter; a class-level override writes the material pointer to the corresponding `Foundation:Kiva` field. |
+| `FoundationKiva#addCustomBlock(material, depth, x, z)` | Yes | Yes | `resources/constructions.rb` |  |
+| `FoundationKiva#customBlocks` | Yes | Yes | `resources/constructions.rb`, tests |  |
+| `FoundationKiva#exteriorHorizontalInsulationMaterial` | Yes | Yes | tests |  |
+| `FoundationKiva#exteriorVerticalInsulationMaterial` | Yes | Yes | tests |  |
+| `FoundationKiva#interiorHorizontalInsulationMaterial` | Yes | Yes | tests |  |
+| `FoundationKiva#interiorVerticalInsulationMaterial` | Yes | Yes | tests |  |
+| `FoundationKiva#numberofCustomBlocks` | Yes | Yes | tests |  |
+| `FoundationKiva#setExteriorHorizontalInsulationMaterial(material)` | Yes | Yes | `resources/constructions.rb` |  |
+| `FoundationKiva#setExteriorVerticalInsulationMaterial(material)` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKiva#setInitialIndoorAirTemperature` | Yes | Yes | `resources/constructions.rb` |  |
-| `FoundationKiva#setInteriorHorizontalInsulationMaterial(material)` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | EPModel lacks the typed material setter; a class-level override writes the material pointer to the corresponding `Foundation:Kiva` field. |
-| `FoundationKiva#setInteriorVerticalInsulationMaterial(material)` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | EPModel lacks the typed material setter; a class-level override writes the material pointer to the corresponding `Foundation:Kiva` field. |
+| `FoundationKiva#setInteriorHorizontalInsulationMaterial(material)` | Yes | Yes | `resources/constructions.rb` |  |
+| `FoundationKiva#setInteriorVerticalInsulationMaterial(material)` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKiva#setWallDepthBelowSlab` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKiva#setWallHeightAboveGrade` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKiva.new(model)` | Yes | Yes | `resources/constructions.rb` |  |
@@ -454,7 +452,6 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getEnergyManagementSystemGlobalVariables` | Yes | Yes | `resources/airflow.rb`, `resources/output.rb` |  |
 | `Model#getEnergyManagementSystemPrograms` | Yes | Yes | `ReportSimulationOutput/measure.rb` |  |
 | `Model#getEnergyManagementSystemSensors` | Yes | Yes | `resources/airflow.rb`, `resources/hvac.rb`, `resources/output.rb` |  |
-| `Model#getFoundationKivas` | Yes | Yes | `resources/epmodel.rb` | Resolves the typed target for `adjacentFoundation`. |
 | `Model#getFoundationKivaSettings` | Yes | Yes | `resources/constructions.rb` |  |
 | `Model#getGroundHeatExchangerVerticals` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
 | `Model#getInsideSurfaceConvectionAlgorithm` | Yes | Yes | `resources/simcontrols.rb` |  |
@@ -488,7 +485,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getSolarCollectorIntegralCollectorStorages` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
 | `Model#getSpaces` | Yes | Yes | `resources/waterheater.rb` |  |
 | `Model#getStandardOpaqueMaterials` | Yes | Yes | `resources/model.rb` |  |
-| `Model#getSurfacePropertyExposedFoundationPerimeters` | Yes | Yes | `resources/epmodel.rb` | Checks for an existing property before creating one. |
+| `Model#getSurfacePropertyExposedFoundationPerimeters` | Yes | Yes | tests |  |
 | `Model#getSurfaces` | Yes | Yes | `resources/geometry.rb` |  |
 | `Model#getThermalZones` | Yes | Yes | `resources/output.rb`, `ReportSimulationOutput/measure.rb` |  |
 | `Model#getTimestep` | Yes | Yes | `resources/simcontrols.rb` |  |
@@ -604,7 +601,6 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `OptionalSurface#get` | Yes | Yes | `resources/geometry.rb` |  |
 | `OptionalSurface#is_initialized` | Yes | Yes | `resources/constructions.rb` |  |
 | `OptionalSurface.new` | Yes | Yes | `resources/epmodel.rb` | Empty optional returned by the InternalMass compatibility façade. |
-| `OptionalSurfacePropertyExposedFoundationPerimeter.new` | Yes | Yes | `resources/epmodel.rb` | Wraps the exposed-perimeter object returned by the Surface shim. |
 | `OptionalThermalZone#get` | Yes | Yes | `resources/geometry.rb`, `resources/hvac.rb` |  |
 | `OptionalThermostatSetpointDualSetpoint#get` | Yes | Yes | `resources/constructions.rb` |  |
 | `OptionalThermostatSetpointDualSetpoint#is_initialized` | Yes | Yes | `resources/constructions.rb` |  |
@@ -899,15 +895,15 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `SupplyAirflowRatioField.fromCoolingRatio(cooling_ratio)` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Compatibility façade stores the cooling ratio and leaves the heating ratio for that speed as `Autosize`. |
 | `SupplyAirflowRatioField.new(heating_ratio, cooling_ratio)` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Compatibility façade stores the optional heating and cooling ratios for the unitary performance shim. |
 | `Surface#<=>` | Yes | Yes | `resources/geometry.rb` |  |
-| `Surface#adjacentFoundation` |  |  | `resources/geometry.rb`, `resources/epmodel.rb` | Shim resolves the stored Kiva handle to a typed optional. |
+| `Surface#adjacentFoundation` | Yes | Yes | `resources/constructions.rb`, `resources/geometry.rb`, tests |  |
 | `Surface#adjacentSurface` | Yes | Yes | `resources/constructions.rb` |  |
 | `Surface#construction` | Yes | Yes | `resources/constructions.rb` |  |
 | `Surface#createAdjacentSurface` | Yes | Yes | `resources/geometry.rb`, `resources/model.rb` | Native method assigns the new surface the original's `reverseConstruction`. Unlike 3.12, the reverse doesn't follow later construction changes on the original surface. |
-| `Surface#createSurfacePropertyExposedFoundationPerimeter` |  |  | `resources/constructions.rb` | Shim creates and links the property through `Surface Name`. |
+| `Surface#createSurfacePropertyExposedFoundationPerimeter` | Yes | Yes | `resources/constructions.rb` |  |
 | `Surface#netArea` | Yes |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Native `PlanarSurface#netArea` returns the gross area without subtracting subsurfaces; shim subtracts each subsurface's `multiplier * grossArea`, matching OpenStudio 3.x. |
 | `Surface#outsideBoundaryCondition` | Yes | Yes | `resources/geometry.rb` |  |
 | `Surface#remove` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Native methods remove only the object; shims also remove children like OpenStudio 3.x (a space's surfaces and interior partitions, a surface's subsurfaces). |
-| `Surface#setAdjacentFoundation(foundation)` |  |  | `resources/constructions.rb` | Shim sets the Kiva pointer and `OutsideBoundaryCondition`. |
+| `Surface#setAdjacentFoundation(foundation)` | Yes | Yes | `resources/constructions.rb` |  |
 | `Surface#setConstruction` | Yes | Yes | `resources/constructions.rb` |  |
 | `Surface#setName` | Yes | Yes | `resources/geometry.rb` |  |
 | `Surface#setOutsideBoundaryCondition` | Yes | Yes | `resources/geometry.rb`, `resources/epmodel.rb` |  |
@@ -927,10 +923,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `SurfacePropertyConvectionCoefficients#setConvectionCoefficient1Location` | Yes | Yes | `resources/airflow.rb` |  |
 | `SurfacePropertyConvectionCoefficients#setConvectionCoefficient1Type` | Yes | Yes | `resources/airflow.rb` |  |
 | `SurfacePropertyConvectionCoefficients.new(surface)` |  |  | `resources/airflow.rb`, `resources/epmodel.rb` | EPModel's constructor takes only a model; shim creates the object and sets the `Surface Name` reference. |
-| `SurfacePropertyExposedFoundationPerimeter#setExposedPerimeterCalculationMethod` | Yes | Yes | `resources/epmodel.rb` |  |
-| `SurfacePropertyExposedFoundationPerimeter#setTotalExposedPerimeter` | Yes | Yes | `resources/epmodel.rb` |  |
-| `SurfacePropertyExposedFoundationPerimeter#surface` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the fields (returning the object, not an optional, like OpenStudio 3.12). |
-| `SurfacePropertyExposedFoundationPerimeter.new(model)` | Yes | Yes | `resources/epmodel.rb` | Native object constructor used by the Surface shim. |
+| `SurfacePropertyExposedFoundationPerimeter#surface` | Yes | Yes | tests |  |
 | `SurfacePropertyIncidentSolarMultiplier#incidentSolarMultiplierSchedule` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Missing EPModel getters; shims resolve the fields (returning the object, not an optional, like OpenStudio 3.12). |
 | `SurfacePropertyIncidentSolarMultiplier#setIncidentSolarMultiplier` | Yes | Yes | `resources/epmodel.rb` | Sets the legacy constructor's default value of 1.0. |
 | `SurfacePropertyIncidentSolarMultiplier#setIncidentSolarMultiplierSchedule` |  |  | `resources/constructions.rb`, `resources/epmodel.rb` | Compatibility shim writes the schedule reference. |
