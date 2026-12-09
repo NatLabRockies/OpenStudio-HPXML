@@ -1469,6 +1469,10 @@ module Model
       ems_map[subroutine.name.to_s] = make_unit_variable_name(subroutine.name, unit_number)
     end
 
+    unit_model.getEnergyManagementSystemTrendVariables.each do |trend_variable|
+      ems_map[trend_variable.name.to_s] = make_unit_variable_name(trend_variable.name, unit_number)
+    end
+
     # Variables in program lines don't get updated automatically
     # EMS object names only include word characters (see ems_friendly_name), so look up each
     # word that follows a delimiter.
