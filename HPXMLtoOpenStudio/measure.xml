@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>12f9a777-28e3-44f7-abe5-aca928da3405</version_id>
-  <version_modified>2026-12-08T16:59:43Z</version_modified>
+  <version_id>9294d784-d897-4c50-a26d-c18454dcf9e3</version_id>
+  <version_modified>2026-12-09T02:04:48Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -229,7 +229,7 @@
       <filename>calendar.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>F1F0073A</checksum>
+      <checksum>0FDCA9F1</checksum>
     </file>
     <file>
       <filename>constants.rb</filename>
@@ -403,7 +403,7 @@
       <filename>hpxml.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>0C2DEB46</checksum>
+      <checksum>40E51E79</checksum>
     </file>
     <file>
       <filename>hpxml_schema/HPXML.xsd</filename>
@@ -511,7 +511,7 @@
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>352A3B8A</checksum>
+      <checksum>273B7DDC</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>
@@ -721,7 +721,7 @@
       <filename>version.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>61087CF3</checksum>
+      <checksum>61895F92</checksum>
     </file>
     <file>
       <filename>waterheater.rb</filename>
@@ -739,7 +739,7 @@
       <filename>xmlhelper.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>2C421529</checksum>
+      <checksum>0F67064C</checksum>
     </file>
     <file>
       <filename>xmlvalidator.rb</filename>
