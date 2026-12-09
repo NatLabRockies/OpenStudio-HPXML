@@ -92,8 +92,8 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 **Coverage** of the 928 API methods in the table:
 
-- **Native EPModel?:** 738 (79.5%)
-- **Works As-Is?:** 642 (69.2%)
+- **Native EPModel?:** 739 (79.6%)
+- **Works As-Is?:** 643 (69.3%)
 
 Recount after editing the table:
 
@@ -429,7 +429,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `MeterCustomDecrement#keyVarGroups` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Shares the `MeterCustom#keyVarGroups` shim. |
 | `Model#addObject(idf_object)` | Yes | Yes | `resources/epmodel.rb` | Adds the cloned boiler and pump IDF objects used by the indirect-DHW loop rebuild. |
 | `Model#addObjects(objects, check_names)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Before copying, the shim re-derives provisional `Roof`/`Ceiling` surface types from the boundary condition (as in the export normalization) and refreshes [rename-tracked](#recurring-terms) names. After copying, it carries process-local `additionalProperties` features and virtual space transformations to the new handles, and remaps space shading groups (window overhangs) to the copied spaces; otherwise the merged spaces' transformations skip their `Shading:Zone:Detailed` surfaces (unit-multiplier `-10x` overhangs shading the wrong unit). |
-| `Model#alwaysOffDiscreteSchedule` |  |  | `resources/hvac.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Shim creates or reuses a zero-valued constant schedule with discrete type limits. Unreferenced ones are removed by `remove_unused_schedule_constants` (see [Direct IDF Export Normalization](#direct-idf-export-normalization)). |
+| `Model#alwaysOffDiscreteSchedule` | Yes | Yes | `resources/hvac.rb`, `resources/meta_measure.rb`, `resources/model.rb`, `resources/schedules.rb` | Unreferenced ones are removed by `remove_unused_schedule_constants` (see [Direct IDF Export Normalization](#direct-idf-export-normalization)). |
 | `Model#alwaysOnDiscreteSchedule` | Yes | Yes | `resources/airflow.rb`, `resources/hvac.rb`, `resources/model.rb`, `resources/waterheater.rb` |  |
 | `Model#getAirLoopHVACs` | Yes | Yes | `resources/airflow.rb` |  |
 | `Model#getBoilerHotWaters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |

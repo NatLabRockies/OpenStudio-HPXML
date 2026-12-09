@@ -1056,32 +1056,6 @@ if Version::UseEPModel
       end
     end
 
-    unless OpenStudio::EPModel::Model.method_defined?(:alwaysOffDiscreteSchedule)
-      OpenStudio::EPModel::Model.define_method(:alwaysOffDiscreteSchedule) do
-        schedule = getScheduleConstantByName('Always Off Discrete')
-        if schedule.is_initialized
-          raise 'Always Off Discrete schedule must have a value of zero.' unless schedule.get.value == 0.0
-
-          limits = schedule.get.scheduleTypeLimits
-          unless limits.is_initialized && limits.get.numericType.is_initialized && limits.get.numericType.get.casecmp('Discrete').zero?
-            raise 'Always Off Discrete schedule must have discrete type limits.'
-          end
-
-          return schedule.get
-        end
-
-        schedule = OpenStudio::EPModel::ScheduleConstant.new(self)
-        raise 'Could not name Always Off Discrete schedule.' unless schedule.setName('Always Off Discrete')
-        raise 'Could not set Always Off Discrete schedule value.' unless schedule.setValue(0.0)
-
-        limits = alwaysOnDiscreteSchedule.scheduleTypeLimits
-        raise 'Could not find discrete schedule type limits.' unless limits.is_initialized
-        raise 'Could not set Always Off Discrete schedule type limits.' unless schedule.setScheduleTypeLimits(limits.get)
-
-        return schedule
-      end
-    end
-
     native_ruleset_set_schedule_type_limits = OpenStudio::EPModel::ScheduleRuleset.instance_method(:setScheduleTypeLimits)
     OpenStudio::EPModel::ScheduleRuleset.define_method(:setScheduleTypeLimits) do |limits|
       return false unless native_ruleset_set_schedule_type_limits.bind(self).call(limits)

@@ -133,7 +133,7 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
     model = OpenStudio::Model::Model.new
     schedule = model.alwaysOffDiscreteSchedule
     assert_equal('Always Off Discrete', schedule.name.to_s)
-    assert_equal(0.0, schedule.value)
+    assert_equal(0.0, schedule.to_ScheduleConstant.get.value)
     assert_equal('Discrete', schedule.scheduleTypeLimits.get.numericType.get)
     assert_equal(schedule.handle, model.alwaysOffDiscreteSchedule.handle)
     assert_equal(1, model.getScheduleConstants.count { |candidate| candidate.name.to_s == 'Always Off Discrete' })
@@ -143,11 +143,12 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
     other_model = OpenStudio::Model::Model.new
     refute_equal(schedule.handle, other_model.alwaysOffDiscreteSchedule.handle)
 
-    schedule.setValue(1.0)
-    assert_raises(RuntimeError) { model.alwaysOffDiscreteSchedule }
-    schedule.setValue(0.0)
-    schedule.resetScheduleTypeLimits
-    assert_raises(RuntimeError) { model.alwaysOffDiscreteSchedule }
+    # Like OpenStudio 3.12, a schedule that no longer matches is left alone and a new one is created.
+    schedule.to_ScheduleConstant.get.setValue(1.0)
+    replacement = model.alwaysOffDiscreteSchedule
+    refute_equal(schedule.handle, replacement.handle)
+    assert_equal(0.0, replacement.to_ScheduleConstant.get.value)
+    assert_equal('Discrete', replacement.scheduleTypeLimits.get.numericType.get)
   end
 
   def test_microturbine_load_center_and_reporting
