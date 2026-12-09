@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 31e5cac0230e22d762961318f55a23a4d167aefccf60ee5ab487d63632fad2bd -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 89a58481fba2617e8187b41c0428e17171efc402c17ffb525c86be4efe8d3340 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -179,8 +179,9 @@
       <sch:assert role="ERROR" test="count(h:SummerEndDayOfMonth) = 1">Expected SummerEndDayOfMonth</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site">
-      <sch:assert role="ERROR" test="count(h:extension/h:Neighbors) &lt;= 1">Expected at most one extension/Neighbors</sch:assert>
-      <!-- Moved/deprecated ShelterCoefficient input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/653 -->
+      <!-- Moved/deprecated extension/Neighbors input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2293 -->
+      <sch:assert role="ERROR" test="count(h:extension/h:Neighbors) = 0">extension/Neighbors has been replaced by Neighbors</sch:assert>
+      <!-- Moved/deprecated extension/ShelterCoefficient input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/653 -->
       <sch:assert role="ERROR" test="count(h:extension/h:ShelterCoefficient) = 0">extension/ShelterCoefficient has been replaced by ShieldingofHome</sch:assert>
       <!-- Moved/deprecated extension/GroundConductivity input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1391 -->
       <sch:assert role="ERROR" test="count(h:extension/h:GroundConductivity) = 0">extension/GroundConductivity has been replaced by Soil/Conductivity</sch:assert>
@@ -189,18 +190,9 @@
       <sch:assert role="ERROR" test="count(h:extension/h:Diffusivity) &lt;= 1">Expected at most one extension/Diffusivity</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:Diffusivity) &gt; 0 or not(h:extension/h:Diffusivity)">Expected extension/Diffusivity to be greater than 0</sch:assert>
     </sch:rule>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:extension/h:Neighbors">
-      <sch:assert role="ERROR" test="count(h:NeighborBuilding) &gt;= 1">Expected NeighborBuilding</sch:assert>
-    </sch:rule>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:extension/h:Neighbors/h:NeighborBuilding">
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:Site/h:Neighbors/h:NeighborBuilding">
       <sch:assert role="ERROR" test="count(h:Azimuth) + count(h:Orientation) &gt;= 1">Expected Azimuth or Orientation</sch:assert>
-      <sch:assert role="ERROR" test="number(h:Azimuth) &gt;= 0 or not(h:Azimuth)">Expected Azimuth to be greater than or equal to 0</sch:assert>
-      <sch:assert role="ERROR" test="number(h:Azimuth) &lt; 360 or not(h:Azimuth)">Expected Azimuth to be less than 360</sch:assert>
-      <sch:assert role="ERROR" test="h:Orientation[text()=&quot;northeast&quot; or text()=&quot;east&quot; or text()=&quot;southeast&quot; or text()=&quot;south&quot; or text()=&quot;southwest&quot; or text()=&quot;west&quot; or text()=&quot;northwest&quot; or text()=&quot;north&quot;] or not(h:Orientation)">Expected Orientation to be 'northeast' or 'east' or 'southeast' or 'south' or 'southwest' or 'west' or 'northwest' or 'north'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Distance) = 1">Expected Distance</sch:assert>
-      <sch:assert role="ERROR" test="number(h:Distance) &gt; 0 or not(h:Distance)">Expected Distance to be greater than 0</sch:assert>
-      <sch:assert role="ERROR" test="count(h:Height) &lt;= 1">Expected at most one Height</sch:assert>
-      <sch:assert role="ERROR" test="number(h:Height) &gt; 0 or not(h:Height)">Expected Height to be greater than 0</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:BuildingOccupancy">
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
@@ -273,7 +265,8 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Roofs/h:Roof">
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;conditioned space&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'attic - vented' or 'attic - unvented' or 'conditioned space' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Area) = 1">Expected Area</sch:assert>
-      <sch:assert role="ERROR" test="h:RoofType[text()=&quot;asphalt or fiberglass shingles&quot; or text()=&quot;wood shingles or shakes&quot; or text()=&quot;shingles&quot; or text()=&quot;slate or tile shingles&quot; or text()=&quot;metal surfacing&quot; or text()=&quot;plastic/rubber/synthetic sheeting&quot; or text()=&quot;expanded polystyrene sheathing&quot; or text()=&quot;concrete&quot;] or not(h:RoofType)">Expected RoofType to be 'asphalt or fiberglass shingles' or 'wood shingles or shakes' or 'shingles' or 'slate or tile shingles' or 'metal surfacing' or 'plastic/rubber/synthetic sheeting' or 'expanded polystyrene sheathing' or 'concrete'</sch:assert>
+      <sch:assert role="ERROR" test="count(h:RoofType[h:WoodFrame | h:StructuralInsulatedPanel | h:SteelFrame | h:SolidConcrete]) = 1">Expected RoofType[WoodFrame | StructuralInsulatedPanel | SteelFrame | SolidConcrete]</sch:assert>
+      <sch:assert role="ERROR" test="h:RoofMaterial[text()=&quot;asphalt or fiberglass shingles&quot; or text()=&quot;wood shingles or shakes&quot; or text()=&quot;shingles&quot; or text()=&quot;slate or tile shingles&quot; or text()=&quot;metal surfacing&quot; or text()=&quot;plastic/rubber/synthetic sheeting&quot; or text()=&quot;concrete tiles&quot;] or not(h:RoofMaterial)">Expected RoofMaterial to be 'asphalt or fiberglass shingles' or 'wood shingles or shakes' or 'shingles' or 'slate or tile shingles' or 'metal surfacing' or 'plastic/rubber/synthetic sheeting' or 'concrete tiles'</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorFinish/h:Type[text()=&quot;gypsum board&quot; or text()=&quot;gypsum composite board&quot; or text()=&quot;plaster&quot; or text()=&quot;wood&quot; or text()=&quot;not present&quot;] or not(h:InteriorFinish/h:Type)">Expected InteriorFinish/Type to be 'gypsum board' or 'gypsum composite board' or 'plaster' or 'wood' or 'not present'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Pitch) = 1">Expected Pitch</sch:assert>
       <sch:assert role="ERROR" test="count(h:Insulation/h:AssemblyEffectiveRValue) = 1">Expected Insulation/AssemblyEffectiveRValue</sch:assert>
@@ -361,7 +354,7 @@
       <!-- Warnings -->
       <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;external overhangs&quot;] and count(h:Overhangs) &gt; 0">Exterior shading type is 'external overhangs', but overhangs are explicitly defined; exterior shading type will be ignored.</sch:report>
       <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;awnings&quot;] and count(h:Overhangs) &gt; 0">Exterior shading type is 'awnings', but overhangs are explicitly defined; exterior shading type will be ignored.</sch:report>
-      <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;building&quot;] and count(../../../h:BuildingSummary/h:Site/h:extension/h:Neighbors/h:NeighborBuilding) &gt; 0">Exterior shading type is 'building', but neighbor buildings are explicitly defined; exterior shading type will be ignored.</sch:report>
+      <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;building&quot;] and count(../../../h:BuildingSummary/h:Site/h:Neighbors/h:NeighborBuilding) &gt; 0">Exterior shading type is 'building', but neighbor buildings are explicitly defined; exterior shading type will be ignored.</sch:report>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Windows/h:Window/h:Overhangs">
       <sch:assert role="ERROR" test="count(h:Depth) = 1">Expected Depth</sch:assert>
