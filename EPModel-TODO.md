@@ -5,9 +5,9 @@ Objective: run OpenStudio-HPXML on the OpenStudio 4.0 EPModel API with simulatio
 - `Version::UseEPModel` selects the temporary OpenStudio 4.0 EPModel path when `OpenStudio::EPModel` is present; when false, retain the OpenStudio 3.12 workflow.
 - A shim is Ruby compatibility code in `resources/epmodel.rb` that lets existing resource code work around an EPModel API gap using available EPModel APIs. For example, `Surface#setSurfacePropertyOtherSideCoefficients` writes the coefficients pointer and boundary-condition field.
 - Keep shims in `resources/epmodel.rb` and preserve existing resource calls whenever possible. When EPModel lacks a constructor, provide a compatible class-level `.new` implementation under the expected namespace; if the returned object needs downstream behavior EPModel also lacks, override that method there as well.
-- `resources/epmodel.rb` is organized into sections: shared helpers and process-local state; geometry; internal loads and zones; schedules, calendar, site, and workflow; HVAC; plant loops and water heating; electric load centers; EMS and output objects; model-level getters, cloning, and `Model#addObjects`; and direct IDF export normalization. Add a shim to its section, and any handle-keyed state to the state block at the top. For simple field accessors, use the shared helpers instead of writing each method: `define_pointer_setters` and `define_target_getters` (object reference fields), `push_extensible_group`, and `expose_classes` (compatibility classes under `OpenStudio::Model`).
+- `resources/epmodel.rb` is organized into sections: shared helpers and process-local state; geometry; internal loads and zones; schedules, calendar, site, and workflow; HVAC; plant loops and water heating; EMS and output objects; model-level getters, cloning, and `Model#addObjects`; and direct IDF export normalization. Add a shim to its section, and any handle-keyed state to the state block at the top. For simple field accessors, use the shared helpers instead of writing each method: `define_pointer_setters` and `define_target_getters` (object reference fields), `push_extensible_group`, and `expose_classes` (compatibility classes under `OpenStudio::Model`).
 - Do not add a resource-level `Version::UseEPModel` switch merely to work around a missing API. Use resource-level switches only when EPModel requires a genuinely different algorithm or call sequence.
-- Record each EPModel API gap and its current workaround in the relevant section of this TODO.
+- Record each EPModel API gap and its current workaround in the relevant section of this TODO. After any change to the EPModel API Calls table (adding rows, or changing a **Native EPModel?** or **Works As-Is?** value), rerun the recount command under that heading and update the coverage counts.
 - `resources/epmodel.rb` is excluded from the `Style/Documentation` and `Style/DocumentationMethod` RuboCop cops and from `workflow/tests/test_docs.rb`; document shims in this TODO instead of YARD comments.
 - EPModel `ModelObject#name` returns a `String`, while OpenStudio 3.12 returns an `OptionalString`. In resource code, use `name.to_s` (works for both) instead of `name.get`; string interpolation (`"#{object.name}"`) also works for both.
 
@@ -90,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 928 API methods in the table:
+**Coverage** of the 936 API methods in the table:
 
-- **Native EPModel?:** 741 (79.8%)
-- **Works As-Is?:** 644 (69.4%)
+- **Native EPModel?:** 774 (82.7%)
+- **Works As-Is?:** 695 (74.3%)
 
 Recount after editing the table:
 
@@ -178,9 +178,13 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `CoilCoolingDXSingleSpeed#setRatedTotalCoolingCapacity` | Yes | Yes | `resources/hvac.rb` |  |
 | `CoilCoolingDXSingleSpeed#setRatioOfInitialMoistureEvaporationRateAndSteadyStateLatentCapacity` | Yes | Yes | `resources/hvac.rb` |  |
 | `CoilCoolingDXSingleSpeed.new` | Yes | Yes | `resources/hvac.rb` |  |
-| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Uses the same ordered, read-only IDF group access as the heating coil override for rated flows and airflow curves. |
-| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedCoolingCOP` |  |  | `tests/test_hvac.rb`, `resources/epmodel.rb` | Used by unit tests. The speed façade returned by the `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` shim reads them from the speed's extensible group. |
-| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedTotalCoolingCapacity` |  |  | `tests/test_hvac.rb`, `resources/epmodel.rb` | Used by unit tests. The speed façade returned by the `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` shim reads them from the speed's extensible group. |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` | Yes | Yes | `resources/hvac.rb` | Native; returns typed SpeedData objects with the Model accessor names used for rated flows, capacities, COPs, and airflow curves (no longer crashes, likely since the OpenStudio 8c3aedc554 SWIG submodule load-order fix). |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#energyInputRatioFunctionofAirFlowFractionCurve` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedCoolingCOP` | Yes | Yes | `tests/test_hvac.rb` | Used by unit tests. |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedTotalCoolingCapacity` | Yes | Yes | `tests/test_hvac.rb` | Used by unit tests. |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitRatedAirFlowRate` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitRatedWaterFlowRate` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#totalCoolingCapacityFunctionofAirFlowFractionCurve` | Yes | Yes | `resources/hvac.rb` |  |
 | `CoilHeatingDXMultiSpeed#addStage(stage)` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Class-level shim writes the heating stage fields to an extensible group and updates `Number of Speeds` once the second stage is added, as required by the IDD minimum. |
 | `CoilHeatingDXMultiSpeed#stages` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Class-level shim returns the heating StageData façades recorded by `addStage`; this supports backup staging and airflow checks. The list is process-local and is not reconstructed after model reload, clone, or `Model#addObjects` (EMS setup runs before `merge_unit_models`). |
 | `CoilHeatingDXMultiSpeedStageData#energyInputRatioFunctionofFlowFractionCurve` |  |  | `resources/hvac.rb`, `resources/epmodel.rb` | Stage data façades keep the six performance curve objects (OpenStudio 3.12 constructor order) and return capacity, EIR, and part-load curves, `grossRatedCoolingCOP` / `grossRatedHeatingCOP` (Float), and `grossRatedSensibleHeatRatio` (optional double) for the multi-speed EMS programs. |
@@ -205,9 +209,13 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `CoilHeatingGas#setOnCycleParasiticElectricLoad` | Yes | Yes | `resources/model.rb` |  |
 | `CoilHeatingGas.new` | Yes | Yes | `resources/model.rb` |  |
 | `CoilHeatingWaterBaseboard.new(model)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native constructor leaves the required `Heating Design Capacity Per Floor Area` and `Fraction of Autosized Heating Design Capacity` fields blank, so `ZoneHVACBaseboardConvectiveWater.new` (whose `setHeatingCoil` copies them from the given coil) logs `BOOST_ASSERT`s that fail the run.log check (e.g., `base-hvac-multiple.xml`). Shim initializes them to 0.0 and 0.8, as OpenStudio 3.12's constructor does. |
-| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` | Yes |  | `resources/hvac.rb`, `resources/epmodel.rb` | Native getter segfaults during ground-loop pump EMS setup. The override reads rated flows and airflow curve references directly from the ordered IDF groups instead of materializing transient SpeedData objects. |
-| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedHeatingCapacity` |  |  | `tests/test_hvac.rb`, `resources/epmodel.rb` | Used by unit tests. The speed façade returned by the `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` shim reads them from the speed's extensible group. |
-| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedHeatingCOP` |  |  | `tests/test_hvac.rb`, `resources/epmodel.rb` | Used by unit tests. The speed façade returned by the `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` shim reads them from the speed's extensible group. |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit#speeds` | Yes | Yes | `resources/hvac.rb` | Native; returns typed SpeedData objects with the Model accessor names used for rated flows, capacities, COPs, and airflow curves (no longer crashes, likely since the OpenStudio 8c3aedc554 SWIG submodule load-order fix). |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#energyInputRatioFunctionofAirFlowFractionCurve` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedHeatingCapacity` | Yes | Yes | `tests/test_hvac.rb` | Used by unit tests. |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitGrossRatedHeatingCOP` | Yes | Yes | `tests/test_hvac.rb` | Used by unit tests. |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitRatedAirFlow` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#referenceUnitRatedWaterFlowRate` | Yes | Yes | `resources/hvac.rb` |  |
+| `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#totalHeatingCapacityFunctionofAirFlowFractionCurve` | Yes | Yes | `resources/hvac.rb` |  |
 | `CoilWaterHeatingDesuperheater#addToHeatRejectionTarget(tank)` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim attaches the tank and connects a pair of nodes between the coil and the tank's source side. |
 | `CoilWaterHeatingDesuperheater#heatRejectionTarget` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. Shim returns the `Tank Name` target. |
 | `CoilWaterHeatingDesuperheater#setHeatingSource(coil)` | Yes |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Native setter writes the source pointer; shim also sets the EnergyPlus object type. |
@@ -247,20 +255,20 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ElectricEquipmentDefinition#setFractionRadiant` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
 | `ElectricEquipmentDefinition#setName` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
 | `ElectricEquipmentDefinition.new(model)` | Yes | Yes | `resources/model.rb` | Native `ElectricEquipmentDefinition` (EnergyPlus `ElectricEquipment:Definition`). |
-| `ElectricLoadCenterDistribution#addGenerator(generator)` |  |  | `resources/generator.rb`, `resources/pv.rb`, `resources/epmodel.rb` | Shim attaches microturbines and PVWatts generators through an `ElectricLoadCenter:Generators` list and sets `Baseload` if no operation scheme was specified. |
-| `ElectricLoadCenterDistribution#electricalStorage` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim resolves the electrical storage pointer for meter creation. |
-| `ElectricLoadCenterDistribution#generators` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim reads generator pointers from the load center's generator list. |
-| `ElectricLoadCenterDistribution#inverter` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Shim resolves the inverter pointer for meter creation. |
-| `ElectricLoadCenterDistribution#setElectricalStorage(storage)` |  |  | `resources/battery.rb`, `resources/epmodel.rb` | Shim writes the `Electrical Storage Object Name` pointer without changing the configured bus type or operating scheme. |
-| `ElectricLoadCenterDistribution#setInverter(inverter)` |  |  | `resources/pv.rb`, `resources/epmodel.rb` | Shim writes the inverter pointer and sets `DirectCurrentWithInverter` if no bus type was specified. |
-| `ElectricLoadCenterDistribution#setStorageChargePowerFractionSchedule` |  |  | `resources/battery.rb`, `resources/epmodel.rb` | Missing EPModel setters; shims write the field pointers and supply legacy `Fractional` type limits for the power fraction schedules when they have none. |
-| `ElectricLoadCenterDistribution#setStorageConverter` |  |  | `resources/battery.rb`, `resources/epmodel.rb` | Missing EPModel setters; shims write the field pointers and supply legacy `Fractional` type limits for the power fraction schedules when they have none. |
-| `ElectricLoadCenterDistribution#setStorageDischargePowerFractionSchedule` |  |  | `resources/battery.rb`, `resources/epmodel.rb` | Missing EPModel setters; shims write the field pointers and supply legacy `Fractional` type limits for the power fraction schedules when they have none. |
-| `ElectricLoadCenterDistribution#storageChargePowerFractionSchedule` |  |  | `resources/vehicle.rb`, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the field targets. |
-| `ElectricLoadCenterDistribution#storageConverter` |  |  | `resources/vehicle.rb`, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the field targets. |
-| `ElectricLoadCenterDistribution#storageDischargePowerFractionSchedule` |  |  | `resources/vehicle.rb`, `resources/epmodel.rb` | Missing EPModel getters; shims resolve the field targets. |
-| `ElectricLoadCenterStorageLiIonNMCBattery#setThermalZone` |  |  | `resources/battery.rb`, `tests/test_battery.rb`, `resources/epmodel.rb` | Missing EPModel accessors; shims use the `Zone Name` field. |
-| `ElectricLoadCenterStorageLiIonNMCBattery#thermalZone` |  |  | `resources/battery.rb`, `tests/test_battery.rb`, `resources/epmodel.rb` | Missing EPModel accessors; shims use the `Zone Name` field. |
+| `ElectricLoadCenterDistribution#addGenerator(generator)` | Yes | Yes | `resources/generator.rb`, `resources/pv.rb` | Native; like OpenStudio 3.12 it creates the `ElectricLoadCenter:Generators` list, copies the rated power onto the row, and sets `Baseload` if no operation scheme was specified. |
+| `ElectricLoadCenterDistribution#electricalStorage` | Yes | Yes | `resources/output.rb` |  |
+| `ElectricLoadCenterDistribution#generators` | Yes | Yes | `resources/output.rb` | Returns `Generator` objects; casts such as `to_GeneratorPVWatts` work on them. |
+| `ElectricLoadCenterDistribution#inverter` | Yes | Yes | `resources/output.rb` |  |
+| `ElectricLoadCenterDistribution#setElectricalStorage(storage)` | Yes | Yes | `resources/battery.rb` |  |
+| `ElectricLoadCenterDistribution#setInverter(inverter)` | Yes | Yes | `resources/pv.rb` | Native; like OpenStudio 3.12 it sets `DirectCurrentWithInverter` if no bus type was specified. |
+| `ElectricLoadCenterDistribution#setStorageChargePowerFractionSchedule` | Yes | Yes | `resources/battery.rb` | Native; supplies legacy `Fractional` type limits to schedules without them. |
+| `ElectricLoadCenterDistribution#setStorageConverter` | Yes | Yes | `resources/battery.rb` |  |
+| `ElectricLoadCenterDistribution#setStorageDischargePowerFractionSchedule` | Yes | Yes | `resources/battery.rb` | Native; supplies legacy `Fractional` type limits to schedules without them. |
+| `ElectricLoadCenterDistribution#storageChargePowerFractionSchedule` | Yes | Yes | `resources/vehicle.rb` |  |
+| `ElectricLoadCenterDistribution#storageConverter` | Yes | Yes | `tests/test_battery.rb`, `tests/test_vehicle.rb` | Used by unit tests. |
+| `ElectricLoadCenterDistribution#storageDischargePowerFractionSchedule` | Yes | Yes | `resources/vehicle.rb` |  |
+| `ElectricLoadCenterStorageLiIonNMCBattery#setThermalZone` | Yes | Yes | `resources/battery.rb`, `tests/test_battery.rb` |  |
+| `ElectricLoadCenterStorageLiIonNMCBattery#thermalZone` | Yes | Yes | `resources/battery.rb`, `tests/test_battery.rb` |  |
 | `EnergyManagementSystemActuator#name` | Yes | Yes | `resources/airflow.rb`, `resources/hotwater_appliances.rb`, `resources/hvac.rb`, `resources/waterheater.rb` |  |
 | `EnergyManagementSystemActuator#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemActuator.new(model_object, component_type, control_type)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel path uses the constructor without a space argument; OpenStudio 3.12 retains its SpaceLoadInstance branch. EPModel stores the actuated component name as text, so the constructor shim adds [rename tracking](#recurring-terms). |
@@ -346,13 +354,13 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `FoundationKivaSettings#setSoilConductivity` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKivaSettings#setSoilDensity` | Yes | Yes | `resources/constructions.rb` |  |
 | `FoundationKivaSettings#setSoilSpecificHeat` | Yes | Yes | `resources/constructions.rb` |  |
-| `GeneratorMicroTurbine#electricalEfficiencyFunctionofPartLoadRatioCurve` |  |  | `resources/generator.rb` | Only used to remove a legacy constructor default; EPModel creates no default curve. |
-| `GeneratorMicroTurbine#electricalEfficiencyFunctionofTemperatureCurve` |  |  | `resources/generator.rb` | Only used to remove a legacy constructor default; EPModel creates no default curve. |
-| `GeneratorMicroTurbine#electricalPowerFunctionofTemperatureandElevationCurve` |  |  | `resources/generator.rb` | Only used to remove a legacy constructor default; EPModel creates no default curve. |
-| `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofPartLoadRatioCurve(curve)` |  |  | `resources/generator.rb`, `resources/epmodel.rb` | Shim writes the typed curve reference through the IDD field. |
-| `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofTemperatureCurve(curve)` |  |  | `resources/generator.rb`, `resources/epmodel.rb` | Shim writes the typed curve reference through the IDD field. |
-| `GeneratorMicroTurbine#setElectricalPowerFunctionofTemperatureandElevationCurve(curve)` |  |  | `resources/generator.rb`, `resources/epmodel.rb` | Shim writes the typed curve reference through the IDD field. |
-| `GeneratorPVWatts.new(model, capacity)` |  |  | `resources/pv.rb`, `resources/epmodel.rb` | Shim calls the native model-only constructor and sets DC system capacity. |
+| `GeneratorMicroTurbine#electricalEfficiencyFunctionofPartLoadRatioCurve` | Yes |  | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
+| `GeneratorMicroTurbine#electricalEfficiencyFunctionofTemperatureCurve` | Yes |  | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
+| `GeneratorMicroTurbine#electricalPowerFunctionofTemperatureandElevationCurve` | Yes |  | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
+| `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofPartLoadRatioCurve(curve)` | Yes | Yes | `resources/generator.rb` |  |
+| `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofTemperatureCurve(curve)` | Yes | Yes | `resources/generator.rb` |  |
+| `GeneratorMicroTurbine#setElectricalPowerFunctionofTemperatureandElevationCurve(curve)` | Yes | Yes | `resources/generator.rb` |  |
+| `GeneratorPVWatts.new(model, capacity)` | Yes | Yes | `resources/pv.rb` |  |
 | `GroundHeatExchangerVertical#addGFunction(lnValue, gValue)` | Yes | Yes | `resources/hvac.rb` |  |
 | `GroundHeatExchangerVertical#boreHoleLength` | Yes | Yes | `resources/hvac.rb` |  |
 | `GroundHeatExchangerVertical#boreHoleRadius` | Yes | Yes | `resources/hvac.rb` |  |
@@ -432,28 +440,28 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#alwaysOffDiscreteSchedule` | Yes | Yes | `resources/hvac.rb`, `resources/meta_measure.rb`, `resources/model.rb`, `resources/schedules.rb` | Unreferenced ones are removed by `remove_unused_schedule_constants` (see [Direct IDF Export Normalization](#direct-idf-export-normalization)). |
 | `Model#alwaysOnDiscreteSchedule` | Yes | Yes | `resources/airflow.rb`, `resources/hvac.rb`, `resources/model.rb`, `resources/waterheater.rb` |  |
 | `Model#getAirLoopHVACs` | Yes | Yes | `resources/airflow.rb` |  |
-| `Model#getBoilerHotWaters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getBoilerHotWaters` | Yes | Yes | `resources/waterheater.rb`, `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getBuilding` | Yes | Yes | `resources/output.rb`, `ReportSimulationOutput/measure.rb`, `ReportUtilityBills/measure.rb` |  |
-| `Model#getCoilCoolingDXMultiSpeeds` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilCoolingDXSingleSpeeds` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilCoolingWaterToAirHeatPumpEquationFits` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilCoolingWaterToAirHeatPumpVariableSpeedEquationFits` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilHeatingDXMultiSpeeds` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilHeatingDXSingleSpeeds` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilHeatingElectricMultiStages` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilHeatingElectrics` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilHeatingGass` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getCoilWaterHeatingDesuperheaters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getCoilCoolingDXMultiSpeeds` | Yes | Yes | `resources/waterheater.rb`, `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilCoolingDXSingleSpeeds` | Yes | Yes | `resources/waterheater.rb`, `tests/test_epmodel.rb`, `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilCoolingWaterToAirHeatPumpEquationFits` | Yes | Yes | `resources/waterheater.rb`, `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilCoolingWaterToAirHeatPumpVariableSpeedEquationFits` | Yes | Yes | `resources/waterheater.rb`, `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilHeatingDXMultiSpeeds` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilHeatingDXSingleSpeeds` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilHeatingElectricMultiStages` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilHeatingElectrics` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilHeatingGass` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getCoilWaterHeatingDesuperheaters` | Yes | Yes | `tests/test_water_heater.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getConstructions` | Yes | Yes | `resources/airflow.rb` |  |
 | `Model#getConvergenceLimits` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getElectricEquipmentDefinitions` | Yes | Yes | `tests/test_airflow.rb` | Native. |
-| `Model#getElectricLoadCenterDistributions` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getElectricLoadCenterStorageConverters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getElectricLoadCenterDistributions` | Yes | Yes | `resources/battery.rb`, `resources/output.rb`, `resources/pv.rb`, `resources/vehicle.rb`, `ReportSimulationOutput/measure.rb`, tests | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getElectricLoadCenterStorageConverters` | Yes | Yes | `tests/test_battery.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getEnergyManagementSystemGlobalVariables` | Yes | Yes | `resources/airflow.rb`, `resources/output.rb` |  |
 | `Model#getEnergyManagementSystemPrograms` | Yes | Yes | `ReportSimulationOutput/measure.rb` |  |
 | `Model#getEnergyManagementSystemSensors` | Yes | Yes | `resources/airflow.rb`, `resources/hvac.rb`, `resources/output.rb` |  |
 | `Model#getFoundationKivaSettings` | Yes | Yes | `resources/constructions.rb` |  |
-| `Model#getGroundHeatExchangerVerticals` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getGroundHeatExchangerVerticals` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getInsideSurfaceConvectionAlgorithm` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getInternalMassDefinitions` |  |  | `tests/test_enclosure.rb`, `resources/epmodel.rb` | Used by unit tests. Shim returns `getInteriorPartitionSurfaces`, like `Model#getInternalMasss`. |
 | `Model#getInternalMasss` |  |  | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. Shim returns `getInteriorPartitionSurfaces`, which EPModel exports as EnergyPlus `InternalMass` objects. |
@@ -469,7 +477,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getOutputTableMonthlys` | Yes | Yes | `resources/model.rb` |  |
 | `Model#getOutputVariables` | Yes | Yes | `resources/model.rb` |  |
 | `Model#getOutsideSurfaceConvectionAlgorithm` | Yes | Yes | `resources/simcontrols.rb` |  |
-| `Model#getPumpVariableSpeeds` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getPumpVariableSpeeds` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getRunPeriod` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb`, `resources/simcontrols.rb` |  |
 | `Model#getRunPeriodControlDaylightSavingTime` | Yes | Yes | `resources/location.rb` |  |
 | `Model#getScheduleFixedIntervals` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel has no interval schedules (HPXML detailed schedules use ScheduleFile), so the shim returns an empty list. |
@@ -481,8 +489,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getSite` | Yes | Yes | `resources/location.rb` |  |
 | `Model#getSiteGroundTemperatureShallow` | Yes | Yes | `resources/location.rb` |  |
 | `Model#getSiteWaterMainsTemperature` | Yes | Yes | `resources/hotwater_appliances.rb` |  |
-| `Model#getSolarCollectorFlatPlateWaters` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
-| `Model#getSolarCollectorIntegralCollectorStorages` | Yes |  | `resources/waterheater.rb`, `resources/output.rb`, tests, `resources/epmodel.rb` | EPModel SDK bug: these native collection getters segfault as soon as the model contains one object of that class (confirmed per class in a standalone model). One shim rebuilds them from `getObjectsByType` plus the single-object getter. |
+| `Model#getSolarCollectorFlatPlateWaters` | Yes | Yes | `tests/test_water_heater.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
+| `Model#getSolarCollectorIntegralCollectorStorages` | Yes | Yes | `tests/test_water_heater.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
 | `Model#getSpaces` | Yes | Yes | `resources/waterheater.rb` |  |
 | `Model#getStandardOpaqueMaterials` | Yes | Yes | `resources/model.rb` |  |
 | `Model#getSurfacePropertyExposedFoundationPerimeters` | Yes | Yes | tests |  |
@@ -940,7 +948,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `TableIndependentVariable#setValues` | Yes | Yes | `resources/model.rb` |  |
 | `TableIndependentVariable.new` | Yes | Yes | `resources/model.rb` |  |
 | `TableLookup#addIndependentVariable` | Yes | Yes | `resources/model.rb` |  |
-| `TableLookup#independentVariables` | Yes |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel returns a SWIG vector with no Ruby accessors; shim returns an Array built from the `Independent Variable List Name` target. |
+| `TableLookup#independentVariables` | Yes | Yes | tests | Used by unit tests. Native; returns an Array of `TableIndependentVariable` (fixed by OpenStudio eee0232e8b, local `std::vector` instantiation). |
 | `TableLookup#setMinimumOutput` | Yes | Yes | `resources/model.rb` |  |
 | `TableLookup#setName` | Yes | Yes | `resources/model.rb` |  |
 | `TableLookup#setOutputValues` | Yes | Yes | `resources/model.rb` |  |
@@ -1012,7 +1020,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `WaterUseEquipment#endUseSubcategory` | Yes | Yes | `resources/output.rb` |  |
 | `WaterUseEquipment#flowRateFractionSchedule` | Yes | Yes | `resources/waterheater.rb` |  |
 | `WaterUseEquipment#multiplier` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EnergyPlus `WaterUse:Equipment` has no multiplier field and HPXML sets none, so the shim returns OpenStudio 3.12's default of 1. |
-| `WaterUseEquipment#setFlowRateFractionSchedule(schedule)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel SDK bug: the native setter always returns false because EPModel's schedule type registry (`ModelObject.cpp`) has no `WaterUseEquipment` `Flow Rate Fraction` entry, leaving the field blank (EnergyPlus then runs fixtures at peak flow; `base.xml` hot water roughly doubles). Shim calls the native setter and falls back to writing the `Flow Rate Fraction Schedule Name` pointer. Remove the fallback once the registry entry is added. |
+| `WaterUseEquipment#setFlowRateFractionSchedule(schedule)` | Yes | Yes | `resources/model.rb` | Native; supplies legacy `Fractional` type limits to schedules without them. |
 | `WaterUseEquipment#setName` | Yes | Yes | `resources/model.rb` |  |
 | `WaterUseEquipment#targetTemperatureSchedule` |  |  | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim resolves the target-temperature schedule pointer. An unset pointer returns an empty optional, preserving the combi EMS fallback to the heater setpoint schedule. |
 | `WaterUseEquipment#waterUseEquipmentDefinition` |  |  | `resources/epmodel.rb`, `resources/output.rb` | EPModel WaterUseEquipment carries the definition fields (EnergyPlus has no `WaterUse:Equipment` definition object), so the shim returns the object itself. |

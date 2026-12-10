@@ -948,17 +948,6 @@ if Version::UseEPModel
 
     define_target_getters(OpenStudio::EPModel::WaterUseEquipment,
                           { targetTemperatureSchedule: ['Target Temperature Schedule Name', :to_Schedule, OpenStudio::EPModel::OptionalSchedule] })
-    # The native setter always returns false: EPModel's schedule type registry has no WaterUseEquipment
-    # "Flow Rate Fraction" entry. Fall back to writing the pointer, as before the native setter existed.
-    if OpenStudio::EPModel::WaterUseEquipment.method_defined?(:setFlowRateFractionSchedule)
-      native_set_flow_rate_fraction_schedule = OpenStudio::EPModel::WaterUseEquipment.instance_method(:setFlowRateFractionSchedule)
-      OpenStudio::EPModel::WaterUseEquipment.define_method(:setFlowRateFractionSchedule) do |schedule|
-        native_set_flow_rate_fraction_schedule.bind(self).call(schedule) ||
-          EPModelCompatibility.set_pointer(self, 'Flow Rate Fraction Schedule Name', schedule)
-      end
-    else
-      define_pointer_setters(OpenStudio::EPModel::WaterUseEquipment, { setFlowRateFractionSchedule: 'Flow Rate Fraction Schedule Name' })
-    end
 
     # Space and schedule accessors missing from EPModel infiltration.
     space_field = 'Zone or ZoneList or Space or SpaceList Name'
@@ -1350,33 +1339,6 @@ if Version::UseEPModel
       end
     end
 
-    class WaterToAirHeatPumpSpeed
-      def initialize(group, fields, mode)
-        @group = group.to_WorkspaceExtensibleGroup.get
-        @fields = fields
-        @capacity_curve_field = "Speed Total #{mode} Capacity Function of Air Flow Fraction Curve Name"
-      end
-
-      def totalHeatingCapacityFunctionofAirFlowFractionCurve
-        @group.getTarget(@fields.fetch(@capacity_curve_field)).get
-      end
-      alias totalCoolingCapacityFunctionofAirFlowFractionCurve totalHeatingCapacityFunctionofAirFlowFractionCurve
-
-      def energyInputRatioFunctionofAirFlowFractionCurve
-        @group.getTarget(@fields.fetch('Speed Energy Input Ratio Function of Air Flow Fraction Curve Name')).get
-      end
-
-      { referenceUnitRatedWaterFlowRate: 'Speed Reference Unit Rated Water Flow Rate',
-        referenceUnitRatedAirFlowRate: 'Speed Reference Unit Rated Air Flow Rate',
-        referenceUnitGrossRatedTotalCoolingCapacity: 'Speed Reference Unit Gross Rated Total Cooling Capacity',
-        referenceUnitGrossRatedCoolingCOP: 'Speed Reference Unit Gross Rated Cooling COP',
-        referenceUnitGrossRatedHeatingCapacity: 'Speed Reference Unit Gross Rated Heating Capacity',
-        referenceUnitGrossRatedHeatingCOP: 'Speed Reference Unit Gross Rated Heating COP' }.each do |method_name, field_name|
-        define_method(method_name) { @group.getDouble(@fields.fetch(field_name)).get }
-      end
-      alias referenceUnitRatedAirFlow referenceUnitRatedAirFlowRate
-    end
-
     class SupplyAirflowRatioField
       attr_reader :heating_ratio, :cooling_ratio
 
@@ -1711,27 +1673,6 @@ if Version::UseEPModel
           performance.name.to_s.casecmp(performance_name).zero?
         end
         EPModelCompatibility::OptionalFacade.new(object.nil? ? nil : EPModelCompatibility::UnitarySystemPerformanceMultispeed.from_workspace_object(model, object))
-      end
-    end
-
-    # Native speeds materializes transient SpeedData objects and can crash.
-    # Read the fields used by HPXML directly from the coil's ordered IDF groups.
-    { OpenStudio::EPModel::CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit => 'Heating',
-      OpenStudio::EPModel::CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit => 'Cooling' }.each do |coil_class, mode|
-      coil_class.define_method(:speeds) do
-        fields = iddObject.extensibleGroup.map(&:name).each_with_index.to_h
-        extensibleGroups.map { |group| EPModelCompatibility::WaterToAirHeatPumpSpeed.new(group, fields, mode) }
-      end
-    end
-
-    # EPModel SDK gap: TableLookup#independentVariables returns a SWIG vector with no Ruby accessors.
-    OpenStudio::EPModel::TableLookup.define_method(:independentVariables) do
-      variable_list = getTarget(iddObject.getFieldIndex('Independent Variable List Name').get)
-      next [] unless variable_list.is_initialized
-
-      variable_list.get.extensibleGroups.map do |group|
-        target = group.to_WorkspaceExtensibleGroup.get.getTarget(0)
-        model.getTableIndependentVariable(target.get.handle).get
       end
     end
 
@@ -2217,109 +2158,6 @@ if Version::UseEPModel
     end
 
     # --------------------------------------------------------------------------------------------------------------------
-    # Electric load centers, generators, and storage
-    # --------------------------------------------------------------------------------------------------------------------
-
-    # Electric load center, battery, and microturbine accessors missing from EPModel. Like OpenStudio 3.x, the storage
-    # power fraction schedule setters supply Fractional type limits to schedules without them.
-    load_center = OpenStudio::EPModel::ElectricLoadCenterDistribution
-    define_pointer_setters(load_center, { setElectricalStorage: 'Electrical Storage Object Name',
-                                          setStorageChargePowerFractionSchedule: ['Storage Charge Power Fraction Schedule Name', 'Fractional'],
-                                          setStorageDischargePowerFractionSchedule: ['Storage Discharge Power Fraction Schedule Name', 'Fractional'],
-                                          setStorageConverter: 'Storage Converter Object Name' }, strict: true)
-    define_target_getters(load_center, { inverter: ['Inverter Name'], electricalStorage: ['Electrical Storage Object Name'],
-                                         storageChargePowerFractionSchedule: ['Storage Charge Power Fraction Schedule Name', :to_Schedule, OpenStudio::EPModel::OptionalSchedule],
-                                         storageDischargePowerFractionSchedule: ['Storage Discharge Power Fraction Schedule Name', :to_Schedule, OpenStudio::EPModel::OptionalSchedule],
-                                         storageConverter: ['Storage Converter Object Name', :to_ElectricLoadCenterStorageConverter,
-                                                            OpenStudio::EPModel::OptionalElectricLoadCenterStorageConverter] })
-    define_pointer_setters(OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery, { setThermalZone: 'Zone Name' })
-    define_target_getters(OpenStudio::EPModel::ElectricLoadCenterStorageLiIonNMCBattery,
-                          { thermalZone: ['Zone Name', :to_ThermalZone, OpenStudio::EPModel::OptionalThermalZone] })
-    define_pointer_setters(OpenStudio::EPModel::GeneratorMicroTurbine,
-                           { setElectricalPowerFunctionofTemperatureandElevationCurve: 'Electrical Power Function of Temperature and Elevation Curve Name',
-                             setElectricalEfficiencyFunctionofTemperatureCurve: 'Electrical Efficiency Function of Temperature Curve Name',
-                             setElectricalEfficiencyFunctionofPartLoadRatioCurve: 'Electrical Efficiency Function of Part Load Ratio Curve Name' }, strict: true)
-
-    native_generator_pv_watts_new = OpenStudio::EPModel::GeneratorPVWatts.method(:new)
-    OpenStudio::EPModel::GeneratorPVWatts.define_singleton_method(:new) do |*args|
-      next native_generator_pv_watts_new.call(*args) if args.length != 2
-
-      model, capacity = args
-      generator = native_generator_pv_watts_new.call(model)
-      unless generator.setDCSystemCapacity(capacity)
-        generator.remove
-        raise 'Failed to set GeneratorPVWatts DC system capacity.'
-      end
-
-      generator
-    end
-
-    unless load_center.method_defined?(:setInverter)
-      load_center.define_method(:setInverter) do |inverter|
-        raise "Could not attach inverter to '#{name}'." unless EPModelCompatibility.set_pointer(self, 'Inverter Name', inverter)
-
-        # Direct IDF export does not infer a DC bus from the inverter.
-        if isElectricalBussTypeDefaulted && !setElectricalBussType('DirectCurrentWithInverter')
-          raise "Could not set the electrical bus type for '#{name}'."
-        end
-
-        true
-      end
-    end
-
-    unless load_center.method_defined?(:generators)
-      load_center.define_method(:generators) do
-        list = getTarget(iddObject.getFieldIndex('Generator List Name').get)
-        next [] unless list.is_initialized
-
-        list.get.extensibleGroups.map do |group|
-          group.to_WorkspaceExtensibleGroup.get.getTarget(0).get
-        end
-      end
-    end
-
-    unless load_center.method_defined?(:addGenerator)
-      load_center.define_method(:addGenerator) do |generator|
-        case generator
-        when OpenStudio::EPModel::GeneratorMicroTurbine
-          rated_power = generator.referenceElectricalPowerOutput
-        when OpenStudio::EPModel::GeneratorPVWatts
-          rated_power = generator.dcSystemCapacity
-        else
-          raise ArgumentError, 'The EPModel addGenerator shim supports only microturbines and PVWatts generators.'
-        end
-
-        if isGeneratorOperationSchemeTypeDefaulted && !setGeneratorOperationSchemeType('Baseload')
-          raise "Could not set the generator operation scheme for '#{name}'."
-        end
-
-        list_index = iddObject.getFieldIndex('Generator List Name').get
-        list = getTarget(list_index)
-        if list.is_initialized
-          generator_list = list.get
-        else
-          idf_object = OpenStudio::IdfObject.new('ElectricLoadCenter:Generators'.to_IddObjectType)
-          idf_object.setName("#{name} Generators")
-          generator_list = model.addObject(idf_object).get
-          unless setPointer(list_index, generator_list.handle)
-            generator_list.remove
-            raise "Could not attach a generator list to '#{name}'."
-          end
-        end
-
-        group = generator_list.pushExtensibleGroup.to_WorkspaceExtensibleGroup.get
-        unless group.setPointer(0, generator.handle) &&
-               group.setString(1, generator.iddObject.name.to_s) &&
-               group.setDouble(2, rated_power)
-          generator_list.eraseExtensibleGroup(group.groupIndex)
-          raise "Could not add generator '#{generator.name}' to '#{name}'."
-        end
-
-        true
-      end
-    end
-
-    # --------------------------------------------------------------------------------------------------------------------
     # EMS and output objects
     # --------------------------------------------------------------------------------------------------------------------
 
@@ -2436,20 +2274,6 @@ if Version::UseEPModel
     # --------------------------------------------------------------------------------------------------------------------
     # Model-level getters, cloning, and Model#addObjects
     # --------------------------------------------------------------------------------------------------------------------
-
-    # EPModel SDK bug: these native Model#get<Class>s collection getters segfault when the model contains that class
-    # (the two water-to-air cooling coils are precautionary); rebuild them from getObjectsByType plus the single-object getter.
-    [:BoilerHotWater, :CoilCoolingDXMultiSpeed, :CoilCoolingDXSingleSpeed, :CoilCoolingWaterToAirHeatPumpEquationFit,
-     :CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit, :CoilHeatingDXMultiSpeed, :CoilHeatingDXSingleSpeed,
-     :CoilHeatingElectric, :CoilHeatingElectricMultiStage, :CoilHeatingGas, :CoilWaterHeatingDesuperheater,
-     :ElectricLoadCenterDistribution, :ElectricLoadCenterStorageConverter, :GroundHeatExchangerVertical,
-     :PumpVariableSpeed, :SolarCollectorFlatPlateWater, :SolarCollectorIntegralCollectorStorage].each do |class_name|
-      model_class = OpenStudio::EPModel.const_get(class_name)
-      single_getter = "get#{class_name}"
-      OpenStudio::EPModel::Model.define_method("#{single_getter}s") do
-        getObjectsByType(model_class.iddObjectType).map { |object| send(single_getter, object.handle).get }
-      end
-    end
 
     unless OpenStudio::EPModel::Model.method_defined?(:getModelObjects)
       OpenStudio::EPModel::Model.define_method(:getModelObjects) do

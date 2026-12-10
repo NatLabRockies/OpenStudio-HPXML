@@ -16,7 +16,7 @@ concurrency:
 
 env:
   OS_VERSION: "4.0.0-alpha"
-  OS_SHA: 6476b9d57a
+  OS_SHA: cf900302db
   OS_URL: https://github.com/joseph-robertson/OpenStudio/releases/download
 
 jobs:
