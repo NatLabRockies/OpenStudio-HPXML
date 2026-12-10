@@ -2126,14 +2126,24 @@ module Constructions
       # Get heating/cooling setpoints for the simulation start
       htg_setpoint_sch = setpoint_sch.heatingSetpointTemperatureSchedule.get
       if htg_setpoint_sch.to_ScheduleRuleset.is_initialized
-        htg_day_sch = htg_setpoint_sch.to_ScheduleRuleset.get.getDaySchedules(sim_begin_date, sim_begin_date)[0]
+        htg_ruleset = htg_setpoint_sch.to_ScheduleRuleset.get
+        if Version::UseEPModel
+          htg_day_sch = htg_ruleset.getDaySchedule(sim_begin_date)
+        else
+          htg_day_sch = htg_ruleset.getDaySchedules(sim_begin_date, sim_begin_date)[0]
+        end
         heat_setpoint = UnitConversions.convert(htg_day_sch.values[0], 'C', 'F')
       else
         heat_setpoint = schedules_file.schedules[SchedulesFile::Columns[:HeatingSetpoint].name][sim_begin_hour]
       end
       clg_setpoint_sch = setpoint_sch.coolingSetpointTemperatureSchedule.get
       if clg_setpoint_sch.to_ScheduleRuleset.is_initialized
-        clg_day_sch = clg_setpoint_sch.to_ScheduleRuleset.get.getDaySchedules(sim_begin_date, sim_begin_date)[0]
+        clg_ruleset = clg_setpoint_sch.to_ScheduleRuleset.get
+        if Version::UseEPModel
+          clg_day_sch = clg_ruleset.getDaySchedule(sim_begin_date)
+        else
+          clg_day_sch = clg_ruleset.getDaySchedules(sim_begin_date, sim_begin_date)[0]
+        end
         cool_setpoint = UnitConversions.convert(clg_day_sch.values[0], 'C', 'F')
       else
         cool_setpoint = schedules_file.schedules[SchedulesFile::Columns[:CoolingSetpoint].name][sim_begin_hour]
@@ -3087,7 +3097,11 @@ class Construction
       surface.setConstruction(constr)
 
       # Assign reverse construction to adjacent surface as needed
-      next if surface.is_a?(OpenStudio::Model::SubSurface) || surface.is_a?(OpenStudio::Model::InternalMassDefinition) || (not surface.adjacentSurface.is_initialized)
+      is_internal_mass_definition = false
+      if not Version::UseEPModel
+        is_internal_mass_definition = surface.is_a?(OpenStudio::Model::InternalMassDefinition)
+      end
+      next if surface.is_a?(OpenStudio::Model::SubSurface) || is_internal_mass_definition || (not surface.adjacentSurface.is_initialized)
 
       if revconstr.nil?
         revconstr = constr.reverseConstruction

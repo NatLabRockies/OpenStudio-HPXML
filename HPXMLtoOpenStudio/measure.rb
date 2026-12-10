@@ -132,6 +132,9 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
 
       # Do these once upfront for the entire HPXML object
       weather = process_weather(runner, hpxml, args)
+      if Version::UseEPModel
+        runner.setLastEpwFilePath(File.expand_path(weather.epw_path))
+      end
       hpxml_sch_map, design_loads_results_out = process_defaults_schedules_emissions_files(runner, weather, hpxml, args)
 
       # Write updated HPXML object (w/ defaults) to file for inspection
@@ -164,6 +167,10 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
       Outputs.create_custom_electricity_meters(model)
       if args[:ems_debug]
         Outputs.apply_ems_debug_output(model)
+      end
+      if Version::UseEPModel
+        # The OpenStudio 4.0 workflow runs EnergyPlus on the post-measure model as is, so map it to valid EnergyPlus input here
+        EPModelCompatibility.normalize_workspace(model, model)
       end
 
       # Write output files

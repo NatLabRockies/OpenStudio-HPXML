@@ -429,9 +429,13 @@ module Model
   def self.add_plant_loop(model, name:, fluid_type: EPlus::FluidWater, glycol_concentration: 50, volume: nil, min_temp: nil, max_temp: nil, max_flow_rate: nil)
     plant_loop = OpenStudio::Model::PlantLoop.new(model)
     plant_loop.setName(name)
-    plant_loop.setFluidType(fluid_type)
-    if fluid_type == EPlus::FluidPropyleneGlycol
-      plant_loop.setGlycolConcentration(glycol_concentration)
+    if Version::UseEPModel && fluid_type == EPlus::FluidPropyleneGlycol
+      plant_loop.setGlycolFluidType(fluid_type, glycol_concentration)
+    else
+      plant_loop.setFluidType(fluid_type)
+      if fluid_type == EPlus::FluidPropyleneGlycol
+        plant_loop.setGlycolConcentration(glycol_concentration)
+      end
     end
     plant_loop.setMinimumLoopTemperature(min_temp) unless min_temp.nil?
     plant_loop.setMaximumLoopTemperature(max_temp) unless max_temp.nil?
@@ -859,7 +863,9 @@ module Model
     sch.setRowstoSkipatTop(rows_to_skip)
     sch.setNumberofHoursofData(num_hours)
     sch.setMinutesperItem(mins_per_item)
-    sch.setTranslateFileWithRelativePath(true)
+    if not Version::UseEPModel
+      sch.setTranslateFileWithRelativePath(true) # Deprecated in OpenStudio 4.0 (Schedule:File is no longer translated)
+    end
     sch.setInterpolatetoTimestep(true)
     add_schedule_type_limits(model, schedule: sch, limits: limits)
     return sch
@@ -972,7 +978,9 @@ module Model
   # @param comp_type_and_control [Array<String, String>] The type of component and its control type
   # @return [OpenStudio::Model::EnergyManagementSystemActuator] The model object
   def self.add_ems_actuator(name:, model_object:, comp_type_and_control:)
-    if model_object.to_SpaceLoadInstance.is_initialized
+    if Version::UseEPModel
+      act = OpenStudio::Model::EnergyManagementSystemActuator.new(model_object, *comp_type_and_control)
+    elsif model_object.to_SpaceLoadInstance.is_initialized
       act = OpenStudio::Model::EnergyManagementSystemActuator.new(model_object, *comp_type_and_control, model_object.space.get)
     else
       act = OpenStudio::Model::EnergyManagementSystemActuator.new(model_object, *comp_type_and_control)
@@ -1231,7 +1239,7 @@ module Model
     unique_object_map.each do |idd_obj, osm_class|
       first_model_object_by_type = nil
       hpxml_osm_map.values.each do |unit_model|
-        next if unit_model.getObjectsByType(idd_obj.to_IddObjectType).empty?
+        next if unit_model.getObjectsByType(OpenStudio::Model.const_get(osm_class).iddObjectType).empty?
 
         model_object = unit_model.send("get#{osm_class}")
 
@@ -1442,7 +1450,8 @@ module Model
     end
 
     unit_model.getEnergyManagementSystemOutputVariables.each do |output_variable|
-      next if output_variable.emsVariableObject.is_initialized
+      # OpenStudio 3.12 output variables made with an EMS object follow its renames; EPModel's only store the Erl name
+      next if !Version::UseEPModel && output_variable.emsVariableObject.is_initialized
 
       new_ems_variable_name = make_unit_variable_name(output_variable.emsVariableName, unit_number)
       ems_map[output_variable.emsVariableName.to_s] = new_ems_variable_name
