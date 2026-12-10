@@ -17,11 +17,10 @@ require 'fileutils'
 # @param debug [Boolean] If true, reports info statements from the runner results
 # @param run_measures_only [Boolean] True applies only OpenStudio Model measures, skipping IDF generation and the simulation
 # @param skip_simulation [Boolean] True applies the OpenStudio Model measures and generates the IDF, but skips the simulation
-# @param ep_input_format [String] EnergyPlus input file format (idf, epjson)
 # @param suppress_print [Boolean] True reduces printed workflow output
 # @return [Hash] Map of 'success' and 'runner' results
 def run_hpxml_workflow(rundir, measures, measures_dir, debug: false, run_measures_only: false,
-                       skip_simulation: false, ep_input_format: 'idf', suppress_print: false)
+                       skip_simulation: false, suppress_print: false)
   rm_path(rundir)
   FileUtils.mkdir_p(rundir)
 
@@ -88,16 +87,8 @@ def run_hpxml_workflow(rundir, measures, measures_dir, debug: false, run_measure
   apply_energyplus_output_requests(measures_dir, measures, runner, model, workspace)
 
   # Write to file
-  if ep_input_format == 'idf'
-    ep_input_filename = 'in.idf'
-    File.open(File.join(rundir, ep_input_filename), 'w') { |f| f << workspace.to_s }
-  elsif ep_input_format == 'epjson'
-    ep_input_filename = 'in.epJSON'
-    json = OpenStudio::EPJSON::toJSONString(workspace.toIdfFile)
-    File.open(File.join(rundir, ep_input_filename), 'w') { |f| f << json.to_s }
-  else
-    fail "Unexpected ep_input_format: #{ep_input_format}."
-  end
+  ep_input_filename = 'in.idf'
+  File.open(File.join(rundir, ep_input_filename), 'w') { |f| f << workspace.to_s }
 
   if skip_simulation
     return { success: success, runner: runner }
@@ -330,14 +321,19 @@ end
 # @param measure_rb_path [String] Path of an OpenStudio measure's measure.rb file
 # @return [Class] OpenStudio measure class instance
 def get_measure_instance(measure_rb_path)
-  # Parse XML file for class name
+  # Parse XML file for class name (cached per path)
   # Avoid REXML for performance reasons
-  measure_class = nil
-  File.readlines(measure_rb_path.sub('.rb', '.xml')).each do |xml_line|
-    next unless xml_line.include? '<class_name>'
+  $measure_class_name_cache ||= {}
+  measure_rb_path = File.absolute_path(measure_rb_path) # avoid collisions between relative paths
+  measure_class = $measure_class_name_cache[measure_rb_path]
+  if measure_class.nil?
+    File.readlines(measure_rb_path.sub('.rb', '.xml')).each do |xml_line|
+      next unless xml_line.include? '<class_name>'
 
-    measure_class = xml_line.gsub('<class_name>', '').gsub('</class_name>', '').strip
-    break
+      measure_class = xml_line.gsub('<class_name>', '').gsub('</class_name>', '').strip
+      break
+    end
+    $measure_class_name_cache[measure_rb_path] = measure_class
   end
   # Create new instance
   require File.absolute_path(measure_rb_path)

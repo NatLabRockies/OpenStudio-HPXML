@@ -255,7 +255,7 @@ module Waterheater
     Model.add_ems_program_calling_manager(
       model,
       name: "#{hpwh_ctrl_program.name} manager",
-      calling_point: 'InsideHVACSystemIterationLoop',
+      calling_point: 'BeginZoneTimestepAfterInitHeatBalance',
       ems_programs: [hpwh_ctrl_program, hpwh_zone_heat_gain_program]
     )
 
@@ -1090,7 +1090,7 @@ module Waterheater
     tank.setEndUseSubcategory('Domestic Hot Water')
     tank.setTankVolume(UnitConversions.convert(v_actual, 'gal', 'm^3'))
     tank.setTankHeight(h_tank)
-    tank.setMaximumTemperatureLimit(90)
+    tank.setMaximumTemperatureLimit(99)
     tank.setHeaterPriorityControl('MasterSlave')
     tank.heater1SetpointTemperatureSchedule.remove
     tank.setHeater1SetpointTemperatureSchedule(hpwh_top_element_sp)
@@ -1948,7 +1948,7 @@ module Waterheater
       water_heater.setEndUseSubcategory('Domestic Hot Water')
       water_heater.setTankVolume(UnitConversions.convert(act_vol, 'gal', 'm^3'))
       water_heater.setTankHeight(h_tank)
-      water_heater.setMaximumTemperatureLimit(90)
+      water_heater.setMaximumTemperatureLimit(99)
       water_heater.setHeaterPriorityControl('MasterSlave')
       water_heater.setHeater1Capacity(UnitConversions.convert(cap, 'Btu/hr', 'W'))
       water_heater.setHeater1Height((1.0 - (4 - 0.5) / 15) * h_tank) # in the 4th node of a 15-node tank (counting from top); height of upper element based on TRNSYS assumptions for an ERWH

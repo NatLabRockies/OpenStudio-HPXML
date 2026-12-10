@@ -541,13 +541,7 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
       Model.add_output_variable(model, key_value: '*', variable_name: 'Zone Mean Air Temperature', reporting_frequency: args[:timeseries_frequency])
 
       # For reporting temperature-scheduled spaces timeseries temperatures.
-      keys = [HPXML::LocationOtherHeatedSpace,
-              HPXML::LocationOtherMultifamilyBufferSpace,
-              HPXML::LocationOtherNonFreezingSpace,
-              HPXML::LocationOtherHousingUnit,
-              HPXML::LocationExteriorWall,
-              HPXML::LocationUnderSlab]
-      keys.each do |key|
+      HPXML::scheduled_locations.each do |key|
         schedules = @model.getScheduleConstants.select { |sch| sch.additionalProperties.getFeatureAsString('ObjectType').to_s == key }
         next if schedules.empty?
 
@@ -1181,9 +1175,7 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
       end
 
       # Scheduled temperatures
-      [HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace,
-       HPXML::LocationOtherNonFreezingSpace, HPXML::LocationOtherHousingUnit,
-       HPXML::LocationExteriorWall, HPXML::LocationUnderSlab].each do |sch_location|
+      HPXML::scheduled_locations.each do |sch_location|
         @model.getScheduleConstants.each do |schedule|
           next unless schedule.additionalProperties.getFeatureAsString('ObjectType').to_s == sch_location
 
@@ -2038,11 +2030,6 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
         data.delete_at(1) # Remove units, added to header data above
         data.delete_at(0) # Remove series name, added to header data above
 
-        # DView requires a units string to display a variable, but some EnergyPlus output
-        # variables (like Runtime Fractions) don't have units. So we specify them as
-        # unitless for DView.
-        header_data[-1].map! { |units| units.empty? ? 'unitless' : units }
-
         # Apply daylight savings
         if args[:timeseries_frequency] == EPlus::TimeseriesFrequencyTimestep || args[:timeseries_frequency] == EPlus::TimeseriesFrequencyHourly
           if @hpxml_bldgs[0].dst_observed
@@ -2200,9 +2187,9 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
 
     msgpack_timeseries_name = EPlus::get_msgpack_timeseries_name(timeseries_frequency)
     timeseries_data = @msgpackData['MeterData'][msgpack_timeseries_name]
-    cols = timeseries_data['Cols']
-    rows = timeseries_data['Rows']
-    indexes = cols.each_index.select { |i| meter_names.include? cols[i]['Variable'] }
+    col_indexes = get_msgpack_col_indexes(timeseries_data)
+    indexes = meter_names.uniq.flat_map { |m| col_indexes.fetch(m, []) }.sort
+    rows = get_msgpack_row_values(timeseries_data)
     vals = [0.0] * rows.size
 
     # Calculate whether we need to shift values once up front
@@ -2229,7 +2216,6 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
     end
 
     rows.each_with_index do |row, row_idx|
-      row = row[row.keys[0]]
       indexes.each_with_index do |i, idx|
         if shift_values[idx]
           vals[row_idx - 1] += row[i] * unit_conv + unit_adder
@@ -2239,6 +2225,40 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
       end
     end
     return vals
+  end
+
+  # Returns a map of msgpack column variable name => column indexes (cached).
+  #
+  # @param msgpack_data [Hash] Raw E+ MessagePack timeseries data (with 'Cols' and 'Rows')
+  # @return [Hash] Map of variable name => Array of column indexes
+  def get_msgpack_col_indexes(msgpack_data)
+    @msgpack_col_indexes ||= {}.compare_by_identity
+    return @msgpack_col_indexes[msgpack_data] ||= begin
+      h = {}
+      msgpack_data['Cols'].each_with_index { |col, i| (h[col['Variable']] ||= []) << i }
+      h
+    end
+  end
+
+  # Returns the msgpack row values without the timestamp keys (cached).
+  #
+  # @param msgpack_data [Hash] Raw E+ MessagePack timeseries data (with 'Cols' and 'Rows')
+  # @return [Array<Array<Double>>] Row values
+  def get_msgpack_row_values(msgpack_data)
+    @msgpack_row_values ||= {}.compare_by_identity
+    return @msgpack_row_values[msgpack_data] ||= msgpack_data['Rows'].map { |row| row.first[1] }
+  end
+
+  # Returns the msgpack data transposed into columns (cached).
+  #
+  # @param msgpack_data [Hash] Raw E+ MessagePack timeseries data (with 'Cols' and 'Rows')
+  # @return [Array<Array<Double>>] Column values
+  def get_msgpack_columns(msgpack_data)
+    @msgpack_columns ||= {}.compare_by_identity
+    return @msgpack_columns[msgpack_data] ||= begin
+      rows = get_msgpack_row_values(msgpack_data)
+      rows.empty? ? Array.new(msgpack_data['Cols'].size) { [] } : rows.transpose
+    end
   end
 
   # Retrieves the total timeseries values for the specified output variables from the EnergyPlus msgpack output file.
@@ -2274,15 +2294,14 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
       msgpack_data = @msgpackDataTimeseries
     end
     neg = is_negative ? -1.0 : 1.0
-    keys_vars = key_values.zip(variables).map { |k, v| "#{k}:#{v}" }
-    cols = msgpack_data['Cols']
-    rows = msgpack_data['Rows']
-    indexes = cols.each_index.select { |i| keys_vars.include? cols[i]['Variable'] }
-    vals = [0.0] * rows.size
-    rows.each_with_index do |row, row_idx|
-      row = row[row.keys[0]]
-      indexes.each do |i|
-        vals[row_idx] += (row[i] * unit_conv + unit_adder) * neg
+    keys_vars = key_values.zip(variables).map { |k, v| "#{k}:#{v}" }.uniq
+    col_indexes = get_msgpack_col_indexes(msgpack_data)
+    indexes = keys_vars.flat_map { |kv| col_indexes.fetch(kv, []) }.sort
+    columns = get_msgpack_columns(msgpack_data)
+    vals = [0.0] * msgpack_data['Rows'].size
+    indexes.each do |i|
+      columns[i].each_with_index do |v, row_idx|
+        vals[row_idx] += (v * unit_conv + unit_adder) * neg
       end
     end
 
@@ -2326,6 +2345,7 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
 
       keys << col['Variable'].split(':')[0..-2].join(':')
       units = col['Units']
+      units = 'unitless' if units.empty?
     end
 
     return keys, units
@@ -2346,7 +2366,9 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
     timeseries_data['Cols'].each do |col|
       next unless col['Variable'] == meter_name
 
-      return col['Units']
+      units = col['Units']
+      units = 'unitless' if units.empty?
+      return units
     end
 
     return

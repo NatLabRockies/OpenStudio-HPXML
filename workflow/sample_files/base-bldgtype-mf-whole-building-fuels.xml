@@ -49,9 +49,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -386,7 +383,6 @@
             <SystemIdentifier id='WaterHeatingSystem1'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>
@@ -549,9 +545,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit_2.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -886,7 +879,6 @@
             <SystemIdentifier id='WaterHeatingSystem1_2'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>
@@ -1049,9 +1041,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit_3.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -1291,7 +1280,6 @@
             <SystemIdentifier id='WaterHeatingSystem1_3'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>
@@ -1454,9 +1442,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit_4.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -1696,7 +1681,6 @@
             <SystemIdentifier id='WaterHeatingSystem1_4'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>
@@ -1859,9 +1843,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit_5.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -2149,7 +2130,6 @@
             <SystemIdentifier id='WaterHeatingSystem1_5'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>
@@ -2312,9 +2292,6 @@
           <ConditionedFloorArea>1200.0</ConditionedFloorArea>
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
-        <extension>
-          <SchedulesFilePath>../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-stochastic-mf-unit_6.csv</SchedulesFilePath>
-        </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
         <ClimateZoneIECC>
@@ -2602,7 +2579,6 @@
             <SystemIdentifier id='WaterHeatingSystem1_6'/>
             <FuelType>propane</FuelType>
             <WaterHeaterType>instantaneous water heater</WaterHeaterType>
-            <Location>conditioned space</Location>
             <FractionDHWLoadServed>1.0</FractionDHWLoadServed>
             <UniformEnergyFactor>0.82</UniformEnergyFactor>
           </WaterHeatingSystem>

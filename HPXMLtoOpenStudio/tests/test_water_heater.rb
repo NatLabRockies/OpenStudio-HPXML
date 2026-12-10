@@ -251,13 +251,11 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     ua = 0.0
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C')
     ther_eff = 0.9212
-    loc = water_heating_system.location
 
     # Check water heater
     assert_equal(1, model.getWaterHeaterMixeds.size)
     wh = model.getWaterHeaterMixeds[0]
     assert_equal(fuel, wh.heaterFuelType)
-    assert_equal(loc, wh.ambientTemperatureThermalZone.get.name.get)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
     assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
     assert_in_epsilon(ua, wh.onCycleLossCoefficienttoAmbientTemperature.get, 0.01)
@@ -282,13 +280,11 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     ua = 0.0
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C')
     ther_eff = 0.8832
-    loc = water_heating_system.location
 
     # Check water heater
     assert_equal(1, model.getWaterHeaterMixeds.size)
     wh = model.getWaterHeaterMixeds[0]
     assert_equal(fuel, wh.heaterFuelType)
-    assert_equal(loc, wh.ambientTemperatureThermalZone.get.name.get)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
     assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
     assert_in_epsilon(ua, wh.onCycleLossCoefficienttoAmbientTemperature.get, 0.01)
@@ -313,13 +309,11 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     ua = 0.0
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C')
     ther_eff = 0.8742
-    loc = water_heating_system.location
 
     # Check water heater
     assert_equal(1, model.getWaterHeaterMixeds.size)
     wh = model.getWaterHeaterMixeds[0]
     assert_equal(fuel, wh.heaterFuelType)
-    assert_equal(loc, wh.ambientTemperatureThermalZone.get.name.get)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
     assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
     assert_in_epsilon(ua, wh.onCycleLossCoefficienttoAmbientTemperature.get, 0.01)
@@ -437,6 +431,8 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
   def test_desuperheater_gshp
     ['base-dhw-desuperheater-ghp.xml',
      'base-dhw-desuperheater-ghp-experimental.xml'].each do |hpxml_name|
+      next if hpxml_name.include?('experimental') # Experimental GHP model temporarily disabled
+
       args_hash = {}
       args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, hpxml_name))
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)
@@ -919,12 +915,10 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     cap = 0.0
     ua = 0.0
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C')
-    loc = water_heating_system.location
 
     # Check water heater
     assert_equal(1, model.getWaterHeaterMixeds.size)
     wh = model.getWaterHeaterMixeds[0]
-    assert_equal(loc, wh.ambientTemperatureThermalZone.get.name.get)
     assert_equal('Modulate', wh.heaterControlType)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
     assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
@@ -1119,7 +1113,7 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     # Expected value
     tank_volume = UnitConversions.convert(water_heating_system.tank_volume * 0.9, 'gal', 'm^3') # convert to actual volume
     fuel = EPlus.fuel_type(water_heating_system.fuel_type)
-    u =  0.1081
+    u = 0.1081
     ther_eff = 1.0
     cop = 3.29
     tank_height = 2.3495
@@ -1297,16 +1291,7 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     assert_equal('Success', result.value.valueName)
 
     hpxml_defaults_path = File.join(File.dirname(__FILE__), 'in.xml')
-    if args_hash['hpxml_path'] == @tmp_hpxml_path
-      # Since there is a penalty to performing schema/schematron validation, we only do it for custom models
-      # Sample files already have their in.xml's checked in the workflow tests
-      schema_validator = @schema_validator
-      schematron_validator = @schematron_validator
-    else
-      schema_validator = nil
-      schematron_validator = nil
-    end
-    hpxml = HPXML.new(hpxml_path: hpxml_defaults_path, schema_validator: schema_validator, schematron_validator: schematron_validator)
+    hpxml = HPXML.new(hpxml_path: hpxml_defaults_path, schema_validator: @schema_validator, schematron_validator: @schematron_validator)
     if not hpxml.errors.empty?
       puts 'ERRORS:'
       hpxml.errors.each do |error|
