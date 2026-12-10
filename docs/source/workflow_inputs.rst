@@ -3684,8 +3684,8 @@ Each hydronic distribution system is entered as a ``/HPXML/Building/BuildingDeta
   ==========================================================================================  =======  =======  ==========================  ========  =========  ====================================
 
   .. [#] HydronicDistributionType choices are "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop".
-  .. [#] If SupplyTemperature not provided, defaults to 180F if ReturnTemperature not provided, otherwise ReturnTemperature + 20F.
-  .. [#] If ReturnTemperature not provided, defaults to SupplyTemperature - 20F.
+  .. [#] If SupplyTemperature not provided, defaults to 180F if ReturnTemperature not provided, otherwise min(max(ReturnTemperature + 20F, 90), 200).
+  .. [#] If ReturnTemperature not provided, defaults to max(SupplyTemperature - 20F, 40).
   .. [#] HotWaterPipingBtuh should only be provided when hydronic distribution pipes run through unconditioned spaces.
          When provided, it can be calculated according to Manual J Section 26.
 
