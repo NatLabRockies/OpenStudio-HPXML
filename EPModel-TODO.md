@@ -90,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 936 API methods in the table:
+**Coverage** of the 937 API methods in the table:
 
-- **Native EPModel?:** 774 (82.7%)
-- **Works As-Is?:** 695 (74.3%)
+- **Native EPModel?:** 775 (82.7%)
+- **Works As-Is?:** 695 (74.2%)
 
 Recount after editing the table:
 
@@ -269,6 +269,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ElectricLoadCenterDistribution#storageDischargePowerFractionSchedule` | Yes | Yes | `resources/vehicle.rb` |  |
 | `ElectricLoadCenterStorageLiIonNMCBattery#setThermalZone` | Yes | Yes | `resources/battery.rb`, `tests/test_battery.rb` |  |
 | `ElectricLoadCenterStorageLiIonNMCBattery#thermalZone` | Yes | Yes | `resources/battery.rb`, `tests/test_battery.rb` |  |
+| `EnergyManagementSystemActuator#actuatedComponent` | Yes |  | `resources/airflow.rb` | Native resolves the component by its name, so for an OtherEquipment it can return the same-named OtherEquipment:Definition (losing the shared mech vent preconditioning `HPXML_ID` and system uses, nondeterministically). The shim returns the component recorded by the constructor shim. |
 | `EnergyManagementSystemActuator#name` | Yes | Yes | `resources/airflow.rb`, `resources/hotwater_appliances.rb`, `resources/hvac.rb`, `resources/waterheater.rb` |  |
 | `EnergyManagementSystemActuator#setName` | Yes | Yes | `resources/model.rb` |  |
 | `EnergyManagementSystemActuator.new(model_object, component_type, control_type)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | EPModel path uses the constructor without a space argument; OpenStudio 3.12 retains its SpaceLoadInstance branch. EPModel stores the actuated component name as text, so the constructor shim adds [rename tracking](#recurring-terms). |

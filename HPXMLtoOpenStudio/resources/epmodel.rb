@@ -2193,6 +2193,21 @@ if Version::UseEPModel
         actuator
       end
     end)
+    # The native getter resolves the component by name, which can return another object sharing it (e.g., the
+    # OtherEquipment:Definition named like its OtherEquipment), so prefer the recorded component handle.
+    OpenStudio::EPModel::EnergyManagementSystemActuator.prepend(Module.new do
+      def actuatedComponent
+        component_handle = EPModelCompatibility::ActuatedComponentHandles[handle.to_s]
+        component = component_handle.nil? ? nil : model.getObject(OpenStudio.toUUID(component_handle))
+        if component&.is_initialized
+          getter = "get#{component.get.iddObject.type.valueName.delete('_')}"
+          typed_component = model.respond_to?(getter) ? model.send(getter, component.get.handle) : nil
+          return typed_component if typed_component.respond_to?(:is_initialized) && typed_component.is_initialized
+        end
+
+        super
+      end
+    end)
 
     # EPModel stores the trend variable's EMS variable by its Erl name, so it doesn't follow renames as in OpenStudio
     # 3.12. Record the object handle so the addObjects shim can refresh the name after prefix_object_names.
