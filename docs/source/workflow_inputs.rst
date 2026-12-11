@@ -395,7 +395,7 @@ For these simulations:
 
 - Surfaces can be defined adjacent to generic SFA/MF spaces (e.g., "other housing unit" or "other multifamily buffer space") with assumed temperature profiles (see :ref:`hpxml_locations`).
 - Various building components (e.g., ducts, water heaters, appliances) can be located in these SFA/MF spaces.
-- Shared systems (HVAC, water heating, mechanical ventilation, etc.) serving multiple dwelling units can be defined, in which these systems are approximated as individual systems with efficiency adjustments to estimate the energy use attributed to the unit.
+- Shared systems (HVAC, water heating, mechanical ventilation, etc.) serving multiple dwelling units can be defined, in which these systems are approximated as in-unit systems with efficiency adjustments to estimate the energy use attributed to the unit.
 - Energy use attributed only to the dwelling unit is calculated.
 
 .. _bldg_type_whole_mf_buildings:
@@ -421,9 +421,10 @@ For these simulations:
 - Unit multipliers (using the ``NumberofUnits`` element; see :ref:`building_construction`) can be specified to model *unique* dwelling units, rather than *all* dwelling units, reducing simulation runtime.
 - Inter-unit heat transfer can be modeled by using the ``SystemIdentifier/@sameas`` attribute on a wall, foundation wall, rim joist, or floor that points to the other corresponding surface. For example, the wall of the second dwelling unit may reference a wall of the first dwelling unit. When the ``@sameas`` attribute is used, no other properties should be specified for that surface. See the ``base-bldgtype-mf-whole-building-inter-unit-heat-transfer.xml`` sample file for an example.
 - Adjacent SFA/MF common spaces are still modeled using assumed temperature profiles, not as separate thermal zones. This may change in the future. (As a workaround, common spaces can be modeled as separate thermal zones by describing them as separate dwelling units -- i.e., ``Building`` elements -- and describing them as "conditioned space" or "basement - conditioned". Each common space can then be described with the full detail allowed for dwelling units -- i.e., HVAC systems, infiltration, lighting, plug loads, etc. Inter-unit heat transfer, particularly between common space units and dwelling units, should be specified as described above. See the ``base-bldgtype-mf-whole-building-common-spaces.xml`` sample file for an example.)
-- Shared systems are often still modeled as individual systems, not shared systems connected to multiple dwelling unit. This may change in the future. The only shared systems explicitly modeled are:
+- Shared systems are typically approximated using in-unit system models (as described in :ref:`bldg_type_dwelling_units`). This may change in the future. The only exceptions where shared systems are explicitly modeled and connected to multiple dwelling units are:
 
   - :ref:`hvac_heating_shared_boiler_whole_building`
+  - Note: The explicitly modeled shared systems are assumed to serve 100% of the heating and/or cooling load of each dwelling unit they're connected to, so they cannot currently be combined with an in-unit HVAC system serving the same load.
 - Energy use for the entire building is calculated; you cannot get energy use for individual dwelling units. This may change in the future.
 
 Notes/caveats about this approach:
@@ -2320,6 +2321,7 @@ Boiler (Shared, Dwelling Unit)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When modeling :ref:`bldg_type_dwelling_units`, each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
+The shared boiler will be approximated using an in-unit HVAC model.
 
   ==================================================================  =======  ===========  ===============  ========  ==================  =========================================
   Element                                                             Type     Units        Constraints      Required  Default             Notes
@@ -2386,7 +2388,7 @@ When modeling :ref:`bldg_type_whole_mf_buildings`, each shared boiler (serving m
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "baseboard").
   .. [#] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
 
-The shared boilers (and :ref:`hvac_distribution_hydronic`) should be described once in the first dwelling unit they serve and are assumed to serve 100% of each connected unit's heating load.
+The shared boilers (and :ref:`hvac_distribution_hydronic`) should be described once in the first dwelling unit they serve. They are assumed to serve 100% of each connected unit's heating load and cannot be combined with an in-unit heating system.
 
 For subsequent dwelling units served by the shared boiler, the ``sameas`` attribute should be used to point to the fully defined elements like so:
 
@@ -2767,6 +2769,7 @@ Chiller (Shared, Dwelling Unit)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When modeling :ref:`bldg_type_dwelling_units`, each shared chiller (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+The shared chiller will be approximated using an in-unit HVAC model.
 
   =================================================  ========  ======  ===============  ========  =========  =========================================
   Element                                            Type      Units   Constraints      Required  Default    Notes
@@ -2804,6 +2807,7 @@ Cooling Tower (Shared, Dwelling Unit)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When modeling :ref:`bldg_type_dwelling_units`, each shared cooling tower (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+The shared cooling tower will be approximated using an in-unit HVAC model.
 
   =====================================  ========  ======  ===============  ========  =========  =========================================
   Element                                Type      Units   Constraints      Required  Default    Notes

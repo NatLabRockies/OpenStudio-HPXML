@@ -5688,7 +5688,7 @@ module HVAC
     pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
 
     # FIXME: Doesn't currently respond to Heating/Cooling seasons, if defined
-    # FIXME: Cannot currently be mixed with in-unit HVAC systems that serve a fraction of the load
+    # Note: Shared boiler serves 100% of the heating load; schematron prevents other heating systems in the unit
     hvac_sequential_load_fracs = { htg: [1], clg: [1] }
 
     if distribution_system.distribution_system_type == HPXML::HVACDistributionTypeHydronic

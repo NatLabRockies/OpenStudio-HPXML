@@ -1039,7 +1039,7 @@
 
   <sch:pattern>
     <sch:title>[CoolingSystem]</sch:title>
-    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem'>
+    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem[not(h:SystemIdentifier/@sameas)]'>
       <sch:assert role='ERROR' test='count(../../h:HVACControl) = 1'>Expected ../../HVACControl</sch:assert>
       <sch:assert role='ERROR' test='h:CoolingSystemType[text()="central air conditioner" or text()="room air conditioner" or text()="evaporative cooler" or text()="mini-split" or text()="chiller" or text()="cooling tower" or text()="packaged terminal air conditioner"]'>Expected CoolingSystemType to be 'central air conditioner' or 'room air conditioner' or 'evaporative cooler' or 'mini-split' or 'chiller' or 'cooling tower' or 'packaged terminal air conditioner'</sch:assert>
       <sch:assert role='ERROR' test='count(h:extension/h:CoolingAutosizingFactor) &lt;= 1'>Expected at most one extension/CoolingAutosizingFactor</sch:assert>
@@ -1222,7 +1222,7 @@
 
   <sch:pattern>
     <sch:title>[HeatPump]</sch:title>
-    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump'>
+    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[not(h:SystemIdentifier/@sameas)]'>
       <sch:assert role='ERROR' test='count(../../h:HVACControl) = 1'>Expected ../../HVACControl</sch:assert>
       <sch:assert role='ERROR' test='h:HeatPumpType[text()="air-to-air" or text()="mini-split" or text()="ground-to-air" or text()="water-loop-to-air" or text()="packaged terminal heat pump" or text()="room air conditioner with reverse cycle"]'>Expected HeatPumpType to be 'air-to-air' or 'mini-split' or 'ground-to-air' or 'water-loop-to-air' or 'packaged terminal heat pump' or 'room air conditioner with reverse cycle'</sch:assert>
       <sch:assert role='ERROR' test='count(h:extension/h:CoolingAutosizingFactor) &lt;= 1'>Expected at most one extension/CoolingAutosizingFactor</sch:assert>
@@ -1477,6 +1477,23 @@
       <sch:assert role='ERROR' test='count(h:extension/h:BackupHeatingAutosizingLimit) = 0'>Expected no extension/BackupHeatingAutosizingLimit</sch:assert>
       <!-- Warnings -->
       <sch:report role='WARN' test='count(h:extension/h:BackupHeatingActiveDuringDefrost[text()="true"]) &gt; 0'>BackupHeatingActiveDuringDefrost does not apply when system has separate backup heating.</sch:report>
+    </sch:rule>
+  </sch:pattern>
+
+  <sch:pattern>
+    <sch:title>[SharedHeatingOnlyWholeBuilding]</sch:title>
+    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true" and */h:SystemIdentifier[@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:HeatingSystem or (self::h:HeatPump and not(number(h:FractionHeatLoadServed) = 0)) or (self::h:CoolingSystem and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0))]/h:SystemIdentifier/@id or @sameas = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:HeatingSystem or (self::h:HeatPump and not(number(h:FractionHeatLoadServed) = 0)) or (self::h:CoolingSystem and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0))]/h:SystemIdentifier/@id]]'>
+      <sch:assert role='ERROR' test='count(h:HeatingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas)]) = 0'>Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
+      <sch:assert role='ERROR' test='count(h:HeatPump[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionHeatLoadServed) &gt; 0]) = 0'>Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
+      <sch:assert role='ERROR' test='count(h:CoolingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0]) = 0'>Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
+    </sch:rule>
+  </sch:pattern>
+
+  <sch:pattern>
+    <sch:title>[SharedCoolingOnlyWholeBuilding]</sch:title>
+    <sch:rule context='/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true" and */h:SystemIdentifier[@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:CoolingSystem or self::h:HeatPump) and not(number(h:FractionCoolLoadServed) = 0)]/h:SystemIdentifier/@id or @sameas = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:CoolingSystem or self::h:HeatPump) and not(number(h:FractionCoolLoadServed) = 0)]/h:SystemIdentifier/@id]]'>
+      <sch:assert role='ERROR' test='count(h:CoolingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionCoolLoadServed) &gt; 0]) = 0'>Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems</sch:assert>
+      <sch:assert role='ERROR' test='count(h:HeatPump[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionCoolLoadServed) &gt; 0]) = 0'>Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems</sch:assert>
     </sch:rule>
   </sch:pattern>
 

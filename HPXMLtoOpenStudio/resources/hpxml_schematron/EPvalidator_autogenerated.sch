@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 9f7a8f345cd1bf98251e492ec37e1112b3d5bd1de2b4d62a028cbdfc83b94e09 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 1a17b1b66c8b875447e9c79d2e3971aad6892b4374358e10480fba33af838fd0 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -408,6 +408,11 @@
       <sch:assert role="ERROR" test="number(h:AreaFraction) &gt;= 0 or not(h:AreaFraction)">Expected AreaFraction to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:Type) &lt;= 1">Expected at most one Type</sch:assert>
       <sch:assert role="ERROR" test="h:Type[text()=&quot;light-weight&quot; or text()=&quot;heavy-weight&quot;] or not(h:Type)">Expected Type to be 'light-weight' or 'heavy-weight'</sch:assert>
+    </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot; and */h:SystemIdentifier[@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:HeatingSystem or (self::h:HeatPump and not(number(h:FractionHeatLoadServed) = 0)) or (self::h:CoolingSystem and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0))]/h:SystemIdentifier/@id or @sameas = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:HeatingSystem or (self::h:HeatPump and not(number(h:FractionHeatLoadServed) = 0)) or (self::h:CoolingSystem and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0))]/h:SystemIdentifier/@id]]">
+      <sch:assert role="ERROR" test="count(h:HeatingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas)]) = 0">Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
+      <sch:assert role="ERROR" test="count(h:HeatPump[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionHeatLoadServed) &gt; 0]) = 0">Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
+      <sch:assert role="ERROR" test="count(h:CoolingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0]) = 0">Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:GeothermalLoop">
       <sch:assert role="ERROR" test="h:LoopConfiguration[text()=&quot;vertical&quot;]">Expected LoopConfiguration to be 'vertical'</sch:assert>
@@ -880,7 +885,7 @@
       <sch:assert role="ERROR" test="count(h:extension/h:HeatingAutosizingLimit) &lt;= 1">Expected at most one extension/HeatingAutosizingLimit</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:HeatingAutosizingLimit) &gt; 0 or not (h:extension/h:HeatingAutosizingLimit)">Expected HeatingAutosizingLimit to be greater than 0</sch:assert>
     </sch:rule>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem">
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem[not(h:SystemIdentifier/@sameas)]">
       <sch:assert role="ERROR" test="count(../../h:HVACControl) = 1">Expected ../../HVACControl</sch:assert>
       <sch:assert role="ERROR" test="h:CoolingSystemType[text()=&quot;central air conditioner&quot; or text()=&quot;room air conditioner&quot; or text()=&quot;evaporative cooler&quot; or text()=&quot;mini-split&quot; or text()=&quot;chiller&quot; or text()=&quot;cooling tower&quot; or text()=&quot;packaged terminal air conditioner&quot;]">Expected CoolingSystemType to be 'central air conditioner' or 'room air conditioner' or 'evaporative cooler' or 'mini-split' or 'chiller' or 'cooling tower' or 'packaged terminal air conditioner'</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:CoolingAutosizingFactor) &lt;= 1">Expected at most one extension/CoolingAutosizingFactor</sch:assert>
@@ -888,7 +893,7 @@
       <sch:assert role="ERROR" test="count(h:extension/h:CoolingAutosizingLimit) &lt;= 1">Expected at most one extension/CoolingAutosizingLimit</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:CoolingAutosizingLimit) &gt; 0 or not (h:extension/h:CoolingAutosizingLimit)">Expected CoolingAutosizingLimit to be greater than 0</sch:assert>
     </sch:rule>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump">
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[not(h:SystemIdentifier/@sameas)]">
       <sch:assert role="ERROR" test="count(../../h:HVACControl) = 1">Expected ../../HVACControl</sch:assert>
       <sch:assert role="ERROR" test="h:HeatPumpType[text()=&quot;air-to-air&quot; or text()=&quot;mini-split&quot; or text()=&quot;ground-to-air&quot; or text()=&quot;water-loop-to-air&quot; or text()=&quot;packaged terminal heat pump&quot; or text()=&quot;room air conditioner with reverse cycle&quot;]">Expected HeatPumpType to be 'air-to-air' or 'mini-split' or 'ground-to-air' or 'water-loop-to-air' or 'packaged terminal heat pump' or 'room air conditioner with reverse cycle'</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:CoolingAutosizingFactor) &lt;= 1">Expected at most one extension/CoolingAutosizingFactor</sch:assert>
@@ -923,6 +928,10 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Skylights/h:Skylight[not(h:UFactor) and h:GlassLayers[text()=&quot;single-pane&quot; or text()=&quot;double-pane&quot; or text()=&quot;triple-pane&quot;]]">
       <sch:assert role="ERROR" test="count(h:FrameType[h:Aluminum | h:Fiberglass | h:Metal | h:Vinyl | h:Wood]) = 1">Expected FrameType[Aluminum | Fiberglass | Metal | Vinyl | Wood]</sch:assert>
       <sch:assert role="ERROR" test="h:GlassType[text()=&quot;clear&quot; or text()=&quot;low-e&quot; or text()=&quot;low-e, high-solar-gain&quot; or text()=&quot;low-e, low-solar-gain&quot; or text()=&quot;tinted&quot; or text()=&quot;tinted/reflective&quot; or text()=&quot;reflective&quot;] or not(h:GlassType)">Expected GlassType to be 'clear' or 'low-e' or 'low-e, high-solar-gain' or 'low-e, low-solar-gain' or 'tinted' or 'tinted/reflective' or 'reflective'</sch:assert>
+    </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot; and */h:SystemIdentifier[@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:CoolingSystem or self::h:HeatPump) and not(number(h:FractionCoolLoadServed) = 0)]/h:SystemIdentifier/@id or @sameas = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas and (self::h:CoolingSystem or self::h:HeatPump) and not(number(h:FractionCoolLoadServed) = 0)]/h:SystemIdentifier/@id]]">
+      <sch:assert role="ERROR" test="count(h:CoolingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionCoolLoadServed) &gt; 0]) = 0">Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems</sch:assert>
+      <sch:assert role="ERROR" test="count(h:HeatPump[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:FractionCoolLoadServed) &gt; 0]) = 0">Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACControl[h:SetbackTempHeatingSeason]">
       <sch:assert role="ERROR" test="count(h:TotalSetbackHoursperWeekHeating) = 1">Expected TotalSetbackHoursperWeekHeating if SetbackTempHeatingSeason is specified</sch:assert>
