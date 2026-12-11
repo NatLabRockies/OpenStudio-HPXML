@@ -1579,7 +1579,7 @@ class ReportSimulationOutput < OpenStudio::Measure::ReportingMeasure
 
     # Calculate system use by fuel type for shared systems serving multiple dwelling units
     shared_system_use_by_fuel = {}
-    shared_system_ids = @hpxml_bldgs.map { |b| b.hvac_systems.select { |h| h.is_shared_system_serving_multiple_dwelling_units }.map { |h| h.id } }.flatten
+    shared_system_ids = @hpxml_bldgs.map { |b| b.hvac_systems.select { |h| h.is_shared_system_for_whole_building_model }.map { |h| h.id } }.flatten
     @system_uses.each do |key, system_use|
       sys_id, eu_key = key
       next unless shared_system_ids.include? sys_id

@@ -76,6 +76,27 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_header_values(default_hpxml, 60, 1, 1, 12, 31, 2007, 7.0, nil, nil, nil, true, 45)
   end
 
+  def test_shared_hvac_sizing_control
+    # Test inputs not overridden by defaults
+    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+    hpxml.header.shared_boiler_operation = HPXML::SharedBoilerOperationSimultaneous
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, HPXML::SharedBoilerOperationSimultaneous)
+
+    # Test defaults
+    hpxml.header.shared_boiler_operation = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, HPXML::SharedBoilerOperationSequenced)
+
+    # Test defaults w/o whole-building shared boiler
+    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-boiler-only-baseboard.xml')
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, nil)
+  end
+
   def test_weather_station
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
@@ -3334,15 +3355,53 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-central-ac-1-speed.xml')
     hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh = 1234.0
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 150.0
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 110.0
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = true
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 1234.0)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 1234.0, 150.0, 110.0, true)
 
     # Test defaults
     hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 180.0, 160.0, nil)
+
+    # Test defaults w/ only supply temperature
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 130.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 130.0, 110.0, nil)
+
+    # Test defaults w/ only return temperature
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 100.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, nil)
+
+    # Test defaults w/ only low return temperature (supply temperature limited to minimum)
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 60.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 90.0, 60.0, nil)
+
+    # Test defaults w/ only high return temperature (supply temperature limited to maximum)
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 190.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 200.0, 190.0, nil)
+
+    # Test defaults w/ shared boiler in whole MF building model
+    hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 160.0, 120.0, false)
   end
 
   def test_mech_ventilation_fans
@@ -5381,6 +5440,14 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     end
   end
 
+  def _test_default_shared_hvac_sizing_control_values(hpxml, shared_boiler_operation)
+    if shared_boiler_operation.nil?
+      assert_nil(hpxml.header.shared_boiler_operation)
+    else
+      assert_equal(shared_boiler_operation, hpxml.header.shared_boiler_operation)
+    end
+  end
+
   def _test_default_emissions_values(scenario, elec_schedule_number_of_header_rows, elec_schedule_column_number,
                                      natural_gas_units, natural_gas_value, propane_units, propane_value,
                                      fuel_oil_units, fuel_oil_value, coal_units, coal_value, wood_units, wood_value,
@@ -6395,11 +6462,18 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     end
   end
 
-  def _test_default_hydronic_distribution_values(hpxml_bldg, manualj_hot_water_piping_btuh)
+  def _test_default_hydronic_distribution_values(hpxml_bldg, manualj_hot_water_piping_btuh, supply_temp, return_temp, variable_speed_pump)
     hpxml_bldg.hvac_distributions.each do |hvac_distribution|
       next unless hvac_distribution.distribution_system_type == HPXML::HVACDistributionTypeHydronic
 
       assert_equal(manualj_hot_water_piping_btuh, hvac_distribution.manualj_hot_water_piping_btuh)
+      assert_equal(supply_temp, hvac_distribution.hydronic_supply_temp)
+      assert_equal(return_temp, hvac_distribution.hydronic_return_temp)
+      if variable_speed_pump.nil?
+        assert_nil(hvac_distribution.hydronic_variable_speed_pump)
+      else
+        assert_equal(variable_speed_pump, hvac_distribution.hydronic_variable_speed_pump)
+      end
     end
   end
 

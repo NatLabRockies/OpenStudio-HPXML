@@ -192,6 +192,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hydronic-supply-temp-high' => ['Expected SupplyTemperature to be less than or equal to 200'],
                             'hydronic-return-temp-low' => ['Expected ReturnTemperature to be greater than or equal to 40'],
                             'hydronic-return-temp-high' => ['Expected ReturnTemperature to be less than SupplyTemperature'],
+                            'hydronic-return-temp-high-no-supply-temp' => ['Expected ReturnTemperature to be less than 200'],
                             'incomplete-integrated-heating' => ['Expected IntegratedHeatingSystemFractionHeatLoadServed'],
                             'invalid-airflow-defect-ratio' => ['Expected extension/AirflowDefectRatio to be 0'],
                             'invalid-airflow-rates' => ['Expected extension/HeatingDesignAirflowCFM to be greater than or equal to 0',
@@ -258,6 +259,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'invalid-number-of-conditioned-floors' => ['Expected NumberofConditionedFloors to be greater than or equal to NumberofConditionedFloorsAboveGrade [context: /HPXML/Building/BuildingDetails/BuildingSummary/BuildingConstruction, id: "MyBuilding"]'],
                             'invalid-number-of-conditioned-floors-above-grade' => ['Expected NumberofConditionedFloorsAboveGrade to be greater than 0 [context: /HPXML/Building/BuildingDetails/BuildingSummary/BuildingConstruction, id: "MyBuilding"]'],
                             'invalid-pilot-light-heating-system' => ['Expected ../../HeatingSystemFuel to not be "electricity"'],
+                            'invalid-shared-boiler-operation' => ["Expected SharedBoilerOperation to be 'sequenced' or 'simultaneous' [context: /HPXML/SoftwareInfo/extension/SharedHVACSizingControl]"],
                             'invalid-shared-vent-in-unit-flowrate' => ['Expected RatedFlowRate to be greater than extension/InUnitFlowRate [context: /HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan[UsedForWholeBuildingVentilation="true" and IsSharedSystem="true"], id: "VentilationFan1"]'],
                             'invalid-timestep' => ['Expected Timestep to be 60, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, or 1'],
                             'invalid-timezone-utcoffset-low' => ["Element 'UTCOffset': [facet 'minInclusive'] The value '-13.0' is less than the minimum value allowed ('-12')."],
@@ -708,6 +710,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
         hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 140
         hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 141
+      when 'hydronic-return-temp-high-no-supply-temp'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 200
       when 'incomplete-integrated-heating'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-ptac-with-heating-electricity.xml')
         hpxml_bldg.cooling_systems[0].integrated_heating_system_fraction_heat_load_served = nil
@@ -846,6 +851,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'invalid-pilot-light-heating-system'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-floor-furnace-propane-only.xml')
         hpxml_bldg.heating_systems[0].heating_system_fuel = HPXML::FuelTypeElectricity
+      when 'invalid-shared-boiler-operation'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+        hpxml.header.shared_boiler_operation = 'foobar'
       when 'invalid-shared-vent-in-unit-flowrate'
         hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-mechvent.xml')
         hpxml_bldg.ventilation_fans[0].rated_flow_rate = 80

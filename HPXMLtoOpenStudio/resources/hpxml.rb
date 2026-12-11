@@ -784,7 +784,7 @@ class HPXML < Object
     deleted_systems_map = {}
     buildings.each do |hpxml_bldg|
       hpxml_bldg.hvac_systems.each do |hvac_system|
-        next unless hvac_system.is_shared_system_serving_multiple_dwelling_units
+        next unless hvac_system.is_shared_system_for_whole_building_model
 
         deleted_systems_map[hpxml_bldg] = [] if deleted_systems_map[hpxml_bldg].nil?
         deleted_systems_map[hpxml_bldg] << hvac_system
@@ -6540,7 +6540,7 @@ class HPXML < Object
     # Shared systems that are modeled as equivalent in-unit systems per ANSI 301 are not included.
     #
     # @return [Boolean] True if modeling a whole MF building and its a shared system
-    def is_shared_system_serving_multiple_dwelling_units
+    def is_shared_system_for_whole_building_model
       if @parent_object.parent_object.header.whole_sfa_or_mf_building_sim
         actual_system = self
         if !@sameas_id.nil?
@@ -6874,7 +6874,7 @@ class HPXML < Object
     # Shared systems that are modeled as equivalent in-unit systems per ANSI 301 are not included.
     #
     # @return [Boolean] True if modeling a whole MF building and its a shared system
-    def is_shared_system_serving_multiple_dwelling_units
+    def is_shared_system_for_whole_building_model
       # Currently no shared cooling systems are explicitly modeled
       return false
     end
@@ -7282,7 +7282,7 @@ class HPXML < Object
     # Shared systems that are modeled as equivalent in-unit systems per ANSI 301 are not included.
     #
     # @return [Boolean] True if modeling a whole MF building and its a shared system
-    def is_shared_system_serving_multiple_dwelling_units
+    def is_shared_system_for_whole_building_model
       # Currently no shared heat pumps are explicitly modeled
       return false
     end

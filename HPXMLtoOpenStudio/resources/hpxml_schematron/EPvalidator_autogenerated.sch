@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 1edef2c9cf49b2ad32a5812921f7714837b58e56124a81d41d4f90b63ad4ddbf -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 9f7a8f345cd1bf98251e492ec37e1112b3d5bd1de2b4d62a028cbdfc83b94e09 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -13,6 +13,7 @@
       <sch:assert role="ERROR" test="count(h:extension/h:ElectricPanelLoadCalculations) &lt;= 1">Expected at most one extension/ElectricPanelLoadCalculations</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WholeSFAorMFBuildingSimulation) &lt;= 1">Expected at most one extension/WholeSFAorMFBuildingSimulation</sch:assert>
       <sch:assert role="ERROR" test="h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot; or text()=&quot;false&quot;] or not(h:extension/h:WholeSFAorMFBuildingSimulation)">Expected extension/WholeSFAorMFBuildingSimulation to be 'true' or 'false'</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:SharedHVACSizingControl) &lt;= 1">Expected at most one extension/SharedHVACSizingControl</sch:assert>
       <!-- Moved multiple inputs to allow variation across MF dwelling units; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1478 -->
       <sch:assert role="ERROR" test="count(h:extension/h:SchedulesFilePath) = 0">extension/SchedulesFilePath has been replaced by /HPXML/Building/BuildingDetails/BuildingSummary/extension/SchedulesFilePath</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:HVACSizingControl) = 0">extension/HVACSizingControl has been replaced by /HPXML/Building/BuildingDetails/BuildingSummary/extension/HVACSizingControl</sch:assert>
@@ -33,6 +34,9 @@
       <sch:assert role="ERROR" test="count(h:DaylightSaving/h:EndDayOfMonth) = 0">DaylightSaving/EndDayOfMonth has been replaced by /HPXML/Building/Site/TimeZone/extension/DSTEndDayOfMonth</sch:assert>
       <!-- Moved/deprecated TemperatureCapacitanceMultiplier input; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1674 -->
       <sch:assert role="ERROR" test="count(h:TemperatureCapacitanceMultiplier) = 0">TemperatureCapacitanceMultiplier has been replaced by AdvancedResearchFeatures/TemperatureCapacitanceMultiplier</sch:assert>
+    </sch:rule>
+    <sch:rule context="/h:HPXML/h:SoftwareInfo/h:extension/h:SharedHVACSizingControl">
+      <sch:assert role="ERROR" test="h:SharedBoilerOperation[text()=&quot;sequenced&quot; or text()=&quot;simultaneous&quot;] or not(h:SharedBoilerOperation)">Expected SharedBoilerOperation to be 'sequenced' or 'simultaneous'</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:SoftwareInfo/h:extension/h:SimulationControl/h:AdvancedResearchFeatures">
       <sch:assert role="ERROR" test="count(h:TemperatureCapacitanceMultiplier) &lt;= 1">Expected at most one TemperatureCapacitanceMultiplier</sch:assert>
@@ -1584,7 +1588,7 @@
       <sch:assert role="ERROR" test="count(../../../../h:BuildingSummary/h:BuildingConstruction[h:ResidentialFacilityType[text()=&quot;single-family attached&quot; or text()=&quot;apartment unit&quot;]]) = 1">Expected ../../../../BuildingSummary/BuildingConstruction[ResidentialFacilityType="single-family attached" or "apartment unit"]</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:HVACDistribution/h:DistributionSystemType/h:HydronicDistribution/h:HydronicDistributionType[text()=&quot;baseboard&quot;]) &gt;= 1">Expected ../../HVACDistribution/DistributionSystemType/HydronicDistribution/HydronicDistributionType[text()="baseboard"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:DistributionSystem) = 1">Expected DistributionSystem</sch:assert>
-      <sch:assert role="ERROR" test="h:HeatingSystemFuel[text()=&quot;electricity&quot; or text()=&quot;natural gas&quot; or text()=&quot;fuel oil&quot; or text()=&quot;fuel oil 1&quot; or text()=&quot;fuel oil 2&quot; or text()=&quot;fuel oil 4&quot; or text()=&quot;fuel oil 5/6&quot; or text()=&quot;diesel&quot; or text()=&quot;propane&quot; or text()=&quot;kerosene&quot; or text()=&quot;coal&quot; or text()=&quot;coke&quot; or text()=&quot;bituminous coal&quot; or text()=&quot;wood&quot; or text()=&quot;wood pellets&quot;] or not(h:HeatingSystemFuel)">Expected HeatingSystemFuel to be 'electricity' or 'natural gas' or 'fuel oil' or 'fuel oil 1' or 'fuel oil 2' or 'fuel oil 4' or 'fuel oil 5/6' or 'diesel' or 'propane' or 'kerosene' or 'coal' or 'coke' or 'bituminous coal' or 'wood' or 'wood pellets'</sch:assert>
+      <sch:assert role="ERROR" test="h:HeatingSystemFuel[text()=&quot;electricity&quot; or text()=&quot;natural gas&quot; or text()=&quot;fuel oil&quot; or text()=&quot;fuel oil 1&quot; or text()=&quot;fuel oil 2&quot; or text()=&quot;fuel oil 4&quot; or text()=&quot;fuel oil 5/6&quot; or text()=&quot;diesel&quot; or text()=&quot;propane&quot; or text()=&quot;kerosene&quot; or text()=&quot;coal&quot; or text()=&quot;coke&quot; or text()=&quot;bituminous coal&quot; or text()=&quot;wood&quot; or text()=&quot;wood pellets&quot;]">Expected HeatingSystemFuel to be 'electricity' or 'natural gas' or 'fuel oil' or 'fuel oil 1' or 'fuel oil 2' or 'fuel oil 4' or 'fuel oil 5/6' or 'diesel' or 'propane' or 'kerosene' or 'coal' or 'coke' or 'bituminous coal' or 'wood' or 'wood pellets'</sch:assert>
       <sch:assert role="ERROR" test="count(h:HeatingCapacity) = 1">Expected HeatingCapacity</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualHeatingEfficiency[h:Units=&quot;AFUE&quot; or h:Units=&quot;Percent&quot;]/h:Value) = 1">Expected AnnualHeatingEfficiency[Units="AFUE"]/Value or AnnualHeatingEfficiency[Units="Percent"]/Value but not both</sch:assert>
       <sch:assert role="ERROR" test="number(h:AnnualHeatingEfficiency[h:Units=&quot;AFUE&quot;]/h:Value) &lt;= 1 or not(h:AnnualHeatingEfficiency[h:Units=&quot;AFUE&quot;]/h:Value)">Expected AnnualHeatingEfficiency[Units="AFUE"]/Value to be less than or equal to 1</sch:assert>
@@ -1845,8 +1849,7 @@
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatingSystem[h:HeatingSystemType/h:Fireplace]">
       <sch:assert role="ERROR" test="count(h:DistributionSystem) = 0">Expected no DistributionSystem</sch:assert>
-      <sch:assert role="ERROR" test="count(h:HeatingSystemFuel) = 1">Expected HeatingSystemFuel</sch:assert>
-      <sch:assert role="ERROR" test="h:HeatingSystemFuel[text()=&quot;electricity&quot; or text()=&quot;natural gas&quot; or text()=&quot;fuel oil&quot; or text()=&quot;fuel oil 1&quot; or text()=&quot;fuel oil 2&quot; or text()=&quot;fuel oil 4&quot; or text()=&quot;fuel oil 5/6&quot; or text()=&quot;diesel&quot; or text()=&quot;propane&quot; or text()=&quot;kerosene&quot; or text()=&quot;coal&quot; or text()=&quot;coke&quot; or text()=&quot;bituminous coal&quot; or text()=&quot;wood&quot; or text()=&quot;wood pellets&quot;] or not(h:HeatingSystemFuel)">Expected HeatingSystemFuel to be 'electricity' or 'natural gas' or 'fuel oil' or 'fuel oil 1' or 'fuel oil 2' or 'fuel oil 4' or 'fuel oil 5/6' or 'diesel' or 'propane' or 'kerosene' or 'coal' or 'coke' or 'bituminous coal' or 'wood' or 'wood pellets'</sch:assert>
+      <sch:assert role="ERROR" test="h:HeatingSystemFuel[text()=&quot;electricity&quot; or text()=&quot;natural gas&quot; or text()=&quot;fuel oil&quot; or text()=&quot;fuel oil 1&quot; or text()=&quot;fuel oil 2&quot; or text()=&quot;fuel oil 4&quot; or text()=&quot;fuel oil 5/6&quot; or text()=&quot;diesel&quot; or text()=&quot;propane&quot; or text()=&quot;kerosene&quot; or text()=&quot;coal&quot; or text()=&quot;coke&quot; or text()=&quot;bituminous coal&quot; or text()=&quot;wood&quot; or text()=&quot;wood pellets&quot;]">Expected HeatingSystemFuel to be 'electricity' or 'natural gas' or 'fuel oil' or 'fuel oil 1' or 'fuel oil 2' or 'fuel oil 4' or 'fuel oil 5/6' or 'diesel' or 'propane' or 'kerosene' or 'coal' or 'coke' or 'bituminous coal' or 'wood' or 'wood pellets'</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualHeatingEfficiency[h:Units=&quot;Percent&quot;]/h:Value) = 1">Expected AnnualHeatingEfficiency[Units="Percent"]/Value</sch:assert>
       <sch:assert role="ERROR" test="number(h:AnnualHeatingEfficiency[h:Units=&quot;Percent&quot;]/h:Value) &lt;= 1 or not(h:AnnualHeatingEfficiency[h:Units=&quot;Percent&quot;]/h:Value)">Expected AnnualHeatingEfficiency[Units="Percent"]/Value to be less than or equal to 1</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionHeatLoadServed) = 1 or count(../h:HeatPump/h:BackupSystem) &gt;= 1">Expected FractionHeatLoadServed</sch:assert>

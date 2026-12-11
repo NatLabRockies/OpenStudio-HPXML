@@ -1,6 +1,11 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Space-heating boilers:
+  - Allows specifying supply and return hydronic loop temperatures.
+  - Allows modeling one or more shared boilers serving multiple dwelling units in a whole SFA/MF building model.
+    - Boiler operation defined by `SharedBoilerOperation` ("sequenced" or "simultaneous").
+    - Pump defined by `VariableSpeedPump` (true or false).
 - Miscellaneous performance improvements.
 
 __Bugfixes__

@@ -1204,6 +1204,10 @@ module HVAC
     loop_sizing.setLoopDesignTemperatureDifference(UnitConversions.convert(supply_temp - return_temp, 'deltaF', 'deltaC'))
 
     # Pump
+    # TODO: Allow variable vs constant speed per distribution_system.hydronic_variable_speed_pump
+    #       Looks like we switched from constant to variable speed object in BEopt2 as part of
+    #       supporting modulating boilers.
+    # TODO: Revisit need for pump power EMS program
     pump_w = get_pump_power_watts(heating_system)
     pump_w = [pump_w, 1.0].max # prevent error if zero
     pump = Model.add_pump_variable_speed(
@@ -5561,15 +5565,16 @@ module HVAC
     shared_systems_to_zones_map.each do |shared_systems, thermal_zones_map|
       shared_boilers = shared_systems.select { |h| h.is_a?(HPXML::HeatingSystem) && h.heating_system_type == HPXML::HVACTypeBoiler }
       if not shared_boilers.empty?
-        apply_shared_boiler(model, hpxml, shared_boilers, thermal_zones_map, hvac_unavailable_periods)
+        apply_shared_boiler_for_whole_building(model, hpxml, shared_boilers, thermal_zones_map, hvac_unavailable_periods)
       else
         fail 'Unexpected shared systems.'
       end
     end
   end
 
-  # Adds any shared boilers serving multiple dwelling units to the OpenStudio model.
-  # Only applies to whole SFA/MF building models.
+  # Adds any shared boilers serving multiple dwelling units to the OpenStudio model when
+  # modeling whole SFA/MF buildings. When shared boilers are modeled for individual
+  # dwelling units, apply_boiler() is used instead.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml [HPXML] HPXML object
@@ -5577,7 +5582,7 @@ module HVAC
   # @param thermal_zones_map [Hash] Map of HPXML Building => OpenStudio thermal zone
   # @param hvac_unavailable_periods [Hash] Map of htg/clg => HPXML::UnavailablePeriods for heating/cooling
   # @return [nil]
-  def self.apply_shared_boiler(model, hpxml, hpxml_boilers, thermal_zones_map, hvac_unavailable_periods)
+  def self.apply_shared_boiler_for_whole_building(model, hpxml, hpxml_boilers, thermal_zones_map, hvac_unavailable_periods)
     obj_name = Constants::ObjectTypeBoiler
 
     # Get distribution system

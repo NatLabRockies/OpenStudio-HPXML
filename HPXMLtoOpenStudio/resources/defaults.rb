@@ -250,7 +250,7 @@ module Defaults
     end
 
     if hpxml_header.shared_boiler_operation.nil?
-      if hpxml_bldg.heating_systems.select { |htg| htg.heating_system_type == HPXML::HVACTypeBoiler && htg.is_shared_system_serving_multiple_dwelling_units }.size > 0
+      if hpxml_bldg.heating_systems.select { |htg| htg.heating_system_type == HPXML::HVACTypeBoiler && htg.is_shared_system_for_whole_building_model }.size > 0
         hpxml_header.shared_boiler_operation = HPXML::SharedBoilerOperationSequenced
         hpxml_header.shared_boiler_operation_isdefaulted = true
       end
@@ -2965,7 +2965,8 @@ module Defaults
   def self.apply_hvac_distribution(hpxml_bldg)
     # Hydronic distribution
     hpxml_bldg.hvac_distributions.each do |hvac_distribution|
-      next unless hvac_distribution.hvac_systems.any? { |h| h.is_a?(HPXML::HeatingSystem) && h.heating_system_type == HPXML::HVACTypeBoiler }
+      boiler = hvac_distribution.hvac_systems.find { |h| h.is_a?(HPXML::HeatingSystem) && h.heating_system_type == HPXML::HVACTypeBoiler }
+      next if boiler.nil?
 
       # Supply/return loop temperatures
       default_delta_t = 20.0 # deg-F
@@ -2985,7 +2986,9 @@ module Defaults
         hvac_distribution.hydronic_return_temp = [hvac_distribution.hydronic_supply_temp - default_delta_t, min_return_temp].max # deg-F
         hvac_distribution.hydronic_return_temp_isdefaulted = true
       end
-      if hvac_distribution.hydronic_variable_speed_pump.nil?
+      next unless hvac_distribution.hydronic_variable_speed_pump.nil?
+
+      if boiler.is_shared_system_for_whole_building_model # Currently the variable speed pump input is only used for a shared boiler in a whole MF building model
         hvac_distribution.hydronic_variable_speed_pump = false
         hvac_distribution.hydronic_variable_speed_pump_isdefaulted = true
       end
