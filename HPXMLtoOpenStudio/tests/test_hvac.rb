@@ -1911,7 +1911,7 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
 
   def test_shared_boilers_whole_building_multiple_plants
     # Unit 1's boilers serve units 1-3; unit 4's boiler serves units 4-6
-    hpxml, plant1_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+    hpxml, plant1_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
     plant1_boiler = plant1_bldg.heating_systems[0]
     plant1_dist = plant1_bldg.hvac_distributions[0]
     plant2_bldg = hpxml.buildings[3]

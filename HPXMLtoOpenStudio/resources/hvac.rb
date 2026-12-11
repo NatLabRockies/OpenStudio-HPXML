@@ -1703,6 +1703,23 @@ module HVAC
     )
   end
 
+  # Returns 365 (or 366 for a leap year) heating/cooling day arrays based on the dwelling unit's heating/cooling seasons.
+  #
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @return [Hash] Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise
+  def self.get_hvac_season_days(hpxml_bldg, hpxml_header)
+    year = hpxml_header.sim_calendar_year
+    hvac_control = hpxml_bldg.hvac_controls[0]
+
+    hvac_season_days = {}
+    hvac_season_days[:htg] = Calendar.get_daily_season(year, hvac_control.seasons_heating_begin_month, hvac_control.seasons_heating_begin_day,
+                                                       hvac_control.seasons_heating_end_month, hvac_control.seasons_heating_end_day)
+    hvac_season_days[:clg] = Calendar.get_daily_season(year, hvac_control.seasons_cooling_begin_month, hvac_control.seasons_cooling_begin_day,
+                                                       hvac_control.seasons_cooling_end_month, hvac_control.seasons_cooling_end_day)
+    return hvac_season_days
+  end
+
   # Adds an HPXML HVAC Control to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
@@ -1719,12 +1736,7 @@ module HVAC
     hvac_control = hpxml_bldg.hvac_controls[0]
     conditioned_zone = spaces[HPXML::LocationConditionedSpace].thermalZone.get
 
-    # Set 365 (or 366 for a leap year) heating/cooling day arrays based on heating/cooling seasons.
-    hvac_season_days = {}
-    hvac_season_days[:htg] = Calendar.get_daily_season(hpxml_header.sim_calendar_year, hvac_control.seasons_heating_begin_month, hvac_control.seasons_heating_begin_day,
-                                                       hvac_control.seasons_heating_end_month, hvac_control.seasons_heating_end_day)
-    hvac_season_days[:clg] = Calendar.get_daily_season(hpxml_header.sim_calendar_year, hvac_control.seasons_cooling_begin_month, hvac_control.seasons_cooling_begin_day,
-                                                       hvac_control.seasons_cooling_end_month, hvac_control.seasons_cooling_end_day)
+    hvac_season_days = get_hvac_season_days(hpxml_bldg, hpxml_header)
 
     heating_sch = nil
     cooling_sch = nil
@@ -5537,9 +5549,15 @@ module HVAC
   # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
   # @param shared_systems_map [Hash] Map of HPXML Building => [shared HVAC systems serving multiple dwelling units]
   # @return [nil]
-  def self.apply_shared_systems(runner, model, hpxml, hpxml_osm_map, shared_systems_map)
+  def self.apply_shared_systems_for_whole_building(runner, model, hpxml, hpxml_osm_map, shared_systems_map)
     hvac_unavailable_periods = { htg: Schedule.get_unavailable_periods(runner, SchedulesFile::Columns[:SpaceHeating].name, hpxml.header.unavailable_periods),
                                  clg: Schedule.get_unavailable_periods(runner, SchedulesFile::Columns[:SpaceCooling].name, hpxml.header.unavailable_periods) }
+
+    # Map of HPXML Building => heating/cooling seasons
+    hvac_season_days = {}
+    shared_systems_map.keys.each do |hpxml_bldg|
+      hvac_season_days[hpxml_bldg] = get_hvac_season_days(hpxml_bldg, hpxml.header)
+    end
 
     # Create map of shared system => (Map of HPXML Building => OpenStudio thermal zone)
     shared_systems_to_zones_map = {}
@@ -5565,7 +5583,7 @@ module HVAC
     shared_systems_to_zones_map.each do |shared_systems, thermal_zones_map|
       shared_boilers = shared_systems.select { |h| h.is_a?(HPXML::HeatingSystem) && h.heating_system_type == HPXML::HVACTypeBoiler }
       if not shared_boilers.empty?
-        apply_shared_boiler_for_whole_building(model, hpxml, shared_boilers, thermal_zones_map, hvac_unavailable_periods)
+        apply_shared_boiler_for_whole_building(model, hpxml, shared_boilers, thermal_zones_map, hvac_unavailable_periods, hvac_season_days)
       else
         fail 'Unexpected shared systems.'
       end
@@ -5581,8 +5599,9 @@ module HVAC
   # @param hpxml_boilers [Array<HPXML::HeatingSystem>] List of shared HPXML boilers to add to the model
   # @param thermal_zones_map [Hash] Map of HPXML Building => OpenStudio thermal zone
   # @param hvac_unavailable_periods [Hash] Map of htg/clg => HPXML::UnavailablePeriods for heating/cooling
+  # @param hvac_season_days [Hash] Map of HPXML Building => (Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise)
   # @return [nil]
-  def self.apply_shared_boiler_for_whole_building(model, hpxml, hpxml_boilers, thermal_zones_map, hvac_unavailable_periods)
+  def self.apply_shared_boiler_for_whole_building(model, hpxml, hpxml_boilers, thermal_zones_map, hvac_unavailable_periods, hvac_season_days)
     obj_name = Constants::ObjectTypeBoiler
 
     # Get distribution system
@@ -5687,10 +5706,6 @@ module HVAC
     pipe_demand_outlet = Model.add_pipe_adiabatic(model)
     pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
 
-    # FIXME: Doesn't currently respond to Heating/Cooling seasons, if defined
-    # Note: Shared boiler serves 100% of the heating load; schematron prevents other heating systems in the unit
-    hvac_sequential_load_fracs = { htg: [1], clg: [1] }
-
     if distribution_system.distribution_system_type == HPXML::HVACDistributionTypeHydronic
       total_heating_design_load = thermal_zones_map.keys.map { |hpxml_bldg| hpxml_bldg.hvac_plant.hdl_total * hpxml_bldg.building_construction.number_of_units }.sum
       thermal_zones_map.each do |hpxml_bldg, thermal_zone|
@@ -5719,6 +5734,9 @@ module HVAC
           thermal_zone: thermal_zone
         )
 
+        # Shared boiler serves 100% of the heating load during the dwelling unit's heating season;
+        # schematron prevents other heating systems in the unit
+        hvac_sequential_load_fracs = { htg: hvac_season_days[hpxml_bldg][:htg].map(&:to_f) }
         set_sequential_load_fractions(model, thermal_zone, zone_hvac, hvac_sequential_load_fracs, hvac_unavailable_periods)
       end
     end

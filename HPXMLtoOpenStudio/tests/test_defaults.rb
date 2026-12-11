@@ -78,7 +78,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
 
   def test_shared_hvac_sizing_control
     # Test inputs not overridden by defaults
-    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
     hpxml.header.shared_boiler_operation = HPXML::SharedBoilerOperationSimultaneous
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     default_hpxml, _default_hpxml_bldg = _test_measure()
@@ -3397,7 +3397,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 200.0, 190.0, nil)
 
     # Test defaults w/ shared boiler in whole MF building model
-    hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml')
+    hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
     hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()

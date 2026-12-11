@@ -165,7 +165,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
         Model.merge_unit_models(model, hpxml_osm_map)
 
         # Apply shared systems
-        HVAC.apply_shared_systems(runner, model, hpxml, hpxml_osm_map, shared_systems_map)
+        HVAC.apply_shared_systems_for_whole_building(runner, model, hpxml, hpxml_osm_map, shared_systems_map)
       end
 
       # Create EnergyPlus outputs

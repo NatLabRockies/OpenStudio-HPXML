@@ -2407,7 +2407,9 @@ For subsequent dwelling units served by the shared boiler, the ``sameas`` attrib
 
 If there are multiple shared boilers, their operation can be defined under :ref:`shared_hvac_sizing_control`.
 
-See the ``base-bldgtype-mf-whole-building-shared-boilers-sequenced.xml`` sample file for an example.
+The shared boiler(s) only serve a given dwelling unit during that dwelling unit's heating season, as defined in :ref:`hvac_control`.
+
+See the ``base-bldgtype-mf-whole-building-shared-boilers.xml`` and ``base-bldgtype-mf-whole-building-shared-boilers-seasons.xml`` sample files for examples.
 
 .. _hvac_heating_stove:
 

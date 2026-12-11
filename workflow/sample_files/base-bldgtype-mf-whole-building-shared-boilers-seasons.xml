@@ -9,9 +9,6 @@
   <SoftwareInfo>
     <extension>
       <WholeSFAorMFBuildingSimulation>true</WholeSFAorMFBuildingSimulation>
-      <SharedHVACSizingControl>
-        <SharedBoilerOperation>sequenced</SharedBoilerOperation>
-      </SharedHVACSizingControl>
       <UtilityBillScenarios>
         <UtilityBillScenario>
           <Name>Default</Name>
@@ -351,6 +348,12 @@
             <SystemIdentifier id='HVACControl1'/>
             <SetpointTempHeatingSeason>68.0</SetpointTempHeatingSeason>
             <SetpointTempCoolingSeason>78.0</SetpointTempCoolingSeason>
+            <HeatingSeason>
+              <BeginMonth>11</BeginMonth>
+              <BeginDayOfMonth>1</BeginDayOfMonth>
+              <EndMonth>5</EndMonth>
+              <EndDayOfMonth>1</EndDayOfMonth>
+            </HeatingSeason>
           </HVACControl>
           <HVACDistribution>
             <SystemIdentifier id='HVACDistribution1'/>
@@ -804,6 +807,12 @@
             <SystemIdentifier id='HVACControl1_2'/>
             <SetpointTempHeatingSeason>68.0</SetpointTempHeatingSeason>
             <SetpointTempCoolingSeason>78.0</SetpointTempCoolingSeason>
+            <HeatingSeason>
+              <BeginMonth>11</BeginMonth>
+              <BeginDayOfMonth>1</BeginDayOfMonth>
+              <EndMonth>5</EndMonth>
+              <EndDayOfMonth>1</EndDayOfMonth>
+            </HeatingSeason>
           </HVACControl>
           <HVACDistribution>
             <SystemIdentifier id='HVACDistribution1_1' sameas='HVACDistribution1'/>
@@ -1152,6 +1161,12 @@
             <SystemIdentifier id='HVACControl1_3'/>
             <SetpointTempHeatingSeason>68.0</SetpointTempHeatingSeason>
             <SetpointTempCoolingSeason>78.0</SetpointTempCoolingSeason>
+            <HeatingSeason>
+              <BeginMonth>10</BeginMonth>
+              <BeginDayOfMonth>15</BeginDayOfMonth>
+              <EndMonth>4</EndMonth>
+              <EndDayOfMonth>15</EndDayOfMonth>
+            </HeatingSeason>
           </HVACControl>
           <HVACDistribution>
             <SystemIdentifier id='HVACDistribution1_2' sameas='HVACDistribution1'/>
@@ -1500,6 +1515,12 @@
             <SystemIdentifier id='HVACControl1_4'/>
             <SetpointTempHeatingSeason>68.0</SetpointTempHeatingSeason>
             <SetpointTempCoolingSeason>78.0</SetpointTempCoolingSeason>
+            <HeatingSeason>
+              <BeginMonth>10</BeginMonth>
+              <BeginDayOfMonth>15</BeginDayOfMonth>
+              <EndMonth>4</EndMonth>
+              <EndDayOfMonth>15</EndDayOfMonth>
+            </HeatingSeason>
           </HVACControl>
           <HVACDistribution>
             <SystemIdentifier id='HVACDistribution1_3' sameas='HVACDistribution1'/>
