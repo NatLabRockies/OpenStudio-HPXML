@@ -5198,7 +5198,7 @@ module HVACSizing
       return true
     end
     # Use the shared distribution system for a dwelling unit referencing it via sameas (whole SFA/MF building models)
-    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas).hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
+    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas)&.hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
       return true
     end
 
