@@ -4,6 +4,7 @@ __Features__
 - Miscellaneous performance improvements.
 
 __Bugfixes__
+- Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule.
 
 ## OpenStudio-HPXML v1.13.0
 
