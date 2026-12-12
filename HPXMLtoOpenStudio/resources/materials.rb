@@ -589,10 +589,11 @@ class Liquid
   attr_accessor :rho, :cp, :k, :mu, :h_fg, :t_frz
 
   # Creates a liquid with properties for water at STP.
+  # Source: EES
   #
   # @return [Liquid] The liquid object
-  def self.H2O_l
-    return new(rho: 62.32, cp: 0.9991, k: 0.3386, h_fg: 1055, t_frz: 32.0) # Source: EES
+  def self.Water
+    return new(rho: 62.32, cp: 0.9991, k: 0.3386, h_fg: 1055, t_frz: 32.0)
   end
 end
 
@@ -618,23 +619,25 @@ class Gas
   attr_accessor :rho, :cp, :k, :m, :r
 
   # Creates a gas with properties for air at STP.
+  # Source: EES
   #
   # @return [Gas] The gas object
   def self.Air
-    return new(rho: 0.07518, cp: 0.2399, k: 0.01452, m: 28.97) # Source: EES
+    return new(rho: 0.07518, cp: 0.2399, k: 0.01452, m: 28.97)
   end
 
   # Creates a gas with properties for water vapor at STP.
+  # Source: EES
   #
   # @return [Gas] The gas object
-  def self.H2O_v
-    return new(cp: 0.4495, m: 18.02) # Source: EES
+  def self.Water
+    return new(cp: 0.4495, m: 18.02)
   end
 
   # The molecular weight ratio of water vapor to air.
   #
   # @return [Double] The ratio
   def self.PsychMassRat
-    return self.H2O_v.m / self.Air.m
+    return self.Water.m / self.Air.m
   end
 end

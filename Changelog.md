@@ -1,9 +1,16 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Boilers:
+  - Allows specifying supply and return hydronic loop temperatures (`SupplyTemperature` and `ReturnTemperature`).
+  - Allows specifying boiler type (`CondensingSystem`, `PowerBurner`, or `AtmosphericBurner`); defaults based on efficiency and impacts choice of efficiency curve.
+  - Allows modeling one or more shared boilers serving multiple dwelling units in a whole SFA/MF building model.
+    - Allows specifying boiler operation ("sequenced" or "simultaneous") using `SharedHVACSizingControl/SharedBoilerOperation`.
+    - Allows specifying variable vs constant pump using `PumpandZoneValve/VariableSpeedPump`.
 - Miscellaneous performance improvements.
 
 __Bugfixes__
+- Fixes electric boilers incorrectly using non-electric boiler efficiency curve; now efficiency is constant.
 
 ## OpenStudio-HPXML v1.13.0
 

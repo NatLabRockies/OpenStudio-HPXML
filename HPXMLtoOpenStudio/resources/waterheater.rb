@@ -636,7 +636,7 @@ module Waterheater
       pump_power = 0.8 * collector_area
     end
 
-    test_flow = 55.0 / UnitConversions.convert(1.0, 'lbm/min', 'kg/hr') / Liquid.H2O_l.rho * UnitConversions.convert(1.0, 'ft^2', 'm^2') # cfm/ft^2
+    test_flow = 55.0 / UnitConversions.convert(1.0, 'lbm/min', 'kg/hr') / Liquid.Water.rho * UnitConversions.convert(1.0, 'ft^2', 'm^2') # cfm/ft^2
     coll_flow = test_flow * collector_area # cfm
     if fluid_type == EPlus::FluidWater # Direct, make the storage tank a dummy tank with 0 tank losses
       tank_u = 0.0
@@ -679,9 +679,11 @@ module Waterheater
     sizing_plant.setDesignLoopExitTemperature(dhw_loop.sizingPlant.designLoopExitTemperature)
     sizing_plant.setLoopDesignTemperatureDifference(UnitConversions.convert(10.0, 'deltaF', 'deltaC'))
 
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, dhw_setpoint_manager.schedule)
-    setpoint_manager.setName(obj_name + ' setpoint mgr')
-    setpoint_manager.setControlVariable('Temperature')
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} setpoint mgr",
+      schedule: dhw_setpoint_manager.schedule
+    )
 
     pump = Model.add_pump_constant_speed(model,
                                          name: "#{obj_name} pump",
@@ -2143,7 +2145,11 @@ module Waterheater
       name: 'dhw temp',
       value: t_set_c
     )
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, temp_schedule)
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{name} setpoint manager",
+      schedule: temp_schedule
+    )
     setpoint_manager.addToNode(plant_loop.supplyOutletNode)
 
     return plant_loop

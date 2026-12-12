@@ -76,6 +76,27 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_header_values(default_hpxml, 60, 1, 1, 12, 31, 2007, 7.0, nil, nil, nil, true, 45)
   end
 
+  def test_shared_hvac_sizing_control
+    # Test inputs not overridden by defaults
+    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+    hpxml.header.shared_boiler_operation = HPXML::SharedBoilerOperationSimultaneous
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, HPXML::SharedBoilerOperationSimultaneous)
+
+    # Test defaults
+    hpxml.header.shared_boiler_operation = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, HPXML::SharedBoilerOperationSequenced)
+
+    # Test defaults w/o whole-building shared boiler
+    hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-boiler-only-baseboard.xml')
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, _default_hpxml_bldg = _test_measure()
+    _test_default_shared_hvac_sizing_control_values(default_hpxml, nil)
+  end
+
   def test_weather_station
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
@@ -2082,16 +2103,17 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.heating_systems[0].heating_capacity = 12345
     hpxml_bldg.heating_systems[0].pilot_light = true
     hpxml_bldg.heating_systems[0].pilot_light_btuh = 999
+    hpxml_bldg.heating_systems[0].power_burner = true
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, 12345, true, 999, 1.0)
+    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, 12345, true, 999, 1.0, nil, true, nil)
 
     # Test autosizing with factors
     hpxml_bldg.heating_systems[0].heating_capacity = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_factor = 1.2
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, nil, true, 999, 1.2)
+    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, nil, true, 999, 1.2, nil, true, nil)
 
     # Test defaults w/ in-unit boiler
     hpxml_bldg.heating_systems[0].electric_auxiliary_energy = nil
@@ -2099,9 +2121,22 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.heating_systems[0].pilot_light_btuh = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_factor = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_limit = nil
+    hpxml_bldg.heating_systems[0].power_burner = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 170.0, nil, true, 500, 1.0)
+    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 170.0, nil, true, 500, 1.0, true, nil, nil)
+
+    # Test burner type defaults based on efficiency level
+    { 0.95 => [true, nil, nil],
+      0.9 => [true, nil, nil],
+      0.85 => [nil, true, nil],
+      0.8 => [nil, true, nil],
+      0.78 => [nil, nil, true] }.each do |afue, (condensing_system, power_burner, atmospheric_burner)|
+      hpxml_bldg.heating_systems[0].heating_efficiency_afue = afue
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 170.0, nil, true, 500, 1.0, condensing_system, power_burner, atmospheric_burner)
+    end
 
     # Test inputs not overridden by defaults (shared boiler)
     hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-boiler-only-baseboard.xml')
@@ -2109,7 +2144,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.heating_systems[0].electric_auxiliary_energy = 99.9
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, nil, false, nil, 1.0)
+    _test_default_boiler_values(default_hpxml_bldg.heating_systems[0], 99.9, nil, false, nil, 1.0, true, nil, nil)
   end
 
   def test_stoves
@@ -3334,15 +3369,67 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-central-ac-1-speed.xml')
     hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh = 1234.0
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 150.0
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 110.0
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = true
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 1234.0)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 1234.0, 150.0, 110.0, true)
 
     # Test defaults
     hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 140.0, 120.0, nil)
+
+    # Test defaults w/ condensing boiler and radiant floor
+    hpxml_bldg.hvac_distributions[0].hydronic_type = HPXML::HydronicTypeRadiantFloor
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, nil)
+
+    # Test defaults w/ non-condensing boiler and radiant floor
+    hpxml_bldg.heating_systems[0].condensing_system = false
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 180.0, 160.0, nil)
+    hpxml_bldg.heating_systems[0].condensing_system = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_type = HPXML::HydronicTypeBaseboard
+
+    # Test defaults w/ only supply temperature
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 130.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 130.0, 110.0, nil)
+
+    # Test defaults w/ only return temperature
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = nil
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 100.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, nil)
+
+    # Test defaults w/ only low return temperature (supply temperature limited to minimum)
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 60.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 90.0, 60.0, nil)
+
+    # Test defaults w/ only high return temperature (supply temperature limited to maximum)
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 190.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 200.0, 190.0, nil)
+
+    # Test defaults w/ shared boiler in whole MF building model
+    hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+    hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 160.0, 120.0, false)
   end
 
   def test_mech_ventilation_fans
@@ -5381,6 +5468,14 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     end
   end
 
+  def _test_default_shared_hvac_sizing_control_values(hpxml, shared_boiler_operation)
+    if shared_boiler_operation.nil?
+      assert_nil(hpxml.header.shared_boiler_operation)
+    else
+      assert_equal(shared_boiler_operation, hpxml.header.shared_boiler_operation)
+    end
+  end
+
   def _test_default_emissions_values(scenario, elec_schedule_number_of_header_rows, elec_schedule_column_number,
                                      natural_gas_units, natural_gas_value, propane_units, propane_value,
                                      fuel_oil_units, fuel_oil_value, coal_units, coal_value, wood_units, wood_value,
@@ -5991,8 +6086,24 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     assert_equal(distribution, heating_system.electric_resistance_distribution)
   end
 
-  def _test_default_boiler_values(heating_system, eae, heating_capacity, pilot_light, pilot_light_btuh, heating_autosizing_factor)
+  def _test_default_boiler_values(heating_system, eae, heating_capacity, pilot_light, pilot_light_btuh, heating_autosizing_factor,
+                                  condensing_system, power_burner, atmospheric_burner)
     assert_equal(eae, heating_system.electric_auxiliary_energy)
+    if condensing_system.nil?
+      assert_nil(heating_system.condensing_system)
+    else
+      assert_equal(condensing_system, heating_system.condensing_system)
+    end
+    if power_burner.nil?
+      assert_nil(heating_system.power_burner)
+    else
+      assert_equal(power_burner, heating_system.power_burner)
+    end
+    if atmospheric_burner.nil?
+      assert_nil(heating_system.atmospheric_burner)
+    else
+      assert_equal(atmospheric_burner, heating_system.atmospheric_burner)
+    end
     assert_equal(heating_autosizing_factor, heating_system.heating_autosizing_factor)
     if heating_capacity.nil?
       assert(heating_system.heating_capacity > 0)
@@ -6395,11 +6506,18 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     end
   end
 
-  def _test_default_hydronic_distribution_values(hpxml_bldg, manualj_hot_water_piping_btuh)
+  def _test_default_hydronic_distribution_values(hpxml_bldg, manualj_hot_water_piping_btuh, supply_temp, return_temp, variable_speed_pump)
     hpxml_bldg.hvac_distributions.each do |hvac_distribution|
       next unless hvac_distribution.distribution_system_type == HPXML::HVACDistributionTypeHydronic
 
       assert_equal(manualj_hot_water_piping_btuh, hvac_distribution.manualj_hot_water_piping_btuh)
+      assert_equal(supply_temp, hvac_distribution.hydronic_supply_temp)
+      assert_equal(return_temp, hvac_distribution.hydronic_return_temp)
+      if variable_speed_pump.nil?
+        assert_nil(hvac_distribution.hydronic_variable_speed_pump)
+      else
+        assert_equal(variable_speed_pump, hvac_distribution.hydronic_variable_speed_pump)
+      end
     end
   end
 

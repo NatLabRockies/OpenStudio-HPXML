@@ -438,7 +438,7 @@ module Airflow
 
     area = 0.6 * open_window_area # ft^2, for Sherman-Grimsrud (ASHRAE Basic Model)
     max_rate = 20.0 # Air Changes per hour
-    max_flow_rate = max_rate * infil_values[:volume] / UnitConversions.convert(1.0, 'hr', 'min')
+    max_flow_rate = UnitConversions.convert(max_rate * infil_values[:volume], 'ft^3/hr', 'm^3/s')
     neutral_level = 0.5
     hor_lk_frac = 0.0
     c_w, c_s = calc_wind_stack_coeffs(hpxml_bldg, hor_lk_frac, neutral_level, HPXML::LocationConditionedSpace, infil_values[:height])
@@ -520,7 +520,7 @@ module Airflow
     vent_program.addLine('    Set dT = (@Abs Tdiff)')
     vent_program.addLine("    Set Vwind = #{vw_out_sensor.name}")
     vent_program.addLine('    Set SGNV = NVArea*Adj*((((Cs*dT)+(Cw*(Vwind^2)))^0.5)/1000)')
-    vent_program.addLine("    Set MaxNV = #{UnitConversions.convert(max_flow_rate, 'cfm', 'm^3/s')}")
+    vent_program.addLine("    Set MaxNV = #{max_flow_rate}")
     vent_program.addLine('    Set Qnv = (@Min SGNV MaxNV)')
     vent_program.addLine('  EndIf')
     vent_program.addLine('EndIf')

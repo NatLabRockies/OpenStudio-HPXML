@@ -149,6 +149,14 @@ module HVACSizing
       return true
     end
 
+    # Don't size shared systems serving multiple dwelling units for whole MF building models
+    if !hvac_heating.nil? && hvac_heating.is_shared_system_for_whole_building_model
+      return true
+    end
+    if !hvac_cooling.nil? && hvac_cooling.is_shared_system_for_whole_building_model
+      return true
+    end
+
     return false
   end
 
@@ -5189,7 +5197,8 @@ module HVACSizing
     if zone.heating_systems.count { |htg| htg.electric_resistance_distribution == HPXML::ElectricResistanceDistributionRadiantFloor } > 0
       return true
     end
-    if zone.hvac_distributions.count { |hvac_dist| hvac_dist.hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
+    # Use the shared distribution system for a dwelling unit referencing it via sameas (whole SFA/MF building models)
+    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas).hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
       return true
     end
 

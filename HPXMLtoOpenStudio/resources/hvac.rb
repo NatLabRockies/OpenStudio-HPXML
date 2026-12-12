@@ -187,7 +187,7 @@ module HVAC
         airloop_map[sys_id] = apply_air_source_hvac_systems(runner, model, weather, hpxml_bldg, hpxml_header, nil, heating_system,
                                                             hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods, schedules_file)
       when HPXML::HVACTypeBoiler
-        airloop_map[sys_id] = apply_boiler(runner, model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
+        airloop_map[sys_id] = apply_boiler(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
       when HPXML::HVACTypeElectricResistance
         apply_electric_baseboard(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
       when HPXML::HVACTypeStove, HPXML::HVACTypeSpaceHeater, HPXML::HVACTypeWallFurnace,
@@ -1137,9 +1137,78 @@ module HVAC
     return 0.0
   end
 
+  # Calculates the UA value of a hydronic terminal unit (e.g., baseboard, fan coil heating coil) served by a boiler.
+  #
+  # @param heating_capacity [Double] Heating capacity of the terminal unit (Btu/hr)
+  # @param supply_temp [Double] Design hydronic supply water temperature (F)
+  # @param return_temp [Double] Design hydronic return water temperature (F)
+  # @return [Double] UA value (W/K)
+  def self.calc_hydronic_terminal_ua(heating_capacity, supply_temp, return_temp)
+    avg_water_temp = (supply_temp + return_temp) / 2.0 # deg-F, average of design supply/return water temperatures
+    avg_air_temp = 95.0 # deg-F, assumed average of inlet/outlet air temperatures across the terminal unit at design conditions
+    min_delta_t = 10.0 # deg-F, prevents an unreasonable (or negative) UA for low water temperatures
+    ua_oversize_factor = 3.0 # ensures the terminal unit can deliver its design capacity
+    return UnitConversions.convert(heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert([avg_water_temp - avg_air_temp, min_delta_t].max, 'deltaF', 'deltaC') * ua_oversize_factor # W/K
+  end
+
+  # Calculates the maximum water flow rate of a hydronic terminal unit (e.g., baseboard, fan coil heating coil) served by a boiler.
+  #
+  # @param heating_capacity [Double] Heating capacity of the terminal unit (Btu/hr)
+  # @param supply_temp [Double] Design hydronic supply water temperature (F)
+  # @param return_temp [Double] Design hydronic return water temperature (F)
+  # @return [Double] Maximum water flow rate (m^3/s)
+  def self.calc_hydronic_terminal_max_water_flow(heating_capacity, supply_temp, return_temp)
+    flow_oversize_factor = 2.0 # ensures the terminal unit can deliver its design capacity
+    water_flow_ft3_per_hr = heating_capacity / (Liquid.Water.cp * Liquid.Water.rho * (supply_temp - return_temp)) # ft^3/hr
+    water_flow_m3_per_s = UnitConversions.convert(water_flow_ft3_per_hr, 'ft^3/hr', 'm^3/s') # m^3/s
+    return water_flow_m3_per_s * flow_oversize_factor
+  end
+
+  # Returns the boiler efficiency curve based on the type of boiler.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param heating_system [HPXML::HeatingSystem] The HPXML heating system of interest
+  # @return [OpenStudio::Model::TableLookup] Boiler efficiency curve
+  def self.get_boiler_eff_curve(model, heating_system)
+    # Heat input ratio (HIR) curves, f(PLR, HWRT in deg-F)
+    if heating_system.heating_system_fuel == HPXML::FuelTypeElectricity
+      # Electric: Constant efficiency
+      name = 'ElectricBoilerEff'
+      doe2_hir_curve = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    elsif heating_system.atmospheric_burner
+      # Natural draft boiler: Coefficients from eQuest HW Boiler (80%) = f(PLR)
+      name = 'AtmosphericBurnerBoilerEff'
+      doe2_hir_curve = [0.02699999, 1.10549998, -0.13249962, 0.0, 0.0, 0.0]
+    elsif heating_system.power_burner
+      # Forced draft boiler: Coefficients from eQuest HW Boiler w/ Draft (80%) = f(PLR)
+      name = 'ForcedBurnerBoilerEff'
+      doe2_hir_curve = [0.01599992, 0.94495332, 0.03904687, 0.0, 0.0, 0.0]
+    elsif heating_system.condensing_system
+      # Condensing boiler: Coefficients from eQuest Condensing Boiler (table) = f(PLR, HWRT)
+      name = 'CondensingBoilerEff'
+      doe2_hir_curve = [-0.00724287, 0.90550036, 0.01693828, 0.00005539, 0.00000000, 0.00108727]
+    else
+      fail 'Unexpected boiler type.'
+    end
+
+    # Convert HIR curve to a normalized efficiency (PLR / HIR) table at the design return water temperature, normalized at the rated conditions
+    rated_plr = 1.0
+    rated_hwrt = 80.0 # deg-F
+    min_hwrt = 80.0 # deg-F, lower limit of the curve data
+    hwrt = [heating_system.distribution_system.hydronic_return_temp, min_hwrt].max # deg-F
+    plr_values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    boiler_eff_curve = Model.add_table_lookup(
+      model,
+      name: name,
+      ind_vars: [Model.add_table_independent_variable(model, name: 'boiler_plr', min: 0.0, max: 1.0, values: plr_values)],
+      output_values: plr_values.map { |plr| (plr / MathTools.biquadratic(plr, hwrt, doe2_hir_curve)) / (rated_plr / MathTools.biquadratic(rated_plr, rated_hwrt, doe2_hir_curve)) },
+      output_min: 0.0
+    )
+    return boiler_eff_curve
+  end
+
   # Adds the HPXML boiler system to the OpenStudio model.
   #
-  # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param heating_system [HPXML::HeatingSystem or HPXML::HeatPump] The HPXML heating system or heat pump of interest
@@ -1147,23 +1216,10 @@ module HVAC
   # @param control_zone [OpenStudio::Model::ThermalZone] Conditioned space thermal zone
   # @param hvac_unavailable_periods [Hash] Map of htg/clg => HPXML::UnavailablePeriods for heating/cooling
   # @return [OpenStudio::Model::ZoneHVACFourPipeFanCoil or OpenStudio::Model::ZoneHVACBaseboardConvectiveWater] The newly created zone hvac object
-  def self.apply_boiler(runner, model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
+  def self.apply_boiler(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
     obj_name = Constants::ObjectTypeBoiler
-    is_condensing = false # FUTURE: Expose as input; default based on AFUE
-    oat_reset_enabled = false
-    oat_high = nil
-    oat_low = nil
-    oat_hwst_high = nil
-    oat_hwst_low = nil
-    supply_temp = 180.0 # F
-    return_temp = supply_temp - 20.0 # F
-
-    if oat_reset_enabled
-      if oat_high.nil? || oat_low.nil? || oat_hwst_low.nil? || oat_hwst_high.nil?
-        runner.registerWarning('Boiler outdoor air temperature (OAT) reset is enabled but no setpoints were specified so OAT reset is being disabled.')
-        oat_reset_enabled = false
-      end
-    end
+    supply_temp = heating_system.distribution_system.hydronic_supply_temp
+    return_temp = heating_system.distribution_system.hydronic_return_temp
 
     # Plant Loop
     plant_loop = Model.add_plant_loop(
@@ -1177,6 +1233,10 @@ module HVAC
     loop_sizing.setLoopDesignTemperatureDifference(UnitConversions.convert(supply_temp - return_temp, 'deltaF', 'deltaC'))
 
     # Pump
+    # TODO: Allow variable vs constant speed per distribution_system.hydronic_variable_speed_pump
+    #       Looks like we switched from constant to variable speed object in BEopt2 as part of
+    #       supporting modulating boilers.
+    # TODO: Revisit need for pump power EMS program
     pump_w = get_pump_power_watts(heating_system)
     pump_w = [pump_w, 1.0].max # prevent error if zero
     pump = Model.add_pump_variable_speed(
@@ -1189,61 +1249,20 @@ module HVAC
     # Boiler
     heating_efficiency = heating_system.heating_efficiency_afue
     heating_efficiency = heating_system.heating_efficiency_percent if heating_efficiency.nil?
-    boiler = OpenStudio::Model::BoilerHotWater.new(model)
-    boiler.setName(obj_name)
-    boiler.setFuelType(EPlus.fuel_type(heating_system.heating_system_fuel))
-    if is_condensing
-      # Convert Rated Efficiency at 80F and 1.0PLR where the performance curves are derived from to Design condition as input
-      boiler_RatedHWRT = UnitConversions.convert(80.0, 'F', 'C')
-      plr_Rated = 1.0
-      plr_Design = 1.0
-      boiler_DesignHWRT = UnitConversions.convert(return_temp, 'F', 'C')
-      # Efficiency curves are normalized using 80F return water temperature, at 0.254PLR
-      condBlr_TE_Coeff = [1.058343061, 0.052650153, 0.0087272, 0.001742217, 0.00000333715, 0.000513723]
-      boilerEff_Norm = heating_efficiency / (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Rated - condBlr_TE_Coeff[2] * plr_Rated**2 - condBlr_TE_Coeff[3] * boiler_RatedHWRT + condBlr_TE_Coeff[4] * boiler_RatedHWRT**2 + condBlr_TE_Coeff[5] * boiler_RatedHWRT * plr_Rated)
-      boilerEff_Design = boilerEff_Norm * (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Design - condBlr_TE_Coeff[2] * plr_Design**2 - condBlr_TE_Coeff[3] * boiler_DesignHWRT + condBlr_TE_Coeff[4] * boiler_DesignHWRT**2 + condBlr_TE_Coeff[5] * boiler_DesignHWRT * plr_Design)
-      boiler.setNominalThermalEfficiency(boilerEff_Design)
-      boiler.setEfficiencyCurveTemperatureEvaluationVariable('EnteringBoiler')
-      boiler_eff_curve = Model.add_curve_biquadratic(
-        model,
-        name: 'CondensingBoilerEff',
-        coeff: [1.058343061, -0.052650153, -0.0087272, -0.001742217, 0.00000333715, 0.000513723],
-        min_x: 0.2, max_x: 1.0, min_y: 30.0, max_y: 85.0
-      )
-    else
-      boiler.setNominalThermalEfficiency(heating_efficiency)
-      boiler.setEfficiencyCurveTemperatureEvaluationVariable('LeavingBoiler')
-      boiler_eff_curve = Model.add_curve_bicubic(
-        model,
-        name: 'NonCondensingBoilerEff',
-        coeff: [1.111720116, 0.078614078, -0.400425756, 0.0, -0.000156783, 0.009384599, 0.234257955, 1.32927e-06, -0.004446701, -1.22498e-05],
-        min_x: 0.1, max_x: 1.0, min_y: 20.0, max_y: 80.0
-      )
-    end
-    boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
-    boiler.setMinimumPartLoadRatio(0.0)
-    boiler.setMaximumPartLoadRatio(1.0)
-    boiler.setBoilerFlowMode('LeavingSetpointModulated')
-    boiler.setOptimumPartLoadRatio(1.0)
-    boiler.setWaterOutletUpperTemperatureLimit(99.9)
-    boiler.setOnCycleParasiticElectricLoad(0)
-    boiler.setNominalCapacity(UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'))
-    boiler.setOffCycleParasiticFuelLoad(UnitConversions.convert(heating_system.pilot_light_btuh.to_f, 'Btu/hr', 'W'))
+    boiler_eff_curve = get_boiler_eff_curve(model, heating_system)
+    boiler = Model.add_boiler_hot_water(
+      model,
+      name: obj_name,
+      fuel_type: heating_system.heating_system_fuel,
+      efficiency: heating_efficiency,
+      efficiency_curve: boiler_eff_curve,
+      capacity: UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'),
+      off_cycle_fuel_load: UnitConversions.convert(heating_system.pilot_light_btuh.to_f, 'Btu/hr', 'W')
+    )
     plant_loop.addSupplyBranchForComponent(boiler)
     boiler.additionalProperties.setFeature('HPXML_ID', heating_system.id) # Used by reporting measure
     boiler.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
     add_pump_power_ems_program(model, pump, boiler, heating_system)
-
-    if is_condensing && oat_reset_enabled
-      setpoint_manager_oar = OpenStudio::Model::SetpointManagerOutdoorAirReset.new(model)
-      setpoint_manager_oar.setName(obj_name + ' outdoor reset')
-      setpoint_manager_oar.setControlVariable('Temperature')
-      setpoint_manager_oar.setSetpointatOutdoorLowTemperature(UnitConversions.convert(oat_hwst_low, 'F', 'C'))
-      setpoint_manager_oar.setOutdoorLowTemperature(UnitConversions.convert(oat_low, 'F', 'C'))
-      setpoint_manager_oar.setSetpointatOutdoorHighTemperature(UnitConversions.convert(oat_hwst_high, 'F', 'C'))
-      setpoint_manager_oar.setOutdoorHighTemperature(UnitConversions.convert(oat_high, 'F', 'C'))
-      setpoint_manager_oar.addToNode(plant_loop.supplyOutletNode)
-    end
 
     supply_setpoint = Model.add_schedule_constant(
       model,
@@ -1252,9 +1271,11 @@ module HVAC
       limits: EPlus::ScheduleTypeLimitsTemperature
     )
 
-    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, supply_setpoint)
-    setpoint_manager.setName(obj_name + ' hydronic heat loop setpoint manager')
-    setpoint_manager.setControlVariable('Temperature')
+    setpoint_manager = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} hydronic heat loop setpoint manager",
+      schedule: supply_setpoint
+    )
     setpoint_manager.addToNode(plant_loop.supplyOutletNode)
 
     pipe_supply_bypass = Model.add_pipe_adiabatic(model)
@@ -1268,8 +1289,8 @@ module HVAC
     pipe_demand_outlet = Model.add_pipe_adiabatic(model)
     pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
 
-    bb_ua = UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert(UnitConversions.convert(loop_sizing.designLoopExitTemperature, 'C', 'F') - 10.0 - 95.0, 'deltaF', 'deltaC') * 3.0 # W/K
-    max_water_flow = UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W') / loop_sizing.loopDesignTemperatureDifference / 4.186 / 998.2 / 1000.0 * 2.0 # m^3/s
+    bb_ua = calc_hydronic_terminal_ua(heating_system.heating_capacity, supply_temp, return_temp) # W/K
+    max_water_flow = calc_hydronic_terminal_max_water_flow(heating_system.heating_capacity, supply_temp, return_temp) # m^3/s
     if heating_system.distribution_system.air_type.to_s == HPXML::AirTypeFanCoil
       # Fan
       fan_cfm = ActualCFMPerTonHeat * UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'ton') # CFM
@@ -1286,30 +1307,23 @@ module HVAC
       plant_loop.addDemandBranchForComponent(htg_coil)
 
       # Cooling Coil (always off)
-      clg_coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
-      clg_coil.setName(obj_name + ' clg coil')
-      clg_coil.setDesignWaterFlowRate(0.0022)
-      clg_coil.setDesignAirFlowRate(1.45)
-      clg_coil.setDesignInletWaterTemperature(6.1)
-      clg_coil.setDesignInletAirTemperature(25.0)
-      clg_coil.setDesignOutletAirTemperature(10.0)
-      clg_coil.setDesignInletAirHumidityRatio(0.012)
-      clg_coil.setDesignOutletAirHumidityRatio(0.008)
+      clg_coil = Model.add_coil_cooling_water(
+        model,
+        name: "#{obj_name} clg coil"
+      )
       plant_loop.addDemandBranchForComponent(clg_coil)
 
       # Fan Coil
-      zone_hvac = OpenStudio::Model::ZoneHVACFourPipeFanCoil.new(model, model.alwaysOnDiscreteSchedule, fan, clg_coil, htg_coil)
-      zone_hvac.setCapacityControlMethod('CyclingFan')
-      zone_hvac.setName(obj_name + ' fan coil')
-      zone_hvac.setMaximumSupplyAirTemperatureInHeatingMode(UnitConversions.convert(120.0, 'F', 'C'))
-      zone_hvac.setHeatingConvergenceTolerance(0.001)
-      zone_hvac.setMinimumSupplyAirTemperatureInCoolingMode(UnitConversions.convert(55.0, 'F', 'C'))
-      zone_hvac.setMaximumColdWaterFlowRate(0.0)
-      zone_hvac.setCoolingConvergenceTolerance(0.001)
-      zone_hvac.setMaximumOutdoorAirFlowRate(0.0)
-      zone_hvac.setMaximumSupplyAirFlowRate(UnitConversions.convert(fan_cfm, 'cfm', 'm^3/s'))
-      zone_hvac.setMaximumHotWaterFlowRate(max_water_flow)
-      zone_hvac.addToThermalZone(control_zone)
+      zone_hvac = Model.add_zone_hvac_four_pipe_fan_coil(
+        model,
+        name: "#{obj_name} fan coil",
+        fan: fan,
+        heating_coil: htg_coil,
+        cooling_coil: clg_coil,
+        max_hot_water_flow_rate: max_water_flow,
+        max_supply_air_flow_rate: UnitConversions.convert(fan_cfm, 'cfm', 'm^3/s'),
+        thermal_zone: control_zone
+      )
       add_fan_pump_disaggregation_ems_program(model, pump, zone_hvac, nil, nil, heating_system)
     else
       # Heating Coil
@@ -1323,9 +1337,12 @@ module HVAC
       plant_loop.addDemandBranchForComponent(htg_coil)
 
       # Baseboard
-      zone_hvac = OpenStudio::Model::ZoneHVACBaseboardConvectiveWater.new(model, model.alwaysOnDiscreteSchedule, htg_coil)
-      zone_hvac.setName(obj_name + ' baseboard')
-      zone_hvac.addToThermalZone(control_zone)
+      zone_hvac = Model.add_zone_hvac_baseboard_convective_water(
+        model,
+        name: "#{obj_name} baseboard",
+        heating_coil: htg_coil,
+        thermal_zone: control_zone
+      )
       zone_hvac.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
       if heating_system.is_heat_pump_backup_system
         add_fan_pump_disaggregation_ems_program(model, pump, nil, nil, zone_hvac, heating_system)
@@ -1676,6 +1693,23 @@ module HVAC
     )
   end
 
+  # Returns 365 (or 366 for a leap year) heating/cooling day arrays based on the dwelling unit's heating/cooling seasons.
+  #
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @return [Hash] Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise
+  def self.get_hvac_season_days(hpxml_bldg, hpxml_header)
+    year = hpxml_header.sim_calendar_year
+    hvac_control = hpxml_bldg.hvac_controls[0]
+
+    hvac_season_days = {}
+    hvac_season_days[:htg] = Calendar.get_daily_season(year, hvac_control.seasons_heating_begin_month, hvac_control.seasons_heating_begin_day,
+                                                       hvac_control.seasons_heating_end_month, hvac_control.seasons_heating_end_day)
+    hvac_season_days[:clg] = Calendar.get_daily_season(year, hvac_control.seasons_cooling_begin_month, hvac_control.seasons_cooling_begin_day,
+                                                       hvac_control.seasons_cooling_end_month, hvac_control.seasons_cooling_end_day)
+    return hvac_season_days
+  end
+
   # Adds an HPXML HVAC Control to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
@@ -1692,12 +1726,7 @@ module HVAC
     hvac_control = hpxml_bldg.hvac_controls[0]
     conditioned_zone = spaces[HPXML::LocationConditionedSpace].thermalZone.get
 
-    # Set 365 (or 366 for a leap year) heating/cooling day arrays based on heating/cooling seasons.
-    hvac_season_days = {}
-    hvac_season_days[:htg] = Calendar.get_daily_season(hpxml_header.sim_calendar_year, hvac_control.seasons_heating_begin_month, hvac_control.seasons_heating_begin_day,
-                                                       hvac_control.seasons_heating_end_month, hvac_control.seasons_heating_end_day)
-    hvac_season_days[:clg] = Calendar.get_daily_season(hpxml_header.sim_calendar_year, hvac_control.seasons_cooling_begin_month, hvac_control.seasons_cooling_begin_day,
-                                                       hvac_control.seasons_cooling_end_month, hvac_control.seasons_cooling_end_day)
+    hvac_season_days = get_hvac_season_days(hpxml_bldg, hpxml_header)
 
     heating_sch = nil
     cooling_sch = nil
@@ -5499,6 +5528,202 @@ module HVAC
       ems_programs: [program]
     )
     return program
+  end
+
+  # Adds any shared systems (e.g., boilers) serving multiple dwelling units to the OpenStudio
+  # model. Only applies to whole SFA/MF building models.
+  #
+  # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param hpxml [HPXML] HPXML object
+  # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
+  # @param shared_systems_map [Hash] Map of HPXML Building => [shared HVAC systems serving multiple dwelling units]
+  # @return [nil]
+  def self.apply_shared_systems_for_whole_building(runner, model, hpxml, hpxml_osm_map, shared_systems_map)
+    hvac_unavailable_periods = { htg: Schedule.get_unavailable_periods(runner, SchedulesFile::Columns[:SpaceHeating].name, hpxml.header.unavailable_periods),
+                                 clg: Schedule.get_unavailable_periods(runner, SchedulesFile::Columns[:SpaceCooling].name, hpxml.header.unavailable_periods) }
+
+    # Map of HPXML Building => heating/cooling seasons
+    hvac_season_days = {}
+    shared_systems_map.keys.each do |hpxml_bldg|
+      hvac_season_days[hpxml_bldg] = get_hvac_season_days(hpxml_bldg, hpxml.header)
+    end
+
+    # Create map of shared system => (Map of HPXML Building => OpenStudio thermal zone)
+    shared_systems_to_zones_map = {}
+    shared_systems_map.values.each do |hvac_systems|
+      shared_systems = hvac_systems.select { |h| h.sameas_id.nil? }
+      next if shared_systems.empty?
+
+      shared_systems_to_zones_map[shared_systems] = {}
+
+      # Populate zones
+      shared_system_ids = shared_systems.map { |h| h.id }
+      shared_systems_map.each do |hpxml_bldg, hvac_systems2|
+        next unless hvac_systems2.any? { |h| shared_system_ids.include?(h.sameas_id || h.id) }
+
+        unit_model = hpxml_osm_map[hpxml_bldg]
+        thermal_zone_name = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }.name.to_s
+        thermal_zone = model.getThermalZones.find { |z| z.name.to_s == thermal_zone_name }
+        shared_systems_to_zones_map[shared_systems][hpxml_bldg] = thermal_zone
+      end
+    end
+
+    # Apply to model
+    shared_systems_to_zones_map.each do |shared_systems, thermal_zones_map|
+      shared_boilers = shared_systems.select { |h| h.is_a?(HPXML::HeatingSystem) && h.heating_system_type == HPXML::HVACTypeBoiler }
+      if not shared_boilers.empty?
+        apply_shared_boiler_for_whole_building(model, hpxml, shared_boilers, thermal_zones_map, hvac_unavailable_periods, hvac_season_days)
+      else
+        fail 'Unexpected shared systems.'
+      end
+    end
+  end
+
+  # Adds any shared boilers serving multiple dwelling units to the OpenStudio model when
+  # modeling whole SFA/MF buildings. When shared boilers are modeled for individual
+  # dwelling units, apply_boiler() is used instead.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param hpxml [HPXML] HPXML object
+  # @param hpxml_boilers [Array<HPXML::HeatingSystem>] List of shared HPXML boilers to add to the model
+  # @param thermal_zones_map [Hash] Map of HPXML Building => OpenStudio thermal zone
+  # @param hvac_unavailable_periods [Hash] Map of htg/clg => HPXML::UnavailablePeriods for heating/cooling
+  # @param hvac_season_days [Hash] Map of HPXML Building => (Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise)
+  # @return [nil]
+  def self.apply_shared_boiler_for_whole_building(model, hpxml, hpxml_boilers, thermal_zones_map, hvac_unavailable_periods, hvac_season_days)
+    obj_name = Constants::ObjectTypeBoiler
+
+    # Get distribution system
+    check_distribution_system(hpxml_boilers[0], HPXML::HVACTypeBoiler)
+    distribution_system = hpxml_boilers[0].distribution_system
+    supply_temp = distribution_system.hydronic_supply_temp # deg-F
+    return_temp = distribution_system.hydronic_return_temp # deg-F
+
+    # Plant Loop
+    plant_loop = Model.add_plant_loop(
+      model,
+      name: "#{obj_name} hydronic heat loop",
+      min_temp: 0,
+      max_temp: 100,
+      min_flow_rate: 0
+    )
+    # Set plant loop distribution scheme
+    if hpxml.header.shared_boiler_operation == HPXML::SharedBoilerOperationSequenced
+      plant_loop.setLoadDistributionScheme('SequentialLoad')
+    elsif hpxml.header.shared_boiler_operation == HPXML::SharedBoilerOperationSimultaneous
+      plant_loop.setLoadDistributionScheme('UniformLoad')
+    end
+
+    loop_sizing = plant_loop.sizingPlant
+    loop_sizing.setLoopType('Heating')
+    loop_sizing.setDesignLoopExitTemperature(UnitConversions.convert(supply_temp, 'F', 'C'))
+    loop_sizing.setLoopDesignTemperatureDifference(UnitConversions.convert(supply_temp - return_temp, 'deltaF', 'deltaC'))
+
+    # Pump
+    # FIXME
+    motor_efficiency = 0.9
+    if distribution_system.hydronic_variable_speed_pump
+      pump = Model.add_pump_variable_speed(
+        model,
+        name: "#{obj_name} hydronic pump",
+        rated_power: nil,
+        motor_efficiency: motor_efficiency
+      )
+    else
+      pump = Model.add_pump_constant_speed(
+        model,
+        name: "#{obj_name} hydronic pump",
+        rated_power: nil,
+        rated_flow_rate: nil,
+        motor_efficiency: motor_efficiency
+      )
+    end
+    pump.addToNode(plant_loop.supplyInletNode)
+    # Note: All pump power associated with first shared boiler
+    pump.additionalProperties.setFeature('HPXML_ID', hpxml_boilers[0].id) # Used by reporting measure
+    pump.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeFanPumpDisaggregatePrimaryHeat) # Used by reporting measure
+
+    # Hot Water Boilers
+    total_heating_capacity = 0
+    hpxml_boilers.each do |hpxml_boiler|
+      heating_efficiency = hpxml_boiler.heating_efficiency_afue
+      heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
+      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler)
+      boiler = Model.add_boiler_hot_water(
+        model,
+        name: obj_name,
+        fuel_type: hpxml_boiler.heating_system_fuel,
+        efficiency: heating_efficiency,
+        efficiency_curve: boiler_eff_curve,
+        capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
+        off_cycle_fuel_load: UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W')
+      )
+      plant_loop.addSupplyBranchForComponent(boiler)
+      boiler.additionalProperties.setFeature('HPXML_ID', hpxml_boiler.id) # Used by reporting measure
+
+      total_heating_capacity += hpxml_boiler.heating_capacity
+    end
+
+    supply_setpoint = Model.add_schedule_constant(
+      model,
+      name: "#{obj_name} hydronic heat supply setpoint",
+      value: UnitConversions.convert(supply_temp, 'F', 'C'),
+      limits: EPlus::ScheduleTypeLimitsTemperature
+    )
+
+    setpoint_manager_scheduled = Model.add_setpoint_manager_scheduled(
+      model,
+      name: "#{obj_name} hydronic heat loop setpoint manager",
+      schedule: supply_setpoint
+    )
+    setpoint_manager_scheduled.addToNode(plant_loop.supplyOutletNode)
+
+    pipe_supply_bypass = Model.add_pipe_adiabatic(model)
+    plant_loop.addSupplyBranchForComponent(pipe_supply_bypass)
+    pipe_supply_outlet = Model.add_pipe_adiabatic(model)
+    pipe_supply_outlet.addToNode(plant_loop.supplyOutletNode)
+    pipe_demand_bypass = Model.add_pipe_adiabatic(model)
+    plant_loop.addDemandBranchForComponent(pipe_demand_bypass)
+    pipe_demand_inlet = Model.add_pipe_adiabatic(model)
+    pipe_demand_inlet.addToNode(plant_loop.demandInletNode)
+    pipe_demand_outlet = Model.add_pipe_adiabatic(model)
+    pipe_demand_outlet.addToNode(plant_loop.demandOutletNode)
+
+    if distribution_system.distribution_system_type == HPXML::HVACDistributionTypeHydronic
+      total_heating_design_load = thermal_zones_map.keys.map { |hpxml_bldg| hpxml_bldg.hvac_plant.hdl_total * hpxml_bldg.building_construction.number_of_units }.sum
+      thermal_zones_map.each do |hpxml_bldg, thermal_zone|
+        # Apportion total boiler heating capacity to each zone based on the HPXML Building's heating design load (including unit multiplier)
+        zone_heating_capacity = hpxml_bldg.hvac_plant.hdl_total / total_heating_design_load * total_heating_capacity
+        zone_heating_capacity *= hpxml_bldg.building_construction.number_of_units
+
+        bb_ua = calc_hydronic_terminal_ua(zone_heating_capacity, supply_temp, return_temp) # W/K
+        max_water_flow = calc_hydronic_terminal_max_water_flow(zone_heating_capacity, supply_temp, return_temp) # m^3/s
+
+        # Heating Coil
+        htg_coil = Model.add_coil_heating_water_baseboard(
+          model,
+          name: "#{obj_name} htg coil",
+          capacity: UnitConversions.convert(zone_heating_capacity, 'Btu/hr', 'W'),
+          ua_value: bb_ua,
+          max_flow_rate: max_water_flow
+        )
+        plant_loop.addDemandBranchForComponent(htg_coil)
+
+        # Baseboard
+        zone_hvac = Model.add_zone_hvac_baseboard_convective_water(
+          model,
+          name: "#{obj_name} baseboard",
+          heating_coil: htg_coil,
+          thermal_zone: thermal_zone
+        )
+
+        # Shared boiler serves 100% of the heating load during the dwelling unit's heating season;
+        # schematron prevents other heating systems in the unit
+        hvac_sequential_load_fracs = { htg: hvac_season_days[hpxml_bldg][:htg].map(&:to_f) }
+        set_sequential_load_fractions(model, thermal_zone, zone_hvac, hvac_sequential_load_fracs, hvac_unavailable_periods)
+      end
+    end
   end
 
   # Adds an EMS program to model the simplified distribution system efficiency (DSE)
