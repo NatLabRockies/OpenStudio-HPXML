@@ -1208,9 +1208,6 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
           next if key.include?('Airflow:')
           next if key.include?('Peak')
         end
-        if hpxml_bldg.water_heating_systems.count { |wh| [HPXML::WaterHeaterTypeCombiStorage, HPXML::WaterHeaterTypeCombiTankless].include? wh.water_heater_type } > 0
-          next if key.include?('Hot Water')
-        end
 
         debug_str = "#{File.basename(xml)}: [#{key}, #{period}] 1x=#{val_1x}, 10x=#{val_10x}"
         if abs_frac_tol.nil?

@@ -4,6 +4,8 @@ __Features__
 - Miscellaneous performance improvements.
 
 __Bugfixes__
+- Improves combination boiler (indirect and tankless coil) water heating accuracy.
+- Fixes combination boiler hot water use (gallons) outputs that were too low.
 
 ## OpenStudio-HPXML v1.13.0
 
