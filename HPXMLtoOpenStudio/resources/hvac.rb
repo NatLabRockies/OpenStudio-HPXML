@@ -187,7 +187,7 @@ module HVAC
         airloop_map[sys_id] = apply_air_source_hvac_systems(runner, model, weather, hpxml_bldg, hpxml_header, nil, heating_system,
                                                             hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods, schedules_file)
       when HPXML::HVACTypeBoiler
-        airloop_map[sys_id] = apply_boiler(runner, model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
+        airloop_map[sys_id] = apply_boiler(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
       when HPXML::HVACTypeElectricResistance
         apply_electric_baseboard(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, conditioned_zone, hvac_unavailable_periods)
       when HPXML::HVACTypeStove, HPXML::HVACTypeSpaceHeater, HPXML::HVACTypeWallFurnace,
@@ -1164,9 +1164,51 @@ module HVAC
     return water_flow_m3_per_s * flow_oversize_factor
   end
 
+  # Returns the boiler efficiency curve based on the type of boiler.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param heating_system [HPXML::HeatingSystem] The HPXML heating system of interest
+  # @return [OpenStudio::Model::TableLookup] Boiler efficiency curve
+  def self.get_boiler_eff_curve(model, heating_system)
+    # Heat input ratio (HIR) curves, f(PLR, HWRT in deg-F)
+    if heating_system.heating_system_fuel == HPXML::FuelTypeElectricity
+      # Electric: Constant efficiency
+      name = 'ElectricBoilerEff'
+      doe2_hir_curve = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    elsif heating_system.atmospheric_burner
+      # Natural draft boiler: Coefficients from eQuest HW Boiler (80%) = f(PLR)
+      name = 'AtmosphericBurnerBoilerEff'
+      doe2_hir_curve = [0.02699999, 1.10549998, -0.13249962, 0.0, 0.0, 0.0]
+    elsif heating_system.power_burner
+      # Forced draft boiler: Coefficients from eQuest HW Boiler w/ Draft (80%) = f(PLR)
+      name = 'ForcedBurnerBoilerEff'
+      doe2_hir_curve = [0.01599992, 0.94495332, 0.03904687, 0.0, 0.0, 0.0]
+    elsif heating_system.condensing_system
+      # Condensing boiler: Coefficients from eQuest Condensing Boiler (table) = f(PLR, HWRT)
+      name = 'CondensingBoilerEff'
+      doe2_hir_curve = [-0.00724287, 0.90550036, 0.01693828, 0.00005539, 0.00000000, 0.00108727]
+    else
+      fail 'Unexpected boiler type.'
+    end
+
+    # Convert HIR curve to a normalized efficiency (PLR / HIR) table at the design return water temperature, normalized at the rated conditions
+    rated_plr = 1.0
+    rated_hwrt = 80.0 # deg-F
+    min_hwrt = 80.0 # deg-F, lower limit of the curve data
+    hwrt = [heating_system.distribution_system.hydronic_return_temp, min_hwrt].max # deg-F
+    plr_values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    boiler_eff_curve = Model.add_table_lookup(
+      model,
+      name: name,
+      ind_vars: [Model.add_table_independent_variable(model, name: 'boiler_plr', min: 0.0, max: 1.0, values: plr_values)],
+      output_values: plr_values.map { |plr| (plr / MathTools.biquadratic(plr, hwrt, doe2_hir_curve)) / (rated_plr / MathTools.biquadratic(rated_plr, rated_hwrt, doe2_hir_curve)) },
+      output_min: 0.0
+    )
+    return boiler_eff_curve
+  end
+
   # Adds the HPXML boiler system to the OpenStudio model.
   #
-  # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param heating_system [HPXML::HeatingSystem or HPXML::HeatPump] The HPXML heating system or heat pump of interest
@@ -1174,23 +1216,10 @@ module HVAC
   # @param control_zone [OpenStudio::Model::ThermalZone] Conditioned space thermal zone
   # @param hvac_unavailable_periods [Hash] Map of htg/clg => HPXML::UnavailablePeriods for heating/cooling
   # @return [OpenStudio::Model::ZoneHVACFourPipeFanCoil or OpenStudio::Model::ZoneHVACBaseboardConvectiveWater] The newly created zone hvac object
-  def self.apply_boiler(runner, model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
+  def self.apply_boiler(model, hpxml_bldg, heating_system, hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
     obj_name = Constants::ObjectTypeBoiler
-    is_condensing = false # FUTURE: Expose as input; default based on AFUE
-    oat_reset_enabled = false
-    oat_high = nil
-    oat_low = nil
-    oat_hwst_high = nil
-    oat_hwst_low = nil
     supply_temp = heating_system.distribution_system.hydronic_supply_temp
     return_temp = heating_system.distribution_system.hydronic_return_temp
-
-    if oat_reset_enabled
-      if oat_high.nil? || oat_low.nil? || oat_hwst_low.nil? || oat_hwst_high.nil?
-        runner.registerWarning('Boiler outdoor air temperature (OAT) reset is enabled but no setpoints were specified so OAT reset is being disabled.')
-        oat_reset_enabled = false
-      end
-    end
 
     # Plant Loop
     plant_loop = Model.add_plant_loop(
@@ -1220,41 +1249,13 @@ module HVAC
     # Boiler
     heating_efficiency = heating_system.heating_efficiency_afue
     heating_efficiency = heating_system.heating_efficiency_percent if heating_efficiency.nil?
-    if is_condensing
-      # Convert Rated Efficiency at 80F and 1.0PLR where the performance curves are derived from to Design condition as input
-      boiler_RatedHWRT = UnitConversions.convert(80.0, 'F', 'C')
-      plr_Rated = 1.0
-      plr_Design = 1.0
-      boiler_DesignHWRT = UnitConversions.convert(return_temp, 'F', 'C')
-      # Efficiency curves are normalized using 80F return water temperature, at 0.254PLR
-      condBlr_TE_Coeff = [1.058343061, 0.052650153, 0.0087272, 0.001742217, 0.00000333715, 0.000513723]
-      boilerEff_Norm = heating_efficiency / (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Rated - condBlr_TE_Coeff[2] * plr_Rated**2 - condBlr_TE_Coeff[3] * boiler_RatedHWRT + condBlr_TE_Coeff[4] * boiler_RatedHWRT**2 + condBlr_TE_Coeff[5] * boiler_RatedHWRT * plr_Rated)
-      boilerEff_Design = boilerEff_Norm * (condBlr_TE_Coeff[0] - condBlr_TE_Coeff[1] * plr_Design - condBlr_TE_Coeff[2] * plr_Design**2 - condBlr_TE_Coeff[3] * boiler_DesignHWRT + condBlr_TE_Coeff[4] * boiler_DesignHWRT**2 + condBlr_TE_Coeff[5] * boiler_DesignHWRT * plr_Design)
-      nominal_efficiency = boilerEff_Design
-      efficiency_curve_temp_variable = 'EnteringBoiler'
-      boiler_eff_curve = Model.add_curve_biquadratic(
-        model,
-        name: 'CondensingBoilerEff',
-        coeff: [1.058343061, -0.052650153, -0.0087272, -0.001742217, 0.00000333715, 0.000513723],
-        min_x: 0.2, max_x: 1.0, min_y: 30.0, max_y: 85.0
-      )
-    else
-      nominal_efficiency = heating_efficiency
-      efficiency_curve_temp_variable = 'LeavingBoiler'
-      boiler_eff_curve = Model.add_curve_bicubic(
-        model,
-        name: 'NonCondensingBoilerEff',
-        coeff: [1.111720116, 0.078614078, -0.400425756, 0.0, -0.000156783, 0.009384599, 0.234257955, 1.32927e-06, -0.004446701, -1.22498e-05],
-        min_x: 0.1, max_x: 1.0, min_y: 20.0, max_y: 80.0
-      )
-    end
+    boiler_eff_curve = get_boiler_eff_curve(model, heating_system)
     boiler = Model.add_boiler_hot_water(
       model,
       name: obj_name,
       fuel_type: heating_system.heating_system_fuel,
-      efficiency: nominal_efficiency,
+      efficiency: heating_efficiency,
       efficiency_curve: boiler_eff_curve,
-      efficiency_curve_temp_variable: efficiency_curve_temp_variable,
       capacity: UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'),
       off_cycle_fuel_load: UnitConversions.convert(heating_system.pilot_light_btuh.to_f, 'Btu/hr', 'W')
     )
@@ -1262,17 +1263,6 @@ module HVAC
     boiler.additionalProperties.setFeature('HPXML_ID', heating_system.id) # Used by reporting measure
     boiler.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
     add_pump_power_ems_program(model, pump, boiler, heating_system)
-
-    if is_condensing && oat_reset_enabled
-      setpoint_manager_oar = OpenStudio::Model::SetpointManagerOutdoorAirReset.new(model)
-      setpoint_manager_oar.setName(obj_name + ' outdoor reset')
-      setpoint_manager_oar.setControlVariable('Temperature')
-      setpoint_manager_oar.setSetpointatOutdoorLowTemperature(UnitConversions.convert(oat_hwst_low, 'F', 'C'))
-      setpoint_manager_oar.setOutdoorLowTemperature(UnitConversions.convert(oat_low, 'F', 'C'))
-      setpoint_manager_oar.setSetpointatOutdoorHighTemperature(UnitConversions.convert(oat_hwst_high, 'F', 'C'))
-      setpoint_manager_oar.setOutdoorHighTemperature(UnitConversions.convert(oat_high, 'F', 'C'))
-      setpoint_manager_oar.addToNode(plant_loop.supplyOutletNode)
-    end
 
     supply_setpoint = Model.add_schedule_constant(
       model,
@@ -5659,19 +5649,13 @@ module HVAC
     hpxml_boilers.each do |hpxml_boiler|
       heating_efficiency = hpxml_boiler.heating_efficiency_afue
       heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
-      boiler_eff_curve = Model.add_curve_bicubic(
-        model,
-        name: 'NonCondensingBoilerEff',
-        coeff: [1.111720116, 0.078614078, -0.400425756, 0.0, -0.000156783, 0.009384599, 0.234257955, 1.32927e-06, -0.004446701, -1.22498e-05],
-        min_x: 0.1, max_x: 1.0, min_y: 20.0, max_y: 80.0
-      )
+      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler)
       boiler = Model.add_boiler_hot_water(
         model,
         name: obj_name,
         fuel_type: hpxml_boiler.heating_system_fuel,
         efficiency: heating_efficiency,
         efficiency_curve: boiler_eff_curve,
-        efficiency_curve_temp_variable: 'LeavingBoiler',
         capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
         off_cycle_fuel_load: UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W')
       )

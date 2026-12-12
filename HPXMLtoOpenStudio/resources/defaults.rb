@@ -2175,15 +2175,44 @@ module Defaults
       heating_system.electric_resistance_distribution_isdefaulted = true
     end
 
-    # Default boiler EAE
+    # Default boiler properties
     hpxml_bldg.heating_systems.each do |heating_system|
-      next unless heating_system.electric_auxiliary_energy.nil?
+      next unless heating_system.heating_system_type == HPXML::HVACTypeBoiler
 
-      heating_system.electric_auxiliary_energy_isdefaulted = true
-      heating_system.electric_auxiliary_energy = get_boiler_eae(heating_system)
-      heating_system.shared_loop_watts = nil
-      heating_system.shared_loop_motor_efficiency = nil
-      heating_system.fan_coil_watts = nil
+      # EAE
+      if heating_system.electric_auxiliary_energy.nil?
+        heating_system.electric_auxiliary_energy_isdefaulted = true
+        heating_system.electric_auxiliary_energy = get_boiler_eae(heating_system)
+        heating_system.shared_loop_watts = nil
+        heating_system.shared_loop_motor_efficiency = nil
+        heating_system.fan_coil_watts = nil
+      end
+
+      # Type (natural draft vs forced draft vs condensing)
+      next if heating_system.heating_system_fuel == HPXML::FuelTypeElectricity
+      next if heating_system.condensing_system
+      next if heating_system.power_burner
+      next if heating_system.atmospheric_burner
+
+      heating_efficiency = heating_system.heating_efficiency_afue
+      heating_efficiency = heating_system.heating_efficiency_percent if heating_efficiency.nil?
+      # Choose based on efficiency, excluding any types explicitly set to false
+      if heating_efficiency >= 0.9 && heating_system.condensing_system.nil?
+        heating_system.condensing_system = true
+        heating_system.condensing_system_isdefaulted = true
+      elsif heating_efficiency >= 0.8 && heating_system.power_burner.nil?
+        heating_system.power_burner = true
+        heating_system.power_burner_isdefaulted = true
+      elsif heating_system.atmospheric_burner.nil?
+        heating_system.atmospheric_burner = true
+        heating_system.atmospheric_burner_isdefaulted = true
+      elsif heating_system.power_burner.nil?
+        heating_system.power_burner = true
+        heating_system.power_burner_isdefaulted = true
+      else
+        heating_system.condensing_system = true
+        heating_system.condensing_system_isdefaulted = true
+      end
     end
 
     # GSHP pump power
@@ -2976,6 +3005,10 @@ module Defaults
           min_supply_temp = 90.0 # deg-F; required by schematron
           max_supply_temp = 200.0 # deg-F; required by schematron
           hvac_distribution.hydronic_supply_temp = [[hvac_distribution.hydronic_supply_temp, min_supply_temp].max, max_supply_temp].min # deg-F
+        elsif boiler.condensing_system && [HPXML::HydronicTypeRadiantFloor, HPXML::HydronicTypeRadiantCeiling].include?(hvac_distribution.hydronic_type)
+          hvac_distribution.hydronic_supply_temp = 120.0 # deg-F
+        elsif boiler.condensing_system
+          hvac_distribution.hydronic_supply_temp = 140.0 # deg-F
         else
           hvac_distribution.hydronic_supply_temp = 180.0 # deg-F
         end
@@ -5275,6 +5308,9 @@ module Defaults
     hpxml_bldg.heating_systems.each do |heating_system|
       next if heating_system.heating_system_fuel == HPXML::FuelTypeElectricity
       next unless HPXML::conditioned_locations_this_unit.include? heating_system.location
+      next if heating_system.condensing_system
+
+      return true if heating_system.atmospheric_burner || heating_system.power_burner
 
       case heating_system.heating_system_type
       when HPXML::HVACTypeFurnace, HPXML::HVACTypeBoiler, HPXML::HVACTypeWallFurnace,

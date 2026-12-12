@@ -6422,6 +6422,9 @@ class HPXML < Object
              :is_shared_system,                 # [Boolean] IsSharedSystem
              :number_of_units_served,           # [Integer] NumberofUnitsServed
              :heating_system_type,              # [String] HeatingSystemType/* (HPXML::HVACTypeXXX)
+             :condensing_system,                # [Boolean] HeatingSystemType/*/CondensingSystem
+             :atmospheric_burner,               # [Boolean] HeatingSystemType/*/AtmosphericBurner
+             :power_burner,                     # [Boolean] HeatingSystemType/*/PowerBurner
              :pilot_light,                      # [Boolean] HeatingSystemType/*/PilotLight
              :pilot_light_btuh,                 # [Double] HeatingSystemType/*/extension/PilotLightBtuh (Btu/hr)
              :electric_resistance_distribution, # [String] HeatingSystemType/ElectricResistance/ElectricDistribution (HPXML::ElectricResistanceDistributionXXX)
@@ -6618,11 +6621,30 @@ class HPXML < Object
         heating_system_type_el = XMLHelper.add_element(heating_system, 'HeatingSystemType')
         type_el = XMLHelper.add_element(heating_system_type_el, @heating_system_type)
         if [HPXML::HVACTypeFurnace,
+            HPXML::HVACTypeBoiler].include? @heating_system_type
+          XMLHelper.add_element(type_el, 'CondensingSystem', @condensing_system, :boolean, @condensing_system_isdefaulted) unless @condensing_system.nil?
+        end
+        if [HPXML::HVACTypeFurnace,
             HPXML::HVACTypeWallFurnace,
             HPXML::HVACTypeFloorFurnace,
+            HPXML::HVACTypeBoiler,
+            HPXML::HVACTypeStove,
+            HPXML::HVACTypeSpaceHeater].include? @heating_system_type
+          XMLHelper.add_element(type_el, 'AtmosphericBurner', @atmospheric_burner, :boolean, @atmospheric_burner_isdefaulted) unless @atmospheric_burner.nil?
+        end
+        if [HPXML::HVACTypeFurnace,
+            HPXML::HVACTypeWallFurnace,
+            HPXML::HVACTypeFloorFurnace,
+            HPXML::HVACTypeBoiler].include? @heating_system_type
+          XMLHelper.add_element(type_el, 'PowerBurner', @power_burner, :boolean, @power_burner_isdefaulted) unless @power_burner.nil?
+        end
+        if [HPXML::HVACTypeFurnace,
+            HPXML::HVACTypeWallFurnace,
+            HPXML::HVACTypeFloorFurnace,
+            HPXML::HVACTypeBoiler,
             HPXML::HVACTypeFireplace,
             HPXML::HVACTypeStove,
-            HPXML::HVACTypeBoiler].include? @heating_system_type
+            HPXML::HVACTypeSpaceHeater].include? @heating_system_type
           XMLHelper.add_element(type_el, 'PilotLight', @pilot_light, :boolean, @pilot_light_isdefaulted) unless @pilot_light.nil?
           if @pilot_light
             XMLHelper.add_extension(type_el, 'PilotLightBtuh', @pilot_light_btuh, :float, @pilot_light_btuh_isdefaulted) unless @pilot_light_btuh.nil?
@@ -6681,14 +6703,15 @@ class HPXML < Object
       @is_shared_system = XMLHelper.get_value(heating_system, 'IsSharedSystem', :boolean)
       @number_of_units_served = XMLHelper.get_value(heating_system, 'NumberofUnitsServed', :integer)
       @heating_system_type = XMLHelper.get_child_name(heating_system, 'HeatingSystemType')
-      @heating_system_fuel = XMLHelper.get_value(heating_system, 'HeatingSystemFuel', :string)
       @pilot_light = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/PilotLight", :boolean)
       if @pilot_light
         @pilot_light_btuh = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/extension/PilotLightBtuh", :float)
       end
-      if @heating_system_type == HPXML::HVACTypeElectricResistance
-        @electric_resistance_distribution = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/ElectricDistribution", :string)
-      end
+      @condensing_system = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/CondensingSystem", :boolean)
+      @atmospheric_burner = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/AtmosphericBurner", :boolean)
+      @power_burner = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/PowerBurner", :boolean)
+      @electric_resistance_distribution = XMLHelper.get_value(heating_system, "HeatingSystemType/#{@heating_system_type}/ElectricDistribution", :string)
+      @heating_system_fuel = XMLHelper.get_value(heating_system, 'HeatingSystemFuel', :string)
       @heating_capacity = XMLHelper.get_value(heating_system, 'HeatingCapacity', :float)
       @heating_efficiency_afue = XMLHelper.get_value(heating_system, "AnnualHeatingEfficiency[Units='#{UnitsAFUE}']/Value", :float)
       @heating_efficiency_percent = XMLHelper.get_value(heating_system, "AnnualHeatingEfficiency[Units='Percent']/Value", :float)

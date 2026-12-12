@@ -591,16 +591,15 @@ module Model
   # @param fuel_type [String] Fuel type (HPXML::FuelTypeXXX)
   # @param efficiency [Double] Nominal thermal efficiency (frac)
   # @param efficiency_curve [OpenStudio::Model::Curve] Normalized boiler efficiency curve
-  # @param efficiency_curve_temp_variable [String] Water temperature used to evaluate the efficiency curve ('EnteringBoiler' or 'LeavingBoiler')
   # @param capacity [Double] Nominal heating capacity (W)
   # @param off_cycle_fuel_load [Double] Off-cycle parasitic fuel load, e.g. pilot light (W)
   # @return [OpenStudio::Model::BoilerHotWater] The model object
-  def self.add_boiler_hot_water(model, name:, fuel_type:, efficiency:, efficiency_curve:, efficiency_curve_temp_variable:, capacity:, off_cycle_fuel_load:)
+  def self.add_boiler_hot_water(model, name:, fuel_type:, efficiency:, efficiency_curve:, capacity:, off_cycle_fuel_load:)
     boiler = OpenStudio::Model::BoilerHotWater.new(model)
     boiler.setName(name)
     boiler.setFuelType(EPlus.fuel_type(fuel_type))
     boiler.setNominalThermalEfficiency(efficiency)
-    boiler.setEfficiencyCurveTemperatureEvaluationVariable(efficiency_curve_temp_variable)
+    boiler.setEfficiencyCurveTemperatureEvaluationVariable('LeavingBoiler')
     boiler.setNormalizedBoilerEfficiencyCurve(efficiency_curve)
     boiler.setMinimumPartLoadRatio(0.0)
     boiler.setMaximumPartLoadRatio(1.0)

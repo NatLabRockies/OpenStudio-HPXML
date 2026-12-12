@@ -5197,7 +5197,8 @@ module HVACSizing
     if zone.heating_systems.count { |htg| htg.electric_resistance_distribution == HPXML::ElectricResistanceDistributionRadiantFloor } > 0
       return true
     end
-    if zone.hvac_distributions.count { |hvac_dist| hvac_dist.hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
+    # Use the shared distribution system for a dwelling unit referencing it via sameas (whole SFA/MF building models)
+    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas).hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
       return true
     end
 

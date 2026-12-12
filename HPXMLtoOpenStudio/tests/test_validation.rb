@@ -86,6 +86,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
   def test_schema_schematron_error_messages
     # Test case => Error message(s)
     all_expected_errors = { 'boiler-invalid-afue' => ['Expected AnnualHeatingEfficiency[Units="AFUE"]/Value to be less than or equal to 1'],
+                            'boiler-multiple-burner-types' => ['At most one of the CondensingSystem, PowerBurner, and AtmosphericBurner properties can be true'],
                             'clothes-dryer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'clothes-washer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'cooking-range-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
@@ -348,6 +349,10 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'boiler-invalid-afue'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-oil-only.xml')
         hpxml_bldg.heating_systems[0].heating_efficiency_afue *= 100.0
+      when 'boiler-multiple-burner-types'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.heating_systems[0].condensing_system = true
+        hpxml_bldg.heating_systems[0].power_burner = true
       when 'clothes-dryer-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.clothes_dryers[0].location = HPXML::LocationGarage
