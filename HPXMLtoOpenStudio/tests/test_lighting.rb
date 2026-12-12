@@ -24,6 +24,7 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
     sch_file_col_name_map = {
       Constants::ObjectTypeLightingInterior => :LightingInterior,
       Constants::ObjectTypeLightingExterior => :LightingExterior,
+      Constants::ObjectTypeLightingExteriorHoliday => :LightingExteriorHoliday,
     }
 
     kwh_yr = 0.0
@@ -98,6 +99,24 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
         assert_equal(false, hpxml_bldg.lighting.holiday_exists)
       end
     end
+  end
+
+  def test_exterior_holiday_lighting_schedule_file
+    args_hash = {}
+    args_hash['hpxml_path'] = @tmp_hpxml_path
+    hpxml, hpxml_bldg = _create_hpxml('base-lighting-holiday.xml')
+    hpxml_bldg.lighting.holiday_weekday_fractions = nil
+    hpxml_bldg.lighting.holiday_weekend_fractions = nil
+    hpxml_bldg.header.schedules_filepaths << File.join(File.dirname(__FILE__), '../resources/schedule_files/occupancy-non-stochastic.csv')
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+    schedules_file = SchedulesFile.new(runner: nil,
+                                       schedules_paths: hpxml_bldg.header.schedules_filepaths,
+                                       year: model.yearDescription.get.assumedYear,
+                                       output_path: nil)
+
+    # Check exterior holiday lighting (1.1 kWh/day for the 40 days the schedule file is non-zero)
+    assert_in_delta(1.1 * 40, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday, schedules_file), 1.0)
   end
 
   def test_lighting_kwh_per_year
