@@ -204,6 +204,7 @@ module Lighting
       else
         runner.registerWarning("Both '#{exterior_holiday_col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !lighting.holiday_weekday_fractions.nil?
         runner.registerWarning("Both '#{exterior_holiday_col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !lighting.holiday_weekend_fractions.nil?
+        runner.registerWarning("Both '#{exterior_holiday_col_name}' schedule file and period provided; the latter will be ignored.") if !lighting.holiday_period_begin_month.nil? || !lighting.holiday_period_end_month.nil?
       end
 
       # Note: We use ElectricEquipment instead of ExteriorLights so we can

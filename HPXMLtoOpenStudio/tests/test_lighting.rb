@@ -107,6 +107,10 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
     hpxml, hpxml_bldg = _create_hpxml('base-lighting-holiday.xml')
     hpxml_bldg.lighting.holiday_weekday_fractions = nil
     hpxml_bldg.lighting.holiday_weekend_fractions = nil
+    hpxml_bldg.lighting.holiday_period_begin_month = nil
+    hpxml_bldg.lighting.holiday_period_begin_day = nil
+    hpxml_bldg.lighting.holiday_period_end_month = nil
+    hpxml_bldg.lighting.holiday_period_end_day = nil
     hpxml_bldg.header.schedules_filepaths << File.join(File.dirname(__FILE__), '../resources/schedule_files/occupancy-non-stochastic.csv')
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
