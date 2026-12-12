@@ -92,8 +92,8 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
       if hpxml_name == 'base-lighting-holiday.xml'
-        # Check exterior holiday lighting
-        assert_in_delta(58.3, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0)
+        # Check exterior holiday lighting (1.1 kWh/day for Nov 24 - Jan 6)
+        assert_in_delta(1.1 * 44, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0)
       else
         assert_equal(false, hpxml_bldg.lighting.holiday_exists)
       end

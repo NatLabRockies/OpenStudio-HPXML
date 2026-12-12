@@ -478,9 +478,6 @@ class MonthWeekdayWeekendSchedule
       limits: schedule_type_limits_name
     )
 
-    prev_wkdy_vals, prev_wkdy_rule = nil, nil
-    prev_wknd_vals, prev_wknd_rule = nil, nil
-
     periods = []
     if begin_month <= end_month # contiguous period
       periods << [begin_month - 1, end_month - 1]
@@ -490,6 +487,10 @@ class MonthWeekdayWeekendSchedule
     end
 
     periods.each do |period|
+      # Don't extend a rule across non-contiguous periods
+      prev_wkdy_vals, prev_wkdy_rule = nil, nil
+      prev_wknd_vals, prev_wknd_rule = nil, nil
+
       for m in period[0]..period[1]
         date_s = OpenStudio::Date::fromDayOfYear(day_startm[m], year)
         date_e = OpenStudio::Date::fromDayOfYear(day_endm[m], year)
