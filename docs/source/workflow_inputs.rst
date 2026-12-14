@@ -336,7 +336,7 @@ These calculations are currently considered experimental research features.
 
          \- **2023 Existing Dwelling Meter-Based**: Using a maximum demand method based on Section 220.87 of the 2023 National Electrical Code.
 
-         If running :ref:`bldg_type_whole_mf_buildings`, load calculations will be performed on each individual dwelling unit and then summed across units of the building.
+         If running :ref:`bldg_type_whole_mf_buildings`, load calculations will be performed and reported for each individual dwelling unit (i.e., for sizing the unit's service entrance and panel); building-level load calculations are not performed.
 
 See :ref:`panel_outputs` for descriptions of how calculated loads appear in the output files.
 

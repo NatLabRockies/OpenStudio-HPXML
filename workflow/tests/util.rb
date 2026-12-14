@@ -1149,6 +1149,18 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
   # so remove these from the comparison
   annual_results_1x = annual_results_1x.dup
   annual_results_10x = annual_results_10x.dup
+
+  # NEC load calculations are only reported per dwelling unit for whole SFA/MF building
+  # simulations, so check that each dwelling unit matches the original (single unit) run
+  annual_results_1x.keys.select { |k| k.start_with?('Electric Panel Load:') && k.split(':').size == 3 }.each do |key_1x|
+    keys_10x = annual_results_10x.keys.select { |k| k.start_with?('Dwelling Unit Electric Panel Load:') && k.end_with?(key_1x.sub('Electric Panel Load:', '')) }
+    refute_empty(keys_10x)
+    keys_10x.each do |key_10x|
+      assert_equal(annual_results_1x[key_1x], annual_results_10x[key_10x])
+    end
+    annual_results_1x.delete(key_1x)
+  end
+
   ['System Use:',
    'Temperature:',
    'Humidity Ratio:', 'Relative Humidity:', 'Dewpoint Temperature:', 'Radiant Temperature:', 'Operative Temperature:',
@@ -1156,7 +1168,8 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
    'HVAC Zone Design Load:',
    'HVAC Space Design Load:',
    'Dwelling Unit Energy Use:',
-   'Dwelling Unit Fuel Use:'].each do |key|
+   'Dwelling Unit Fuel Use:',
+   'Dwelling Unit Electric Panel'].each do |key|
     annual_results_1x.delete_if { |k, _v| k.start_with? key }
     annual_results_10x.delete_if { |k, _v| k.start_with? key }
     monthly_results_1x.delete_if { |k, _v| k.start_with? key }
