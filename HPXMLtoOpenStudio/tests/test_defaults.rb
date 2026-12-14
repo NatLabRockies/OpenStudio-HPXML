@@ -2221,25 +2221,34 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml, hpxml_bldg = _create_hpxml('base-hvac-space-heater-gas-only.xml')
     hpxml_bldg.heating_systems[0].fan_watts = 22
     hpxml_bldg.heating_systems[0].heating_capacity = 12345
+    hpxml_bldg.heating_systems[0].pilot_light = true
+    hpxml_bldg.heating_systems[0].pilot_light_btuh = 999
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 22, nil, 12345, 1.0)
+    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 22, nil, 12345, true, 999, 1.0)
 
     # Test autosizing with factors
     hpxml_bldg.heating_systems[0].heating_capacity = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_factor = 1.2
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 22, nil, nil, 1.2)
+    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 22, nil, nil, true, 999, 1.2)
 
     # Test defaults
     hpxml_bldg.heating_systems[0].fan_watts = nil
     hpxml_bldg.heating_systems[0].heating_capacity = nil
+    hpxml_bldg.heating_systems[0].pilot_light_btuh = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_factor = nil
     hpxml_bldg.heating_systems[0].heating_autosizing_limit = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 0, nil, nil, 1.0)
+    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 0, nil, nil, true, 500, 1.0)
+
+    # Test defaults w/o pilot
+    hpxml_bldg.heating_systems[0].pilot_light = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_space_heater_values(default_hpxml_bldg.heating_systems[0], 0, nil, nil, false, nil, 1.0)
   end
 
   def test_fireplaces
@@ -4272,6 +4281,23 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_service_feeder_values(service_feeders.find { |sf| sf.type == HPXML::ElectricPanelLoadTypeKitchen }, 3000.0, false)
     _test_default_service_feeder_values(service_feeders.find { |sf| sf.type == HPXML::ElectricPanelLoadTypeLaundry }, 1500.0, false)
     _test_default_service_feeder_values(service_feeders.find { |sf| sf.type == HPXML::ElectricPanelLoadTypeOther }, 0, false)
+
+    # Test PV and battery branch circuit defaults
+    hpxml, hpxml_bldg = _create_hpxml('base-pv-battery.xml')
+    hpxml.header.service_feeders_load_calculation_types = [HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingLoadBased]
+    hpxml_bldg.electric_panels.add(id: 'ElectricPanel')
+    branch_circuits = hpxml_bldg.electric_panels[0].branch_circuits
+    branch_circuits.add(id: "BranchCircuit#{branch_circuits.size + 1}",
+                        component_idrefs: [hpxml_bldg.pv_systems[0].id])
+    branch_circuits.add(id: "BranchCircuit#{branch_circuits.size + 1}",
+                        component_idrefs: [hpxml_bldg.batteries[0].id])
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    branch_circuits = default_hpxml_bldg.electric_panels[0].branch_circuits
+    pv_circuit = branch_circuits.find { |bc| bc.component_idrefs.include? default_hpxml_bldg.pv_systems[0].id }
+    battery_circuit = branch_circuits.find { |bc| bc.component_idrefs.include? default_hpxml_bldg.batteries[0].id }
+    assert_equal(HPXML::ElectricPanelVoltage240, pv_circuit.voltage)
+    assert_equal(HPXML::ElectricPanelVoltage240, battery_circuit.voltage)
   end
 
   def test_batteries
@@ -6150,7 +6176,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     end
   end
 
-  def _test_default_space_heater_values(heating_system, fan_watts, heating_design_airflow_cfm, heating_capacity, heating_autosizing_factor)
+  def _test_default_space_heater_values(heating_system, fan_watts, heating_design_airflow_cfm, heating_capacity, pilot_light, pilot_light_btuh, heating_autosizing_factor)
     assert_equal(fan_watts, heating_system.fan_watts)
     if heating_design_airflow_cfm.nil? # nil implies an autosized value
       assert(heating_system.heating_design_airflow_cfm > 0)
@@ -6162,6 +6188,12 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
       assert(heating_system.heating_capacity > 0)
     else
       assert_equal(heating_capacity, heating_system.heating_capacity)
+    end
+    assert_equal(pilot_light, heating_system.pilot_light)
+    if pilot_light_btuh.nil?
+      assert_nil(heating_system.pilot_light_btuh)
+    else
+      assert_equal(pilot_light_btuh, heating_system.pilot_light_btuh)
     end
   end
 

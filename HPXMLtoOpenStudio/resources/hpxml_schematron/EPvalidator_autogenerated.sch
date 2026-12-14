@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 190028a6ada01e0c7096c597fa863add8cfa2c27f81a73f2a430ffa3db47ac76 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): fc681464786180d917eb081c1ff9f0a690f0f81cf3d558fd1f8317601175e9ae -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -445,6 +445,8 @@
       <sch:assert role="ERROR" test="h:AirDistributionType[text()=&quot;regular velocity&quot; or text()=&quot;gravity&quot; or text()=&quot;fan coil&quot;]">Expected AirDistributionType to be 'regular velocity' or 'gravity' or 'fan coil'</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ManualJInputs/h:BlowerFanHeatBtuh) &lt;= 1">Expected at most one extension/ManualJInputs/BlowerFanHeatBtuh</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:ManualJInputs/h:BlowerFanHeatBtuh) &gt;= 0 or not(h:extension/h:ManualJInputs/h:BlowerFanHeatBtuh)">Expected extension/ManualJInputs/BlowerFanHeatBtuh to be greater than or equal to 0</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Ducts[h:DuctLocation]) = 0 or count(h:Ducts[not(h:DuctLocation)]) = 0">Expected DuctLocation for all Ducts or none</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Ducts[h:DuctSurfaceArea]) = 0 or count(h:Ducts[not(h:DuctSurfaceArea)]) = 0">Expected DuctSurfaceArea for all Ducts or none</sch:assert>
       <!-- Sum Checks -->
       <sch:assert role="ERROR" test="(sum(h:Ducts[h:DuctType=&quot;supply&quot;]/h:FractionDuctArea) &gt;= 0.99 and sum(h:Ducts[h:DuctType=&quot;supply&quot;]/h:FractionDuctArea) &lt;= 1.01) or count(h:Ducts[h:DuctType=&quot;supply&quot;]/h:FractionDuctArea) = 0">Expected sum(Ducts/FractionDuctArea) for DuctType="supply" to be 1</sch:assert>
       <sch:assert role="ERROR" test="(sum(h:Ducts[h:DuctType=&quot;return&quot;]/h:FractionDuctArea) &gt;= 0.99 and sum(h:Ducts[h:DuctType=&quot;return&quot;]/h:FractionDuctArea) &lt;= 1.01) or count(h:Ducts[h:DuctType=&quot;return&quot;]/h:FractionDuctArea) = 0">Expected sum(Ducts/FractionDuctArea) for DuctType="return" to be 1</sch:assert>

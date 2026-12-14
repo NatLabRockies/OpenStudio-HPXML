@@ -2349,6 +2349,7 @@ module Defaults
                    HPXML::HVACTypeFloorFurnace,
                    HPXML::HVACTypeFireplace,
                    HPXML::HVACTypeStove,
+                   HPXML::HVACTypeSpaceHeater,
                    HPXML::HVACTypeBoiler].include? heating_system.heating_system_type
 
       if heating_system.pilot_light.nil?
@@ -7005,6 +7006,8 @@ module Defaults
         if component.heat_pump_fuel == HPXML::FuelTypeElectricity
           voltages << HPXML::ElectricPanelVoltage240
         end
+      elsif component.is_a?(HPXML::PVSystem) || component.is_a?(HPXML::Battery)
+        voltages << HPXML::ElectricPanelVoltage240
       elsif component.is_a?(HPXML::WaterHeatingSystem)
         if component.fuel_type == HPXML::FuelTypeElectricity
           if component.hpwh_voltage.nil? # Not HPWH

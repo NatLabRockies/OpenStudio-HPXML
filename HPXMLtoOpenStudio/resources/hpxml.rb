@@ -6508,6 +6508,7 @@ class HPXML < Object
             HPXML::HVACTypeFloorFurnace,
             HPXML::HVACTypeFireplace,
             HPXML::HVACTypeStove,
+            HPXML::HVACTypeSpaceHeater,
             HPXML::HVACTypeBoiler].include? @heating_system_type
           XMLHelper.add_element(type_el, 'PilotLight', @pilot_light, :boolean, @pilot_light_isdefaulted) unless @pilot_light.nil?
           if @pilot_light

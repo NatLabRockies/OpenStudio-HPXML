@@ -2405,20 +2405,22 @@ Space Heater
 
 Each space heater is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==================================================  =======  ======  ===============  ========  ==============  ===================
-  Element                                             Type     Units   Constraints      Required  Default         Notes
-  ==================================================  =======  ======  ===============  ========  ==============  ===================
-  ``SystemIdentifier``                                id                                Yes                       Unique identifier
-  ``AttachedToZone``                                  idref            See [#]_         See [#]_                  ID of attached zone
-  ``HeatingSystemType/SpaceHeater``                   element                           Yes                       Type of heating system
-  ``HeatingSystemFuel``                               string           See [#]_         Yes                       Fuel type
-  ``HeatingCapacity``                                 double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="Percent"]/Value``  double   frac    > 0, <= 1        Yes                       Heating efficiency
-  ``FractionHeatLoadServed``                          double   frac    >= 0, <= 1 [#]_  See [#]_                  Fraction of heating load served
-  ``extension/FanPowerWatts``                         double   W       >= 0             No        0               Fan power
-  ``extension/HeatingAutosizingFactor``               double   frac    > 0              No        1.0             Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                double   Btu/hr  > 0              No        <none>          Heating autosizing capacity limit
-  ==================================================  =======  ======  ===============  ========  ==============  ===================
+  ==========================================================  =======  ======  ===============  ========  ==============  ===================
+  Element                                                     Type     Units   Constraints      Required  Default         Notes
+  ==========================================================  =======  ======  ===============  ========  ==============  ===================
+  ``SystemIdentifier``                                        id                                Yes                       Unique identifier
+  ``AttachedToZone``                                          idref            See [#]_         See [#]_                  ID of attached zone
+  ``HeatingSystemType/SpaceHeater``                           element                           Yes                       Type of heating system
+  ``HeatingSystemType/SpaceHeater/PilotLight``                boolean                           No        false           Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/SpaceHeater/extension/PilotLightBtuh``  double   Btu/hr  >= 0             No        500             Pilot light burn rate
+  ``HeatingSystemFuel``                                       string           See [#]_         Yes                       Fuel type
+  ``HeatingCapacity``                                         double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="Percent"]/Value``          double   frac    > 0, <= 1        Yes                       Heating efficiency
+  ``FractionHeatLoadServed``                                  double   frac    >= 0, <= 1 [#]_  See [#]_                  Fraction of heating load served
+  ``extension/FanPowerWatts``                                 double   W       >= 0             No        0               Fan power
+  ``extension/HeatingAutosizingFactor``                       double   frac    > 0              No        1.0             Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                        double   Btu/hr  > 0              No        <none>          Heating autosizing capacity limit
+  ==========================================================  =======  ======  ===============  ========  ==============  ===================
 
   .. [#] If AttachedToZone provided, it must reference a conditioned ``Zone``.
   .. [#] AttachedToZone only required if zone-level and space-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
@@ -3667,9 +3669,11 @@ Additional information is entered in each ``Ducts``.
          See :ref:`hpxml_locations` for descriptions.
   .. [#] If DuctLocation not provided, defaults to the first present space type: "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "attic - vented", "attic - unvented", "garage", or "conditioned space".
          If NumberofConditionedFloorsAboveGrade > 1, secondary ducts will be located in "conditioned space".
+         DuctLocation must be provided for all ducts of the distribution system or none.
   .. [#] The sum of all ``FractionDuctArea`` must equal 1, for both the supply side and the return side.
   .. [#] FractionDuctArea or DuctSurfaceArea are required if DuctLocation is provided.
          If both are provided, DuctSurfaceArea will be used in the model.
+         DuctSurfaceArea must be provided for all ducts of the distribution system or none.
   .. [#] If neither DuctSurfaceArea nor FractionDuctArea provided, duct surface areas will be calculated based on `ASHRAE Standard 152 <https://www.energy.gov/eere/buildings/downloads/ashrae-standard-152-spreadsheet>`_:
 
          \- **Primary supply duct area**: 0.27 * F_primary * ConditionedFloorAreaServed
@@ -4750,6 +4754,10 @@ Individual branch circuits entered in ``BranchCircuits/BranchCircuit``.
          \- ``Pool/Heater[Type="electric resistance" or "heat pump"]``: 240
 
          \- ``PlugLoad[PlugLoadType="well pump"]``: 240
+
+         \- ``PVSystem``: 240
+
+         \- ``Battery``: 240
 
          \- Otherwise: 120
 
