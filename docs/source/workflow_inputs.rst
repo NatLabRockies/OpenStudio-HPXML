@@ -48,7 +48,7 @@ These features may require shorter timesteps, allow more sophisticated simulatio
   ``LatentDegradationModel/Enabled``             boolean                              No        false     Whether to use the latent degradation model for cooling systems [#]_
   ``LatentDegradationModel/HVACBlowerOffDelay``  double    sec      >= 0              No        See [#]_  HVAC blower-off delay when using the latent degradation model
   ``HeatPumpBackupCapacityIncrement``            double    Btu/hr   > 0 [#]_          No        <none>    Capacity increment of multi-stage heat pump backup systems [#]_
-  ``GroundToAirHeatPumpModelType``               string             See [#]_          No        standard  Ground-to-air heat pump system model type [#]_
+  ``GroundToAirHeatPumpModelType``               string             See [#]_          No        standard  Ground-to-air heat pump system model type
   =============================================  ========  =======  ================  ========  ========  ========================================================
 
   .. [#] The default value of 7 is an average value found in the literature when calibrating timeseries EnergyPlus indoor temperatures to field data.
@@ -73,9 +73,7 @@ These features may require shorter timesteps, allow more sophisticated simulatio
   .. [#] HeatPumpBackupCapacityIncrement is currently only allowed with a 1 minute timestep.
   .. [#] HeatPumpBackupCapacityIncrement allows modeling multi-stage electric heat pump backup with time-based staging.
          If not provided, the heat pump backup is modeled with a single stage.
-  .. [#] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental" is currently disabled.
-  .. [#] Use "standard" for standard ground-to-air heat pump modeling.
-         An "experimental" model that better accounts for coil staging is under development but not currently available.
+  .. [#] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental", a model intended to better account for coil staging, is under development and currently disabled.
 
 .. _hpxml_emissions_scenarios:
 
@@ -1299,7 +1297,7 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
          \- **concrete**: dark=0.85, medium dark=0.80, medium=0.75, medium light=0.65, light=0.40, white=0.30, reflective=0.25
 
   .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
-  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space, otherwise "not present".
+  .. [#] InteriorFinish/Type defaults to "gypsum board" if adjacent to conditioned space, otherwise "not present".
   .. [#] Pitch is entered as vertical rise in inches for every 12 inches of horizontal run.
          For example, 6.0 means a 6/12 roof, which has a 26.57-degree roof slope.
   .. [#] RadiantBarrier intended for attic roofs. Model assumes an emittance of 0.05.
@@ -1384,7 +1382,7 @@ Each wall surface is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Wa
   .. [#] Color choices are "dark", "medium dark", "medium", "medium light", "light", "white", or "reflective".
   .. [#] If SolarAbsorptance not provided, defaults based on Color: dark=0.90, medium dark=0.80, medium=0.70, medium light=0.63, light=0.55, white=0.35, reflective=0.25.
   .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
-  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise "not present".
+  .. [#] InteriorFinish/Type defaults to "gypsum board" if adjacent to conditioned space, otherwise "not present".
   .. [#] RadiantBarrier intended for attic gable walls. Model assumes an emittance of 0.05.
   .. [#] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
          It should also include the effects of insulation gaps (installation grading) and/or compressed insulation in cavities per `ANSI/RESNET/ICC 301-2025 Appendix A <https://codes.iccsafe.org/content/RESNET3012025V1.0/appendix-a-normative-inspection-procedures-for-insulation-grading-and-assessment>`_.
@@ -1432,7 +1430,7 @@ Any wall surface in contact with the ground is considered a foundation wall.
          For example, an interior foundation wall between an 8 ft conditioned basement and a 3 ft crawlspace has a height of 8 ft and a depth below grade of 5 ft.
          Alternatively, an interior foundation wall between an 8 ft conditioned basement and an 8 ft unconditioned basement has a height of 8 ft and a depth below grade of 0 ft.
   .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
-  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is basement - conditioned, otherwise "not present".
+  .. [#] InteriorFinish/Type defaults to "gypsum board" if adjacent to conditioned space, otherwise "not present".
   .. [#] Layer[InstallationType="continuous - interior"] only required if AssemblyEffectiveRValue is not provided.
   .. [#] Layer[InstallationType="continuous - exterior"] only required if AssemblyEffectiveRValue is not provided.
   .. [#] AssemblyEffectiveRValue only required if Layer elements are not provided.
@@ -1484,7 +1482,7 @@ Each floor/ceiling surface that is not in contact with the ground (Slab) nor adj
   .. [#] FloorOrCeiling only required for floors adjacent to "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
   .. [#] FloorType child element choices are ``WoodFrame``, ``StructuralInsulatedPanel``, ``SteelFrame``, or ``SolidConcrete``.
   .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
-  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space or basement - conditioned and the surface is a ceiling, otherwise "not present".
+  .. [#] InteriorFinish/Type defaults to "gypsum board" if adjacent to conditioned space and the surface is a ceiling, otherwise "not present".
   .. [#] RadiantBarrier intended for attic floors. Model assumes an emittance of 0.5 (reduced effectiveness due to accumulation of dust) per `an ORNL article on radiant barriers <https://web.ornl.gov/sci/buildings/tools/radiant/rb2/>`_.
   .. [#] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
          It should also include the effects of insulation gaps (installation grading), compressed insulation in cavities, and/or reduced attic floor insulation thickness at the eaves per `ANSI/RESNET/ICC 301-2025 Appendix A <https://codes.iccsafe.org/content/RESNET3012025V1.0/appendix-a-normative-inspection-procedures-for-insulation-grading-and-assessment>`_ and `ANSI/RESNET/ICC 301-2025 Section 402.2.2 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.2>`_.
@@ -1536,8 +1534,8 @@ Each space type that borders the ground (i.e., basement, crawlspace, garage, and
   .. [#] InsulationWidth only required if InsulationSpansEntireSlab=true is not provided.
   .. [#] InsulationSpansEntireSlab=true only required if InsulationWidth is not provided.
   .. [#] If GapInsulationRValue not provided, defaults to 5.0 if there is under slab (horizontal) insulation, otherwise 0.0.
-  .. [#] If CarpetFraction not provided, defaults to 0.8 when InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise 0.0.
-  .. [#] If CarpetRValue not provided, defaults to 2.0 when InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise 0.0.
+  .. [#] If CarpetFraction not provided, defaults to 0.8 when adjacent to conditioned space, otherwise 0.0.
+  .. [#] If CarpetRValue not provided, defaults to 2.0 when adjacent to conditioned space, otherwise 0.0.
 
 An example of calculating slab exposed perimeter is shown below:
 

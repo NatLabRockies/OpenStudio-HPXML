@@ -1,9 +1,14 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
 - Miscellaneous performance improvements.
+- Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__
+- **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
+- Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
+- Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Fixes default `RatedAnnualkWh` for secondary refrigerators (1102.3 kWh/yr, previously 243.6) and freezers (935.1 kWh/yr, previously 319.8), which were averages per household instead of per appliance.
 
 ## OpenStudio-HPXML v1.13.0

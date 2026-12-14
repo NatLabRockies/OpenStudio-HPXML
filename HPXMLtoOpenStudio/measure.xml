@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>67dd35bc-c6b4-4449-be74-7c1c3664a5d9</version_id>
-  <version_modified>2026-12-14T16:45:26Z</version_modified>
+  <version_id>a5a34149-1648-4bb2-a455-39e679845e52</version_id>
+  <version_modified>2026-12-14T20:21:56Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -367,7 +367,7 @@
       <filename>defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>2119F4A1</checksum>
+      <checksum>5C74D41C</checksum>
     </file>
     <file>
       <filename>electric_panel.rb</filename>
@@ -763,13 +763,13 @@
       <filename>test_defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>3FD3D87D</checksum>
+      <checksum>4558364D</checksum>
     </file>
     <file>
       <filename>test_electric_panel.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>1BF28CEB</checksum>
+      <checksum>468C4F0E</checksum>
     </file>
     <file>
       <filename>test_enclosure.rb</filename>
