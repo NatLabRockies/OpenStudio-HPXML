@@ -4,6 +4,7 @@ __Features__
 - Miscellaneous performance improvements.
 
 __Bugfixes__
+- Fixes default `RatedAnnualkWh` for secondary refrigerators (1102.3 kWh/yr, previously 243.6) and freezers (935.1 kWh/yr, previously 319.8), which were averages per household instead of per appliance.
 
 ## OpenStudio-HPXML v1.13.0
 
