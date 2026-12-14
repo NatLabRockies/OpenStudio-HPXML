@@ -112,8 +112,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'duct-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'duct-location-unconditioned-space' => ["Expected DuctLocation to be 'conditioned space' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'attic - vented' or 'attic - unvented' or 'garage' or 'exterior wall' or 'under slab' or 'roof deck' or 'outside' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'manufactured home belly' [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts, id: \"Ducts1\"]",
                                                                     "Expected DuctLocation to be 'conditioned space' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'attic - vented' or 'attic - unvented' or 'garage' or 'exterior wall' or 'under slab' or 'roof deck' or 'outside' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'manufactured home belly' [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts, id: \"Ducts2\"]"],
-                            'duct-location-inconsistent' => ['Expected DuctLocation for all Ducts or none [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution, id: "HVACDistribution1"]'],
-                            'duct-surface-area-inconsistent' => ['Expected DuctSurfaceArea for all Ducts or none [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution, id: "HVACDistribution1"]'],
                             'emissions-electricity-schedule' => ['Expected NumberofHeaderRows to be greater than or equal to 0',
                                                                  'Expected ColumnNumber to be greater than or equal to 1'],
                             'enclosure-attic-missing-roof' => ['There must be at least one roof adjacent to "attic - unvented". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="attic - unvented" or ExteriorAdjacentTo="attic - unvented"]], id: "MyBuilding"]'],
@@ -316,7 +314,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                   'Expected ../../../ConditionedFloorAreaServed if Ducts without DuctSurfaceArea are specified [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts[not(DuctSurfaceArea)], id: "Ducts3"]',
                                                                   'Expected ../../../ConditionedFloorAreaServed if Ducts without DuctSurfaceArea are specified [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts[not(DuctSurfaceArea)], id: "Ducts4"]'],
                             'missing-duct-area' => ['Expected FractionDuctArea or DuctSurfaceArea if Ducts with DuctLocation are specified [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts[DuctLocation], id: "Ducts2"]'],
-                            'missing-duct-location' => ['Expected no FractionDuctArea if Ducts without DuctLocation are specified [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts[not(DuctLocation)], id: "Ducts2"]'],
+                            'missing-duct-location' => ['Expected no FractionDuctArea if Ducts without DuctLocation are specified [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution/Ducts[not(DuctLocation)], id: "Ducts2"]',
+                                                        'Expected DuctLocation for all Ducts or none [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution, id: "HVACDistribution1"]'],
+                            'missing-duct-surface-area' => ['Expected DuctSurfaceArea for all Ducts or none [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/AirDistribution, id: "HVACDistribution1"]'],
                             'missing-elements' => ['Expected NumberofConditionedFloors [context: /HPXML/Building/BuildingDetails/BuildingSummary/BuildingConstruction, id: "MyBuilding"]',
                                                    'Expected ConditionedFloorArea [context: /HPXML/Building/BuildingDetails/BuildingSummary/BuildingConstruction, id: "MyBuilding"]'],
                             'missing-epw-filepath-and-zipcode' => ['Expected Site/Address/ZipCode or BuildingDetails/ClimateandRiskZones/WeatherStation/extension/EPWFilePath'],
@@ -438,14 +438,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.hvac_distributions[0].ducts[0].duct_location = HPXML::LocationUnconditionedSpace
         hpxml_bldg.hvac_distributions[0].ducts[1].duct_location = HPXML::LocationUnconditionedSpace
-      when 'duct-location-inconsistent'
-        hpxml, hpxml_bldg = _create_hpxml('base.xml')
-        hpxml_bldg.hvac_distributions[0].ducts[0].duct_location = nil
-        hpxml_bldg.hvac_distributions[0].ducts[0].duct_fraction_area = nil
-        hpxml_bldg.hvac_distributions[0].ducts[2].duct_fraction_area = 1.0
-      when 'duct-surface-area-inconsistent'
-        hpxml, hpxml_bldg = _create_hpxml('base.xml')
-        hpxml_bldg.hvac_distributions[0].ducts[0].duct_surface_area = 150.0
       when 'emissions-electricity-schedule'
         hpxml, hpxml_bldg = _create_hpxml('base-misc-emissions.xml')
         hpxml.header.emissions_scenarios[0].elec_schedule_number_of_header_rows = -1
@@ -1042,6 +1034,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'missing-duct-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.hvac_distributions[0].ducts[1].duct_location = nil
+      when 'missing-duct-surface-area'
+        hpxml, hpxml_bldg = _create_hpxml('base.xml')
+        hpxml_bldg.hvac_distributions[0].ducts[0].duct_surface_area = 150.0
       when 'missing-elements'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.building_construction.number_of_conditioned_floors = nil
