@@ -750,8 +750,8 @@ See :ref:`hpxml_electric_panel_calculations` for more information about specifyi
 The electric panels output file is called ``results_panel.csv`` (or ``.json`` or ``.msgpack``) and located in the run directory.
 Panel breaker spaces and loads can also be found in the ``in.xml`` file.
 
-For whole SFA/MF building simulations, outputs are also reported for each dwelling unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)").
-Calculated NEC loads and capacities are only reported for each dwelling unit, since building-level service sizing cannot be obtained by summing across dwelling units.
+Breaker spaces, loads, and max current ratings include any unit multipliers (i.e., NumberofUnits), while calculated NEC loads and capacities always reflect a single dwelling unit.
+For whole SFA/MF building simulations with multiple Building elements, outputs are also reported for each dwelling unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)"), and calculated NEC loads and capacities are only reported for each dwelling unit, since building-level service sizing cannot be obtained by summing across dwelling units.
 
 Breaker Spaces
 **************

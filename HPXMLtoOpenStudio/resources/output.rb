@@ -1302,9 +1302,11 @@ module Outputs
   # Returns electric panel results for use in writing output files.
   #
   # Breaker spaces, loads, and max current ratings are reported for the building (summed across dwelling
-  # units, including unit multipliers). For whole SFA/MF building simulations, they are also reported for
-  # each dwelling unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)"). NEC load
-  # calculations are only reported per dwelling unit, since summing them across units is not meaningful.
+  # units, including unit multipliers). NEC load calculations always reflect a single dwelling unit (not
+  # multiplied by NumberofUnits), since summing them across units is not meaningful. For whole SFA/MF
+  # building simulations with multiple Building elements, all outputs are also reported for each dwelling
+  # unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)"), and NEC load calculations
+  # are only reported per dwelling unit.
   #
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param hpxml_bldgs [Array<HPXML::Building>] List of HPXML Building objects representing an individual dwelling unit

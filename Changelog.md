@@ -4,7 +4,7 @@ __Features__
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
-- **Breaking change**: For whole SFA/MF building simulations, electric panel NEC load calculation outputs are reported by dwelling unit instead of summed across units.
+- **Breaking change**: Electric panel NEC load calculation outputs now always reflect a single dwelling unit; they are no longer multiplied by `NumberofUnits` and, for whole SFA/MF building simulations, are reported by dwelling unit instead of summed across units.
 
 __Bugfixes__
 - **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
