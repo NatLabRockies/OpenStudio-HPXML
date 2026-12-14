@@ -954,7 +954,8 @@ class HPXMLtoOpenStudioElectricPanelTest < Minitest::Test
       end
     end
 
-    # Breaker spaces, loads, and max current ratings are reported per dwelling unit and summed across the building
+    # Breaker spaces, loads, and max current ratings are reported per dwelling unit (multiplied by NumberofUnits)
+    # and sum to the building totals
     total_count = 0
     occupied_count = 0
     max_current_rating = 0.0
@@ -963,14 +964,14 @@ class HPXMLtoOpenStudioElectricPanelTest < Minitest::Test
       unit_id = hpxml_bldg.building_id
       number_of_units = hpxml_bldg.building_construction.number_of_units
       electric_panel = hpxml_bldg.electric_panels[0]
-      assert_equal(electric_panel.rated_total_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"])
-      assert_equal(electric_panel.occupied_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"])
-      assert_equal(electric_panel.headroom_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Headroom Count"])
-      assert_equal(electric_panel.max_current_rating, json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"])
-      total_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"] * number_of_units
-      occupied_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"] * number_of_units
-      max_current_rating += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"] * number_of_units
-      heating_load += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Heating (W)"] * number_of_units
+      assert_equal(electric_panel.rated_total_spaces * number_of_units, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"])
+      assert_equal(electric_panel.occupied_spaces * number_of_units, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"])
+      assert_equal(electric_panel.headroom_spaces * number_of_units, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Headroom Count"])
+      assert_equal(electric_panel.max_current_rating * number_of_units, json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"])
+      total_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"]
+      occupied_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"]
+      max_current_rating += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"]
+      heating_load += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Heating (W)"]
     end
     assert_equal(96, total_count)
     assert_equal(78, occupied_count)
