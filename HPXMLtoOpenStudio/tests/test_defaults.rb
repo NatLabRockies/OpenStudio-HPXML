@@ -247,10 +247,6 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed.xml')
     hpxml_bldg.dst_observed = false
-    hpxml_bldg.dst_begin_month = 3
-    hpxml_bldg.dst_begin_day = 3
-    hpxml_bldg.dst_end_month = 10
-    hpxml_bldg.dst_end_day = 10
     hpxml_bldg.state_code = 'CA'
     hpxml_bldg.city = 'CityName'
     hpxml_bldg.time_zone_utc_offset = -8
@@ -328,6 +324,23 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     assert_nil(default_hpxml_bldg.dst_begin_day)
     assert_nil(default_hpxml_bldg.dst_end_month)
     assert_nil(default_hpxml_bldg.dst_end_day)
+
+    # Test defaults w/ StateCode where DST is not typically observed, but DST dates are provided
+    hpxml_bldg.dst_begin_month = 3
+    hpxml_bldg.dst_begin_day = 3
+    hpxml_bldg.dst_end_month = 10
+    hpxml_bldg.dst_end_day = 10
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(true, default_hpxml_bldg.dst_observed)
+    assert_equal(3, default_hpxml_bldg.dst_begin_month)
+    assert_equal(3, default_hpxml_bldg.dst_begin_day)
+    assert_equal(10, default_hpxml_bldg.dst_end_month)
+    assert_equal(10, default_hpxml_bldg.dst_end_day)
+    hpxml_bldg.dst_begin_month = nil
+    hpxml_bldg.dst_begin_day = nil
+    hpxml_bldg.dst_end_month = nil
+    hpxml_bldg.dst_end_day = nil
 
     # Test defaults w/ ZipCode (in a different state than the weather station)
     hpxml_bldg.zip_code = '86441'
@@ -1099,6 +1112,26 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_wall_values(default_hpxml_bldg.walls[1], HPXML::SidingTypeWood, 0.55, HPXML::ColorLight, 0.90, HPXML::InteriorFinishNotPresent, nil, nil)
+
+    # Test radiant barrier defaults w/ interior finish thickness provided
+    hpxml, hpxml_bldg = _create_hpxml('base-atticroof-radiant-barrier.xml')
+    attic_wall = hpxml_bldg.walls.find { |w| w.interior_adjacent_to == HPXML::LocationAtticUnvented }
+    attic_wall.radiant_barrier_grade = nil
+    attic_wall.interior_finish_type = HPXML::InteriorFinishGypsumBoard
+    attic_wall.interior_finish_thickness = 0.25
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    default_attic_wall = default_hpxml_bldg.walls.find { |w| w.id == attic_wall.id }
+    assert_equal(true, default_attic_wall.radiant_barrier)
+    assert_equal(1, default_attic_wall.radiant_barrier_grade)
+    assert_equal(0.25, default_attic_wall.interior_finish_thickness)
+
+    attic_wall.radiant_barrier = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    default_attic_wall = default_hpxml_bldg.walls.find { |w| w.id == attic_wall.id }
+    assert_equal(false, default_attic_wall.radiant_barrier)
+    assert_nil(default_attic_wall.radiant_barrier_grade)
   end
 
   def test_foundation_walls
@@ -1179,6 +1212,23 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_floor_values(default_hpxml_bldg.floors[0], HPXML::InteriorFinishNotPresent, nil)
+
+    # Test radiant barrier defaults w/ interior finish thickness provided
+    hpxml, hpxml_bldg = _create_hpxml('base-atticroof-radiant-barrier-ceiling.xml')
+    hpxml_bldg.floors[0].radiant_barrier_grade = nil
+    hpxml_bldg.floors[0].interior_finish_type = HPXML::InteriorFinishGypsumBoard
+    hpxml_bldg.floors[0].interior_finish_thickness = 0.25
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_floor_values(default_hpxml_bldg.floors[0], HPXML::InteriorFinishGypsumBoard, 0.25)
+    assert_equal(true, default_hpxml_bldg.floors[0].radiant_barrier)
+    assert_equal(1, default_hpxml_bldg.floors[0].radiant_barrier_grade)
+
+    hpxml_bldg.floors[0].radiant_barrier = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(false, default_hpxml_bldg.floors[0].radiant_barrier)
+    assert_nil(default_hpxml_bldg.floors[0].radiant_barrier_grade)
   end
 
   def test_slabs
@@ -1404,6 +1454,16 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     assert_equal(1.0, default_hpxml_bldg.windows[0].interior_shading_factor_summer)
     assert_equal(1.0, default_hpxml_bldg.windows[0].interior_shading_factor_winter)
 
+    # Test defaults w/ unknown shading (treated as not present)
+    hpxml_bldg.windows[0].interior_shading_type = HPXML::InteriorShadingTypeUnknown
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+
+    assert_nil(default_hpxml_bldg.windows[0].interior_shading_coverage_summer)
+    assert_nil(default_hpxml_bldg.windows[0].interior_shading_coverage_winter)
+    assert_equal(1.0, default_hpxml_bldg.windows[0].interior_shading_factor_summer)
+    assert_equal(1.0, default_hpxml_bldg.windows[0].interior_shading_factor_winter)
+
     # Test defaults w/ other shading
     hpxml_bldg.windows[0].interior_shading_type = HPXML::InteriorShadingTypeOther
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
@@ -1456,6 +1516,16 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
 
     # Test defaults w/ none shading
     hpxml_bldg.windows[0].exterior_shading_type = HPXML::ExteriorShadingTypeNotPresent
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+
+    assert_nil(default_hpxml_bldg.windows[0].exterior_shading_coverage_summer)
+    assert_nil(default_hpxml_bldg.windows[0].exterior_shading_coverage_winter)
+    assert_equal(1.0, default_hpxml_bldg.windows[0].exterior_shading_factor_summer)
+    assert_equal(1.0, default_hpxml_bldg.windows[0].exterior_shading_factor_winter)
+
+    # Test defaults w/ unknown shading (treated as not present)
+    hpxml_bldg.windows[0].exterior_shading_type = HPXML::ExteriorShadingTypeUnknown
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
 
@@ -5101,6 +5171,32 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_pool_heater_values(default_hpxml_bldg.pools[0], nil, nil, nil, nil, nil, nil)
     _test_default_pool_pump_values(default_hpxml_bldg.pools[0], 0, 1.0, default_pp_sched['WeekdayScheduleFractions'], default_pp_sched['WeekendScheduleFractions'], default_pp_sched['MonthlyScheduleMultipliers'])
+
+    # Test no pump or heater entered
+    hpxml, hpxml_bldg = _create_hpxml('base-misc-loads-large-uncommon.xml')
+    pool = hpxml_bldg.pools[0]
+    pool.pump_id = nil
+    pool.pump_type = nil
+    pool.pump_kwh_per_year = nil
+    pool.pump_usage_multiplier = nil
+    pool.pump_weekday_fractions = nil
+    pool.pump_weekend_fractions = nil
+    pool.pump_monthly_multipliers = nil
+    pool.heater_id = nil
+    pool.heater_type = nil
+    pool.heater_load_units = nil
+    pool.heater_load_value = nil
+    pool.heater_usage_multiplier = nil
+    pool.heater_weekday_fractions = nil
+    pool.heater_weekend_fractions = nil
+    pool.heater_monthly_multipliers = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_pool_heater_values(default_hpxml_bldg.pools[0], nil, nil, nil, nil, nil, nil)
+    _test_default_pool_pump_values(default_hpxml_bldg.pools[0], nil, nil, nil, nil, nil)
+    pool_element = XMLHelper.get_element(default_hpxml.to_doc, '/HPXML/Building/BuildingDetails/Pools/Pool')
+    assert_nil(XMLHelper.get_element(pool_element, 'Pumps'))
+    assert_nil(XMLHelper.get_element(pool_element, 'Heater'))
   end
 
   def test_permanent_spas
@@ -5175,6 +5271,32 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_permanent_spa_heater_values(default_hpxml_bldg.permanent_spas[0], HPXML::UnitsKwhPerYear, 0, 1.0, default_sh_sched['WeekdayScheduleFractions'], default_sh_sched['WeekendScheduleFractions'], default_sh_sched['MonthlyScheduleMultipliers'])
     _test_default_permanent_spa_pump_values(default_hpxml_bldg.permanent_spas[0], 0, 1.0, default_sp_sched['WeekdayScheduleFractions'], default_sp_sched['WeekendScheduleFractions'], default_sp_sched['MonthlyScheduleMultipliers'])
+
+    # Test no pump or heater entered
+    hpxml, hpxml_bldg = _create_hpxml('base-misc-loads-large-uncommon.xml')
+    spa = hpxml_bldg.permanent_spas[0]
+    spa.pump_id = nil
+    spa.pump_type = nil
+    spa.pump_kwh_per_year = nil
+    spa.pump_usage_multiplier = nil
+    spa.pump_weekday_fractions = nil
+    spa.pump_weekend_fractions = nil
+    spa.pump_monthly_multipliers = nil
+    spa.heater_id = nil
+    spa.heater_type = nil
+    spa.heater_load_units = nil
+    spa.heater_load_value = nil
+    spa.heater_usage_multiplier = nil
+    spa.heater_weekday_fractions = nil
+    spa.heater_weekend_fractions = nil
+    spa.heater_monthly_multipliers = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    default_hpxml, default_hpxml_bldg = _test_measure()
+    _test_default_permanent_spa_heater_values(default_hpxml_bldg.permanent_spas[0], nil, nil, nil, nil, nil, nil)
+    _test_default_permanent_spa_pump_values(default_hpxml_bldg.permanent_spas[0], nil, nil, nil, nil, nil)
+    spa_element = XMLHelper.get_element(default_hpxml.to_doc, '/HPXML/Building/BuildingDetails/Spas/PermanentSpa')
+    assert_nil(XMLHelper.get_element(spa_element, 'Pumps'))
+    assert_nil(XMLHelper.get_element(spa_element, 'Heater'))
   end
 
   def test_plug_loads
@@ -5237,7 +5359,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     default_wp_sched = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]
     _test_default_plug_load_values(default_hpxml_bldg, HPXML::PlugLoadTypeTelevision, 620, 1.0, 0.0, 1.0, default_tv_sched['WeekdayScheduleFractions'], default_tv_sched['WeekendScheduleFractions'], default_tv_sched['MonthlyScheduleMultipliers'])
     _test_default_plug_load_values(default_hpxml_bldg, HPXML::PlugLoadTypeOther, 2457, 0.855, 0.045, 1.0, default_ot_sched['WeekdayScheduleFractions'], default_ot_sched['WeekendScheduleFractions'], default_ot_sched['MonthlyScheduleMultipliers'])
-    _test_default_plug_load_values(default_hpxml_bldg, HPXML::PlugLoadTypeElectricVehicleCharging, 2368.4, 0.0, 0.0, 1.0, default_ev_sched['WeekdayScheduleFractions'], default_ev_sched['WeekendScheduleFractions'], default_ev_sched['MonthlyScheduleMultipliers'])
+    _test_default_plug_load_values(default_hpxml_bldg, HPXML::PlugLoadTypeElectricVehicleCharging, 2390.1, 0.0, 0.0, 1.0, default_ev_sched['WeekdayScheduleFractions'], default_ev_sched['WeekendScheduleFractions'], default_ev_sched['MonthlyScheduleMultipliers'])
     _test_default_plug_load_values(default_hpxml_bldg, HPXML::PlugLoadTypeWellPump, 441, 0.0, 0.0, 1.0, default_wp_sched['WeekdayScheduleFractions'], default_wp_sched['WeekendScheduleFractions'], default_wp_sched['MonthlyScheduleMultipliers'])
 
     # Test defaults w/ zero occupants
@@ -7146,11 +7268,31 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
   end
 
   def _test_default_pool_pump_values(pool, kwh_per_year, usage_multiplier, weekday_sch, weekend_sch, monthly_mults)
-    assert_in_epsilon(kwh_per_year, pool.pump_kwh_per_year, 0.01)
-    assert_equal(usage_multiplier, pool.pump_usage_multiplier)
-    assert_equal(weekday_sch, pool.pump_weekday_fractions)
-    assert_equal(weekend_sch, pool.pump_weekend_fractions)
-    assert_equal(monthly_mults, pool.pump_monthly_multipliers)
+    if kwh_per_year.nil?
+      assert_nil(pool.pump_kwh_per_year)
+    else
+      assert_in_epsilon(kwh_per_year, pool.pump_kwh_per_year, 0.01)
+    end
+    if usage_multiplier.nil?
+      assert_nil(pool.pump_usage_multiplier)
+    else
+      assert_equal(usage_multiplier, pool.pump_usage_multiplier)
+    end
+    if weekday_sch.nil?
+      assert_nil(pool.pump_weekday_fractions)
+    else
+      assert_equal(weekday_sch, pool.pump_weekday_fractions)
+    end
+    if weekend_sch.nil?
+      assert_nil(pool.pump_weekend_fractions)
+    else
+      assert_equal(weekend_sch, pool.pump_weekend_fractions)
+    end
+    if monthly_mults.nil?
+      assert_nil(pool.pump_monthly_multipliers)
+    else
+      assert_equal(monthly_mults, pool.pump_monthly_multipliers)
+    end
   end
 
   def _test_default_permanent_spa_heater_values(spa, load_units, load_value, usage_multiplier, weekday_sch, weekend_sch, monthly_mults)
@@ -7187,11 +7329,31 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
   end
 
   def _test_default_permanent_spa_pump_values(spa, kwh_per_year, usage_multiplier, weekday_sch, weekend_sch, monthly_mults)
-    assert_in_epsilon(kwh_per_year, spa.pump_kwh_per_year, 0.01)
-    assert_equal(usage_multiplier, spa.pump_usage_multiplier)
-    assert_equal(weekday_sch, spa.pump_weekday_fractions)
-    assert_equal(weekend_sch, spa.pump_weekend_fractions)
-    assert_equal(monthly_mults, spa.pump_monthly_multipliers)
+    if kwh_per_year.nil?
+      assert_nil(spa.pump_kwh_per_year)
+    else
+      assert_in_epsilon(kwh_per_year, spa.pump_kwh_per_year, 0.01)
+    end
+    if usage_multiplier.nil?
+      assert_nil(spa.pump_usage_multiplier)
+    else
+      assert_equal(usage_multiplier, spa.pump_usage_multiplier)
+    end
+    if weekday_sch.nil?
+      assert_nil(spa.pump_weekday_fractions)
+    else
+      assert_equal(weekday_sch, spa.pump_weekday_fractions)
+    end
+    if weekend_sch.nil?
+      assert_nil(spa.pump_weekend_fractions)
+    else
+      assert_equal(weekend_sch, spa.pump_weekend_fractions)
+    end
+    if monthly_mults.nil?
+      assert_nil(spa.pump_monthly_multipliers)
+    else
+      assert_equal(monthly_mults, spa.pump_monthly_multipliers)
+    end
   end
 
   def _test_default_plug_load_values(hpxml_bldg, load_type, kwh_per_year, frac_sensible, frac_latent, usage_multiplier, weekday_sch, weekend_sch, monthly_mults)

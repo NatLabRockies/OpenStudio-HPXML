@@ -32,6 +32,7 @@ EnergyPlus simulation controls are entered in ``/HPXML/SoftwareInfo/extension/Si
   .. [#] Timestep choices are 60, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, and 1.
          Choice of timestep can have a significant impact on the speed of the EnergyPlus simulation.
   .. [#] BeginMonth/BeginDayOfMonth date must occur before EndMonth/EndDayOfMonth date (e.g., a run period from 10/1 to 3/31 is invalid).
+         If either BeginMonth or BeginDayOfMonth is provided, both must be provided; likewise for EndMonth and EndDayOfMonth.
   .. [#] If a leap year is specified (e.g., 2008), the EPW weather file must contain 8784 hours.
   .. [#] CalendarYear only applies to TMY (Typical Meteorological Year) weather. For AMY (Actual Meteorological Year) weather, the AMY year will be used regardless of what is specified.
 
@@ -67,14 +68,14 @@ These features may require shorter timesteps, allow more sophisticated simulatio
   .. [#] The latent degradation model for cooling systems is suggested when running simulations where latent load or dehumidifier energy use is of interest.
          This model accounts for latent removal during coil start-up, and moisture re-introduced to the conditioned space during the blower-off delay (forced evaporation) and during the remaining off cycle time after the blower shuts off (natural evaporation).
          It currently applies to central air conditioners and central air source heat pumps only.
-         See `Understanding the Dehumidification Performance of Air-Conditioning Equipment at Part-Load Conditions <https://www.osti.gov/biblio/881342>_` for more information.
+         See `Understanding the Dehumidification Performance of Air-Conditioning Equipment at Part-Load Conditions <https://www.osti.gov/biblio/881342>`_ for more information.
   .. [#] When the latent degradation model is enabled, the HVAC blower-off delay defaults to 45 seconds.
   .. [#] HeatPumpBackupCapacityIncrement is currently only allowed with a 1 minute timestep.
   .. [#] HeatPumpBackupCapacityIncrement allows modeling multi-stage electric heat pump backup with time-based staging.
          If not provided, the heat pump backup is modeled with a single stage.
   .. [#] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental" is currently disabled.
   .. [#] Use "standard" for standard ground-to-air heat pump modeling.
-         Use "experimental" for an improved model that better accounts for coil staging.
+         An "experimental" model that better accounts for coil staging is under development but not currently available.
 
 .. _hpxml_emissions_scenarios:
 
@@ -217,6 +218,7 @@ For detailed utility rate structures, inputs can be entered using a tariff JSON 
          a large set of residential OpenEI URDB rates for U.S. utilities are included at ``ReportUtilityBills/resources/detailed_rates/openei_rates.zip``.
          Additional sample tariff files can be found in ``ReportUtilityBills/resources/detailed_rates``.
          Tariff files are formatted based on `OpenEI API version 7 <https://openei.org/services/doc/rest/util_rates/?version=7#response-fields>`_.
+         Detailed utility bills are only calculated for a full annual run period (1/1 to 12/31), and are not currently supported for :ref:`bldg_type_whole_mf_buildings` or when NumberofUnits is greater than 1 (see :ref:`building_construction`).
 
 Fuel Rates
 ~~~~~~~~~~
@@ -240,11 +242,12 @@ PV Compensation
 ~~~~~~~~~~~~~~~
 
 For each scenario, PV compensation information can be optionally entered in ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario/PVCompensation``.
+If PVCompensation is not entered, net-metering (with the default values below) is assumed.
 
   =============================================================  ========  =======  ===========  ========  ==============  ==============================
   Element                                                        Type      Units    Constraints  Required  Default         Notes
   =============================================================  ========  =======  ===========  ========  ==============  ==============================
-  ``CompensationType[NetMetering | FeedInTariff]``               element                         No        NetMetering     PV compensation type
+  ``CompensationType[NetMetering | FeedInTariff]``               element                         Yes                       PV compensation type
   ``MonthlyGridConnectionFee[Units="$/kW" or "$"]/Value``        double                          No        0               PV monthly grid connection fee
   =============================================================  ========  =======  ===========  ========  ==============  ==============================
 
@@ -318,8 +321,9 @@ You can create an additional column in the CSV file to define another unavailabl
 HPXML Electric Panel Calculations
 *********************************
 
-To enable electric panel load calculations, one or more calculation types (e.g., 2023 NEC 220.83) can be entered in ``/HPXML/SoftwareInfo/extension/ElectricPanelCalculations/ServiceFeeders``.
+To enable electric panel load calculations, one or more calculation types (e.g., 2023 NEC 220.83) can be entered in ``/HPXML/SoftwareInfo/extension/ElectricPanelLoadCalculations/ServiceFeeders``.
 If not entered, electric panel loads will not be calculated.
+Load calculations are only performed (and reported) for dwelling units that have an electric panel defined; see :ref:`hpxml_electric_panels`.
 These calculations are currently considered experimental research features.
 
   ====================================  ========  =======  ================  ========  ================  ===========
@@ -334,8 +338,7 @@ These calculations are currently considered experimental research features.
 
          \- **2023 Existing Dwelling Meter-Based**: Using a maximum demand method based on Section 220.87 of the 2023 National Electrical Code.
 
-         If running :ref:`bldg_type_whole_mf_buildings` with any "Dwelling Load-Based" calculation types, load calculations will be performed on each individual dwelling unit and then summed across units of the building.
-         Running :ref:`bldg_type_whole_mf_buildings` with any "Dwelling Meter-Based" calculation types is not supported.
+         If running :ref:`bldg_type_whole_mf_buildings`, load calculations will be performed on each individual dwelling unit and then summed across units of the building.
 
 See :ref:`panel_outputs` for descriptions of how calculated loads appear in the output files.
 
@@ -347,7 +350,7 @@ The electric panel baseline peak power is entered in ``/HPXML/Building/BuildingD
   ``ElectricPanelBaselinePeakPower``    double    W        > 0               See [#]_                    Used for meter-based load calculations
   ====================================  ========  =======  ================  ========  ================  ===========
 
-  .. [#] ElectricPanelBaselinePeakPower only required if meter-based load calculations are desired.
+  .. [#] ElectricPanelBaselinePeakPower is required if a meter-based load calculation type is specified and the dwelling unit has an electric panel.
 
 .. _hpxml_building:
 
@@ -442,9 +445,11 @@ Building site information can be entered in ``/HPXML/Building/Site``.
   .. [#] If Longitude not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
   .. [#] If Elevation not provided, defaults according to the EPW weather file header.
   .. [#] If UTCOffset not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
-  .. [#] If DSTObserved not provided, defaults to false if StateCode is 'AZ' or 'HI', otherwise true.
+  .. [#] If DSTObserved not provided, defaults to false if StateCode is 'AZ' or 'HI' and no DST dates (see below) are provided, otherwise true.
 
 If daylight saving time is observed, additional information can be specified in ``/HPXML/Building/Site/TimeZone/extension``.
+These inputs are not allowed if ``DSTObserved`` is false.
+If any of these inputs are provided, all four must be provided.
 
   ============================================  ========  =====  ===========================  ========  =============================  ===========
   Element                                       Type      Units  Constraints                  Required  Default                        Notes
@@ -566,7 +571,7 @@ For each neighboring building defined, additional information is entered in a ``
   ``Height``                      double             ft                > 0                       No        See [#]_  Height of neighbor
   ==============================  =================  ================  ========================  ========  ========  =============================================
 
-  .. [#] Orientation choices are "northeast", "east", "southeast", "south", "southwest", "west", "northwest", or "north"
+  .. [#] Orientation choices are "northeast", "east", "southeast", "south", "southwest", "west", "northwest", or "north".
          The azimuth/orientation of the neighboring building must match the azimuth/orientation of at least one wall in the home, otherwise an error will be thrown.
   .. [#] If Height not provided, assumed to be same height as the dwelling unit.
 
@@ -635,7 +640,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
   .. [#] YearBuilt is required when :ref:`infil_leakiness_description` is the only air leakage type specified.
   .. [#] ResidentialFacilityType choices are "single-family detached", "single-family attached", "apartment unit", or "manufactured home".
-  .. [#] If UnitHeightAboveGrade not provided, defaults to 2 ft if all HPXML Floors have ExteriorAdjacentTo with "outside"/"manufactured home underbelly", the maximum foundation wall depth below grade (negative) if there's a conditioned basement, and otherwise 0 ft.
+  .. [#] If UnitHeightAboveGrade not provided, defaults to 2 ft if all HPXML Floors have ExteriorAdjacentTo with "outside"/"manufactured home underbelly" and there are no HPXML Slabs, the maximum foundation wall depth below grade (negative) if there's a conditioned basement, and otherwise 0 ft.
   .. [#] UnitHeightAboveGrade is useful to characterize the height of apartment units above ground level or homes on pier and beam foundations.
          When greater than zero, it is used along with :ref:`air_infiltration` to calculate the wind speed for the infiltration model.
   .. [#] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
@@ -651,10 +656,12 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
          \- Heat Pump Backup Capacity Increment (see :ref:`hpxml_simulation_control`)
 
-  .. [#] If AverageCeilingHeight not provided, defaults to (ConditionedBuildingVolume - ConditionedCrawlspaceVolume) / ConditionedFloorArea if ConditionedBuildingVolume is provided.
+         \- Utility bill scenarios using *detailed* :ref:`electricity_rates`
+
+  .. [#] If AverageCeilingHeight not provided, defaults to ConditionedBuildingVolume / ConditionedFloorArea if ConditionedBuildingVolume is provided.
          If ConditionedBuildingVolume not provided, AverageCeilingHeight defaults to 8.0 ft (unless there is a cathedral ceiling, in which case the value is adjusted).
   .. [#] If NumberofBathrooms not provided, calculated as NumberofBedrooms/2 + 0.5 (rounded down, with a minimum of 1) based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
-  .. [#] If ConditionedBuildingVolume not provided, defaults to ConditionedFloorArea * AverageCeilingHeight + ConditionedCrawlspaceVolume.
+  .. [#] If ConditionedBuildingVolume not provided, defaults to ConditionedFloorArea * AverageCeilingHeight.
 
 HPXML Schedules
 ***************
@@ -833,7 +840,7 @@ Additional inputs for ACCA Manual J design loads, used for sizing HVAC equipment
   ``HumiditySetpoint``               double    frac    > 0, < 1     No        See [#]_      Conditioned space relative humidity
   ``HumidityDifference``             double    grains               No        See [#]_      Difference between absolute humidity of the outdoor/indoor air during the summer
   ``InternalLoadsSensible``          double    Btu/hr  >= 0         No        See [#]_      Sensible internal loads for cooling design load
-  ``InternalLoadsLatent``            double    Btu/hr  >= 0         No        0             Latent internal loads for cooling design load
+  ``InternalLoadsLatent``            double    Btu/hr  >= 0         No        See [#]_      Latent internal loads for cooling design load
   ``NumberofOccupants``              double            >= 0         No        See [#]_      Number of occupants for cooling design load
   ``InfiltrationShieldingClass``     integer           >= 1, <= 5   No        See [#]_      Wind shielding class for infiltration design loads
   ``InfiltrationMethod``             string            See [#]_     No        See [#]_      Method to calculate infiltration design loads
@@ -852,11 +859,12 @@ Additional inputs for ACCA Manual J design loads, used for sizing HVAC equipment
   .. [#] If HumidityDifference not provided, it is calculated from the other inputs/defaults and the cooling humidity ratio.
          The cooling humidity ratio is calculated from the DESIGN CONDITIONS header section inside the EPW weather file or, if not available, the 8760 hourly temperatures in the EPW.
   .. [#] If InternalLoadsSensible not provided, defaults to the sum of conditioned spaces' InternalLoadsSensible values if provided (see :ref:`zones_spaces`).
-         Otherwise defaults to 2400 Btu/hr if there is one refrigerator and no freezer, or 3600 Btu/hr if two refrigerators or a freezer.
+         Otherwise defaults to 2400 Btu/hr if the total number of refrigerators and freezers is at most one, or 3600 Btu/hr otherwise.
          This default represents loads that normally occur during the early evening in mid-summer.
          Additional adjustments or custom internal loads can instead be specified here.
+  .. [#] If InternalLoadsLatent not provided, defaults to the sum of conditioned spaces' InternalLoadsLatent values if provided (see :ref:`zones_spaces`), otherwise 0 Btu/hr.
   .. [#] If NumberofOccupants not provided, defaults to the sum of conditioned spaces' NumberofOccupants values if provided (see :ref:`zones_spaces`).
-         Otherwise defaults to the the larger of NumberofBedrooms+1 and NumberofResidents (if provided).
+         Otherwise defaults to the larger of NumberofBedrooms+1 and NumberofResidents (if provided).
          Each occupant produces an additional 230 Btu/hr sensible load and 200 Btu/hr latent load.
   .. [#] If InfiltrationShieldingClass not provided defaults to class 4 with these adjustments:
          +1 if ShieldingofHome="well-shielded", -1 if ShieldingofHome="exposed", +1 if SiteType="urban", -1 if SiteType="rural".
@@ -948,7 +956,8 @@ Climate zone information can be optionally entered as an ``/HPXML/Building/Build
   .. [#] Year choices are 2003, 2006, 2009, 2012, 2015, 2018, 2021, or 2024.
   .. [#] ClimateZone choices are "1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "3C", "4A", "4B", "4C", "5A", "5B", "5C", "6A", "6B", "6C", "7", or "8".
 
-If Climate zone information not provided, defaults according to the mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``.
+If Climate zone information not provided, ClimateZone defaults based on the EPW weather station (WMO) according to the mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, and Year defaults to 2006.
+If the weather station is not found in the mapping, no climate zone is defaulted.
 
 .. _weather_station:
 
@@ -1022,10 +1031,10 @@ Building air leakage is entered in ``/HPXML/Building/BuildingDetails/Enclosure/A
   .. [#] If InfiltrationVolume not provided, it is estimated from other inputs (e.g., ConditionedBuildingVolume, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#] InfiltrationVolume can be thought of as the volume of space most impacted by a blower door test.
          Note that InfiltrationVolume can be larger than ConditionedBuildingVolume as it can include, e.g., attics or basements with access doors/hatches that are open during the blower door test.
-  .. [#] If InfiltrationHeight not provided, it is estimated from other inputs (e.g., ConditionedFloorArea, NumberofConditionedFloorsAboveGrade, attics/foundations with WithinInfiltrationVolume=true, etc.).
+  .. [#] If InfiltrationHeight not provided, it is estimated from other inputs (e.g., AverageCeilingHeight, NumberofConditionedFloorsAboveGrade, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#] InfiltrationHeight is defined as the vertical distance between the lowest and highest above-grade points within the pressure boundary, per ASHRAE 62.2.
          It is used along with the ``UnitHeightAboveGrade`` in :ref:`bldg_constr` to calculate the wind speed for the infiltration model.
-  .. [#] If Aext not provided and TypeOfInfiltrationLeakage is "unit total", defaults for single-family attached and apartment units to the ratio of exterior (adjacent to outside) envelope surface area to total (adjacent to outside, other dwelling units, or other MF spaces) envelope surface area, as defined by `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note h <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
+  .. [#] If Aext not provided and TypeOfInfiltrationLeakage is "unit total", defaults for single-family attached and apartment units to the ratio of exterior (adjacent to outside) envelope surface area to total (adjacent to outside, garage, other dwelling units, or other MF spaces) envelope surface area, as defined by `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note h <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
          Note that all attached surfaces, even adiabatic surfaces, must be defined in the HPXML file.
          If single-family detached or TypeOfInfiltrationLeakage is "unit exterior only", Aext is 1.
 
@@ -1124,6 +1133,7 @@ If entering air leakage using the Leakiness Description, additional information 
 
 When using the leakiness description, infiltration is estimated via an LBL regression of 134,000 homes as described in `Analysis of air leakage measurements of US homes <https://www.sciencedirect.com/science/article/pii/S0378778813004386?via%3Dihub>`_ that takes into account IECC climate zone, conditioned floor area, year built, foundation type, duct location, etc.
 For the regression, the home is assumed to be professionally air sealed if the leakiness description is "very tight" or "tight".
+Note that ``YearBuilt`` (see :ref:`bldg_constr`) is required when using the leakiness description.
 
 .. _flueorchimney:
 
@@ -1176,7 +1186,7 @@ If the dwelling unit has a vented attic, additional information is entered in ``
 HPXML Foundations
 *****************
 
-If the dwelling unit has a conditioned basement, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation/FoundationType/Basement[Conditioned='true']``.
+If the dwelling unit has a conditioned basement, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation[FoundationType/Basement[Conditioned='true']]``.
 
   ============================  =======  =====  ===========  ========  =======  ===============================================
   Element                       Type     Units  Constraints  Required  Default  Notes
@@ -1187,7 +1197,7 @@ If the dwelling unit has a conditioned basement, additional information is enter
   .. [#] If there are multiple conditioned basements, they must all have the same value.
   .. [#] See Infiltration Volume in `ANSI/RESNET/ICC 380-2025 Definitions <https://codes.iccsafe.org/content/RESNET3802025P1/chapter-3-definitions#RESNET3802025P1_Ch03_Sec301.1>`_ for more information.
 
-If the dwelling unit has an unconditioned basement, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation/FoundationType/Basement[Conditioned='false']``.
+If the dwelling unit has an unconditioned basement, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation[FoundationType/Basement[Conditioned='false']]``.
 
   ============================  =======  =====  ===========  ========  =======  ===============================================
   Element                       Type     Units  Constraints  Required  Default  Notes
@@ -1198,7 +1208,7 @@ If the dwelling unit has an unconditioned basement, additional information is en
   .. [#] If there are multiple unconditioned basements, they must all have the same value.
   .. [#] See Infiltration Volume in `ANSI/RESNET/ICC 380-2025 Definitions <https://codes.iccsafe.org/content/RESNET3802025P1/chapter-3-definitions#RESNET3802025P1_Ch03_Sec301.1>`_ for more information.
 
-If the dwelling unit has an unvented crawlspace, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation/FoundationType/Crawlspace[Vented='false']``.
+If the dwelling unit has an unvented crawlspace, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation[FoundationType/Crawlspace[Vented='false']]``.
 
   ============================  =======  =====  ===========  ========  =======  ===============================================
   Element                       Type     Units  Constraints  Required  Default  Notes
@@ -1288,7 +1298,7 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
 
          \- **concrete**: dark=0.85, medium dark=0.80, medium=0.75, medium light=0.65, light=0.40, white=0.30, reflective=0.25
 
-  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", "other", or "not present".
+  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
   .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space, otherwise "not present".
   .. [#] Pitch is entered as vertical rise in inches for every 12 inches of horizontal run.
          For example, 6.0 means a 6/12 roof, which has a 26.57-degree roof slope.
@@ -1373,7 +1383,7 @@ Each wall surface is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Wa
   .. [#] Siding choices are "wood siding", "vinyl siding", "stucco", "fiber cement siding", "brick veneer", "stone veneer", "aluminum siding", "masonite siding", "composite shingle siding", "asbestos siding", "synthetic stucco", or "not present".
   .. [#] Color choices are "dark", "medium dark", "medium", "medium light", "light", "white", or "reflective".
   .. [#] If SolarAbsorptance not provided, defaults based on Color: dark=0.90, medium dark=0.80, medium=0.70, medium light=0.63, light=0.55, white=0.35, reflective=0.25.
-  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", "other", or "not present".
+  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
   .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise "not present".
   .. [#] RadiantBarrier intended for attic gable walls. Model assumes an emittance of 0.05.
   .. [#] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
@@ -1421,7 +1431,7 @@ Any wall surface in contact with the ground is considered a foundation wall.
          For interior foundation walls, depth below grade is the vertical span of foundation wall in contact with the ground.
          For example, an interior foundation wall between an 8 ft conditioned basement and a 3 ft crawlspace has a height of 8 ft and a depth below grade of 5 ft.
          Alternatively, an interior foundation wall between an 8 ft conditioned basement and an 8 ft unconditioned basement has a height of 8 ft and a depth below grade of 0 ft.
-  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", "other", or "not present".
+  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
   .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is basement - conditioned, otherwise "not present".
   .. [#] Layer[InstallationType="continuous - interior"] only required if AssemblyEffectiveRValue is not provided.
   .. [#] Layer[InstallationType="continuous - exterior"] only required if AssemblyEffectiveRValue is not provided.
@@ -1439,7 +1449,7 @@ If insulation layers are provided, additional information is entered in each ``F
   ``DistanceToBottomOfInsulation``            double    ft            See [#]_     No        Height   Vertical distance from top of foundation wall to bottom of insulation
   ==========================================  ========  ============  ===========  ========  =======  =====================================================================
 
-  .. [#] When NominalRValue is non-zero, DistanceToBottomOfInsulation must be greater than DistanceToTopOfInsulation and less than or equal to FoundationWall/Height.
+  .. [#] DistanceToBottomOfInsulation must be greater than or equal to DistanceToTopOfInsulation and less than or equal to FoundationWall/Height.
 
 HPXML Floors
 ************
@@ -1473,8 +1483,8 @@ Each floor/ceiling surface that is not in contact with the ground (Slab) nor adj
   .. [#] FloorOrCeiling choices are "floor" or "ceiling".
   .. [#] FloorOrCeiling only required for floors adjacent to "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
   .. [#] FloorType child element choices are ``WoodFrame``, ``StructuralInsulatedPanel``, ``SteelFrame``, or ``SolidConcrete``.
-  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", "other", or "not present".
-  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space and the surface is a ceiling, otherwise "not present".
+  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
+  .. [#] InteriorFinish/Type defaults to "gypsum board" if InteriorAdjacentTo is conditioned space or basement - conditioned and the surface is a ceiling, otherwise "not present".
   .. [#] RadiantBarrier intended for attic floors. Model assumes an emittance of 0.5 (reduced effectiveness due to accumulation of dust) per `an ORNL article on radiant barriers <https://web.ornl.gov/sci/buildings/tools/radiant/rb2/>`_.
   .. [#] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
          It should also include the effects of insulation gaps (installation grading), compressed insulation in cavities, and/or reduced attic floor insulation thickness at the eaves per `ANSI/RESNET/ICC 301-2025 Appendix A <https://codes.iccsafe.org/content/RESNET3012025V1.0/appendix-a-normative-inspection-procedures-for-insulation-grading-and-assessment>`_ and `ANSI/RESNET/ICC 301-2025 Section 402.2.2 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.2>`_.
@@ -1526,8 +1536,8 @@ Each space type that borders the ground (i.e., basement, crawlspace, garage, and
   .. [#] InsulationWidth only required if InsulationSpansEntireSlab=true is not provided.
   .. [#] InsulationSpansEntireSlab=true only required if InsulationWidth is not provided.
   .. [#] If GapInsulationRValue not provided, defaults to 5.0 if there is under slab (horizontal) insulation, otherwise 0.0.
-  .. [#] If CarpetFraction not provided, defaults to 0.8 when adjacent to conditioned space, otherwise 0.0.
-  .. [#] If CarpetRValue not provided, defaults to 2.0 when adjacent to conditioned space, otherwise 0.0.
+  .. [#] If CarpetFraction not provided, defaults to 0.8 when InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise 0.0.
+  .. [#] If CarpetRValue not provided, defaults to 2.0 when InteriorAdjacentTo is conditioned space or basement - conditioned, otherwise 0.0.
 
 An example of calculating slab exposed perimeter is shown below:
 
@@ -1589,24 +1599,25 @@ Each window or glass door area is entered as a ``/HPXML/Building/BuildingDetails
 UFactor/SHGC Lookup
 ~~~~~~~~~~~~~~~~~~~
 
-If UFactor and SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Window``.
+If UFactor and/or SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Window``.
 
   ============================  ========  ======  =======================  ========  ========  ========================================================
   Element                       Type      Units   Constraints              Required  Default   Notes
   ============================  ========  ======  =======================  ========  ========  ========================================================
   ``FrameType``                 element           See [#]_                 Yes                 Type of frame
-  ``FrameType/*/ThermalBreak``  boolean           See [#]_                 No        false     Whether the Aluminum or Metal frame has a thermal break
+  ``FrameType/*/ThermalBreak``  boolean           See [#]_                 No        See [#]_  Whether the Aluminum or Metal frame has a thermal break
   ``GlassType``                 string            See [#]_                 No        clear     Type of glass
   ``GasFill``                   string            See [#]_                 No        See [#]_  Type of gas inside double/triple-pane windows
   ============================  ========  ======  =======================  ========  ========  ========================================================
 
   .. [#] FrameType child element choices are ``Aluminum``, ``Fiberglass``, ``Metal``, ``Vinyl``, or ``Wood``.
   .. [#] ThermalBreak is only valid if FrameType is ``Aluminum`` or ``Metal``.
+  .. [#] If ThermalBreak not provided, defaults to false for single-pane and true for double-pane.
   .. [#] GlassType choices are "clear", "low-e", "low-e, high-solar-gain", "low-e, low-solar-gain", "tinted", "tinted/reflective", or "reflective".
   .. [#] GasFill choices are "air", "argon", "krypton", "xenon", "nitrogen", or "other".
   .. [#] If GasFill not provided, defaults to "air" for double-pane, non-low-e windows and "argon" for double-pane, low-e or triple-pane windows.
 
-If UFactor and SHGC are not provided, they are defaulted as follows:
+If UFactor and/or SHGC are not provided, they are defaulted as follows:
 
   ===========  =======================  ============  =================================  =============  =======  ====
   GlassLayers  FrameType                ThermalBreak  GlassType                          GasFill        UFactor  SHGC
@@ -1647,6 +1658,7 @@ Either winter/summer shading coefficients can be directly provided, or they can 
   ============================  ======  =====  ===========  ========  =========  =============================================================
   Element                       Type    Units  Constraints  Required  Default    Notes
   ============================  ======  =====  ===========  ========  =========  =============================================================
+  ``SystemIdentifier``          id                          Yes                  Unique identifier
   ``Type``                      string         See [#]_     No        See [#]_   Shading type
   ``SummerFractionCovered``     double  frac   >= 0, <= 1   No        See [#]_   Fraction of window area covered by shading in summer
   ``WinterFractionCovered``     double  frac   >= 0, <= 1   No        See [#]_   Fraction of window area covered by shading in winter
@@ -1654,11 +1666,11 @@ Either winter/summer shading coefficients can be directly provided, or they can 
   ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        See [#]_   Total winter shading coefficient for modeling (1=transparent, 0=opaque)
   ============================  ======  =====  ===========  ========  =========  =============================================================
 
-  .. [#] Type choices are "external overhangs", "awnings", "solar screens", "solar film", "deciduous tree", "evergreen tree", "building", "other", or "not present".
+  .. [#] Type choices are "external overhangs", "awnings", "solar screens", "solar film", "deciduous tree", "evergreen tree", "building", "other", "unknown", or "not present". "unknown" is treated as "not present".
   .. [#] If Type not provided, and either SummerShadingCoefficient or WinterShadingCoefficient not provided, defaults to "not present".
   .. [#] If SummerFractionCovered not provided, defaults to 1.0 for solar screens/solar film/overhangs/awnings and 0.5 for trees/other/building.
   .. [#] If WinterFractionCovered not provided, defaults to 1.0 for solar screens/solar film/overhangs/awnings, 0.5 for evergreen tree/other/building, and 0.25 for deciduous tree.
-  .. [#] If SummerShadingCoefficient not provided, defaults to 1.0 if Type="not present", otherwise calculated as follows:
+  .. [#] If SummerShadingCoefficient not provided, defaults to 1.0 if Type="not present" or "unknown", otherwise calculated as follows:
 
          SummerShadingCoefficient = SummerFractionCovered * C1 + (1 - SummerFractionCovered) * 1.0
 
@@ -1674,7 +1686,7 @@ Either winter/summer shading coefficients can be directly provided, or they can 
 
          \- **other**: C1=0.5
 
-  .. [#] If WinterShadingCoefficient not provided, defaults to 1.0 if Type="not present", otherwise calculated using same approach as SummerShadingCoefficient.
+  .. [#] If WinterShadingCoefficient not provided, defaults to 1.0 if Type="not present" or "unknown", otherwise calculated using same approach as SummerShadingCoefficient.
 
 .. note::
 
@@ -1692,6 +1704,7 @@ Either winter/summer shading coefficients can be directly provided, or they can 
   ============================  ======  =====  ===========  ========  =========  =============================================================
   Element                       Type    Units  Constraints  Required  Default    Notes
   ============================  ======  =====  ===========  ========  =========  =============================================================
+  ``SystemIdentifier``          id                          Yes                  Unique identifier
   ``Type``                      string         See [#]_     No        See [#]_   Shading type
   ``BlindsSummerClosedOrOpen``  string         See [#]_     No        half open  Blinds position in summer (only used if shading type is blinds)
   ``BlindsWinterClosedOrOpen``  string         See [#]_     No        half open  Blinds position in winter (only used if shading type is blinds)
@@ -1701,13 +1714,13 @@ Either winter/summer shading coefficients can be directly provided, or they can 
   ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        See [#]_   Total winter shading coefficient for modeling (1=transparent, 0=opaque)
   ============================  ======  =====  ===========  ========  =========  =============================================================
 
-  .. [#] Type choices are "light blinds", "medium blinds", "dark blinds", "light shades", "medium shades", "dark shades", "light curtains", "medium curtains", "dark curtains", "other", or "not present".
-  .. [#] If Type not provided, and either SummerShadingCoefficient or WinterShadingCoefficient not provided, defaults to "light curtains" if not glass block windows and "not present" for glass block windows.
+  .. [#] Type choices are "light blinds", "medium blinds", "dark blinds", "light shades", "medium shades", "dark shades", "light curtains", "medium curtains", "dark curtains", "other", "unknown", or "not present". "unknown" is treated as "not present".
+  .. [#] If Type not provided, defaults to "light curtains" if not glass block windows and "not present" for glass block windows.
   .. [#] BlindsSummerClosedOrOpen choices are "closed", "open", or "half open".
   .. [#] BlindsWinterClosedOrOpen choices are "closed", "open", or "half open".
   .. [#] If SummerFractionCovered not provided, defaults to 1.0 for blinds and 0.5 for shades/curtains/other.
   .. [#] If WinterFractionCovered not provided, defaults to 1.0 for blinds and 0.5 for shades/curtains/other.
-  .. [#] If SummerShadingCoefficient not provided, defaults to 1.0 if Type="not present", otherwise calculated based on Chapter 15 Table 14 of `ASHRAE 2021 Handbook of Fundamentals <https://www.ashrae.org/technical-resources/ashrae-handbook/description-2021-ashrae-handbook-fundamentals>`_:
+  .. [#] If SummerShadingCoefficient not provided, defaults to 1.0 if Type="not present" or "unknown", otherwise calculated based on Chapter 15 Table 14 of `ASHRAE 2021 Handbook of Fundamentals <https://www.ashrae.org/technical-resources/ashrae-handbook/description-2021-ashrae-handbook-fundamentals>`_:
 
          SummerShadingCoefficient = SummerFractionCovered * (C1 - (C2 * WindowSHGC)) + (1 - SummerFractionCovered) * 1.0
 
@@ -1745,7 +1758,7 @@ Either winter/summer shading coefficients can be directly provided, or they can 
 
          \- **other**: C1=0.5, C2=0.0
 
-  .. [#] If WinterShadingCoefficient not provided, defaults to 1.0 if Type="not present", otherwise calculated using same approach as SummerShadingCoefficient.
+  .. [#] If WinterShadingCoefficient not provided, defaults to 1.0 if Type="not present" or "unknown", otherwise calculated using same approach as SummerShadingCoefficient.
 
 .. note::
 
@@ -1763,11 +1776,12 @@ Either winter/summer shading coefficients can be directly provided, or they can 
   ============================  ========  ======  ===========  ========  ========  ========================================================
   Element                       Type      Units   Constraints  Required  Default   Notes
   ============================  ========  ======  ===========  ========  ========  ========================================================
+  ``SystemIdentifier``          id                             Yes                 Unique identifier
   ``Location``                  string            See [#]_     No        exterior  Whether the screen is on the interior or exterior of the glass
   ``SummerFractionCovered``     double    frac    >= 0, <= 1   No        See [#]_  Fraction of window area covered in the summer
   ``WinterFractionCovered``     double    frac    >= 0, <= 1   No        See [#]_  Fraction of window area covered in the winter
-  ``SummerShadingCoefficient``  double    frac    >= 0, <= 1   No        See [#]_  Interior summer shading coefficient for modeling (1=transparent, 0=opaque)
-  ``WinterShadingCoefficient``  double    frac    >= 0, <= 1   No        See [#]_  Interior winter shading coefficient for modeling (1=transparent, 0=opaque)
+  ``SummerShadingCoefficient``  double    frac    >= 0, <= 1   No        See [#]_  Insect screen summer shading coefficient for modeling (1=transparent, 0=opaque)
+  ``WinterShadingCoefficient``  double    frac    >= 0, <= 1   No        See [#]_  Insect screen winter shading coefficient for modeling (1=transparent, 0=opaque)
   ============================  ========  ======  ===========  ========  ========  ========================================================
 
   .. [#] Location choices are "interior" or "exterior".
@@ -1800,6 +1814,7 @@ If a storm window is specified, additional information is entered in ``StormWind
   ============================  ========  ======  ===========  ========  =======  ========================================================
   Element                       Type      Units   Constraints  Required  Default  Notes
   ============================  ========  ======  ===========  ========  =======  ========================================================
+  ``SystemIdentifier``          id                             Yes                Unique identifier
   ``GlassType``                 string            See [#]_     No        <none>   Type of storm window glass
   ============================  ========  ======  ===========  ========  =======  ========================================================
 
@@ -1823,12 +1838,14 @@ If overhangs are specified, additional information is entered in ``Overhangs``.
   Element                       Type      Units   Constraints  Required  Default  Notes
   ============================  ========  ======  ===========  ========  =======  ========================================================
   ``Depth``                     double    ft      >= 0         Yes                Depth of overhang
-  ``DistanceToTopOfWindow``     double    ft      >= 0         Yes                Vertical distance from overhang to top of window
-  ``DistanceToBottomOfWindow``  double    ft      See [#]_     Yes                Vertical distance from overhang to bottom of window [#]_
+  ``DistanceToTopOfWindow``     double    ft      >= 0         See [#]_           Vertical distance from overhang to top of window
+  ``DistanceToBottomOfWindow``  double    ft      See [#]_     See [#]_           Vertical distance from overhang to bottom of window [#]_
   ============================  ========  ======  ===========  ========  =======  ========================================================
 
-  .. [#] The difference between DistanceToBottomOfWindow and DistanceToTopOfWindow defines the height of the window.
+  .. [#] DistanceToTopOfWindow only required if Depth is non-zero.
   .. [#] When Depth is non-zero, DistanceToBottomOfWindow must be greater than DistanceToTopOfWindow.
+  .. [#] DistanceToBottomOfWindow only required if Depth is non-zero.
+  .. [#] The difference between DistanceToBottomOfWindow and DistanceToTopOfWindow defines the height of the window.
 
 .. _natural_ventilation:
 
@@ -1870,7 +1887,7 @@ Each skylight is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Skylig
   .. [#] For dome skylights, this should represent the *total* area, not just the primary flat exposure.
          The ratio of total area to primary flat exposure is typically around 1.25 for dome skylights.
   .. [#] Orientation choices are "northeast", "east", "southeast", "south", "southwest", "west", "northwest", or "north"
-  .. [#] GlassLayers choices are "single-pane", "double-pane", or "triple-pane".
+  .. [#] GlassLayers choices are "single-pane", "double-pane", "triple-pane", or "glass block".
   .. [#] If GlassLayers is provided, additional inputs are described in :ref:`skylight_lookup`.
   .. [#] If ExteriorShading is provided, additional inputs are described in :ref:`skylight_exterior_shading`.
   .. [#] If InteriorShading is provided, additional inputs are described in :ref:`skylight_interior_shading`.
@@ -1887,24 +1904,25 @@ Each skylight is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Skylig
 UFactor/SHGC Lookup
 ~~~~~~~~~~~~~~~~~~~
 
-If UFactor and SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Skylight``.
+If UFactor and/or SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Skylight``.
 
   ============================  ========  ======  =======================  ========  ========  ========================================================
   Element                       Type      Units   Constraints              Required  Default   Notes
   ============================  ========  ======  =======================  ========  ========  ========================================================
   ``FrameType``                 element           See [#]_                 Yes                 Type of frame
-  ``FrameType/*/ThermalBreak``  boolean           See [#]_                 No        false     Whether the Aluminum or Metal frame has a thermal break
-  ``GlassType``                 string            See [#]_                 No        <none>    Type of glass
+  ``FrameType/*/ThermalBreak``  boolean           See [#]_                 No        See [#]_  Whether the Aluminum or Metal frame has a thermal break
+  ``GlassType``                 string            See [#]_                 No        clear     Type of glass
   ``GasFill``                   string            See [#]_                 No        See [#]_  Type of gas inside double/triple-pane skylights
   ============================  ========  ======  =======================  ========  ========  ========================================================
 
   .. [#] FrameType child element choices are ``Aluminum``, ``Fiberglass``, ``Metal``, ``Vinyl``, or ``Wood``.
   .. [#] ThermalBreak is only valid if FrameType is ``Aluminum`` or ``Metal``.
+  .. [#] If ThermalBreak not provided, defaults to false for single-pane and true for double-pane.
   .. [#] GlassType choices are "clear", "low-e", "low-e, high-solar-gain", "low-e, low-solar-gain", "tinted", "tinted/reflective", or "reflective".
   .. [#] GasFill choices are "air", "argon", "krypton", "xenon", "nitrogen", or "other".
   .. [#] If GasFill not provided, defaults to "air" for double-pane, non-low-e skylights and "argon" for double-pane, low-e or triple-pane skylights.
 
-If UFactor and SHGC are not provided, they are defaulted as follows:
+If UFactor and/or SHGC are not provided, they are defaulted as follows:
 
   ===========  =======================  ============  =================================  =============  =======  ====
   GlassLayers  FrameType                ThermalBreak  GlassType                          GasFill        UFactor  SHGC
@@ -1944,6 +1962,7 @@ If exterior shading is present, additional information is entered in ``ExteriorS
   ============================  ======  =====  ===========  ========  =========  =============================================================
   Element                       Type    Units  Constraints  Required  Default    Notes
   ============================  ======  =====  ===========  ========  =========  =============================================================
+  ``SystemIdentifier``          id                          Yes                  Unique identifier
   ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Exterior summer shading coefficient (1=transparent, 0=opaque)
   ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Exterior winter shading coefficient (1=transparent, 0=opaque)
   ============================  ======  =====  ===========  ========  =========  =============================================================
@@ -1962,6 +1981,7 @@ If interior shading is present, additional information is entered in ``InteriorS
   ============================  ======  =====  ===========  ========  =========  =============================================================
   Element                       Type    Units  Constraints  Required  Default    Notes
   ============================  ======  =====  ===========  ========  =========  =============================================================
+  ``SystemIdentifier``          id                          Yes                  Unique identifier
   ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Interior summer shading coefficient (1=transparent, 0=opaque)
   ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Interior winter shading coefficient (1=transparent, 0=opaque)
   ============================  ======  =====  ===========  ========  =========  =============================================================
@@ -1980,6 +2000,7 @@ If a storm window is specified, additional information is entered in ``StormWind
   ============================  ========  ======  ===========  ========  =======  ========================================================
   Element                       Type      Units   Constraints  Required  Default  Notes
   ============================  ========  ======  ===========  ========  =======  ========================================================
+  ``SystemIdentifier``          id                             Yes                Unique identifier
   ``GlassType``                 string            See [#]_     No        <none>   Type of storm window glass
   ============================  ========  ======  ===========  ========  =======  ========================================================
 
@@ -2029,15 +2050,15 @@ HPXML Doors
 
 Each door with opaque area is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Doors/Door``.
 
-  ============================================  =================  ============  ========================  ========  =========  ==============================
-  Element                                       Type               Units         Constraints               Required  Default    Notes
-  ============================================  =================  ============  ========================  ========  =========  ==============================
-  ``SystemIdentifier``                          id                                                         Yes                  Unique identifier
-  ``AttachedToWall``                            idref                            See [#]_                  Yes                  ID of attached wall
-  ``Area``                                      double             ft2           > 0                       Yes                  Total opaque area [#]_
-  ``Azimuth`` or ``Orientation``                integer or string  deg           >= 0, <= 359 or See [#]_  No        See [#]_   Direction (clockwise from North)
-  ``RValue``                                    double             F-ft2-hr/Btu  > 0                       Yes                  R-value [#]_
-  ============================================  =================  ============  ========================  ========  =========  ==============================
+  ============================================  =================  ================  ========================  ========  =========  ==============================
+  Element                                       Type               Units             Constraints               Required  Default    Notes
+  ============================================  =================  ================  ========================  ========  =========  ==============================
+  ``SystemIdentifier``                          id                                                             Yes                  Unique identifier
+  ``AttachedToWall``                            idref                                See [#]_                  Yes                  ID of attached wall
+  ``Area``                                      double             ft2               > 0                       Yes                  Total opaque area [#]_
+  ``Azimuth`` or ``Orientation``                integer or string  deg or direction  >= 0, <= 359 or See [#]_  No        See [#]_   Direction (clockwise from North)
+  ``RValue``                                    double             F-ft2-hr/Btu      > 0                       Yes                  R-value [#]_
+  ============================================  =================  ================  ========================  ========  =========  ==============================
 
   .. [#] AttachedToWall must reference a ``Wall`` or ``FoundationWall``.
   .. [#] Any *glass* area in the door should be modeled using :ref:`windowinputs`.
@@ -2059,7 +2080,7 @@ Partition wall mass in the conditioned space is entered as ``/HPXML/Building/Bui
   ``InteriorFinish/Thickness``                  double  in            >= 0         No        0.5           Interior finish thickness
   ============================================  ======  ============  ===========  ========  ============  =================================================
 
-  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", "other", or "none".
+  .. [#] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
 
 HPXML Furniture Mass
 ********************
@@ -2146,7 +2167,7 @@ Each central furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/H
   ``UnitLocation``                                                    string              See [#]_         No        See [#]_        Location of air handler
   ``DistributionSystem``                                              idref               See [#]_         Yes                       ID of attached distribution system
   ``HeatingSystemType/Furnace``                                       element                              Yes                       Type of heating system
-  ``HeatingSystemType/Furnace/PilotLight``                            boolean                              No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/Furnace/PilotLight``                            boolean                              No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/Furnace/extension/PilotLightBtuh``              double   Btu/hr     >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                               string              See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                                 double   Btu/hr     >= 0             No        autosized [#]_  Heating output capacity
@@ -2167,7 +2188,7 @@ Each central furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/H
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed`` is 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency`` is 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity" or "gravity") or :ref:`hvac_distribution_dse`.
   .. [#] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2196,7 +2217,7 @@ Each wall furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC
   ``SystemIdentifier``                                                id                                Yes                       Unique identifier
   ``AttachedToZone``                                                  idref            See [#]_         See [#]_                  ID of attached zone
   ``HeatingSystemType/WallFurnace``                                   element                           Yes                       Type of heating system
-  ``HeatingSystemType/WallFurnace/PilotLight``                        boolean                           No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/WallFurnace/PilotLight``                        boolean                           No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/WallFurnace/extension/PilotLightBtuh``          double   Btu/hr  >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                               string           See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                                 double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
@@ -2228,7 +2249,7 @@ Each floor furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVA
   ``SystemIdentifier``                                                id                                Yes                       Unique identifier
   ``AttachedToZone``                                                  idref            See [#]_         See [#]_                  ID of attached zone
   ``HeatingSystemType/FloorFurnace``                                  element                           Yes                       Type of heating system
-  ``HeatingSystemType/FloorFurnace/PilotLight``                       boolean                           No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/FloorFurnace/PilotLight``                       boolean                           No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/FloorFurnace/extension/PilotLightBtuh``         double   Btu/hr  >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                               string           See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                                 double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
@@ -2262,7 +2283,7 @@ Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HV
   ``UnitLocation``                                                    string              See [#]_         No        See [#]_        Location of boiler
   ``DistributionSystem``                                              idref               See [#]_         Yes                       ID of attached distribution system
   ``HeatingSystemType/Boiler``                                        element                              Yes                       Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                             boolean                              No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/Boiler/PilotLight``                             boolean                              No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/Boiler/extension/PilotLightBtuh``               double   Btu/hr     >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                               string              See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                                 double   Btu/hr     >= 0             No        autosized [#]_  Heating output capacity
@@ -2280,7 +2301,7 @@ Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HV
 
          \- **Hydronic**: same default logic as :ref:`waterheatingsystems`
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed`` is 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency`` is 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", or "radiant ceiling") or :ref:`hvac_distribution_dse`.
          Note: The choice of hydronic distribution type does not currently affect simulation results.
@@ -2301,6 +2322,7 @@ Boiler (Shared)
 ~~~~~~~~~~~~~~~
 
 Each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
+Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
   ==================================================================  =======  ===========  ===============  ========  ==================  =========================================
   Element                                                             Type     Units        Constraints      Required  Default             Notes
@@ -2312,7 +2334,7 @@ Each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Bu
   ``IsSharedSystem``                                                  boolean               true             Yes                           Whether it serves multiple dwelling units
   ``NumberofUnitsServed``                                             integer               > 1              Yes                           Number of dwelling units served
   ``HeatingSystemType/Boiler``                                        element                                Yes                           Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                             boolean                                No        false               Presence of standing pilot light (older systems)
+  ``HeatingSystemType/Boiler/PilotLight``                             boolean                                No        false               Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/Boiler/extension/PilotLightBtuh``               double   Btu/hr       >= 0             No        500                 Pilot light burn rate
   ``HeatingSystemFuel``                                               string                See [#]_         Yes                           Fuel type
   ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac         > 0, <= 1        Yes                           Rated heating efficiency
@@ -2333,7 +2355,8 @@ Each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Bu
   .. [#] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
   .. [#] FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case FractionHeatLoadServed is not allowed.
          Heat pump backup will only operate during colder temperatures when the heat pump runs out of heating capacity or is disabled due to a switchover/lockout temperature.
-  .. [#] If ElectricAuxiliaryEnergy nor SharedLoopWatts provided, defaults as follows per `ANSI/RESNET/ICC 301-2019 Table 4.5.2(5) <https://codes.iccsafe.org/content/RESNET3012019P1/4-energy-rating-calculation-procedures-#RESNET3012019P1_Ch04_Sec4.5.2_Tbl4.5.2_5>`_:
+  .. [#] If SharedLoopWatts provided, ElectricAuxiliaryEnergy is calculated per `ANSI/RESNET/ICC 301-2025 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures>`_ Equation 4-66 as (SharedLoopWatts / NumberofUnitsServed + FanCoilWatts) * 2080 / 1000 kWh/yr, where FanCoilWatts is only used for fan coil distribution.
+         If neither ElectricAuxiliaryEnergy nor SharedLoopWatts provided, defaults as follows per `ANSI/RESNET/ICC 301-2019 Table 4.5.2(5) <https://codes.iccsafe.org/content/RESNET3012019P1/4-energy-rating-calculation-procedures-#RESNET3012019P1_Ch04_Sec4.5.2_Tbl4.5.2_5>`_:
 
          \- **Shared boiler w/ baseboard**: 220 kWh/yr
 
@@ -2356,7 +2379,7 @@ Each stove is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPl
   ``SystemIdentifier``                                  id                                Yes                       Unique identifier
   ``AttachedToZone``                                    idref            See [#]_         See [#]_                  ID of attached zone
   ``HeatingSystemType/Stove``                           element                           Yes                       Type of heating system
-  ``HeatingSystemType/Stove/PilotLight``                boolean                           No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/Stove/PilotLight``                boolean                           No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/Stove/extension/PilotLightBtuh``  double   Btu/hr  >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                 string           See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                   double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
@@ -2419,7 +2442,7 @@ Instead of modeling fireplaces as serving a fraction of the heating load, firepl
   ``SystemIdentifier``                                      id                                Yes                       Unique identifier
   ``AttachedToZone``                                        idref            See [#]_         See [#]_                  ID of attached zone
   ``HeatingSystemType/Fireplace``                           element                           Yes                       Type of heating system
-  ``HeatingSystemType/Fireplace/PilotLight``                boolean                           No        false           Presence of standing pilot light (older systems)
+  ``HeatingSystemType/Fireplace/PilotLight``                boolean                           No        false           Presence of standing pilot light (older, non-electric systems)
   ``HeatingSystemType/Fireplace/extension/PilotLightBtuh``  double   Btu/hr  >= 0             No        500             Pilot light burn rate
   ``HeatingSystemFuel``                                     string           See [#]_         Yes                       Fuel type
   ``HeatingCapacity``                                       double   Btu/hr  >= 0             No        autosized [#]_  Heating output capacity
@@ -2493,7 +2516,7 @@ Each central air conditioner is entered as a ``/HPXML/Building/BuildingDetails/S
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionCoolLoadServed`` is 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualCoolingDistributionSystemEfficiency`` is 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] Cooling capacity autosized per ACCA Manual J/S based on cooling design load.
@@ -2675,7 +2698,9 @@ Each mini-split air conditioner is entered as a ``/HPXML/Building/BuildingDetail
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionCoolLoadServed`` is 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualCoolingDistributionSystemEfficiency`` is 1, otherwise "unconditioned space"
+
+         \- **None (ductless)**: "conditioned space"
 
   .. [#] If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] Cooling capacity autosized per ACCA Manual J/S based on cooling design load.
@@ -2703,6 +2728,7 @@ Chiller (Shared)
 ~~~~~~~~~~~~~~~~
 
 Each shared chiller (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+Shared chillers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
   =================================================  ========  ======  ===============  ========  =========  =========================================
   Element                                            Type      Units   Constraints      Required  Default    Notes
@@ -2740,6 +2766,7 @@ Cooling Tower (Shared)
 ~~~~~~~~~~~~~~~~~~~~~~
 
 Each shared cooling tower (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+Shared cooling towers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
   =====================================  ========  ======  ===============  ========  =========  =========================================
   Element                                Type      Units   Constraints      Required  Default    Notes
@@ -2834,7 +2861,7 @@ Each air-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/Syst
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed``/``FractionCoolLoadServed`` are 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency``/``AnnualCoolingDistributionSystemEfficiency`` are 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] Heating capacity autosized per ACCA Manual J/S based on heating design load (unless a different HeatPumpSizingMethodology was selected in :ref:`hvac_sizing_control`).
@@ -2872,6 +2899,7 @@ Each air-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/Syst
          A non-zero charge defect should typically only be applied for systems that are charged on site, not for systems that have pre-charged line sets.
          See `ANSI/RESNET/ACCA 310-2025 <https://codes.iccsafe.org/content/ICC3102025P1>`_ for more information.
   .. [#] If CrankcaseHeaterPowerWatts not provided, defaults to 10 W per ton of rated cooling capacity per `RESNET HERS Addendum 82 <https://www.resnet.us/wp-content/uploads/Addendum-82-HPAC-Modeling.pdf>`_.
+         If the heat pump only provides heating (i.e., FractionCoolLoadServed = 0), the rated heating capacity is used instead.
   .. [#] PanHeaterControlType choices are "continuous", "heat pump mode", or "defrost mode".
   .. [#] If PanHeaterControlType is "continuous", the pan heater will operate anytime the outdoor temperature is below 32F and above the minimum compressor operating temperature.
          If PanHeaterControlType is "heat pump mode", the pan heater will operate anytime the outdoor temperature is below 32F and the heat pump is operating.
@@ -2933,7 +2961,9 @@ Each ``HeatPump`` should represent a single outdoor unit, whether connected to o
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed``/``FractionCoolLoadServed`` are 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency``/``AnnualCoolingDistributionSystemEfficiency`` are 1, otherwise "unconditioned space"
+
+         \- **None (ductless)**: "conditioned space"
 
   .. [#] If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] Heating capacity autosized per ACCA Manual J/S based on heating design load (unless a different HeatPumpSizingMethodology was selected in :ref:`hvac_sizing_control`).
@@ -2970,10 +3000,11 @@ Each ``HeatPump`` should represent a single outdoor unit, whether connected to o
          A non-zero charge defect should typically only be applied for systems that are charged on site, not for systems that have pre-charged line sets.
          See `ANSI/RESNET/ACCA 310-2025 <https://codes.iccsafe.org/content/ICC3102025P1>`_ for more information.
   .. [#] If CrankcaseHeaterPowerWatts not provided, defaults to 10 W per ton of rated cooling capacity per `RESNET HERS Addendum 82 <https://www.resnet.us/wp-content/uploads/Addendum-82-HPAC-Modeling.pdf>`_.
+         If the heat pump only provides heating (i.e., FractionCoolLoadServed = 0), the rated heating capacity is used instead.
   .. [#] PanHeaterControlType choices are "continuous", "heat pump mode", or "defrost mode".
   .. [#] If PanHeaterControlType is "continuous", the pan heater will operate anytime the outdoor temperature is below 32F and above the minimum compressor operating temperature.
          If PanHeaterControlType is "heat pump mode", the pan heater will operate anytime the outdoor temperature is below 32F and the heat pump is operating.
-         If PanHeaterControlType is "defrost mode", the pan heater will operate anytime the outdoor temperature is below 32F and the heat pump is in defrost mode.
+         If PanHeaterControlType is "defrost mode", the pan heater will operate anytime the outdoor temperature is below 32F and the heat pump is operating in defrost mode.
   .. [#] If BackupHeatingActiveDuringDefrost not provided, defaults to true if BackupType="integrated" and there is an attached distribution system, otherwise false.
   .. [#] If BackupHeatingActiveDuringDefrost is "true", backup heating system is assumed to offset reduced heating capacity during defrost when its capacity is sufficient.
 
@@ -3002,7 +3033,7 @@ Each packaged terminal heat pump is entered as a ``/HPXML/Building/BuildingDetai
   ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double    Btu/Wh          > 0                              See [#]_                  Rated cooling efficiency
   ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double    W/W             > 0                              See [#]_                  Rated heating efficiency
   ``extension/CrankcaseHeaterPowerWatts``                             double    W               >= 0                             No        0.0             Crankcase heater power
-  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                    No        false           Whether integrated backup heat is used during defrost [#]_
+  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                    No        See [#]_        Whether integrated backup heat is used during defrost [#]_
   ``extension/CoolingAutosizingFactor``                               double    frac            > 0                              No        1.0             Cooling autosizing capacity multiplier
   ``extension/HeatingAutosizingFactor``                               double    frac            > 0                              No        1.0             Heating autosizing capacity multiplier
   ``extension/CoolingAutosizingLimit``                                double    Btu/hr          > 0                              No        <none>          Cooling autosizing capacity limit
@@ -3029,6 +3060,7 @@ Each packaged terminal heat pump is entered as a ``/HPXML/Building/BuildingDetai
   .. [#] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
   .. [#] AnnualCoolingEfficiency is required unless the heat pump only provides heating (i.e., FractionCoolLoadServed = 0).
   .. [#] AnnualHeatingEfficiency is required unless the heat pump only provides cooling (i.e., FractionHeatLoadServed = 0).
+  .. [#] If BackupHeatingActiveDuringDefrost not provided, defaults to true if BackupType="integrated" and there is an attached distribution system, otherwise false.
   .. [#] If BackupHeatingActiveDuringDefrost is "true", backup heating system is assumed to offset reduced heating capacity during defrost when its capacity is sufficient.
 
 .. _hvac_hp_room_ac_reverse_cycle:
@@ -3056,7 +3088,7 @@ Each room air conditioner with reverse cycle is entered as a ``/HPXML/Building/B
   ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double    Btu/Wh          > 0                                      See [#]_                  Rated cooling efficiency
   ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double    W/W             > 0                                      See [#]_                  Rated heating efficiency
   ``extension/CrankcaseHeaterPowerWatts``                             double    W               >= 0                                     No        0.0             Crankcase heater power
-  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                            No        false           Whether integrated backup heat is used during defrost [#]_
+  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                            No        See [#]_        Whether integrated backup heat is used during defrost [#]_
   ``extension/CoolingAutosizingFactor``                               double    frac            > 0                                      No        1.0             Cooling autosizing capacity multiplier
   ``extension/HeatingAutosizingFactor``                               double    frac            > 0                                      No        1.0             Heating autosizing capacity multiplier
   ``extension/CoolingAutosizingLimit``                                double    Btu/hr          > 0                                      No        <none>          Cooling autosizing capacity limit
@@ -3083,6 +3115,7 @@ Each room air conditioner with reverse cycle is entered as a ``/HPXML/Building/B
   .. [#] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
   .. [#] AnnualCoolingEfficiency is required unless the heat pump only provides heating (i.e., FractionCoolLoadServed = 0).
   .. [#] AnnualHeatingEfficiency is required unless the heat pump only provides cooling (i.e., FractionHeatLoadServed = 0).
+  .. [#] If BackupHeatingActiveDuringDefrost not provided, defaults to true if BackupType="integrated" and there is an attached distribution system, otherwise false.
   .. [#] If BackupHeatingActiveDuringDefrost is "true", backup heating system is assumed to offset reduced heating capacity during defrost when its capacity is sufficient.
 
 .. _hvac_hp_ground_to_air:
@@ -3133,10 +3166,11 @@ Each ground-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/S
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed``/``FractionCoolLoadServed`` are 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency``/``AnnualCoolingDistributionSystemEfficiency`` are 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] IsSharedSystem should be true if the SFA/MF building has multiple ground source heat pumps connected to a shared hydronic circulation loop.
+         IsSharedSystem=true is only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
   .. [#] Heating capacity autosized per ACCA Manual J/S based on heating design load.
   .. [#] Cooling capacity autosized per ACCA Manual J/S based on cooling design load.
   .. [#] CompressorType choices are "single stage", "two stage", or "variable speed".
@@ -3158,7 +3192,7 @@ Each ground-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/S
   .. [#] SharedLoopWatts only required if IsSharedSystem is true.
   .. [#] Shared loop pump power attributed to the dwelling unit is calculated as SharedLoopWatts / NumberofUnitsServed.
   .. [#] FanMotorType choices are "PSC" (Permanent Split Capacitor) and "BPM" (Brushless Permanent Magnet).
-  .. [#] If FanMotorType is not provided, defaults to "PSC" if COP <= 8.75/3.2, else "BPM".
+  .. [#] If FanMotorType is not provided, defaults to "PSC" if CompressorType is "single stage", else "BPM".
   .. [#] If FanPowerWattsPerCFM not provided, defaults to 0.5 W/cfm if FanMotorType is "PSC", else 0.375 W/cfm if FanMotorType is "BPM".
   .. [#] If HeatingDesignAirflowCFM not provided, defaults to cfm/ton based on CoolingDesignAirflowCFM if provided, else 360 cfm/ton.
   .. [#] If CoolingDesignAirflowCFM not provided, defaults to cfm/ton based on HeatingDesignAirflowCFM if provided, else 360 cfm/ton.
@@ -3184,8 +3218,8 @@ Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetai
   ``DistributionSystem``                           idref             See [#]_           Yes                       ID of attached distribution system
   ``HeatPumpType``                                 string            water-loop-to-air  Yes                       Type of heat pump
   ``HeatPumpFuel``                                 string            electricity        Yes                       Fuel type
-  ``HeatingCapacity``                              double    Btu/hr  > 0                No        autosized [#]_  Heating output capacity
-  ``CoolingCapacity``                              double    Btu/hr  > 0                See [#]_                  Cooling output capacity
+  ``HeatingCapacity``                              double    Btu/hr  >= 0               No        autosized [#]_  Heating output capacity
+  ``CoolingCapacity``                              double    Btu/hr  >= 0               See [#]_                  Cooling output capacity
   ``BackupType``                                   string            See [#]_           No        <none>          Type of backup heating
   ``AnnualCoolingEfficiency[Units="EER"]/Value``   double    Btu/Wh  > 0                See [#]_                  Rated cooling efficiency
   ``AnnualHeatingEfficiency[Units="COP"]/Value``   double    W/W     > 0                See [#]_                  Rated heating efficiency
@@ -3202,7 +3236,7 @@ Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetai
 
          \- **Air**: supply duct location with the largest area, otherwise "conditioned space"
 
-         \- **DSE**: "conditioned space" if ``FractionHeatLoadServed``/``FractionCoolLoadServed`` are 1, otherwise "unconditioned space"
+         \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency``/``AnnualCoolingDistributionSystemEfficiency`` are 1, otherwise "unconditioned space"
 
   .. [#] HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#] Heating capacity autosized per ACCA Manual J/S based on heating design load.
@@ -3224,7 +3258,7 @@ Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetai
 Backup
 ~~~~~~
 
-If a backup type ("integrated" or "separate") is provided, additional information  is entered in ``HeatPump``.
+If a backup type ("integrated" or "separate") is provided, additional information is entered in ``HeatPump``.
 
   =============================================================================  ========  ======  ===========  ========  =========  ==========================================
   Element                                                                        Type      Units   Constraints  Required  Default    Notes
@@ -3245,6 +3279,8 @@ If a backup type ("integrated" or "separate") is provided, additional informatio
     Alternatively, provide A) ``CompressorLockoutTemperature`` to specify the outdoor temperature below which the heat pump stops operating and/or B) ``BackupHeatingLockoutTemperature`` to specify the outdoor temperature above which the heat pump backup system stops operating.
     If both are provided, the compressor and backup system can both operate between the two temperatures (e.g., simultaneous operation or cycling).
     If both are provided using the same temperature, it is equivalent to using ``BackupHeatingSwitchoverTemperature``.
+
+    For a heat pump with electric backup, ``BackupHeatingSwitchoverTemperature`` cannot be used, and ``CompressorLockoutTemperature`` and ``BackupHeatingLockoutTemperature`` (whether provided or defaulted) must differ by at least 5F; these control strategies should only be used for a heat pump with fossil fuel backup (e.g., a dual-fuel heat pump).
 
 If a backup type of "integrated" is provided, additional information is entered in ``HeatPump``.
 
@@ -3309,7 +3345,7 @@ For air-source HVAC systems with detailed cooling performance data, performance 
          See the table below for the allowed combinations of CapacityDescription and OutdoorTemperature.
   .. [#] The COP should not include power required for defrost cycling or drain pan heater operation.
 
-Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoints are:
+Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoint are:
 
   ===================  ============  ========  ========
   Outdoor temperature  minimum [#]_  nominal   maximum [#]_
@@ -3350,7 +3386,7 @@ For air-source HVAC systems with detailed heating performance data, performance 
          See the table below for the allowed combinations of CapacityDescription and OutdoorTemperature.
   .. [#] The COP should not include power required for defrost cycling or drain pan heater operation.
 
-Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoints are:
+Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoint are:
 
   ===================  ============  ========  ========
   Outdoor temperature  minimum [#]_  nominal   maximum [#]_
@@ -3391,7 +3427,7 @@ Each geothermal loop is entered as a ``/HPXML/Building/BuildingDetails/Systems/H
   ``extension/BorefieldConfiguration``      string                         See [#]_            No        Rectangle       Configuration of boreholes
   ========================================  ================  ===========  ==================  ========  ==============  ===============================================
 
-  .. [#] If LoopFlow not provided, is it autosized as 3 times the maximum of the ground source heat pump's heating/cooling capacity in tons, with a minimum of 3 gal/min.
+  .. [#] If LoopFlow not provided, it is autosized as 3 gal/min per ton of the maximum of the ground source heat pump's heating/cooling capacity (rounded down to a whole number of tons), with a minimum of 3 gal/min.
   .. [#] BoreholesOrTrenches/Count must be one of the following based on the borefield configuration:
 
          \- **Rectangle**: 1-15
@@ -3501,7 +3537,7 @@ If there is a heating temperature setback, additional information is entered in 
   Element                                Type      Units     Constraints  Required  Default    Notes
   =====================================  ========  ========  ===========  ========  =========  =========================================
   ``SetbackTempHeatingSeason``           double    F                      Yes                  Heating setback temperature
-  ``TotalSetbackHoursperWeekHeating``    integer   hrs/week  > 0          Yes                  Hours/week of heating temperature setback [#]_
+  ``TotalSetbackHoursperWeekHeating``    integer   hrs/week  >= 0         Yes                  Hours/week of heating temperature setback [#]_
   ``extension/SetbackStartHourHeating``  integer             >= 0, <= 23  No        23 (11pm)  Daily setback start hour
   =====================================  ========  ========  ===========  ========  =========  =========================================
 
@@ -3513,7 +3549,7 @@ If there is a cooling temperature setup, additional information is entered in ``
   Element                                Type      Units     Constraints  Required  Default    Notes
   =====================================  ========  ========  ===========  ========  =========  =========================================
   ``SetupTempCoolingSeason``             double    F                      Yes                  Cooling setup temperature
-  ``TotalSetupHoursperWeekCooling``      integer   hrs/week  > 0          Yes                  Hours/week of cooling temperature setup [#]_
+  ``TotalSetupHoursperWeekCooling``      integer   hrs/week  >= 0         Yes                  Hours/week of cooling temperature setup [#]_
   ``extension/SetupStartHourCooling``    integer             >= 0, <= 23  No        9 (9am)    Daily setup start hour
   =====================================  ========  ========  ===========  ========  =========  =========================================
 
@@ -3532,8 +3568,10 @@ To define hourly thermostat setpoints, additional information is entered in ``HV
   ``extension/WeekendSetpointTempsCoolingSeason``  array  F                     No                   24 comma-separated weekend cooling setpoints
   ===============================================  =====  =======  ===========  ========  =========  ============================================
 
-  .. [#] WeekdaySetpointTempsHeatingSeason and WeekendSetpointTempsHeatingSeason only used if there is heating equipment.
-  .. [#] WeekdaySetpointTempsCoolingSeason and WeekendSetpointTempsCoolingSeason only used if there is cooling equipment.
+  .. [#] If either WeekdaySetpointTempsHeatingSeason or WeekendSetpointTempsHeatingSeason is provided, both must be provided.
+         WeekdaySetpointTempsHeatingSeason and WeekendSetpointTempsHeatingSeason only used if there is heating equipment.
+  .. [#] If either WeekdaySetpointTempsCoolingSeason or WeekendSetpointTempsCoolingSeason is provided, both must be provided.
+         WeekdaySetpointTempsCoolingSeason and WeekendSetpointTempsCoolingSeason only used if there is cooling equipment.
 
 HPXML HVAC Distribution
 ***********************
@@ -3600,18 +3638,20 @@ Additional information is entered in each ``DuctLeakageMeasurement``.
 
 Additional information is entered in each ``Ducts``.
 
-  =======================================================  ================  ============  ======================  ========  ==========  ======================================
-  Element                                                  Type              Units         Constraints             Required  Default     Notes
-  =======================================================  ================  ============  ======================  ========  ==========  ======================================
-  ``SystemIdentifier``                                     id                                                      Yes                   Unique identifier
-  ``DuctInsulationRValue`` and/or ``DuctEffectiveRValue``  double            F-ft2-hr/Btu  >= 0                    Yes                   Duct R-value [#]_
-  ``DuctBuriedInsulationLevel``                            string                          See [#]_                No        not buried  Duct buried insulation level [#]_
-  ``DuctLocation``                                         string                          See [#]_                No        See [#]_    Duct location
-  ``FractionDuctArea`` and/or ``DuctSurfaceArea``          double            frac or ft2   0-1 [#]_ or >= 0        See [#]_  See [#]_    Duct fraction/surface area in location
-  ``DuctShape`` and/or ``DuctFractionRectangular``         string or double  n/a or frac   See [#]_ or >= 0, <= 1  No        See [#]_    Duct shape (e.g., round vs rectangular)
-  ``extension/DuctSurfaceAreaMultiplier``                  double                          >= 0                    No        1.0         Duct surface area multiplier
-  =======================================================  ================  ============  ======================  ========  ==========  ======================================
+  ==========================================================  ================  ============  ======================  ========  ==========  =======================================
+  Element                                                     Type              Units         Constraints             Required  Default     Notes
+  ==========================================================  ================  ============  ======================  ========  ==========  =======================================
+  ``SystemIdentifier``                                        id                                                      Yes                   Unique identifier
+  ``DuctType``                                                string                          See [#]_                Yes                   Supply or return ducts
+  ``DuctInsulationRValue`` and/or ``DuctEffectiveRValue``     double            F-ft2-hr/Btu  >= 0 or > 0             Yes                   Duct R-value [#]_
+  ``DuctBuriedInsulationLevel``                               string                          See [#]_                No        not buried  Duct buried insulation level [#]_
+  ``DuctLocation``                                            string                          See [#]_                No        See [#]_    Duct location
+  ``FractionDuctArea`` and/or ``DuctSurfaceArea``             double            frac or ft2   0-1 [#]_ or > 0         See [#]_  See [#]_    Duct fraction/surface area in location
+  ``DuctShape`` and/or ``extension/DuctFractionRectangular``  string or double  n/a or frac   See [#]_ or >= 0, <= 1  No        See [#]_    Duct shape (e.g., round vs rectangular)
+  ``extension/DuctSurfaceAreaMultiplier``                     double                          >= 0                    No        1.0         Duct surface area multiplier
+  ==========================================================  ================  ============  ======================  ========  ==========  =======================================
 
+  .. [#] DuctType choices are "supply" or "return".
   .. [#] It is recommended to provide DuctInsulationRValue and not DuctEffectiveRValue.
          DuctInsulationRValue represents the nominal insulation R-value and should not include interior/exterior air films (i.e., use 0 for an uninsulated duct).
          For ducts buried in insulation (i.e., DuctBuriedInsulationLevel is any value but "not buried"), DuctInsulationRValue should only represent any surrounding insulation duct wrap and not the entire attic insulation R-value.
@@ -3627,7 +3667,7 @@ Additional information is entered in each ``Ducts``.
          See :ref:`hpxml_locations` for descriptions.
   .. [#] If DuctLocation not provided, defaults to the first present space type: "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "attic - vented", "attic - unvented", "garage", or "conditioned space".
          If NumberofConditionedFloorsAboveGrade > 1, secondary ducts will be located in "conditioned space".
-  .. [#] The sum of all ``FractionDuctArea`` must each equal to 1, both for the supply side and return side.
+  .. [#] The sum of all ``FractionDuctArea`` must equal 1, for both the supply side and the return side.
   .. [#] FractionDuctArea or DuctSurfaceArea are required if DuctLocation is provided.
          If both are provided, DuctSurfaceArea will be used in the model.
   .. [#] If neither DuctSurfaceArea nor FractionDuctArea provided, duct surface areas will be calculated based on `ASHRAE Standard 152 <https://www.energy.gov/eere/buildings/downloads/ashrae-standard-152-spreadsheet>`_:
@@ -3645,7 +3685,7 @@ Additional information is entered in each ``Ducts``.
          If FractionDuctArea is provided, each duct surface area will be FractionDuctArea times total duct area, which is calculated using the sum of primary and secondary duct areas from the equations above.
 
   .. [#] DuctShape choices are "rectangular", "round", "oval", or "other".
-  .. [#] If DuctFractionRectangular not provided, defaults to 1.0 if DuctShape is "rectangular" and 0.0 if DuctShape is "round" or "oval".
+  .. [#] If extension/DuctFractionRectangular not provided, defaults to 1.0 if DuctShape is "rectangular" and 0.0 if DuctShape is "round" or "oval".
          If DuctShape is "other" or not provided, DuctFractionRectangular defaults to 0.25 for supply ducts and 1.0 for return ducts.
 
 If using Manual J default duct factor tables, additional information is entered in each ``DistributionSystemType/AirDistribution/extension/ManualJInputs/DefaultTableDuctLoad``.
@@ -3657,13 +3697,17 @@ If using Manual J default duct factor tables, additional information is entered 
   ``LookupFloorArea``               double   ft2           > 0          Yes                  Lookup floor area value for the Manual J table [#]_
   ``LeakageLevel``                  string                 See [#]_     Yes                  Leakage tightness value for the Manual J table
   ``InsulationRValue``              double   F-ft2-hr/Btu  >= 2         Yes                  Insulation R-value for the Manual J table
-  ``SupplySurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0         No        DSF=1      Surface area or estimated fraction of supply ducts in unconditioned space
-  ``ReturnSurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0         No        DSF=1      Surface area or estimated fraction of return ducts in unconditioned space
+  ``SupplySurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0         No        DSF=1      Surface area or estimated fraction of supply ducts in unconditioned space [#]_
+  ``ReturnSurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0         No        DSF=1      Surface area or estimated fraction of return ducts in unconditioned space [#]_
   ================================  =======  ============  ===========  ========  =========  =========================================================
 
   .. [#] TableNumber choices are "7A-R", "7A-T", "7B-R", "7B-T", "7A-AE", "7B-AE", "7C-AE", "7C-R", "7C-T", "7D-R", "7D-T", "7E-R", "7E-T", "7F-R", "7F-T", "7G-R", "7G-T", "7H", "7I", "7D-AE", "7J-1", "7J-2", "7K", "7L", "7M", "7N", "7O-1", "7O-2", "7O-3", "7O-4", "7P-1", "7P-2", "7P-3", or "7P-4".
   .. [#] The floor area lookup value should follow the Case 1, Case 2, Case 3, or Case 4 rules per ACCA Manual J Section 23-6.
   .. [#] LeakageLevel choices are "default not sealed", "partially sealed", "default sealed", "notably sealed", or "extremely sealed".
+  .. [#] If SupplySurfaceArea is provided, ReturnSurfaceArea must also be provided (and vice versa).
+         For Tables 7K and 7L, SupplySurfaceArea, ReturnSurfaceArea, and DSF are ignored; the duct loads are instead adjusted based on NumberofConditionedFloorsAboveGrade.
+  .. [#] If ReturnSurfaceArea is provided, SupplySurfaceArea must also be provided (and vice versa).
+         For Tables 7K and 7L, SupplySurfaceArea, ReturnSurfaceArea, and DSF are ignored.
 
 .. _hvac_distribution_hydronic:
 
@@ -3741,10 +3785,12 @@ Each exhaust only fan is entered as a ``/HPXML/Building/BuildingDetails/Systems/
 
   .. [#] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans, nor for shared systems (i.e., a flow rate is required if IsSharedSystem is true).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] HoursInOperation is optional unless the VentilationFan refers to the supplemental fan of a :ref:`vent_fan_cfis` system, in which case it is not allowed because the runtime is automatically calculated for each hour to maintain the hourly target ventilation rate.
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] If FanPower not provided, defaults to 0.35 W/cfm based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1a) <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a>`_.
+         If IsSharedSystem is true, defaults instead to 1.0 W/cfm based on ANSI/RESNET/ICC 301-2025 Table 402.2(1) note m.
 
 .. _vent_fan_supply_only:
 
@@ -3767,10 +3813,12 @@ Each supply only fan is entered as a ``/HPXML/Building/BuildingDetails/Systems/M
 
   .. [#] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans, nor for shared systems (i.e., a flow rate is required if IsSharedSystem is true).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] HoursInOperation is optional unless the VentilationFan refers to the supplemental fan of a :ref:`vent_fan_cfis` system, in which case it is not allowed because the runtime is automatically calculated for each hour to maintain the hourly target ventilation rate.
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] If FanPower not provided, defaults to 0.35 W/cfm based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1a) <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a>`_.
+         If IsSharedSystem is true, defaults instead to 1.0 W/cfm based on ANSI/RESNET/ICC 301-2025 Table 402.2(1) note m.
 
 .. _vent_fan_balanced:
 
@@ -3793,9 +3841,11 @@ Each balanced (supply and exhaust) fan is entered as a ``/HPXML/Building/Buildin
 
   .. [#] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans, nor for shared systems (i.e., a flow rate is required if IsSharedSystem is true).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] If FanPower not provided, defaults to 0.7 W/cfm based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1a) <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a>`_.
+         If IsSharedSystem is true, defaults instead to 1.0 W/cfm based on ANSI/RESNET/ICC 301-2025 Table 402.2(1) note m.
 
 .. _vent_fan_hrv:
 
@@ -3819,7 +3869,8 @@ Each heat recovery ventilator (HRV) is entered as a ``/HPXML/Building/BuildingDe
 
   .. [#] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans, nor for shared systems (i.e., a flow rate is required if IsSharedSystem is true).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] AdjustedSensibleRecoveryEfficiency (ASRE) is similar to SensibleRecoveryEfficiency (SRE), in that it reflects heating season performance, but excludes fan electric consumption.
          Since OpenStudio-HPXML separately models fan electric consumption, ASRE is a preferable input to SRE because it can be directly used in the energy model.
@@ -3848,7 +3899,8 @@ Each energy recovery ventilator (ERV) is entered as a ``/HPXML/Building/Building
 
   .. [#] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans, nor for shared systems (i.e., a flow rate is required if IsSharedSystem is true).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] AdjustedTotalRecoveryEfficiency (ATRE) is similar to TotalRecoveryEfficiency (TRE), in that it reflects cooling season performance, but excludes fan electric consumption.
          Since OpenStudio-HPXML separately models fan electric consumption, ATRE is a preferable input to TRE because it can be directly used in the energy model.
@@ -3875,7 +3927,7 @@ A CFIS system is a supply ventilation system with an outdoor air inlet duct on t
   ``CFISControls/extension/ControlType``                                                         string             See [#]_                       No        optimized        Primary air handler fan control strategy [#]_
   ``CFISControls/extension/SupplementalFanRunsWithAirHandlerFan``                                boolean                                           No [#]_   false            Whether the supplemental fan also runs with the air handler fan [#]_
   ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0                           No        See [#]_         Flow rate [#]_
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24                    false     8                Hours per day of operation [#]_
+  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24                    No        8                Hours per day of operation [#]_
   ``UsedForWholeBuildingVentilation``                                                            boolean            true                           Yes                        Ventilation fan use case [#]_
   ``FanPower``                                                                                   double    W        >= 0                           No [#]_   See [#]_         Blower fan power during ventilation only mode
   ``AttachedToHVACDistributionSystem``                                                           idref              See [#]_                       Yes                        ID of attached distribution system
@@ -3885,23 +3937,24 @@ A CFIS system is a supply ventilation system with an outdoor air inlet duct on t
   .. [#] For example, an electronically-controlled mechanical damper, or an in-line fan that substantially blocks the flow when not running.
   .. [#] AdditionalRuntimeOperatingMode choices are "air handler fan", "supplemental fan", or "none".
   .. [#] SupplementalFan must reference another ``VentilationFan`` where UsedForWholeBuildingVentilation=true, IsSharedSystem=false, and FanType="exhaust only" or "supply only".
-  .. [#] SupplementalFan only required if AdditionalRuntimeOperatingMode is "supplemental fan".
-  .. [#] ControlType choices are "optimized" or "timer; "timer" is only allowed if AdditionalRuntimeOperatingMode="air handler fan".
+  .. [#] SupplementalFan required if AdditionalRuntimeOperatingMode is "supplemental fan", otherwise not allowed.
+  .. [#] ControlType choices are "optimized" or "timer"; "timer" is only allowed if AdditionalRuntimeOperatingMode="air handler fan".
   .. [#] If ControlType="optimized", ventilation operation is assumed to take advantage of normal HVAC operation as much as possible, resulting in the lowest possible air handler fan energy use.
          If ControlType="timer", ventilation operation occurs at a fixed interval and may fully, partially, or not coincide with HVAC operation for a given hour, resulting in higher air handler fan energy use.
-  .. [#] SupplementalFanRunsWithAirHandlerFan only applies when AdditionalRuntimeOperatingMode="supplemental fan".
+  .. [#] SupplementalFanRunsWithAirHandlerFan only allowed when AdditionalRuntimeOperatingMode="supplemental fan".
   .. [#] If SupplementalFanRunsWithAirHandlerFan is true, in addition to its normal operation, the supplemental fan will also run simultaneously with the air handler fan when outdoor air is being brought in.
          This is typically used with a supplemental exhaust fan to provide balanced (supply + exhaust) airflow, though any additional runtime where the supplemental fan runs by itself will still be imbalanced.
   .. [#] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
-         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans.
+         OpenStudio-HPXML does not currently support defaulting flow rates for multiple mechanical ventilation fans (other than a CFIS supplemental fan).
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] The flow rate should equal the amount of outdoor air provided to the distribution system, not the total airflow through the distribution system.
   .. [#] HoursInOperation is combined with the flow rate to form the hourly target ventilation rate (e.g., inputs of 90 cfm and 8 hrs/day produce an hourly target ventilation rate of 30 cfm).
          In addition, if AdditionalRuntimeOperatingMode="air handler fan", it defines the minutes per hour that the air handler must provide ventilation (e.g., 8 hrs/day is treated as 20 mins/hr).
   .. [#] All other UsedFor... elements (i.e., ``UsedForLocalVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
-  .. [#] FanPower only applies when AdditionalRuntimeOperatingMode="air handler fan", in which it determines the blower fan power during ventilation only mode.
+  .. [#] FanPower only allowed when AdditionalRuntimeOperatingMode="air handler fan", in which it determines the blower fan power during ventilation only mode.
   .. [#] If FanPower not provided, defaults to the attached HVAC system's FanPowerWattsPerCFM multiplied by the maximum blower airflow rate and VentilationOnlyModeAirflowFraction.
   .. [#] HVACDistribution type cannot be :ref:`hvac_distribution_hydronic`.
-  .. [#] VentilationOnlyModeAirflowFraction only applies when AdditionalRuntimeOperatingMode="air handler fan".
+  .. [#] VentilationOnlyModeAirflowFraction only allowed when AdditionalRuntimeOperatingMode="air handler fan".
          Defines the blower airflow rate when operating in ventilation only mode (i.e., not heating or cooling mode), as a fraction of the maximum blower airflow rate.
          This value will depend on whether the blower fan can operate at reduced airflow rates during ventilation only operation.
 
@@ -3960,7 +4013,7 @@ Each fan that provides local ventilation (e.g., kitchen range fan or bathroom fa
   Element                                                                                        Type     Units    Constraints  Required  Default   Notes
   =============================================================================================  =======  =======  ===========  ========  ========  =============================
   ``SystemIdentifier``                                                                           id                             Yes                 Unique identifier
-  ``Count``                                                                                      integer           >= 0         No        See [#]_  Number of identical fans
+  ``Count``                                                                                      integer           > 0          No        See [#]_  Number of identical fans
   ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No        See [#]_  Flow rate to outside [#]_
   ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24  No        See [#]_  Hours per day of operation
   ``FanLocation``                                                                                string            See [#]_     Yes                 Location of the fan
@@ -3971,6 +4024,7 @@ Each fan that provides local ventilation (e.g., kitchen range fan or bathroom fa
 
   .. [#] If Count not provided, defaults to 1 for kitchen fans and NumberofBathrooms for bath fans based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
   .. [#] If flow rate not provided, defaults to 100 cfm for kitchen fans and 50 cfm for bath fans based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+         If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] If the kitchen range fan is a recirculating fan, the flow rate should be described as zero.
   .. [#] If HoursInOperation not provided, defaults to 1 based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
   .. [#] FanLocation choices are "kitchen" or "bath".
@@ -3987,11 +4041,12 @@ Each whole house fan that provides cooling load reduction is entered as a ``/HPX
   Element                                                                                        Type     Units    Constraints  Required  Default                 Notes
   =============================================================================================  =======  =======  ===========  ========  ======================  ==========================
   ``SystemIdentifier``                                                                           id                             Yes                               Unique identifier
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No        2*ConditionedFloorArea  Flow rate
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No        2*ConditionedFloorArea  Flow rate [#]_
   ``UsedForSeasonalCoolingLoadReduction``                                                        boolean           true         Yes                               Ventilation fan use case [#]_
   ``FanPower``                                                                                   double   W        >= 0         No        See [#]_                Fan power
   =============================================================================================  =======  =======  ===========  ========  ======================  ==========================
 
+  .. [#] If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#] All other UsedFor... elements (i.e., ``UsedForWholeBuildingVentilation``, ``UsedForLocalVentilation``, ``UsedForGarageVentilation``) must be omitted or false.
   .. [#] If FanPower not provided, defaults to 0.1 W/cfm.
 
@@ -4069,11 +4124,13 @@ Each conventional storage water heater is entered as a ``/HPXML/Building/Buildin
 
          \- **Non-electric, EnergyFactor >= 0.75**: 0.561 * EnergyFactor + 0.439
 
+         If UniformEnergyFactor is provided, it is first converted to an EnergyFactor.
+
   .. [#] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
-  .. [#] If HasMixingValve not provided, defaults to true if HotWaterTemperature is greater than 140F, otherwise false.
+  .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] Additional desuperheater inputs are described in :ref:`water_heater_desuperheater`.
-  .. [#] TankModelType choices are "mixed" or "stratified". Only currently allowed if FuelType is "electricity".
+  .. [#] TankModelType choices are "mixed" or "stratified". "stratified" is only currently allowed if FuelType is "electricity".
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
          Tank losses will be apportioned to the dwelling unit using its number of bedrooms divided by the total number of bedrooms served by the water heating system per `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
          Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
@@ -4108,7 +4165,7 @@ Each instantaneous tankless water heater is entered as a ``/HPXML/Building/Build
   .. [#] FractionDHWLoadServed represents only the fraction of the hot water load associated with the hot water **fixtures**.
          Additional hot water load from clothes washers/dishwashers will be automatically assigned to the appropriate water heater(s).
   .. [#] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
-  .. [#] If HasMixingValve not provided, defaults to true if HotWaterTemperature is greater than 140F, otherwise false.
+  .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] Additional desuperheater inputs are described in :ref:`water_heater_desuperheater`.
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
@@ -4174,14 +4231,16 @@ Each heat pump water heater (HPWH) is entered as a ``/HPXML/Building/BuildingDet
          In both cases, electric resistance may also operate if the ambient temperature is outside the minimum/maximum compressor operating temperatures.
          Note that the operating mode for 240V systems can alternatively be defined using :ref:`schedules_detailed`.
   .. [#] HPWHVoltage choices are "240V", "120V", "120V dedicated circuit", or "120V shared circuit".
+         "120V" is treated as "120V shared circuit".
   .. [#] OpenStudio-HPXML currently only supports ExhaustAirTermination="outside" for heat pump water heaters located in conditioned space.
          Any other combination of ExhaustAirTermination value and water heater location will be ignored w/ a warning.
-  .. [#] UsageBin choices are "very small", "low", "medium", or "high".
+         ``HPWHDucting/SupplyAirSource`` is not currently supported and will be ignored w/ a warning.
+  .. [#] UsageBin choices are "low", "medium", or "high"; "very small" is not allowed for heat pump water heaters (nor a FirstHourRating < 18 gal/hr, which corresponds to "very small").
   .. [#] UsageBin/FirstHourRating are only used for water heaters that use UniformEnergyFactor.
          If neither UsageBin nor FirstHourRating provided, UsageBin defaults to "medium".
          If FirstHourRating provided and UsageBin not provided, UsageBin is determined based on the FirstHourRating value.
   .. [#] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
-  .. [#] If HasMixingValve not provided, defaults to true if HotWaterTemperature is greater than 140F, otherwise false.
+  .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] Additional desuperheater inputs are described in :ref:`water_heater_desuperheater`.
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
@@ -4234,7 +4293,7 @@ Each combination boiler w/ storage tank (sometimes referred to as an indirect wa
          Additional hot water load from clothes washers/dishwashers will be automatically assigned to the appropriate water heater(s).
   .. [#] If StandbyLoss not provided, defaults based on a regression analysis of `AHRI Directory of Certified Product Performance <https://www.ahridirectory.org>`_.
   .. [#] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
-  .. [#] If HasMixingValve not provided, defaults to true if HotWaterTemperature is greater than 140F, otherwise false.
+  .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] RelatedHVACSystem must reference a ``HeatingSystem`` (Boiler).
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
@@ -4266,7 +4325,7 @@ Each combination boiler w/ tankless coil is entered as a ``/HPXML/Building/Build
   .. [#] FractionDHWLoadServed represents only the fraction of the hot water load associated with the hot water **fixtures**.
          Additional hot water load from clothes washers/dishwashers will be automatically assigned to the appropriate water heater(s).
   .. [#] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
-  .. [#] If HasMixingValve not provided, defaults to true if HotWaterTemperature is greater than 140F, otherwise false.
+  .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] RelatedHVACSystem must reference a ``HeatingSystem`` (Boiler).
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
@@ -4286,6 +4345,7 @@ If the water heater uses a desuperheater, additional information is entered in `
   =====================  =======  ============  ===========  ============  ========  ==================================
 
   .. [#] RelatedHVACSystem must reference a ``HeatPump`` (air-to-air, mini-split, or ground-to-air) or ``CoolingSystem`` (central air conditioner or mini-split).
+         The same HVAC system cannot be referenced by multiple water heating systems.
 
   .. warning::
 
@@ -4320,7 +4380,7 @@ A standard hot water distribution system is entered as a ``/HPXML/Building/Build
   ====================================  =======  ============  ===========  ========  ========  =====================
   ``SystemIdentifier``                  id                                  Yes                 Unique identifier
   ``SystemType/Standard``               element                             Yes                 Type of distribution system
-  ``SystemType/Standard/PipingLength``  double   ft            > 0          No        See [#]_  Length of piping [#]_
+  ``SystemType/Standard/PipingLength``  double   ft            >= 0         No        See [#]_  Length of piping [#]_
   ``PipeInsulation/PipeRValue``         double   F-ft2-hr/Btu  >= 0         No        0.0       Pipe insulation R-value
   ``DrainWaterHeatRecovery``            element                             No        <none>    Presence of drain water heat recovery device [#]_
   ====================================  =======  ============  ===========  ========  ========  =====================
@@ -4342,10 +4402,10 @@ An in-unit recirculation hot water distribution system is entered as a ``/HPXML/
   ``SystemIdentifier``                                        id                                  Yes                 Unique identifier
   ``SystemType/Recirculation``                                element                             Yes                 Type of distribution system
   ``SystemType/Recirculation/ControlType``                    string                 See [#]_     Yes                 Recirculation control type
-  ``SystemType/Recirculation/RecirculationPipingLoopLength``  double   ft            > 0          No        See [#]_  Recirculation piping loop length [#]_
-  ``SystemType/Recirculation/BranchPipingLength``             double   ft            > 0          No        10        Branch piping length [#]_
+  ``SystemType/Recirculation/RecirculationPipingLoopLength``  double   ft            >= 0         No        See [#]_  Recirculation piping loop length [#]_
+  ``SystemType/Recirculation/BranchPipingLength``             double   ft            >= 0         No        10        Branch piping length [#]_
   ``SystemType/Recirculation/PumpPower``                      double   W             >= 0         No        50 [#]_   Recirculation pump power
-  ``PipeInsulation/PipeRValue``                               double   F-ft2-hr/Btu  >= 0         Yes                 Pipe insulation R-value
+  ``PipeInsulation/PipeRValue``                               double   F-ft2-hr/Btu  >= 0         No        0.0       Pipe insulation R-value
   ``DrainWaterHeatRecovery``                                  element                             No        <none>    Presence of drain water heat recovery device [#]_
   ``extension/RecirculationPumpWeekdayScheduleFractions``     array                               No        See [#]_  24 comma-separated recirculation pump weekday fractions
   ``extension/RecirculationPumpWeekendScheduleFractions``     array                               No                  24 comma-separated recirculation pump weekend fractions
@@ -4384,11 +4444,11 @@ A shared recirculation hot water distribution system (serving multiple dwelling 
   =========================================================  =======  ============  ===================  ========  ========  =====================
   ``SystemIdentifier``                                       id                                          Yes                 Unique identifier
   ``SystemType/Standard``                                    element                                     Yes                 Type of distribution system
-  ``SystemType/Standard/PipingLength``                       double   ft            > 0                  No        See [#]_  Length of piping [#]_
+  ``SystemType/Standard/PipingLength``                       double   ft            >= 0                 No        See [#]_  Length of piping [#]_
   ``PipeInsulation/PipeRValue``                              double   F-ft2-hr/Btu  >= 0                 No        0.0       Pipe insulation R-value
   ``DrainWaterHeatRecovery``                                 element                                     No        <none>    Presence of drain water heat recovery device [#]_
   ``extension/SharedRecirculation/NumberofBedroomsServed``   integer                > NumberofBedrooms   Yes [#]_            Number of bedrooms served
-  ``extension/SharedRecirculation/PumpPower``                double   W             >= 0                 No        220 [#]_  Shared recirculation pump power
+  ``extension/SharedRecirculation/PumpPower``                double   W             >= 0                 No        219 [#]_  Shared recirculation pump power
   ``extension/SharedRecirculation/ControlType``              string                 See [#]_             Yes                 Shared recirculation control type
   ``extension/RecirculationPumpWeekdayScheduleFractions``    array                                       No        See [#]_  24 comma-separated recirculation pump weekday fractions
   ``extension/RecirculationPumpWeekendScheduleFractions``    array                                       No                  24 comma-separated recirculation pump weekend fractions
@@ -4400,7 +4460,7 @@ A shared recirculation hot water distribution system (serving multiple dwelling 
   .. [#] Additional drain water heat recovery inputs are described in :ref:`water_heater_dwhr`.
   .. [#] Recirculation pump energy will be apportioned to the dwelling unit using its number of bedrooms divided by the total number of bedrooms served by the recirculation system per `ANSI/RESNET/ICC 301-2025 Section 402.2.8.2.11.2 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.11.2>`_.
          Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
-  .. [#] PumpPower default based on `ANSI/RESNET/ICC 301-2025 Equation 4-55 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.11.2_Tbl402.2.8.2.11.2_2_b1>`_.
+  .. [#] PumpPower default (0.25 hp * 0.746 kW/hp / 0.85 motor efficiency = 219.4 W) based on `ANSI/RESNET/ICC 301-2025 Equation 4-55 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.11.2_Tbl402.2.8.2.11.2_2_b1>`_.
   .. [#] ControlType choices are "manual demand control", "presence sensor demand control", "temperature", "timer", or "no control".
 
          \- **manual demand control**: The pump only runs when a user presses a button indicating they are about to use hot water.
@@ -4447,6 +4507,7 @@ HPXML Water Fixtures
 ********************
 
 Each water fixture is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterFixture``.
+If any water heating systems are provided, at least one water fixture must be described.
 
   ===============================  =================  =====  ===========  ========  ========  ===============================================
   Element                          Type               Units  Constraints  Required  Default   Notes
@@ -4459,9 +4520,9 @@ Each water fixture is entered as a ``/HPXML/Building/BuildingDetails/Systems/Wat
 
   .. [#] WaterFixtureType choices are "shower head" or "faucet".
          If the shower stall has multiple shower heads that operate simultaneously, combine them as a single entry.
+  .. [#] If Count not provided for any water fixture, assumes that 60% of all fixtures are faucets and 40% are shower heads.
   .. [#] A WaterFixture is considered low-flow if the fixture's flow rate (gpm) is <= 2.0.
          Where a shower stall has multiple shower heads that operate simultaneously, use the sum of their flows.
-  .. [#] If Count not provided for any water fixture, assumes that 60% of all fixtures are faucets and 40% are shower heads.
 
 Additional information can be entered in ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/``.
 
@@ -4510,7 +4571,6 @@ A simple solar hot water system is entered as a ``/HPXML/Building/BuildingDetail
   .. [#] Portion of total conventional hot water heating load (delivered energy plus tank standby losses).
          Can be obtained from `Directory of SRCC OG-300 Solar Water Heating System Ratings <https://solar-rating.org/programs/og-300-program/>`_ or NLR's `System Advisor Model <https://sam.nlr.gov/>`_ or equivalent.
   .. [#] ConnectedTo must reference a ``WaterHeatingSystem``.
-         The referenced water heater cannot be a space-heating boiler nor attached to a desuperheater.
   .. [#] If ConnectedTo not provided, solar fraction will apply to all water heaters in the building.
 
 .. warning::
@@ -4633,7 +4693,7 @@ See :ref:`hpxml_electric_panel_calculations` for more information about specifyi
   ``SystemIdentifier``                                                     id                                           Yes                      Unique identifier
   ``Voltage``                                                              string   V          See [#]_                 No        240            Service voltage
   ``MaxCurrentRating``                                                     double   A          >= 0                     No        200            Service max current rating
-  ``HeadroomSpaces``                                                       integer             >= 0                     No        See [#]_       Number of unoccupied breaker spaces
+  ``HeadroomSpaces``                                                       integer                                      No        See [#]_       Number of unoccupied breaker spaces
   ``RatedTotalSpaces``                                                     integer             > 0                      No        See [#]_       Total number of breaker spaces
   ``BranchCircuits``                                                       element                                      No        See [#]_       Individual branch circuits
   ``ServiceFeeders``                                                       element                                      No        See [#]_       Individual service feeders
@@ -4641,6 +4701,7 @@ See :ref:`hpxml_electric_panel_calculations` for more information about specifyi
 
   .. [#] Voltage choices are "120" or "240".
   .. [#] If HeadroomSpaces not provided, defaults to RatedTotalSpaces minus the sum of OccupiedSpaces for all BranchCircuits, or defaults to 3 if RatedTotalSpaces also not provided.
+         A negative value indicates the panel does not have enough breaker spaces for its branch circuits.
   .. [#] If RatedTotalSpaces not provided, defaults to HeadroomSpaces plus the sum of OccupiedSpaces for all BranchCircuits.
   .. [#] See :ref:`branch_circuits`.
   .. [#] See :ref:`service_feeders`.
@@ -4665,6 +4726,7 @@ Individual branch circuits entered in ``BranchCircuits/BranchCircuit``.
   ==============================================  ========  ==============  ===========  ========  =========  ==========================================
 
   .. [#] Voltage choices are "120" or "240".
+         A "240" branch circuit is not allowed if the electric panel Voltage is "120".
   .. [#] If Voltage not provided, defaults based on optional referenced components as follows:
 
          \- ``HeatingSystem[HeatingSystemFuel="electricity"]``: 240
@@ -4688,10 +4750,6 @@ Individual branch circuits entered in ``BranchCircuits/BranchCircuit``.
          \- ``Pool/Heater[Type="electric resistance" or "heat pump"]``: 240
 
          \- ``PlugLoad[PlugLoadType="well pump"]``: 240
-
-         \- ``PVSystem``: 240
-
-         \- ``Battery``: 240
 
          \- Otherwise: 120
 
@@ -4730,7 +4788,7 @@ Individual service feeders entered in ``ServiceFeeders/ServiceFeeder``.
   ``LoadType``                                    string                    See [#]_     Yes                  The type of the service feeder load
   ``PowerRating``                                 double    W               >= 0         No        See [#]_   The power rating of the service feeder
   ``IsNewLoad``                                   boolean                                No        false      Whether, in the context of NEC calculations, the load is new
-  ``AttachedToComponent``                         idref                     See [#]_     See [#]_  See [#]_   ID of attached component; multiple are allowed [#]_
+  ``AttachedToComponent``                         idref                     See [#]_     See [#]_  See [#]_   ID of attached component
   ==============================================  ========  ==============  ===========  ========  =========  ==========================================
 
   .. [#] LoadType choices are "heating", "cooling", "hot water", "clothes dryer", "dishwasher", "range/oven", "mech vent", "permanent spa heater", "permanent spa pump", "pool heater", "pool pump", "well pump", "electric vehicle charging", "lighting", "kitchen", "laundry", and "other".
@@ -4764,7 +4822,7 @@ Individual service feeders entered in ``ServiceFeeders/ServiceFeeder``.
 
          \- **electric vehicle charging**: ``PlugLoad[PlugLoadType="electric vehicle charging"]`` or ``ElectricVehicleCharger``
 
-  .. [#] Not allowed if LoadType is "lighting", "kitchen", "laundry", or "other"; otherwise, required.
+  .. [#] Not allowed if LoadType is "lighting", "kitchen", "laundry", or "other"; otherwise, exactly one is required.
   .. [#] A service feeder is created for any electric component not already referenced by a service feeder.
          Service feeders for the following load types are always created if they don't already exist:
 
@@ -4775,8 +4833,6 @@ Individual service feeders entered in ``ServiceFeeders/ServiceFeeder``.
          \- **laundry**
 
          \- **other**
-
-  .. [#] Provide a AttachedToComponent element for each referenced component.
 
 .. _panels_default:
 
@@ -4864,12 +4920,12 @@ If not entered, the simulation will not include a detailed electric vehicle mode
   ``VehicleType/BatteryElectricVehicle/Battery/BatteryType``                                       string                                      No        Li-ion [#]_    EV battery type
   ``VehicleType/BatteryElectricVehicle/Battery/NominalCapacity[Units="kWh" or "Ah"]/Value``        double  kWh or Ah  >= 0                     No        See [#]_       Nominal (total) capacity
   ``VehicleType/BatteryElectricVehicle/Battery/UsableCapacity[Units="kWh" or "Ah"]/Value``         double  kWh or Ah  >= 0, < NominalCapacity  No        See [#]_       Usable capacity
-  ``VehicleType/BatteryElectricVehicle/Battery/NominalVoltage``                                    double  V          >= 0                     No                       Nominal voltage
-  ``VehicleType/BatteryElectricVehicle/FractionChargedLocation[Location="Home"]/Percentage``       double  frac       >= 0                     No        See [#]_       Fraction of EV charging energy provided by home charger
+  ``VehicleType/BatteryElectricVehicle/Battery/NominalVoltage``                                    double  V          >= 0                     No        50             Nominal voltage
+  ``VehicleType/BatteryElectricVehicle/FractionChargedLocation[Location="Home"]/Percentage``       double  frac       >= 0, <= 1               No        See [#]_       Fraction of EV charging energy provided by home charger
   ``VehicleType/BatteryElectricVehicle/ConnectedCharger``                                          idref              See [#]_                 No                       ID of connected EV charger [#]_
   ``VehicleType/BatteryElectricVehicle/extension/UsageMultiplier``                                 double             >= 0                     No        1.0            Multiplier on energy use
   ``VehicleType/BatteryElectricVehicle/extension/WeekdayScheduleFractions``                        array                                       No        See [#]_       24 comma-separated weekday fractions
-  ``VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions``                        array                                       No                       24 comma-separated weekday fractions
+  ``VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions``                        array                                       No                       24 comma-separated weekend fractions
   ``VehicleType/BatteryElectricVehicle/extension/MonthlyScheduleMultipliers``                      array                                       No        See [#]_       12 comma-separated monthly multipliers
   ``MilesDrivenPerYear``                                                                           double  miles      >= 0                     No        See [#]_       Number of miles driven per year
   ``HoursDrivenPerWeek``                                                                           double  hours      >= 0                     No        See [#]_       Number of hours driven per week
@@ -4900,7 +4956,7 @@ If not entered, the simulation will not include a detailed electric vehicle mode
 HPXML Electric Vehicle Chargers
 *******************************
 
-A single electric vehicle charger can be entered as a ``/HPXML/Building/BuildingDetails/Systems/ElectricVehicleChargers/ElectricVehicleCharger``.
+Each electric vehicle charger is entered as a ``/HPXML/Building/BuildingDetails/Systems/ElectricVehicleChargers/ElectricVehicleCharger``.
 
   ====================  =======  =====  ===========  ========  ========  ============================================
   Element               Type     Units  Constraints  Required  Default   Notes
@@ -4931,7 +4987,7 @@ If not entered, the simulation will not include generators.
   ==========================  =======  =======  ==================  ========  =======  ============================================
 
   .. [#] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "wood", or "wood pellets".
-  .. [#] AnnualOutputkWh must also be < AnnualConsumptionkBtu*3.412 (i.e., the generator must consume more energy than it produces).
+  .. [#] AnnualOutputkWh must also be < AnnualConsumptionkBtu/3.412 (i.e., the generator must consume more energy than it produces).
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
          Annual consumption and annual production will be apportioned to the dwelling unit using its number of bedrooms divided by the total number of bedrooms served by the generator per `ANSI/RESNET/ICC 301-2025 Section 402.2.9 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.9>`_.
 
@@ -4949,6 +5005,7 @@ HPXML Clothes Washer
 
 A single clothes washer can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/ClothesWasher``.
 If not entered, the simulation will not include a clothes washer.
+If a clothes washer is entered, a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/HotWaterDistribution`` must also be entered (see `HPXML Hot Water Distribution`_).
 
   ======================================================================  =======  ===========  ===========  ========  =================  ==============================================
   Element                                                                 Type     Units        Constraints  Required  Default            Notes
@@ -4965,6 +5022,7 @@ If not entered, the simulation will not include a clothes washer.
   ======================================================================  =======  ===========  ===========  ========  =================  ==============================================
 
   .. [#] For example, a clothes washer in a shared laundry room of a MF building.
+         IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
   .. [#] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
          See :ref:`hpxml_locations` for descriptions.
   .. [#] If neither IntegratedModifiedEnergyFactor nor ModifiedEnergyFactor provided, the following default values representing a standard clothes washer from 2006 will be used, based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.2.10 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_:
@@ -5004,6 +5062,7 @@ HPXML Clothes Dryer
 
 A single clothes dryer can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/ClothesDryer``.
 If not entered, the simulation will not include a clothes dryer.
+A clothes dryer can only be entered if a clothes washer is also entered (see `HPXML Clothes Washer`_).
 
   ============================================  =======  ======  ===========  ========  =================  ==============================================
   Element                                       Type     Units   Constraints  Required  Default            Notes
@@ -5023,6 +5082,7 @@ If not entered, the simulation will not include a clothes dryer.
   ============================================  =======  ======  ===========  ========  =================  ==============================================
 
   .. [#] For example, a clothes dryer in a shared laundry room of a MF building.
+         IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
   .. [#] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
          See :ref:`hpxml_locations` for descriptions.
   .. [#] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "electricity", "wood", or "wood pellets".
@@ -5034,6 +5094,7 @@ If not entered, the simulation will not include a clothes dryer.
          CEF may be found using the manufacturer’s data sheet, the `California Energy Commission Appliance Database <https://cacertappliances.energy.ca.gov/Pages/ApplianceSearch.aspx>`_, the `EPA ENERGY STAR website <https://www.energystar.gov/productfinder/>`_, or another reputable source.
   .. [#] If Vented not provided, defaults to false if DryingMethod is "condensing" or "heat pump", otherwise true.
   .. [#] VentedFlowRate default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+         Only used (and defaulted) if Vented is true.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
   .. [#] If MonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
@@ -5060,6 +5121,7 @@ If not entered, the simulation will not include a dishwasher.
   ======================================================================  =======  ===========  ===========  ========  =================  ==============================================
 
   .. [#] For example, a dishwasher in a shared mechanical room of a MF building.
+         IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
   .. [#] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
          See :ref:`hpxml_locations` for descriptions.
   .. [#] If neither RatedAnnualkWh nor EnergyFactor provided, the following default values representing a standard dishwasher from 2006 will be used, based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.2.9 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.9_Tbl402.2.8.2.9>`_:
@@ -5116,18 +5178,21 @@ If not entered, the simulation will not include a refrigerator.
          See :ref:`hpxml_locations` for descriptions.
   .. [#] If Location not provided and is the *primary* refrigerator, defaults to "conditioned space".
          If Location not provided and is a *secondary* refrigerator, defaults to the first present space type: "garage", "basement - unconditioned", "basement - conditioned", or "conditioned space".
-  .. [#] If RatedAnnualkWh not provided, it will be defaulted to represent a standard refrigerator from 2006 based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_:
+  .. [#] If RatedAnnualkWh not provided and is the *primary* refrigerator, it will be defaulted to represent a standard refrigerator from 2006 based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_:
          RatedAnnualkWh = 637.0 + 18.0 * NumberofBedrooms.
+         If RatedAnnualkWh not provided and is a *secondary* refrigerator, defaults to 243.6.
   .. [#] If multiple refrigerators are specified, there must be exactly one refrigerator described with PrimaryIndicator=true.
   .. [#] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
-  .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
-  .. [#] If MonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
+  .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used, but only if at least one schedule fraction input (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) is provided; otherwise schedule coefficients are used by default.
+  .. [#] If MonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used, but only if at least one schedule fraction input (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) is provided; otherwise schedule coefficients are used by default.
   .. [#] If ConstantScheduleCoefficients not provided (and :ref:`schedules_detailed` or schedule fractions not used), then :ref:`schedules_default` are used.
+         Schedule coefficients are the default when no schedule inputs are provided.
   .. [#] If TemperatureScheduleCoefficients not provided (and :ref:`schedules_detailed` or schedule fractions not used), then :ref:`schedules_default` are used.
+         Schedule coefficients are the default when no schedule inputs are provided.
 
 .. note::
 
-  Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used, in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used (the default), in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
 
 HPXML Freezers
 **************
@@ -5154,6 +5219,7 @@ If not entered, the simulation will not include a standalone freezer.
   .. [#] If Location not provided, defaults to "garage" if present, otherwise "basement - unconditioned" if present, otherwise "basement - conditioned" if present, otherwise "conditioned space".
   .. [#] RatedAnnualkWh default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
   .. [#] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
+         If schedule coefficient inputs are used, both ConstantScheduleCoefficients and TemperatureScheduleCoefficients must be provided.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
   .. [#] If MonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
 
@@ -5265,11 +5331,11 @@ With either lighting specification, additional information can be entered in ``/
   ================================================  =======  ======  ===========  ========  ========  ===============================================
 
   .. [#] If InteriorWeekdayScheduleFractions or InteriorWeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
-  .. [#] If InteriorMonthlyScheduleMultipliers not provided (or :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
+  .. [#] If InteriorMonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
   .. [#] If GarageWeekdayScheduleFractions or GarageWeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
-  .. [#] If GarageMonthlyScheduleMultipliers not provided (or :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
+  .. [#] If GarageMonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
   .. [#] If ExteriorWeekdayScheduleFractions or ExteriorWeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
-  .. [#] If ExteriorMonthlyScheduleMultipliers not provided (or :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
+  .. [#] If ExteriorMonthlyScheduleMultipliers not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
 .. _lighting_fractions:
 
@@ -5337,7 +5403,7 @@ If exterior holiday lighting is specified, additional information is entered in 
 HPXML Ceiling Fans
 ******************
 
-Each ceiling fan is entered as a ``/HPXML/Building/BuildingDetails/Lighting/CeilingFan``.
+A single ceiling fan can be entered as a ``/HPXML/Building/BuildingDetails/Lighting/CeilingFan``; use ``Count`` to describe multiple similar ceiling fans.
 If not entered, the simulation will not include a ceiling fan.
 
   =============================================================================  =======  ==========  ===========  ========  ========  ==============================
@@ -5405,7 +5471,7 @@ If not entered, the simulation will not include a pool pump.
   .. [#] Type choices are "single speed", "multi speed", "variable speed", "variable flow", "other", "unknown", or "not present".
          If "not present" is entered, the simulation will not include a pool pump.
          Any other value entered will indicate the presence of a pool pump; the specific value chosen does not affect the energy model.
-  .. [#] If Value not provided, defaults based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_: 158.5 / 0.070 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
+  .. [#] If Value not provided, defaults based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_: 158.6 / 0.070 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
          If NumberofResidents is provided and not zero, this value will be adjusted using the equations from RECS in :ref:`building_occupancy`.
          If NumberofResidents is provided and zero (i.e., the dwelling unit is unoccupied), the default value will be assigned zero.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
@@ -5429,7 +5495,7 @@ If not entered, the simulation will not include a pool heater.
   ``extension/MonthlyScheduleMultipliers``                array                                     No        See [#]_  12 comma-separated monthly multipliers
   ======================================================  =======  ==================  ===========  ========  ========  ======================================
 
-  .. [#] Type choices are "not present, "gas fired", "electric resistance", or "heat pump".
+  .. [#] Type choices are "not present", "gas fired", "electric resistance", or "heat pump".
          If "not present" is entered, the simulation will not include a pool heater.
          Any other value entered will indicate the presence of a pool heater; the specific value chosen affects only the default kWh/year and therm/year values as described below.
   .. [#] If Value not provided, defaults as follows:
@@ -5508,7 +5574,7 @@ If not entered, the simulation will not include a permanent spa heater.
   ``extension/MonthlyScheduleMultipliers``                array                                     No        See [#]_  12 comma-separated monthly multipliers
   ======================================================  =======  ==================  ===========  ========  ========  =======================================
 
-  .. [#] Type choices are "not present, "gas fired", "electric resistance", or "heat pump".
+  .. [#] Type choices are "not present", "gas fired", "electric resistance", or "heat pump".
          If "not present" is entered, the simulation will not include a permanent spa heater.
          Any other value entered will indicate the presence of a permanent spa heater; the specific value chosen affects only the default kWh/year and therm/year values as described below.
   .. [#] If Value not provided, defaults as follows:
@@ -5565,7 +5631,7 @@ If not entered, the simulation will not include that type of plug load.
 
          \- **well pump**: 50.8 / 0.127 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
 
-         \- **electric vehicle charging**: 2368.4 (calculated using AnnualMiles * kWhPerMile * FractionChargedAtHome / (ChargerEfficiency * BatteryEfficiency) where AnnualMiles=11000, kWhPerMile=0.22, FractionChargedAtHome=0.8, ChargerEfficiency=0.9, and BatteryEfficiency=0.9). If this plug load type is specified, it will take precedence over an EV specified in :ref:`hpxml_vehicles`.
+         \- **electric vehicle charging**: 2390.1 (calculated using AnnualMiles * kWhPerMile * FractionChargedAtHome / (ChargerEfficiency * BatteryEfficiency) where AnnualMiles=11000, kWhPerMile=0.22, FractionChargedAtHome=0.8, ChargerEfficiency=0.9, and BatteryEfficiency=0.9). If this plug load type is specified, it will take precedence over an EV specified in :ref:`hpxml_vehicles`.
 
          If NumberofResidents is provided and not zero, the following defaults are used instead:
 
@@ -5601,7 +5667,7 @@ If not entered, the simulation will not include that type of plug load.
 
          \- **electric vehicle charging**: 0.0
 
-  .. [#] The remaining fraction (i.e., 1.0 - FracSensible - FracLatent) must be > 0 and is assumed to be heat gain outside conditioned space and thus lost.
+  .. [#] The remaining fraction (i.e., 1.0 - FracSensible - FracLatent) must be >= 0 and is assumed to be heat gain outside conditioned space and thus lost.
   .. [#] FracLatent only required if FracSensible is provided.
   .. [#] If FracLatent not provided, defaults as:
 
@@ -5655,7 +5721,7 @@ If not entered, the simulation will not include that type of fuel load.
 
   .. [#] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "wood", or "wood pellets".
   .. [#] If FracSensible not provided, defaults to 0.5 for fireplace and 0.0 for all other types.
-  .. [#] The remaining fraction (i.e., 1.0 - FracSensible - FracLatent) must be > 0 and is assumed to be heat gain outside conditioned space and thus lost.
+  .. [#] The remaining fraction (i.e., 1.0 - FracSensible - FracLatent) must be >= 0 and is assumed to be heat gain outside conditioned space and thus lost.
   .. [#] FracLatent only required if FracSensible is provided.
   .. [#] If FracLatent not provided, defaults to 0.1 for fireplace and 0.0 for all other types.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
@@ -5687,7 +5753,7 @@ The various locations used in an HPXML file are defined as follows:
   other heated space              E.g., shared laundry/equipment space                     Avg of conditioned space/outside; min of heating setpoint  SFA/MF only
   other multifamily buffer space  E.g., enclosed unconditioned stairwell                   Avg of conditioned space/outside; min of 50F               SFA/MF only
   other non-freezing space        E.g., shared parking garage ceiling                      Floats with outside; minimum of 40F                        SFA/MF only
-  other exterior                  Water heater outside                                     Weather data                                               Any
+  other exterior                  Equipment outside (e.g., water heater or HVAC unit)      Weather data                                               Any
   exterior wall                   Ducts in exterior wall                                   Avg of conditioned space/outside                           Any
   under slab                      Ducts under slab (ground)                                EnergyPlus foundation model calculation                    Any
   roof deck                       Ducts on roof deck (outside)                             Weather data                                               Any
@@ -5729,9 +5795,8 @@ Default values would be used for the refrigerator energy use, location, and sche
     <PrimaryIndicator dataSource='software'>true</PrimaryIndicator>
     <extension>
       <UsageMultiplier dataSource='software'>1.0</UsageMultiplier>
-      <WeekdayScheduleFractions dataSource='software'>0.040, 0.039, 0.038, 0.037, 0.036, 0.036, 0.038, 0.040, 0.041, 0.041, 0.040, 0.040, 0.042, 0.042, 0.042, 0.041, 0.044, 0.048, 0.050, 0.048, 0.047, 0.046, 0.044, 0.041</WeekdayScheduleFractions>
-      <WeekendScheduleFractions dataSource='software'>0.040, 0.039, 0.038, 0.037, 0.036, 0.036, 0.038, 0.040, 0.041, 0.041, 0.040, 0.040, 0.042, 0.042, 0.042, 0.041, 0.044, 0.048, 0.050, 0.048, 0.047, 0.046, 0.044, 0.041</WeekendScheduleFractions>
-      <MonthlyScheduleMultipliers dataSource='software'>0.837, 0.835, 1.084, 1.084, 1.084, 1.096, 1.096, 1.096, 1.096, 0.931, 0.925, 0.837</MonthlyScheduleMultipliers>
+      <ConstantScheduleCoefficients dataSource='software'>-0.487, -0.340, -0.370, -0.361, -0.515, -0.684, -0.471, -0.159, -0.079, -0.417, -0.411, -0.386, -0.240, -0.314, -0.160, -0.121, -0.469, -0.412, -0.091, 0.077, -0.118, -0.247, -0.445, -0.544</ConstantScheduleCoefficients>
+      <TemperatureScheduleCoefficients dataSource='software'>0.019, 0.016, 0.017, 0.016, 0.018, 0.021, 0.019, 0.015, 0.015, 0.019, 0.018, 0.018, 0.016, 0.017, 0.015, 0.015, 0.020, 0.020, 0.017, 0.014, 0.016, 0.017, 0.019, 0.020</TemperatureScheduleCoefficients>
     </extension>
   </Refrigerator>
 

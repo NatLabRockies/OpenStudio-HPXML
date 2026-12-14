@@ -749,7 +749,8 @@ module Defaults
     end
 
     if hpxml_bldg.dst_observed.nil?
-      if ['AZ', 'HI'].include? hpxml_bldg.state_code
+      dst_dates_provided = [hpxml_bldg.dst_begin_month, hpxml_bldg.dst_begin_day, hpxml_bldg.dst_end_month, hpxml_bldg.dst_end_day].any? { |v| !v.nil? }
+      if ['AZ', 'HI'].include?(hpxml_bldg.state_code) && (not dst_dates_provided)
         hpxml_bldg.dst_observed = false
       else
         hpxml_bldg.dst_observed = true
@@ -1410,9 +1411,7 @@ module Defaults
         end
         wall.interior_finish_type_isdefaulted = true
       end
-      next unless wall.interior_finish_thickness.nil?
-
-      if wall.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if wall.interior_finish_thickness.nil? && (wall.interior_finish_type != HPXML::InteriorFinishNotPresent)
         wall.interior_finish_thickness = 0.5
         wall.interior_finish_thickness_isdefaulted = true
       end
@@ -1534,9 +1533,7 @@ module Defaults
         end
         floor.interior_finish_type_isdefaulted = true
       end
-      next unless floor.interior_finish_thickness.nil?
-
-      if floor.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if floor.interior_finish_thickness.nil? && (floor.interior_finish_type != HPXML::InteriorFinishNotPresent)
         floor.interior_finish_thickness = 0.5
         floor.interior_finish_thickness_isdefaulted = true
       end
@@ -1673,7 +1670,7 @@ module Defaults
         end
         window.interior_shading_type_isdefaulted = true
       end
-      if window.interior_shading_coverage_summer.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_summer.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_summer = 1.0
         else
@@ -1681,7 +1678,7 @@ module Defaults
         end
         window.interior_shading_coverage_summer_isdefaulted = true
       end
-      if window.interior_shading_coverage_winter.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_winter.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_winter = 1.0
         else
@@ -1721,7 +1718,7 @@ module Defaults
           window.exterior_shading_type = HPXML::ExteriorShadingTypeNotPresent
           window.exterior_shading_type_isdefaulted = true
         end
-        if window.exterior_shading_coverage_summer.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_summer.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_summer = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume fully shaded
@@ -1734,7 +1731,7 @@ module Defaults
           }[window.exterior_shading_type]
           window.exterior_shading_coverage_summer_isdefaulted = true
         end
-        if window.exterior_shading_coverage_winter.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_winter.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_winter = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume window area fully shaded
@@ -3880,7 +3877,7 @@ module Defaults
       hpxml_bldg.permanent_spas.each do |permanent_spa|
         next if permanent_spa.type == HPXML::TypeNotPresent
 
-        if permanent_spa.pump_service_feeders.empty?
+        if (not permanent_spa.pump_type.nil?) && permanent_spa.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePermanentSpaPump,
                               type_isdefaulted: true,
@@ -3901,7 +3898,7 @@ module Defaults
       hpxml_bldg.pools.each do |pool|
         next if pool.type == HPXML::TypeNotPresent
 
-        if pool.pump_service_feeders.empty?
+        if (not pool.pump_type.nil?) && pool.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePoolPump,
                               type_isdefaulted: true,
@@ -3956,11 +3953,11 @@ module Defaults
 
         service_feeder.components.each do |component|
           if component.is_a?(HPXML::Pool) || component.is_a?(HPXML::PermanentSpa)
-            if component.pump_branch_circuits.empty?
+            if (not component.pump_type.nil?) && component.pump_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.pump_id])
             end
-            if component.heater_branch_circuits.empty?
+            if (not component.heater_type.nil?) && component.heater_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.heater_id])
             end
@@ -4774,7 +4771,7 @@ module Defaults
     hpxml_bldg.pools.each do |pool|
       next if pool.type == HPXML::TypeNotPresent
 
-      if pool.pump_type != HPXML::TypeNotPresent
+      if (not pool.pump_type.nil?) && (pool.pump_type != HPXML::TypeNotPresent)
         # Pump
         if pool.pump_kwh_per_year.nil?
           pool.pump_kwh_per_year = get_pool_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4799,7 +4796,7 @@ module Defaults
         end
       end
 
-      next unless pool.heater_type != HPXML::TypeNotPresent
+      next if pool.heater_type.nil? || (pool.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if pool.heater_load_value.nil?
@@ -4830,7 +4827,7 @@ module Defaults
     hpxml_bldg.permanent_spas.each do |spa|
       next if spa.type == HPXML::TypeNotPresent
 
-      if spa.pump_type != HPXML::TypeNotPresent
+      if (not spa.pump_type.nil?) && (spa.pump_type != HPXML::TypeNotPresent)
         # Pump
         if spa.pump_kwh_per_year.nil?
           spa.pump_kwh_per_year = get_permanent_spa_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4855,7 +4852,7 @@ module Defaults
         end
       end
 
-      next unless spa.heater_type != HPXML::TypeNotPresent
+      next if spa.heater_type.nil? || (spa.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if spa.heater_load_value.nil?
@@ -5276,7 +5273,7 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<Double, Double>] The interior summer and winter shading factors
   def self.get_window_interior_shading_factors(type, shgc, coverage_summer, coverage_winter, blinds_summer, blinds_winter, eri_version)
-    return 1.0, 1.0 if type == HPXML::InteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(type)
 
     if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022C')
       # C1/C2 coefficients derived from ASHRAE 2021 Handbook of Fundamentals Chapter 15 Table 14
@@ -5333,7 +5330,7 @@ module Defaults
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [Array<Double, Double>] The exterior summer and winter shading factors
   def self.get_window_exterior_shading_factors(window, hpxml_bldg)
-    return 1.0, 1.0 if window.exterior_shading_type == HPXML::ExteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type)
 
     if [HPXML::ExteriorShadingTypeExternalOverhangs,
         HPXML::ExteriorShadingTypeAwnings].include?(window.exterior_shading_type) && window.overhangs_depth.to_f > 0
@@ -7008,8 +7005,6 @@ module Defaults
         if component.heat_pump_fuel == HPXML::FuelTypeElectricity
           voltages << HPXML::ElectricPanelVoltage240
         end
-      elsif component.is_a?(HPXML::PVSystem)
-        voltages << HPXML::ElectricPanelVoltage240
       elsif component.is_a?(HPXML::WaterHeatingSystem)
         if component.fuel_type == HPXML::FuelTypeElectricity
           if component.hpwh_voltage.nil? # Not HPWH
