@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>09aa69bb-1a7c-4882-be4e-f08d74832d66</version_id>
-  <version_modified>2026-12-14T21:33:57Z</version_modified>
+  <version_id>382f000c-7893-4089-9393-d75f492e912b</version_id>
+  <version_modified>2026-12-14T22:51:52Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -367,7 +367,7 @@
       <filename>defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>2119F4A1</checksum>
+      <checksum>5C74D41C</checksum>
     </file>
     <file>
       <filename>electric_panel.rb</filename>
@@ -511,7 +511,7 @@
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>0AF861F5</checksum>
+      <checksum>756103B5</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>
@@ -763,13 +763,13 @@
       <filename>test_defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>3FD3D87D</checksum>
+      <checksum>4558364D</checksum>
     </file>
     <file>
       <filename>test_electric_panel.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>1BF28CEB</checksum>
+      <checksum>35C4A13C</checksum>
     </file>
     <file>
       <filename>test_enclosure.rb</filename>
