@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): fc681464786180d917eb081c1ff9f0a690f0f81cf3d558fd1f8317601175e9ae -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 13c654ee2e4bea451ce7b479ed2414356ea2c5f6ff542138e412db90d286b915 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -1715,6 +1715,7 @@
       <sch:assert role="ERROR" test="count(h:RecoveryEfficiency) = 0">Expected no RecoveryEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
@@ -1772,6 +1773,7 @@
       <sch:assert role="ERROR" test="count(h:StandbyLoss[h:Units=&quot;F/hr&quot;]/h:Value) = 0">Expected no StandbyLoss[Units="F/hr"]/Value</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
