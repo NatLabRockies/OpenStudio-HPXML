@@ -671,6 +671,7 @@ Schedules for a variety of building features can be defined using:
 - :ref:`schedules_default`
 
 It is allowed to use simple, detailed, and defaulted values in the same HPXML file.
+If a detailed schedule column is provided, any corresponding HPXML schedule inputs (e.g., weekday/weekend fractions, monthly multipliers, or setpoint temperatures) are ignored with a warning.
 
 .. _schedules_simple:
 
@@ -5395,7 +5396,7 @@ If exterior holiday lighting is specified, additional information is entered in 
   Element                          Type     Units    Constraints  Required  Default        Notes
   ===============================  =======  =======  ===========  ========  =============  ============================================
   ``Load[Units="kWh/day"]/Value``  double   kWh/day  >= 0         No        See [#]_       Holiday lighting energy use per day
-  ``PeriodBeginMonth``             integer           >= 1, <= 12  No        11 (November)  Holiday lighting start date
+  ``PeriodBeginMonth``             integer           >= 1, <= 12  No        11 (November)  Holiday lighting start date [#]_
   ``PeriodBeginDayOfMonth``        integer           >= 1, <= 31  No        24             Holiday lighting start date
   ``PeriodEndMonth``               integer           >= 1, <= 12  No        1 (January)    Holiday lighting end date
   ``PeriodEndDayOfMonth``          integer           >= 1, <= 31  No        6              Holiday lighting end date
@@ -5403,7 +5404,10 @@ If exterior holiday lighting is specified, additional information is entered in 
   ``WeekendScheduleFractions``     array                          No                       24 comma-separated holiday weekend fractions
   ===============================  =======  =======  ===========  ========  =============  ============================================
 
-  .. [#] If Value not provided, defaults to 1.1 for single-family detached and 0.55 for others.
+  .. [#] If Value not provided, defaults to 1.1 kWh/day for single-family detached and 0.55 kWh/day for others.
+         If NumberofResidents is provided and zero (i.e., the dwelling unit is unoccupied), defaults to 0.
+  .. [#] If :ref:`schedules_detailed` include a ``lighting_exterior_holiday`` column, the period is not used; holiday lighting is on whenever the column is non-zero.
+         Annual holiday lighting energy is then Value * the number of days with non-zero values, distributed according to the schedule.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
 HPXML Ceiling Fans

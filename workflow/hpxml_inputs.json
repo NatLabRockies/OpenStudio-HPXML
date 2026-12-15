@@ -1876,6 +1876,10 @@
   "sample_files/base-lighting-holiday.xml": {
     "parent_hpxml": "sample_files/base.xml"
   },
+  "sample_files/base-lighting-holiday-detailed-schedules.xml": {
+    "parent_hpxml": "sample_files/base.xml",
+    "schedules_paths": "../../HPXMLtoOpenStudio/resources/schedule_files/occupancy-non-stochastic.csv"
+  },
   "sample_files/base-lighting-kwh-per-year.xml": {
     "parent_hpxml": "sample_files/base.xml"
   },

@@ -478,9 +478,6 @@ class MonthWeekdayWeekendSchedule
       limits: schedule_type_limits_name
     )
 
-    prev_wkdy_vals, prev_wkdy_rule = nil, nil
-    prev_wknd_vals, prev_wknd_rule = nil, nil
-
     periods = []
     if begin_month <= end_month # contiguous period
       periods << [begin_month - 1, end_month - 1]
@@ -490,6 +487,10 @@ class MonthWeekdayWeekendSchedule
     end
 
     periods.each do |period|
+      # Don't extend a rule across non-contiguous periods
+      prev_wkdy_vals, prev_wkdy_rule = nil, nil
+      prev_wknd_vals, prev_wknd_rule = nil, nil
+
       for m in period[0]..period[1]
         date_s = OpenStudio::Date::fromDayOfYear(day_startm[m], year)
         date_e = OpenStudio::Date::fromDayOfYear(day_endm[m], year)
@@ -1324,6 +1325,20 @@ class SchedulesFile
     design_level = calc_design_level_from_annual_kwh(col_name: col_name, annual_kwh: annual_kwh)
 
     return design_level
+  end
+
+  # The number of days in the year with at least one non-zero value in the detailed schedule.
+  #
+  # @param col_name [String] the column header of the detailed schedule
+  # @return [Integer] number of days with non-zero values
+  def num_days_with_nonzero_values(col_name:)
+    if @schedules[col_name].nil?
+      return
+    end
+
+    steps_in_day = @schedules[col_name].length / Calendar.num_days_in_year(@year)
+
+    return @schedules[col_name].each_slice(steps_in_day).count { |day_values| day_values.any? { |v| v > 0 } }
   end
 
   # Similar to the calc_design_level_from_annual_kwh, but use daily_kwh instead of annual_kwh to calculate the design level.
