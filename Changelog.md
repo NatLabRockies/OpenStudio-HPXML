@@ -1,11 +1,23 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
+- BuildResidentialHPXML measure:
+  - Improved error-checking.
+  - Adds white siding options.
 - Miscellaneous performance improvements.
+- Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__
+- **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
 - Improves combination boiler (indirect and tankless coil) water heating accuracy.
 - Fixes combination boiler hot water use (gallons) outputs that were too low.
+- BuildResidentialHPXML measure:
+  - **Breaking change**: Now throws an error if the "None" duct option is used with a central HVAC system.
+  - **Breaking change**: Fixes solar thermal option name typo. "Direct. Flat Plate, 64 sqft" -> "Direct, Flat Plate, 64 sqft"
+  - Fixes Enclosure: Floor Over Garage assembly R-values for IECC options.
+- Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
+- Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 
 ## OpenStudio-HPXML v1.13.0
 

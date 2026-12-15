@@ -418,6 +418,9 @@ module Waterheater
   # @return [nil]
   def self.apply_combi_boiler_heater(model, water_heater, water_heating_system)
     boiler = model.getBoilerHotWaters.find { |b| b.additionalProperties.getFeatureAsString('HPXML_ID').to_s == water_heating_system.related_hvac_idref }
+    if boiler.nil?
+      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' must be a boiler."
+    end
 
     eff_curve = boiler.normalizedBoilerEfficiencyCurve.get.to_CurveBicubic
     if eff_curve.empty? || (boiler.efficiencyCurveTemperatureEvaluationVariable.to_s != 'LeavingBoiler')
