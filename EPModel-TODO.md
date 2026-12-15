@@ -92,8 +92,8 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 **Coverage** of the 935 API methods in the table:
 
-- **Yes** (native, works as-is): 702 (75.1%)
-- `Native` (native, needs a workaround): 76 (8.1%)
+- **Yes** (native, works as-is): 703 (75.2%)
+- `Native` (native, needs a workaround): 75 (8.0%)
 - blank (not native): 157 (16.8%)
 - Native in total (**Yes** or `Native`): 778 (83.2%)
 
@@ -112,7 +112,7 @@ awk 'BEGIN { OFS = "" } /^\| [0-9]+ \|/ { sub(/^\| [0-9]+ \|/, "| " ++n " |") } 
 OpenStudio Model API calls made by resource code (outside `resources/epmodel.rb`). Every call made during a full `workflow/sample_files/base.xml` run under EPModel is listed (traced with a Ruby `TracePoint`); calls made only by other samples are listed where they needed a shim or workaround, so working native calls specific to other samples may be missing.
 **EPModel Status** is one of:
 - **Yes**: EPModel provides the listed method or overload, and the observed use needs no shim or workaround. A native call used by another method's shim can still work as-is.
-- `Native`: EPModel provides the method or overload, but the observed use needs a shim or workaround, or has not been verified without one.
+- `Native`: EPModel provides the method or overload, but the observed use needs a shim or workaround, or has not been verified without one. The note must say what the EPModel gap is (how the native call differs from OpenStudio 3.12), not only what the shim does.
 - blank: EPModel doesn't provide the method or overload, including calls used only by the OpenStudio 3.12 branch, such as `WeatherFile.setWeatherFile`.
 **Remaining Work / Current Handling** records the workaround in place; a workaround does not resolve the underlying SDK gap, so keep the remaining work visible alongside it.
 This is an observed-call list, not a complete EPModel API inventory. Ruby core methods, comparison operators, and constructors' internal `initialize` calls are omitted; casts are listed once per target class as `ModelObject#to_<Class>`, and per-class `additionalProperties` calls fall under `ModelObject#additionalProperties`. Calls made only by the OpenStudio 3.12 branch of a resource-level `Version::UseEPModel` switch are listed too, so each switch's gap stays visible.
@@ -228,7 +228,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 107 | **Yes** | `CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFitSpeedData#totalHeatingCapacityFunctionofAirFlowFractionCurve` | `resources/hvac.rb` |  |
 | 108 |  | `CoilWaterHeatingDesuperheater#addToHeatRejectionTarget(tank)` | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim attaches the tank and connects a pair of nodes between the coil and the tank's source side. |
 | 109 |  | `CoilWaterHeatingDesuperheater#heatRejectionTarget` | tests, `resources/epmodel.rb` | Used by unit tests. Shim returns the `Tank Name` target. |
-| 110 | `Native` | `CoilWaterHeatingDesuperheater#setHeatingSource(coil)` | `resources/waterheater.rb`, `resources/epmodel.rb` | Native setter writes the source pointer; shim also sets the EnergyPlus object type. |
+| 110 | `Native` | `CoilWaterHeatingDesuperheater#setHeatingSource(coil)` | `resources/waterheater.rb`, `resources/epmodel.rb` | Native setter writes the source pointer but not `Heating Source Object Type`; shim sets the type from the source coil. |
 | 111 | **Yes** | `Construction#name` | `resources/airflow.rb` |  |
 | 112 | **Yes** | `Construction#reverseConstruction` | `resources/constructions.rb` |  |
 | 113 | **Yes** | `Construction#setLayers` | `resources/model.rb` |  |
@@ -323,7 +323,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 202 | `Native` | `FanSystemModel#addSpeed` | `resources/hvac.rb`, `resources/epmodel.rb` | Native call writes speed groups but leaves `Number of Speeds` blank. The shim writes the actual count for both EMS sensor setup and direct IDF export. |
 | 203 | **Yes** | `FanSystemModel#designMaximumAirFlowRate` | `resources/airflow.rb` |  |
 | 204 | **Yes** | `FanSystemModel#name` | `resources/airflow.rb`, `resources/hvac.rb` |  |
-| 205 | `Native` | `FanSystemModel#numberofSpeeds` | `resources/airflow.rb`, `resources/hvac.rb`, `resources/epmodel.rb` | Shim returns the legacy default of one when no count is set and reads the explicit count populated by the `addSpeed` shim. |
+| 205 | `Native` | `FanSystemModel#numberofSpeeds` | `resources/airflow.rb`, `resources/hvac.rb`, `resources/epmodel.rb` | Native getter returns 0 for a fan without speeds, where OpenStudio 3.12 returns 1; shim returns 1 then, and otherwise the `Number of Speeds` count written by the `addSpeed` shim. |
 | 206 | **Yes** | `FanSystemModel#outletModelObject` | `resources/hvac.rb` | EPModel latent-degradation EMS sensors use the actual fan outlet node name; OpenStudio 3.12 retains its translator-generated node name. |
 | 207 | **Yes** | `FanSystemModel#setAvailabilitySchedule` | `resources/model.rb` |  |
 | 208 | **Yes** | `FanSystemModel#setDesignMaximumAirFlowRate` | `resources/model.rb` |  |
@@ -365,9 +365,9 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 244 | **Yes** | `FoundationKivaSettings#setSoilConductivity` | `resources/constructions.rb` |  |
 | 245 | **Yes** | `FoundationKivaSettings#setSoilDensity` | `resources/constructions.rb` |  |
 | 246 | **Yes** | `FoundationKivaSettings#setSoilSpecificHeat` | `resources/constructions.rb` |  |
-| 247 | `Native` | `GeneratorMicroTurbine#electricalEfficiencyFunctionofPartLoadRatioCurve` | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
-| 248 | `Native` | `GeneratorMicroTurbine#electricalEfficiencyFunctionofTemperatureCurve` | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
-| 249 | `Native` | `GeneratorMicroTurbine#electricalPowerFunctionofTemperatureandElevationCurve` | `resources/generator.rb` | Only called by the OpenStudio 3.12 branch, to remove legacy constructor default curves; the EPModel constructor creates none. |
+| 247 | `Native` | `GeneratorMicroTurbine#electricalEfficiencyFunctionofPartLoadRatioCurve` | `resources/generator.rb` | Only the OpenStudio 3.12 branch calls this, to delete the default curve its constructor creates before setting HPXML's curve. EPModel returns an `OptionalCurve`, empty because its constructor creates no curves, so that use wouldn't work as-is; there's nothing to delete. |
+| 248 | `Native` | `GeneratorMicroTurbine#electricalEfficiencyFunctionofTemperatureCurve` | `resources/generator.rb` | Only the OpenStudio 3.12 branch calls this, to delete the default curve its constructor creates before setting HPXML's curve. EPModel returns an `OptionalCurve`, empty because its constructor creates no curves, so that use wouldn't work as-is; there's nothing to delete. |
+| 249 | `Native` | `GeneratorMicroTurbine#electricalPowerFunctionofTemperatureandElevationCurve` | `resources/generator.rb` | Only the OpenStudio 3.12 branch calls this, to delete the default curve its constructor creates before setting HPXML's curve. EPModel returns an `OptionalCurve`, empty because its constructor creates no curves, so that use wouldn't work as-is; there's nothing to delete. |
 | 250 | **Yes** | `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofPartLoadRatioCurve(curve)` | `resources/generator.rb` |  |
 | 251 | **Yes** | `GeneratorMicroTurbine#setElectricalEfficiencyFunctionofTemperatureCurve(curve)` | `resources/generator.rb` |  |
 | 252 | **Yes** | `GeneratorMicroTurbine#setElectricalPowerFunctionofTemperatureandElevationCurve(curve)` | `resources/generator.rb` |  |
@@ -447,7 +447,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 326 |  | `MeterCustomDecrement#addKeyVarGroup(key, output_variable_or_meter)` | `resources/model.rb`, `resources/epmodel.rb` | Shares the extensible-group shim used by `MeterCustom`. |
 | 327 |  | `MeterCustomDecrement#keyVarGroups` | `resources/model.rb`, `resources/epmodel.rb` | Shares the `MeterCustom#keyVarGroups` shim. |
 | 328 | **Yes** | `Model#addObject(idf_object)` | `resources/epmodel.rb` | Adds the cloned boiler and pump IDF objects used by the indirect-DHW loop rebuild. |
-| 329 | `Native` | `Model#addObjects(objects, check_names)` | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Before copying, the shim re-derives provisional `Roof`/`Ceiling` surface types from the boundary condition (as in the export normalization) and refreshes [rename-tracked](#recurring-terms) names. After copying, it carries process-local `additionalProperties` features and virtual space transformations to the new handles, and remaps space shading groups (window overhangs) to the copied spaces; otherwise the merged spaces' transformations skip their `Shading:Zone:Detailed` surfaces (unit-multiplier `-10x` overhangs shading the wrong unit). |
+| 329 | `Native` | `Model#addObjects(objects, check_names)` | `resources/model.rb`, `resources/epmodel.rb` | Used by [unit merging](#recurring-terms). Native copies get new handles, so process-local state keyed by handle (`additionalProperties` features, [virtual space transformation](#recurring-terms)s) doesn't carry over, plain-text name references don't follow `prefix_object_names` renames, and space shading groups still point at the original spaces. Before copying, the shim re-derives provisional `Roof`/`Ceiling` surface types from the boundary condition (as in the export normalization) and refreshes [rename-tracked](#recurring-terms) names. After copying, it carries the features and virtual space transformations to the new handles, and remaps space shading groups (window overhangs) to the copied spaces; otherwise the merged spaces' transformations skip their `Shading:Zone:Detailed` surfaces (unit-multiplier `-10x` overhangs shading the wrong unit). |
 | 330 | **Yes** | `Model#alwaysOffDiscreteSchedule` | `resources/hvac.rb`, `resources/meta_measure.rb`, `resources/model.rb`, `resources/schedules.rb` | Unreferenced ones are removed by `remove_unused_schedule_constants` (see [Direct IDF Export Normalization](#direct-idf-export-normalization)). |
 | 331 | **Yes** | `Model#alwaysOnDiscreteSchedule` | `resources/airflow.rb`, `resources/hvac.rb`, `resources/model.rb`, `resources/waterheater.rb` |  |
 | 332 | **Yes** | `Model#getAirLoopHVACs` | `resources/airflow.rb` |  |
@@ -480,7 +480,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 359 |  | `Model#getModelObjects` | `resources/output.rb`, `resources/epmodel.rb` | Shim delegates to `Model#objects`, which returns an Array of typed space load instances and EMS global variables (see `Model#objects`). |
 | 360 | **Yes** | `Model#getObjectsByType` | `resources/epmodel.rb` | Enumerates generic shading IDD objects for the shading-group shim. |
 | 361 | **Yes** | `Model#getOtherEquipmentDefinitions` | `tests/test_airflow.rb` | Native. |
-| 362 | `Native` | `Model#getOtherEquipments` | `resources/hvac.rb`, `resources/epmodel.rb` | Counts existing equipment for unique names. Shim returns `getOtherEquipmentInstances` (likewise `getElectricEquipments`, `getLightss`, and `getPeoples`), since HPXML creates the space loads as instances. |
+| 362 | `Native` | `Model#getOtherEquipments` | `resources/hvac.rb`, `resources/epmodel.rb` | Native getter returns the combined EnergyPlus `OtherEquipment` class, not the `OtherEquipmentInstance` objects HPXML creates (see `OtherEquipment.new`). Shim returns `getOtherEquipmentInstances` (likewise `getElectricEquipments`, `getLightss`, and `getPeoples`). Used to count existing equipment for unique names. |
 | 363 | **Yes** | `Model#getOutputControlFiles` | `resources/output.rb` |  |
 | 364 | **Yes** | `Model#getOutputControlReportingTolerances` | `resources/output.rb` |  |
 | 365 | **Yes** | `Model#getOutputJSON` | `resources/output.rb` |  |
@@ -516,11 +516,11 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 395 | `Native` | `Model#objects` | `resources/model.rb`, `resources/meta_measure.rb`, `resources/epmodel.rb` | Native method returns untyped `WorkspaceObject`s, whose `name` is empty for `EnergyManagementSystemGlobalVariable` (EPModel returns the Erl variable name only on the typed object), and which lack the space load instance casts (`to_ElectricEquipmentInstance`, ...; `IdfObject` defines only the casts to the combined objects). Shim substitutes the typed objects so `prefix_object_names` renames them and output lookups (`Outputs.get_object_outputs_by_key`) find the space loads. |
 | 396 | **Yes** | `Model#setStrictnessLevel` | `measure.rb` |  |
 | 397 | `Native` | `Model#to_s` | `resources/output.rb` | Called only by the OpenStudio 3.12 branch to write the debug `in.osm`; under EPModel it returns EnergyPlus IDF text, so the file is not written (see [Debug Output](#debug-output)). |
-| 398 | `Native` | `Model#toIdfFile` | `resources/epmodel.rb`, `resources/meta_measure.rb` | Used for direct EPModel export because the legacy ForwardTranslator accepts only OpenStudio Model. See [Direct IDF Export Normalization](#direct-idf-export-normalization). Shim first applies the virtual space transformations to the vertices, as the legacy ForwardTranslator does. |
+| 398 | `Native` | `Model#toIdfFile` | `resources/epmodel.rb`, `resources/meta_measure.rb` | Native export writes the model as-is: it doesn't apply the [virtual space transformation](#recurring-terms)s to the vertices or add the objects and defaults the legacy ForwardTranslator adds (see [Direct IDF Export Normalization](#direct-idf-export-normalization)). EPModel is exported directly because the legacy ForwardTranslator accepts only OpenStudio Model. Shim first applies the virtual space transformations to the vertices, as the legacy ForwardTranslator does. |
 | 399 | **Yes** | `Model#workflowJSON` | `resources/model.rb` | `add_schedule_file` registers schedule-file directories with `filePaths`/`addFilePath`; the `ScheduleFile.new` shim resolves file names against them. |
 | 400 | **Yes** | `Model#yearDescription` | `resources/location.rb`, `resources/schedules.rb`, tests | Native; empty until a RunPeriod exists, as 3.12 is until a YearDescription exists. |
-| 401 | `Native` | `Model.intersectSurfaces(spaces)` | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
-| 402 | `Native` | `Model.matchSurfaces(spaces)` | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
+| 401 | `Native` | `Model.intersectSurfaces(spaces)` | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | EPModel spaces have no transformation, so the native function works on each space's vertices relative to the [virtual space transformation](#recurring-terms) rather than in building coordinates. Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
+| 402 | `Native` | `Model.matchSurfaces(spaces)` | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | EPModel spaces have no transformation, so the native function works on each space's vertices relative to the [virtual space transformation](#recurring-terms) rather than in building coordinates. Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
 | 403 | **Yes** | `Model.new` | `resources/meta_measure.rb` |  |
 | 404 | **Yes** | `ModelObject class .iddObjectType` | `resources/model.rb` | `merge_unit_models` finds unique objects by `OpenStudio::Model.const_get(osm_class).iddObjectType`, which returns `OS:` types in OpenStudio 3.x and EnergyPlus types in EPModel. |
 | 405 |  | `ModelObject#additionalProperties` | `resources/epmodel.rb` | Returns the process-local compatibility adapter. |
@@ -560,7 +560,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 439 | `Native` | `ModelObject#to_OtherEquipment` | `resources/output.rb`, `resources/epmodel.rb` | Shim returns `to_OtherEquipmentInstance` (the native cast is to the combined EnergyPlus `OtherEquipment` object). |
 | 440 | **Yes** | `ModelObject#to_PumpConstantSpeed` | `resources/output.rb` |  |
 | 441 | **Yes** | `ModelObject#to_ScheduleConstant` | `resources/schedules.rb` |  |
-| 442 | `Native` | `ModelObject#to_SpaceLoadInstance` | `resources/model.rb` | Used only by the OpenStudio 3.12 actuator path; the EPModel path uses the actuator constructor without the space. |
+| 442 | **Yes** | `ModelObject#to_SpaceLoadInstance` | `resources/model.rb` | Called only by the OpenStudio 3.12 branch of `Model.add_ems_actuator`. The native cast works (verified on an `OtherEquipmentInstance`); the EPModel branch doesn't need it because the EPModel actuator constructor takes no space argument (see `EnergyManagementSystemActuator.new`). |
 | 443 | **Yes** | `ModelObject#to_WaterHeaterMixed` | `resources/output.rb` |  |
 | 444 | **Yes** | `ModelObject#to_WaterHeaterStratified` | `resources/output.rb` |  |
 | 445 | **Yes** | `ModelObject#to_WaterUseConnections` | `resources/output.rb` |  |
@@ -643,7 +643,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 522 | **Yes** | `OtherEquipment#setEndUseSubcategory` | `resources/model.rb` |  |
 | 523 | **Yes** | `OtherEquipment#setFuelType` | `resources/model.rb` |  |
 | 524 | **Yes** | `OtherEquipment#setName` | `resources/model.rb` |  |
-| 525 | `Native` | `OtherEquipment#setSchedule(schedule)` | `resources/model.rb`, `resources/epmodel.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. Shim removes the default schedules the instance constructor created once unused. |
+| 525 | `Native` | `OtherEquipment#setSchedule(schedule)` | `resources/model.rb`, `resources/epmodel.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. The instance constructor creates default schedules that the native setter leaves in the model once replaced; shim removes them once unused. |
 | 526 | **Yes** | `OtherEquipment#setSpace(space)` | `resources/model.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
 | 527 | **Yes** | `OtherEquipment#space` | `resources/output.rb` | Native on `OtherEquipmentInstance`, which `OtherEquipment.new(definition)` returns. |
 | 528 |  | `OtherEquipment.new(definition)` | `resources/model.rb`, `resources/epmodel.rb` | EPModel `OtherEquipment` is the combined EnergyPlus object, whose constructor takes a model; shim returns `OtherEquipmentInstance.new(definition)` (EnergyPlus `OtherEquipment:Instance`). |
@@ -665,7 +665,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 544 | **Yes** | `OutputControlFiles#setOutputRDD` | `resources/output.rb` |  |
 | 545 | **Yes** | `OutputControlFiles#setOutputSHD` | `resources/output.rb` |  |
 | 546 | `Native` | `OutputControlFiles#setOutputSQLite` | `resources/output.rb` | Native setter, but EnergyPlus writes an empty `eplusout.sql` unless [Direct IDF Export Normalization](#direct-idf-export-normalization) adds the `Output:SQLite` object the legacy ForwardTranslator adds. |
-| 547 | `Native` | `OutputControlFiles#setOutputTabular` | `resources/output.rb` | Native setter; [Direct IDF Export Normalization](#direct-idf-export-normalization) adds the legacy ForwardTranslator's `AllSummary` reports and HTML table style when missing. |
+| 547 | `Native` | `OutputControlFiles#setOutputTabular` | `resources/output.rb` | Native setter, but EPModel export doesn't add the `AllSummary` reports and HTML table style the legacy ForwardTranslator adds by default; [Direct IDF Export Normalization](#direct-idf-export-normalization) adds them when missing. |
 | 548 | **Yes** | `OutputControlReportingTolerances#setToleranceforTimeCoolingSetpointNotMet` | `resources/output.rb` |  |
 | 549 | **Yes** | `OutputControlReportingTolerances#setToleranceforTimeHeatingSetpointNotMet` | `resources/output.rb` |  |
 | 550 |  | `OutputDiagnostics#addKey(key)` | `resources/output.rb`, `resources/epmodel.rb` | Used by `--add-component-loads`. EPModel exposes no OutputDiagnostics methods; shim appends a `Key` extensible group, skipping duplicates like OpenStudio 3.x. |
@@ -715,7 +715,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 594 | **Yes** | `PipeAdiabatic#addToNode` | `resources/waterheater.rb` |  |
 | 595 | **Yes** | `PipeAdiabatic.new` | `resources/model.rb` |  |
 | 596 | `Native` | `PlantLoop#addAvailabilityManager(availability_manager)` | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel SDK gap: only `AvailabilityManagerNightCycle` derives from `AvailabilityManager`, so the native method rejects other types (e.g., `AvailabilityManagerDifferentialThermostat`). Shim appends them to the loop's `AvailabilityManagerAssignmentList` by object type and name. |
-| 597 | `Native` | `PlantLoop#addDemandBranchForComponent` | `resources/hvac.rb`, `resources/epmodel.rb` | For water baseboards, the OpenStudio 3.12 branch adds the coil to the loop before creating the baseboard; the EPModel branch (`add_baseboard_coil_to_plant_loop`) adds the baseboard's transient child coil after attaching the baseboard to the zone (see `ZoneHVACBaseboardConvectiveWater#heatingCoil`). |
+| 597 | `Native` | `PlantLoop#addDemandBranchForComponent` | `resources/hvac.rb`, `resources/epmodel.rb` | EPModel stores a water baseboard's coil as a transient child (see `ZoneHVACBaseboardConvectiveWater#heatingCoil`), so the coil can only be added to the loop after the baseboard is attached to the zone. The EPModel branch (`add_baseboard_coil_to_plant_loop`) does that; the OpenStudio 3.12 branch adds the coil to the loop before creating the baseboard. |
 | 598 | **Yes** | `PlantLoop#addSupplyBranchForComponent` | `resources/waterheater.rb` |  |
 | 599 |  | `PlantLoop#clone(model)` | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel's `Loop::clone` currently returns an empty Catchall object. The indirect-DHW path rebuilds a dedicated boiler loop in the EPModel compatibility layer by copying loop/sizing settings and recreating boiler-side components; general loop cloning remains an SDK gap. |
 | 600 | `Native` | `PlantLoop#fluidType` | tests, `resources/epmodel.rb` | After the `setGlycolFluidType` shim the native getter returns `UserDefinedFluidType`; shim reports the referenced `FluidProperties:GlycolConcentration` glycol type (e.g., `PropyleneGlycol`) as 3.12 does. |
@@ -729,7 +729,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 608 | **Yes** | `PlantLoop#sizingPlant` | `resources/waterheater.rb` |  |
 | 609 | **Yes** | `PlantLoop#supplyInletNode` | `resources/waterheater.rb` |  |
 | 610 | **Yes** | `PlantLoop#supplyOutletNode` | `resources/waterheater.rb` |  |
-| 611 | `Native` | `PlantLoop.new` | `resources/model.rb` | Native constructor; the exported loop relies on [Direct IDF Export Normalization](#direct-idf-export-normalization) for operation schemes, demand-side endpoint branches, and boiler load distribution. |
+| 611 | `Native` | `PlantLoop.new` | `resources/model.rb` | Native constructor, but EPModel export doesn't synthesize the operation schemes, demand-side endpoint branches, and boiler load distribution the legacy ForwardTranslator does; [Direct IDF Export Normalization](#direct-idf-export-normalization) adds them. |
 | 612 | **Yes** | `PumpVariableSpeed#addToNode` | `resources/waterheater.rb` |  |
 | 613 | **Yes** | `PumpVariableSpeed#setCoefficient1ofthePartLoadPerformanceCurve` | `resources/model.rb` |  |
 | 614 | **Yes** | `PumpVariableSpeed#setCoefficient2ofthePartLoadPerformanceCurve` | `resources/model.rb` |  |
@@ -781,7 +781,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 660 | **Yes** | `ScheduleRule#setName` | `resources/model.rb` |  |
 | 661 | **Yes** | `ScheduleRule#setStartDate` | `resources/model.rb` |  |
 | 662 | **Yes** | `ScheduleRule#startDate` | tests | Native; returns the date in the model's calendar year. |
-| 663 | `Native` | `ScheduleRule.new(schedule)` | `resources/model.rb`, `resources/epmodel.rb` | Constructor shim assigns the ruleset's type limits to its day schedule when limits exist. |
+| 663 | `Native` | `ScheduleRule.new(schedule)` | `resources/model.rb`, `resources/epmodel.rb` | Native constructor doesn't give the new rule's day schedule the ruleset's type limits; constructor shim assigns them when the ruleset has limits. |
 | 664 | **Yes** | `ScheduleRuleset#defaultDaySchedule` | `resources/model.rb` |  |
 | 665 | **Yes** | `ScheduleRuleset#getActiveRuleIndices` | `resources/schedules.rb` |  |
 | 666 | **Yes** | `ScheduleRuleset#getDaySchedule(date)` | `resources/constructions.rb` | EPModel provides a single-date getter; OpenStudio 3.12 uses a date-range getter returning a collection. The resource branch keeps the API shapes explicit instead of adding a partial range-method override. |
@@ -932,7 +932,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 811 | **Yes** | `Surface#setWindExposure` | `resources/geometry.rb` |  |
 | 812 |  | `Surface#splitSurfaceForSubSurfaces` | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Missing EPModel API; shim ports the OpenStudio 3.x C++ algorithm using `Transformation.alignFace`, `joinAll`, `intersect`, `getArea`, and `pointInPolygon`. Vertex lists of the split surfaces can start at a different vertex than OpenStudio 3.x (same polygons). |
 | 813 | **Yes** | `Surface#subSurfaces` | `resources/geometry.rb` |  |
-| 814 | `Native` | `Surface#surfaceType` | `resources/geometry.rb`, `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Shim reports EPModel `Roof` and `Ceiling` as the legacy `RoofCeiling` type that resource code compares against. |
+| 814 | `Native` | `Surface#surfaceType` | `resources/geometry.rb`, `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | EPModel returns `Roof` or `Ceiling` (its IDD has no `RoofCeiling`); shim reports both as the legacy `RoofCeiling` type that resource code compares against. |
 | 815 | **Yes** | `Surface#tilt` | `resources/constructions.rb` |  |
 | 816 | **Yes** | `Surface#vertices` | `resources/geometry.rb` |  |
 | 817 | `Native` | `Surface.new(vertices, model)` | `resources/geometry.rb`, `resources/airflow.rb`, `resources/epmodel.rb` | EPModel default-names new surfaces `Building Surface Detailed N`; shims name them `Surface N` (lowest unused N) like OpenStudio 3.12. The names appear in EnergyPlus output variable keys (`ReportSimulationOutput` `test_timeseries_energyplus_output_variables`), including `createAdjacentSurface` `<name> Reversed` copies made before the original is renamed. |
@@ -981,8 +981,8 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 860 | **Yes** | `ThermalZone.new(model)` | `resources/geometry.rb` |  |
 | 861 | **Yes** | `ThermostatSetpointDualSetpoint#coolingSetpointTemperatureSchedule` | `resources/constructions.rb` |  |
 | 862 | **Yes** | `ThermostatSetpointDualSetpoint#heatingSetpointTemperatureSchedule` | `resources/constructions.rb` |  |
-| 863 | `Native` | `ThermostatSetpointDualSetpoint#setCoolingSetpointTemperatureSchedule` | `resources/hvac.rb`, `resources/epmodel.rb` | Shim propagates type limits inferred by the native thermostat setter to the ruleset's day schedules. |
-| 864 | `Native` | `ThermostatSetpointDualSetpoint#setHeatingSetpointTemperatureSchedule` | `resources/hvac.rb`, `resources/epmodel.rb` | Shim propagates type limits inferred by the native thermostat setter to the ruleset's day schedules. |
+| 863 | `Native` | `ThermostatSetpointDualSetpoint#setCoolingSetpointTemperatureSchedule` | `resources/hvac.rb`, `resources/epmodel.rb` | Native setter infers type limits for the ruleset but not its day schedules; shim propagates them to the ruleset's day schedules. |
+| 864 | `Native` | `ThermostatSetpointDualSetpoint#setHeatingSetpointTemperatureSchedule` | `resources/hvac.rb`, `resources/epmodel.rb` | Native setter infers type limits for the ruleset but not its day schedules; shim propagates them to the ruleset's day schedules. |
 | 865 | **Yes** | `ThermostatSetpointDualSetpoint#setName` | `resources/hvac.rb` |  |
 | 866 | **Yes** | `ThermostatSetpointDualSetpoint#setTemperatureDifferenceBetweenCutoutAndSetpoint` | `resources/hvac.rb` |  |
 | 867 | **Yes** | `ThermostatSetpointDualSetpoint.new(model)` | `resources/hvac.rb` |  |
@@ -991,7 +991,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 870 |  | `UnitarySystemPerformanceMultispeed#setSingleModeOperation(value)` | `resources/hvac.rb`, `resources/epmodel.rb` | Compatibility façade stores the setting for serialization into the EnergyPlus object. |
 | 871 |  | `UnitarySystemPerformanceMultispeed.new(model)` | `resources/hvac.rb`, `resources/epmodel.rb` | Compatibility façade stores the mode and supply-airflow ratio fields; EPModel lacks this class. |
 | 872 |  | `WaterHeaterHeatPumpWrappedCondenser.new(model, coil, tank, fan, setpoint_schedule, availability_schedule)` | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim creates the wrapper and attaches the supplied components and schedules without constructing unused defaults. |
-| 873 | `Native` | `WaterHeaterMixed#addToNode(node)` | `resources/waterheater.rb`, `resources/epmodel.rb` | When moving a tank from its own supply branch to another tank's outlet on the same loop, the shim removes the original branch before native insertion so no empty branch remains. Export normalization then synchronizes the preheat tank's outlet with the branch. |
+| 873 | `Native` | `WaterHeaterMixed#addToNode(node)` | `resources/waterheater.rb`, `resources/epmodel.rb` | When moving a tank from its own supply branch to another tank's outlet on the same loop, native insertion leaves the original branch behind, empty; shim removes it first. Export normalization then synchronizes the preheat tank's outlet with the branch. |
 | 874 | **Yes** | `WaterHeaterMixed#ambientTemperatureSchedule` | `resources/waterheater.rb` |  |
 | 875 | **Yes** | `WaterHeaterMixed#heaterFuelType` | `resources/output.rb` |  |
 | 876 | **Yes** | `WaterHeaterMixed#heaterMaximumCapacity` | `resources/output.rb` |  |
@@ -1020,9 +1020,9 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 899 | **Yes** | `WaterHeaterMixed#setSetpointTemperatureSchedule` | `resources/waterheater.rb` |  |
 | 900 | **Yes** | `WaterHeaterMixed#setTankVolume` | `resources/waterheater.rb` |  |
 | 901 | **Yes** | `WaterHeaterMixed.new` | `resources/waterheater.rb` |  |
-| 902 | `Native` | `WaterHeaterStratified#addToNode(node)` | `resources/waterheater.rb`, `resources/epmodel.rb` | When moving a tank from its own supply branch to another tank's outlet on the same loop, the shim removes the original branch before native insertion so no empty branch remains. Export normalization then synchronizes the preheat tank's outlet with the branch. |
-| 903 | `Native` | `WaterHeaterStratified#heater1SetpointTemperatureSchedule` | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim unwraps the native optional to match the legacy schedule getter. |
-| 904 | `Native` | `WaterHeaterStratified#heater2SetpointTemperatureSchedule` | `resources/waterheater.rb`, `resources/epmodel.rb` | Shim unwraps the native optional to match the legacy schedule getter. |
+| 902 | `Native` | `WaterHeaterStratified#addToNode(node)` | `resources/waterheater.rb`, `resources/epmodel.rb` | When moving a tank from its own supply branch to another tank's outlet on the same loop, native insertion leaves the original branch behind, empty; shim removes it first. Export normalization then synchronizes the preheat tank's outlet with the branch. |
+| 903 | `Native` | `WaterHeaterStratified#heater1SetpointTemperatureSchedule` | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel returns an optional schedule, where OpenStudio 3.12 returns the schedule; shim unwraps it. |
+| 904 | `Native` | `WaterHeaterStratified#heater2SetpointTemperatureSchedule` | `resources/waterheater.rb`, `resources/epmodel.rb` | EPModel returns an optional schedule, where OpenStudio 3.12 returns the schedule; shim unwraps it. |
 | 905 | **Yes** | `WaterUseConnections#addWaterUseEquipment` | `resources/model.rb` |  |
 | 906 | `Native` | `WaterUseConnections#waterUseEquipment` | `resources/waterheater.rb`, `resources/epmodel.rb` | The native vector is not iterable from Ruby. The override resolves each equipment reference at group-local field index 0, not the parent field index, so the combi source-pump EMS includes water draws. |
 | 907 | **Yes** | `WaterUseConnections.new` | `resources/hotwater_appliances.rb` |  |
@@ -1046,7 +1046,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | 925 | **Yes** | `ZoneCapacitanceMultiplierResearchSpecial#setHumidityCapacityMultiplier` | `resources/simcontrols.rb` |  |
 | 926 | **Yes** | `ZoneCapacitanceMultiplierResearchSpecial#setTemperatureCapacityMultiplier` | `resources/simcontrols.rb` |  |
 | 927 | `Native` | `ZoneHVACBaseboardConvectiveElectric#efficiency` | tests, `resources/epmodel.rb` | EPModel returns an `OptionalDouble`; shim returns a double (EnergyPlus default 1.0) as 3.12 does. |
-| 928 | `Native` | `ZoneHVACBaseboardConvectiveWater#addToThermalZone` | `resources/hvac.rb`, `resources/epmodel.rb` | Called by `add_baseboard_coil_to_plant_loop` under EPModel, before the coil is added to the plant loop (see `PlantLoop#addDemandBranchForComponent`). |
+| 928 | `Native` | `ZoneHVACBaseboardConvectiveWater#addToThermalZone` | `resources/hvac.rb`, `resources/epmodel.rb` | EPModel stores the baseboard's coil as a transient child (see `ZoneHVACBaseboardConvectiveWater#heatingCoil`), so under EPModel `add_baseboard_coil_to_plant_loop` calls this before adding the coil to the plant loop (see `PlantLoop#addDemandBranchForComponent`). |
 | 929 | `Native` | `ZoneHVACBaseboardConvectiveWater#heatingCoil` | `resources/hvac.rb`, `resources/epmodel.rb` | EPModel stores the baseboard coil as a transient child, so the EPModel branch attaches the baseboard to the zone before adding its child coil to the plant loop. The legacy branch continues attaching the original coil object. |
 | 930 | `Native` | `ZoneHVACDehumidifierDX#setAvailabilitySchedule(schedule)` | `resources/hvac.rb`, `resources/epmodel.rb` | EPModel's native setter does not preserve the schedule pointer; a class-level override writes the `Availability Schedule Name` pointer directly. |
 | 931 |  | `ZoneHVACFourPipeFanCoil.new(model, schedule, fan, cooling_coil, heating_coil)` | `resources/hvac.rb`, `resources/epmodel.rb` | Class-level shim calls EPModel's model-only constructor, then sets the availability schedule, supply fan, cooling coil, and heating coil. EPModel creates the fan coil's `OutdoorAir:Mixer` and declares its OA node in an `OutdoorAir:NodeList`, which needs [rename tracking](#recurring-terms); otherwise [unit merging](#recurring-terms) leaves the entry stale and EnergyPlus reports a severe node connection error. OpenStudio 3.12 creates the list during forward translation, after renaming. |
