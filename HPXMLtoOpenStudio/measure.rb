@@ -424,7 +424,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     hpxml_bldg.collapse_enclosure_surfaces() # Speeds up simulation
     hpxml_bldg.delete_adiabatic_subsurfaces() # EnergyPlus doesn't allow this
 
-    # Hidden feature: Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
+    # Hidden feature: Version of the ANSI/RESNET/ICC 301 Standard to use for OpenStudio-ERI
     if hpxml_header.eri_calculation_versions.size > 1
       fail 'Only a single ERI version is supported.'
     end
@@ -449,7 +449,6 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
   def create_global_ems_sensors(model, spaces, hpxml_bldg)
     # Some sensors are only needed for particular inputs; avoid creating unused sensors
     has_hpwh = hpxml_bldg.water_heating_systems.any? { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump }
-    has_combi = hpxml_bldg.water_heating_systems.any? { |wh| [HPXML::WaterHeaterTypeCombiStorage, HPXML::WaterHeaterTypeCombiTankless].include? wh.water_heater_type }
     has_under_slab = hpxml_bldg.hvac_distributions.any? { |d| d.ducts.any? { |duct| duct.duct_location == HPXML::LocationUnderSlab } }
 
     # Create site sensors
@@ -504,16 +503,6 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
         key_name: 'Environment'
       )
       s.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSensorSiteGroundTemp)
-    end
-
-    if has_combi
-      s = Model.add_ems_sensor(
-        model,
-        name: 'mains_temp_s',
-        output_var_or_meter_name: 'Site Mains Water Temperature',
-        key_name: 'Environment'
-      )
-      s.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSensorSiteMainsWaterTemp)
     end
 
     # Create conditioned zone temperatures
