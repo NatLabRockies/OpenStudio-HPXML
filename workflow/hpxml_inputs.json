@@ -1553,7 +1553,7 @@
   },
   "sample_files/base-hvac-ground-to-air-heat-pump-2-speed.xml": {
     "parent_hpxml": "sample_files/base-hvac-ground-to-air-heat-pump-1-speed.xml",
-    "hvac_heat_pump": "Geothermal HP, EER 20.5, COP 4.0"
+    "hvac_heat_pump": "Geothermal HP, EER 20.0, COP 3.9"
   },
   "sample_files/base-hvac-ground-to-air-heat-pump-2-speed-experimental.xml": {
     "parent_hpxml": "sample_files/base-hvac-ground-to-air-heat-pump-2-speed.xml",
@@ -1561,7 +1561,7 @@
   },
   "sample_files/base-hvac-ground-to-air-heat-pump-var-speed.xml": {
     "parent_hpxml": "sample_files/base-hvac-ground-to-air-heat-pump-1-speed.xml",
-    "hvac_heat_pump": "Geothermal HP, EER 30.9, COP 4.4"
+    "hvac_heat_pump": "Geothermal HP, EER 22.0, COP 4.1"
   },
   "sample_files/base-hvac-ground-to-air-heat-pump-var-speed-experimental.xml": {
     "parent_hpxml": "sample_files/base-hvac-ground-to-air-heat-pump-var-speed.xml",

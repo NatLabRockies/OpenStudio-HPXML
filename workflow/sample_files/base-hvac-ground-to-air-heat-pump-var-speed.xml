@@ -306,11 +306,11 @@
               <FractionCoolLoadServed>1.0</FractionCoolLoadServed>
               <AnnualCoolingEfficiency>
                 <Units>EER</Units>
-                <Value>30.9</Value>
+                <Value>22.0</Value>
               </AnnualCoolingEfficiency>
               <AnnualHeatingEfficiency>
                 <Units>COP</Units>
-                <Value>4.4</Value>
+                <Value>4.1</Value>
               </AnnualHeatingEfficiency>
               <extension>
                 <PumpPowerWattsPerTon>100.0</PumpPowerWattsPerTon>

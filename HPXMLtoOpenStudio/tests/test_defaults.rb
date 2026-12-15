@@ -2883,13 +2883,13 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml, _hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-heating-only.xml')
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    assert_equal(14.9, default_hpxml_bldg.heat_pumps[0].cooling_efficiency_eer)
+    assert_equal(16.6, default_hpxml_bldg.heat_pumps[0].cooling_efficiency_eer)
 
     # Test GSHP w/ cooling only -- EER
     hpxml, _hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-cooling-only.xml')
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    assert_equal(3.7, default_hpxml_bldg.heat_pumps[0].heating_efficiency_cop)
+    assert_equal(3.6, default_hpxml_bldg.heat_pumps[0].heating_efficiency_cop)
 
     # Test Room HP w/ heating only -- COP
     hpxml, hpxml_bldg = _create_hpxml('base-hvac-room-ac-with-reverse-cycle.xml')
@@ -2956,6 +2956,81 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_ground_to_air_heat_pump_values(default_hpxml_bldg.heat_pumps[0], 80.0, 0.5, HPXML::HVACFanMotorTypePSC, nil, nil, 0, nil, nil, nil)
+  end
+
+  def test_hvac_compressor_types
+    # Test inputs not overridden by defaults
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-central-ac-only-1-speed.xml')
+    hpxml_bldg.cooling_systems[0].compressor_type = HPXML::HVACCompressorTypeVariableSpeed
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(HPXML::HVACCompressorTypeVariableSpeed, default_hpxml_bldg.cooling_systems[0].compressor_type)
+
+    # Test defaults - central AC
+    hpxml_bldg.cooling_systems[0].compressor_type = nil
+    { 16.0 => HPXML::HVACCompressorTypeSingleStage,
+      17.5 => HPXML::HVACCompressorTypeTwoStage,
+      18.0 => HPXML::HVACCompressorTypeVariableSpeed }.each do |seer2, expected_compressor_type|
+      hpxml_bldg.cooling_systems[0].cooling_efficiency_seer = nil
+      hpxml_bldg.cooling_systems[0].cooling_efficiency_seer2 = seer2
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      assert_equal(expected_compressor_type, default_hpxml_bldg.cooling_systems[0].compressor_type)
+    end
+
+    # Test defaults - central AC w/ SEER (converted to SEER2 = 17.1)
+    hpxml_bldg.cooling_systems[0].cooling_efficiency_seer2 = nil
+    hpxml_bldg.cooling_systems[0].cooling_efficiency_seer = 18.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(HPXML::HVACCompressorTypeTwoStage, default_hpxml_bldg.cooling_systems[0].compressor_type)
+
+    # Test defaults - air-to-air HP
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed.xml')
+    hpxml_bldg.heat_pumps[0].compressor_type = nil
+    { 16.0 => HPXML::HVACCompressorTypeSingleStage,
+      17.5 => HPXML::HVACCompressorTypeTwoStage,
+      18.0 => HPXML::HVACCompressorTypeVariableSpeed }.each do |seer2, expected_compressor_type|
+      hpxml_bldg.heat_pumps[0].cooling_efficiency_seer = nil
+      hpxml_bldg.heat_pumps[0].cooling_efficiency_seer2 = seer2
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      assert_equal(expected_compressor_type, default_hpxml_bldg.heat_pumps[0].compressor_type)
+    end
+
+    # Test defaults - mini-split AC
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-mini-split-air-conditioner-only-ductless.xml')
+    hpxml_bldg.cooling_systems[0].compressor_type = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(HPXML::HVACCompressorTypeVariableSpeed, default_hpxml_bldg.cooling_systems[0].compressor_type)
+
+    # Test defaults - mini-split HP
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-mini-split-heat-pump-ductless.xml')
+    hpxml_bldg.heat_pumps[0].compressor_type = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(HPXML::HVACCompressorTypeVariableSpeed, default_hpxml_bldg.heat_pumps[0].compressor_type)
+
+    # Test defaults - ground-to-air HP
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-1-speed.xml')
+    hpxml_bldg.heat_pumps[0].compressor_type = nil
+    { 19.0 => HPXML::HVACCompressorTypeSingleStage,
+      19.1 => HPXML::HVACCompressorTypeTwoStage,
+      21.0 => HPXML::HVACCompressorTypeTwoStage,
+      21.1 => HPXML::HVACCompressorTypeVariableSpeed }.each do |eer, expected_compressor_type|
+      hpxml_bldg.heat_pumps[0].cooling_efficiency_eer = eer
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      assert_equal(expected_compressor_type, default_hpxml_bldg.heat_pumps[0].compressor_type)
+    end
+
+    # Test defaults - ground-to-air HP w/ heating only (EER estimated from COP)
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-heating-only.xml')
+    hpxml_bldg.heat_pumps[0].compressor_type = nil
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(HPXML::HVACCompressorTypeSingleStage, default_hpxml_bldg.heat_pumps[0].compressor_type)
   end
 
   def test_geothermal_loops
