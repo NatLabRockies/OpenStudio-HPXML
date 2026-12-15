@@ -56,8 +56,10 @@ module PV
 
     elcds = model.getElectricLoadCenterDistributions
     if elcds.empty?
-      elcd = OpenStudio::Model::ElectricLoadCenterDistribution.new(model)
-      elcd.setName('PVSystem elec load center dist')
+      elcd = Model.add_electric_load_center_distribution(
+        model,
+        name: 'PVSystem elec load center dist'
+      )
 
       ipvwatts = OpenStudio::Model::ElectricLoadCenterInverterPVWatts.new(model)
       ipvwatts.setName('PVSystem inverter')

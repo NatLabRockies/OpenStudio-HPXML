@@ -831,6 +831,22 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
     assert_equal(EPlus.fuel_type(fuel), boiler.fuelType)
   end
 
+  def test_boiler_gas_low_water_temps
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+    hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+    hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 90.0
+    hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 40.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
+    # Check baseboard UA uses the minimum delta T (10F) rather than going negative
+    capacity = UnitConversions.convert(hpxml_bldg.heating_systems[0].heating_capacity, 'Btu/hr', 'W')
+    assert_equal(1, model.getCoilHeatingWaterBaseboards.size)
+    bb_coil = model.getCoilHeatingWaterBaseboards[0]
+    assert_in_epsilon(capacity / UnitConversions.convert(10.0, 'deltaF', 'deltaC') * 3.0, bb_coil.uFactorTimesAreaValue.get, 0.01)
+  end
+
   def test_boiler_coal
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-boiler-coal-only.xml'))
@@ -1891,6 +1907,43 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
 
     # Check supp heating coil
     assert_equal(0, model.getCoilHeatingElectrics.size)
+  end
+
+  def test_shared_boilers_whole_building_multiple_plants
+    # Unit 1's boilers serve units 1-3; unit 4's boiler serves units 4-6
+    hpxml, plant1_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+    plant1_boiler = plant1_bldg.heating_systems[0]
+    plant1_dist = plant1_bldg.hvac_distributions[0]
+    plant2_bldg = hpxml.buildings[3]
+    plant2_bldg.heating_systems[1].delete
+    plant2_boiler = plant2_bldg.heating_systems[0]
+    plant2_boiler.sameas_id = nil
+    plant2_boiler.is_shared_system = true
+    plant2_boiler.heating_system_type = HPXML::HVACTypeBoiler
+    plant2_boiler.heating_system_fuel = plant1_boiler.heating_system_fuel
+    plant2_boiler.heating_capacity = plant1_boiler.heating_capacity
+    plant2_boiler.heating_efficiency_afue = plant1_boiler.heating_efficiency_afue
+    plant2_dist = plant2_bldg.hvac_distributions[0]
+    plant2_dist.sameas_id = nil
+    plant2_dist.distribution_system_type = plant1_dist.distribution_system_type
+    plant2_dist.hydronic_type = plant1_dist.hydronic_type
+    plant2_dist.hydronic_supply_temp = plant1_dist.hydronic_supply_temp
+    plant2_dist.hydronic_return_temp = plant1_dist.hydronic_return_temp
+    plant2_dist.hydronic_variable_speed_pump = plant1_dist.hydronic_variable_speed_pump
+    hpxml.buildings[4..5].each do |hpxml_bldg|
+      hpxml_bldg.heating_systems[1].delete
+      hpxml_bldg.heating_systems[0].sameas_id = plant2_boiler.id
+      hpxml_bldg.hvac_distributions[0].sameas_id = plant2_dist.id
+    end
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    args_hash = { 'hpxml_path' => @tmp_hpxml_path }
+    model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
+
+    # Check each unit's zone is served by exactly one baseboard
+    assert_equal(3, model.getBoilerHotWaters.size)
+    assert_equal(6, model.getZoneHVACBaseboardConvectiveWaters.size)
+    zones = model.getZoneHVACBaseboardConvectiveWaters.map { |bb| bb.thermalZone.get.name.to_s }
+    assert_equal(6, zones.uniq.size)
   end
 
   def test_shared_ground_loop_ground_to_air_heat_pump

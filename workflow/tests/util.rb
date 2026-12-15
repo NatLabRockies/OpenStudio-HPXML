@@ -15,6 +15,7 @@ def run_simulation_tests(xmls)
 
     next unless xml.include?('sample_files') || xml.include?('real_homes') # Exclude e.g. ASHRAE 140 files
     next if xml.include? 'base-bldgtype-mf-whole-building' # Already has multiple dwelling units
+    next if xml.include? 'base-bldgtype-mf-unit-shared' # FUTURE: Allow someday, but need to use @sameas attribute and size the shared HVAC equipment
     next if xml.include? 'base-misc-multiple-buildings.xml' # Already has multiple building elements
 
     # Also run with a 10x unit multiplier (2 identical dwelling units each with a 5x
@@ -227,10 +228,10 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.empty? }
       next if message.include? 'No water heating specified, the model will not include water heating energy use.'
     end
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.heating_systems + hpxml_bldg.heat_pumps).select { |h| h.fraction_heat_load_served.to_f > 0 }.empty? }
+    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.heating_systems + hpxml_bldg.heat_pumps).select { |h| h.fraction_heat_load_served.to_f > 0 || h.is_shared_system_for_whole_building_model }.empty? }
       next if message.include? 'No space heating specified, the model will not include space heating energy use.'
     end
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).select { |c| c.fraction_cool_load_served.to_f > 0 }.empty? }
+    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).select { |c| c.fraction_cool_load_served.to_f > 0 || c.is_shared_system_for_whole_building_model }.empty? }
       next if message.include? 'No space cooling specified, the model will not include space cooling energy use.'
     end
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.plug_loads.select { |p| p.plug_load_type == HPXML::PlugLoadTypeOther }.empty? }

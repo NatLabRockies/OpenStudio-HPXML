@@ -517,6 +517,15 @@
   "sample_files/base-bldgtype-mf-whole-building-pv-battery.xml": {
     "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building.xml"
   },
+  "sample_files/base-bldgtype-mf-whole-building-shared-boilers.xml": {
+    "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building.xml"
+  },
+  "sample_files/base-bldgtype-mf-whole-building-shared-boilers-seasons.xml": {
+    "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building-shared-boilers.xml"
+  },
+  "sample_files/base-bldgtype-mf-whole-building-shared-boilers-simultaneous.xml": {
+    "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building.xml"
+  },
   "sample_files/base-dhw-combi-tankless.xml": {
     "parent_hpxml": "sample_files/base-dhw-indirect.xml",
     "dhw_water_heater": "Space-Heating Boiler w/ Tankless Coil",

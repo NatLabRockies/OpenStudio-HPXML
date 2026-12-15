@@ -393,6 +393,66 @@ module Model
     return coil
   end
 
+  # Adds a ZoneHVACBaseboardConvectiveWater to the OpenStudio model.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param heating_coil [OpenStudio::Model::CoilHeatingWaterBaseboard] The baseboard heating coil
+  # @param thermal_zone [OpenStudio::Model::ThermalZone] The thermal zone served by the baseboard
+  # @return [OpenStudio::Model::ZoneHVACBaseboardConvectiveWater] The model object
+  def self.add_zone_hvac_baseboard_convective_water(model, name:, heating_coil:, thermal_zone:)
+    zone_hvac = OpenStudio::Model::ZoneHVACBaseboardConvectiveWater.new(model, model.alwaysOnDiscreteSchedule, heating_coil)
+    zone_hvac.setName(name)
+    zone_hvac.addToThermalZone(thermal_zone)
+    return zone_hvac
+  end
+
+  # Adds a CoilCoolingWater to the OpenStudio model.
+  # The coil is always off; it is used as a required placeholder (e.g., for a heating-only fan coil).
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @return [OpenStudio::Model::CoilCoolingWater] The model object
+  def self.add_coil_cooling_water(model, name:)
+    coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
+    coil.setName(name)
+    coil.setDesignWaterFlowRate(0.0022)
+    coil.setDesignAirFlowRate(1.45)
+    coil.setDesignInletWaterTemperature(6.1)
+    coil.setDesignInletAirTemperature(25.0)
+    coil.setDesignOutletAirTemperature(10.0)
+    coil.setDesignInletAirHumidityRatio(0.012)
+    coil.setDesignOutletAirHumidityRatio(0.008)
+    return coil
+  end
+
+  # Adds a ZoneHVACFourPipeFanCoil to the OpenStudio model.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param fan [OpenStudio::Model::FanSystemModel] The supply fan
+  # @param heating_coil [OpenStudio::Model::CoilHeatingWater] The heating coil
+  # @param cooling_coil [OpenStudio::Model::CoilCoolingWater] The cooling coil
+  # @param max_hot_water_flow_rate [Double] Maximum hot water flow rate (m^3/s)
+  # @param max_supply_air_flow_rate [Double] Maximum supply air flow rate (m^3/s)
+  # @param thermal_zone [OpenStudio::Model::ThermalZone] The thermal zone served by the fan coil
+  # @return [OpenStudio::Model::ZoneHVACFourPipeFanCoil] The model object
+  def self.add_zone_hvac_four_pipe_fan_coil(model, name:, fan:, heating_coil:, cooling_coil:, max_hot_water_flow_rate:, max_supply_air_flow_rate:, thermal_zone:)
+    zone_hvac = OpenStudio::Model::ZoneHVACFourPipeFanCoil.new(model, model.alwaysOnDiscreteSchedule, fan, cooling_coil, heating_coil)
+    zone_hvac.setName(name)
+    zone_hvac.setCapacityControlMethod('CyclingFan')
+    zone_hvac.setMaximumSupplyAirTemperatureInHeatingMode(UnitConversions.convert(120.0, 'F', 'C'))
+    zone_hvac.setHeatingConvergenceTolerance(0.001)
+    zone_hvac.setMinimumSupplyAirTemperatureInCoolingMode(UnitConversions.convert(55.0, 'F', 'C'))
+    zone_hvac.setMaximumColdWaterFlowRate(0.0)
+    zone_hvac.setCoolingConvergenceTolerance(0.001)
+    zone_hvac.setMaximumOutdoorAirFlowRate(0.0)
+    zone_hvac.setMaximumSupplyAirFlowRate(max_supply_air_flow_rate)
+    zone_hvac.setMaximumHotWaterFlowRate(max_hot_water_flow_rate)
+    zone_hvac.addToThermalZone(thermal_zone)
+    return zone_hvac
+  end
+
   # Adds a FanSystemModel object to the OpenStudio model.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
@@ -424,9 +484,10 @@ module Model
   # @param volume [Double] Volume of the entire loop, both demand and supply side (m^3)
   # @param min_temp [Double] Minimum loop temperature (C)
   # @param max_temp [Double] Maximum loop temperature (C)
+  # @param min_flow_rate [Double] Minimum loop flow rate (m^3/s)
   # @param max_flow_rate [Double] Maximum loop flow rate (m^3/s)
   # @return [OpenStudio::Model::PlantLoop] The model object
-  def self.add_plant_loop(model, name:, fluid_type: EPlus::FluidWater, glycol_concentration: 50, volume: nil, min_temp: nil, max_temp: nil, max_flow_rate: nil)
+  def self.add_plant_loop(model, name:, fluid_type: EPlus::FluidWater, glycol_concentration: 50, volume: nil, min_temp: nil, max_temp: nil, min_flow_rate: nil, max_flow_rate: nil)
     plant_loop = OpenStudio::Model::PlantLoop.new(model)
     plant_loop.setName(name)
     plant_loop.setFluidType(fluid_type)
@@ -435,6 +496,7 @@ module Model
     end
     plant_loop.setMinimumLoopTemperature(min_temp) unless min_temp.nil?
     plant_loop.setMaximumLoopTemperature(max_temp) unless max_temp.nil?
+    plant_loop.setMinimumLoopFlowRate(min_flow_rate) unless min_flow_rate.nil?
     plant_loop.setMaximumLoopFlowRate(max_flow_rate) unless max_flow_rate.nil?
     if not volume.nil?
       plant_loop.setPlantLoopVolume(volume)
@@ -477,21 +539,32 @@ module Model
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param name [String] Name for the OpenStudio object
   # @param rated_power [Double] Design power consumption (W)
+  # @param rated_flow_rate [Double] Design flow rate (m^3/s)
+  # @param rated_pump_head [Double] Design pump head (Pa)
+  # @param motor_efficiency [Double] Motor efficiency (frac)
   # @param control_type [String] Pump control type (EPlus::PumpControlTypeXXX)
   # @return [OpenStudio::Model::PumpVariableSpeed] The model object
-  def self.add_pump_variable_speed(model, name:, rated_power:, control_type: EPlus::PumpControlTypeIntermittent)
+  def self.add_pump_variable_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: 20000, motor_efficiency: 0.85, control_type: EPlus::PumpControlTypeIntermittent)
     pump = OpenStudio::Model::PumpVariableSpeed.new(model)
     pump.setName(name)
-    pump.setMotorEfficiency(0.85)
-    pump.setRatedPowerConsumption(rated_power)
-    pump_eff = 0.75 # Overall efficiency of the pump
-    if rated_power > 0
-      pump.setRatedPumpHead(20000)
-      flow_rate = pump_eff * rated_power / pump.ratedPumpHead
-      pump.setRatedFlowRate([flow_rate, 0.00001].max)
-    else
-      pump.setRatedPumpHead(1)
-      pump.setRatedFlowRate(0.01)
+    pump.setMotorEfficiency(motor_efficiency)
+    if not rated_power.nil?
+      pump.setRatedPowerConsumption(rated_power)
+      if rated_power > 0
+        if not rated_pump_head.nil?
+          pump.setRatedPumpHead(20000)
+          if not rated_flow_rate.nil?
+            pump.setRatedFlowRate(rated_flow_rate)
+          else
+            pump_eff = 0.75 # Overall efficiency of the pump
+            rated_flow_rate = pump_eff * rated_power / pump.ratedPumpHead
+            pump.setRatedFlowRate([rated_flow_rate, 0.00001].max)
+          end
+        end
+      else
+        pump.setRatedPumpHead(1)
+        pump.setRatedFlowRate(0.01)
+      end
     end
     pump.setFractionofMotorInefficienciestoFluidStream(0)
     pump.setCoefficient1ofthePartLoadPerformanceCurve(0)
@@ -509,6 +582,62 @@ module Model
   # @return [OpenStudio::Model::PipeAdiabatic] The model object
   def self.add_pipe_adiabatic(model)
     return OpenStudio::Model::PipeAdiabatic.new(model)
+  end
+
+  # Adds a BoilerHotWater object to the OpenStudio model.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param fuel_type [String] Fuel type (HPXML::FuelTypeXXX)
+  # @param efficiency [Double] Nominal thermal efficiency (frac)
+  # @param efficiency_curve [OpenStudio::Model::Curve] Normalized boiler efficiency curve
+  # @param capacity [Double] Nominal heating capacity (W)
+  # @param off_cycle_fuel_load [Double] Off-cycle parasitic fuel load, e.g. pilot light (W)
+  # @return [OpenStudio::Model::BoilerHotWater] The model object
+  def self.add_boiler_hot_water(model, name:, fuel_type:, efficiency:, efficiency_curve:, capacity:, off_cycle_fuel_load:)
+    boiler = OpenStudio::Model::BoilerHotWater.new(model)
+    boiler.setName(name)
+    boiler.setFuelType(EPlus.fuel_type(fuel_type))
+    boiler.setNominalThermalEfficiency(efficiency)
+    boiler.setEfficiencyCurveTemperatureEvaluationVariable('LeavingBoiler')
+    boiler.setNormalizedBoilerEfficiencyCurve(efficiency_curve)
+    boiler.setMinimumPartLoadRatio(0.0)
+    boiler.setMaximumPartLoadRatio(1.0)
+    boiler.setBoilerFlowMode('LeavingSetpointModulated')
+    boiler.setOptimumPartLoadRatio(1.0)
+    boiler.setWaterOutletUpperTemperatureLimit(99.9)
+    boiler.setOnCycleParasiticElectricLoad(0)
+    boiler.setNominalCapacity(capacity)
+    boiler.setOffCycleParasiticFuelLoad(off_cycle_fuel_load)
+    return boiler
+  end
+
+  # Adds a SetpointManagerScheduled object to the OpenStudio model.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param schedule [OpenStudio::Model::Schedule] The temperature setpoint schedule (C)
+  # @return [OpenStudio::Model::SetpointManagerScheduled] The model object
+  def self.add_setpoint_manager_scheduled(model, name:, schedule:)
+    setpoint_manager = OpenStudio::Model::SetpointManagerScheduled.new(model, schedule)
+    setpoint_manager.setName(name)
+    setpoint_manager.setControlVariable('Temperature')
+    return setpoint_manager
+  end
+
+  # Adds an ElectricLoadCenterDistribution object to the OpenStudio model.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param electrical_buss_type [String] Electrical buss type (e.g., 'AlternatingCurrent'); uses the OpenStudio default if nil
+  # @param generator_operation_scheme_type [String] Generator operation scheme type (e.g., 'Baseload'); uses the OpenStudio default if nil
+  # @return [OpenStudio::Model::ElectricLoadCenterDistribution] The model object
+  def self.add_electric_load_center_distribution(model, name:, electrical_buss_type: nil, generator_operation_scheme_type: nil)
+    elcd = OpenStudio::Model::ElectricLoadCenterDistribution.new(model)
+    elcd.setName(name)
+    elcd.setElectricalBussType(electrical_buss_type) unless electrical_buss_type.nil?
+    elcd.setGeneratorOperationSchemeType(generator_operation_scheme_type) unless generator_operation_scheme_type.nil?
+    return elcd
   end
 
   # Adds a CurveQuadratic object to the OpenStudio model.
