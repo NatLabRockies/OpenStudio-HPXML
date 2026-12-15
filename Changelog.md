@@ -2,11 +2,13 @@
 
 __Features__
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
+- `CompressorType` is again optional for central, mini-split, and ground-source ACs/HPs (but with different efficiency-based defaults) unless `HeatingDetailedPerformanceData` or `CoolingDetailedPerformanceData` is provided, in which case it is still required.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__
 - **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
+- **Breaking change**: Fixes two-speed and variable-speed GSHP options in the BuildResidentialHPXML measure to use *full-load* EER/COP values.
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 

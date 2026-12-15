@@ -2055,7 +2055,7 @@ module Defaults
         end
       elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
         # GSHP
-        m, b = 0.052, 2.8238
+        m, b = 0.0913, 2.0887
         if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
           hp.cooling_efficiency_eer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
           hp.cooling_efficiency_eer_isdefaulted = true
@@ -2065,6 +2065,20 @@ module Defaults
           hp.heating_efficiency_cop_isdefaulted = true
         end
       end
+    end
+
+    # Default AC/HP compressor type
+    hpxml_bldg.cooling_systems.each do |cooling_system|
+      next unless cooling_system.compressor_type.nil?
+
+      cooling_system.compressor_type = get_hvac_compressor_type(cooling_system)
+      cooling_system.compressor_type_isdefaulted = true
+    end
+    hpxml_bldg.heat_pumps.each do |heat_pump|
+      next unless heat_pump.compressor_type.nil?
+
+      heat_pump.compressor_type = get_hvac_compressor_type(heat_pump)
+      heat_pump.compressor_type_isdefaulted = true
     end
 
     # Default HVAC autosizing factors
@@ -2093,20 +2107,6 @@ module Defaults
         heat_pump.backup_heating_autosizing_factor = 1.0
         heat_pump.backup_heating_autosizing_factor_isdefaulted = true
       end
-    end
-
-    # Default AC/HP compressor type
-    hpxml_bldg.cooling_systems.each do |cooling_system|
-      next unless cooling_system.compressor_type.nil?
-
-      cooling_system.compressor_type = get_hvac_compressor_type(cooling_system)
-      cooling_system.compressor_type_isdefaulted = true
-    end
-    hpxml_bldg.heat_pumps.each do |heat_pump|
-      next unless heat_pump.compressor_type.nil?
-
-      heat_pump.compressor_type = get_hvac_compressor_type(heat_pump)
-      heat_pump.compressor_type_isdefaulted = true
     end
 
     # Default HP compressor lockout temp
@@ -6676,13 +6676,45 @@ module Defaults
     fail "Could not lookup UFactor and SHGC for #{type.downcase} '#{window.id}'."
   end
 
-  # Gets the default compressor type for a HVAC system.
+  # Gets the default compressor type for a HVAC system. Based on engineering judgment.
   #
   # @param hvac_system [HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
-  # @return [String] Compressor type (HPXML::HVACCompressorTypeXXX)
+  # @return [String or nil] Compressor type (HPXML::HVACCompressorTypeXXX), or nil if not applicable
   def self.get_hvac_compressor_type(hvac_system)
     if HVAC.is_room_dx_hvac_system(hvac_system)
       return HPXML::HVACCompressorTypeSingleStage
+    end
+
+    if hvac_system.is_a? HPXML::CoolingSystem
+      hvac_type = hvac_system.cooling_system_type
+    elsif hvac_system.is_a? HPXML::HeatPump
+      hvac_type = hvac_system.heat_pump_type
+    end
+
+    case hvac_type
+    when HPXML::HVACTypeMiniSplitAirConditioner,
+         HPXML::HVACTypeHeatPumpMiniSplit
+      # Assumed to be inverter driven
+      return HPXML::HVACCompressorTypeVariableSpeed
+    when HPXML::HVACTypeCentralAirConditioner,
+         HPXML::HVACTypeHeatPumpAirToAir
+      seer2 = hvac_system.cooling_efficiency_seer2
+      if seer2 <= 16.0
+        return HPXML::HVACCompressorTypeSingleStage
+      elsif seer2 <= 17.5
+        return HPXML::HVACCompressorTypeTwoStage
+      else
+        return HPXML::HVACCompressorTypeVariableSpeed
+      end
+    when HPXML::HVACTypeHeatPumpGroundToAir
+      eer = hvac_system.cooling_efficiency_eer
+      if eer <= 19.0
+        return HPXML::HVACCompressorTypeSingleStage
+      elsif eer <= 21.0
+        return HPXML::HVACCompressorTypeTwoStage
+      else
+        return HPXML::HVACCompressorTypeVariableSpeed
+      end
     end
 
     return

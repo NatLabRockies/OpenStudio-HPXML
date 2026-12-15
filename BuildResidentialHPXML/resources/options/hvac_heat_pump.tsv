@@ -35,8 +35,8 @@ None	none
 "Ductless Mini-Split HP, SEER2 32.0, HSPF2 13.3"	mini-split	SEER2	32	variable speed	HSPF2	13.3															
 "Geothermal HP, EER 16.6, COP 3.6"	ground-to-air	EER	16.6	single stage	COP	3.6															
 "Geothermal HP, EER 18.6, COP 3.8"	ground-to-air	EER	18.6	single stage	COP	3.8															
-"Geothermal HP, EER 20.5, COP 4.0"	ground-to-air	EER	20.5	two stage	COP	4															
-"Geothermal HP, EER 30.9, COP 4.4"	ground-to-air	EER	30.9	variable speed	COP	4.4															
+"Geothermal HP, EER 20.0, COP 3.9"	ground-to-air	EER	20	two stage	COP	3.9															
+"Geothermal HP, EER 22.0, COP 4.1"	ground-to-air	EER	22	variable speed	COP	4.1															
 "Room HP, CEER 8.4, COP 2.7"	room air conditioner with reverse cycle	CEER	8.4		COP	2.7															
 "Room HP, CEER 9.7, COP 3.0"	room air conditioner with reverse cycle	CEER	9.7		COP	3															
 "Room HP, CEER 10.6, COP 3.3"	room air conditioner with reverse cycle	CEER	10.6		COP	3.3															

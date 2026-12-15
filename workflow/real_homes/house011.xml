@@ -249,7 +249,6 @@
               <HeatingCapacity>24000.0</HeatingCapacity>
               <HeatingCapacity17F>14640.0</HeatingCapacity17F>
               <CoolingCapacity>24000.0</CoolingCapacity>
-              <CompressorType>single stage</CompressorType>
               <BackupType>integrated</BackupType>
               <BackupSystemFuel>electricity</BackupSystemFuel>
               <BackupAnnualHeatingEfficiency>

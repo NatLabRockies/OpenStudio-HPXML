@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): fc681464786180d917eb081c1ff9f0a690f0f81cf3d558fd1f8317601175e9ae -->
+<!-- Based on EPvalidator.sch checksum (SHA256): a66e732802a4d1b65fee34607c6275b801a188f13df5ed41985f5d66ac987790 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -1117,7 +1117,6 @@
       <sch:assert role="ERROR" test="h:UnitLocation[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other exterior&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot; or text()=&quot;roof deck&quot; or text()=&quot;unconditioned space&quot; or text()=&quot;manufactured home belly&quot;] or not(h:UnitLocation)">Expected UnitLocation to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other exterior' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'roof deck' or 'unconditioned space' or 'manufactured home belly'</sch:assert>
       <sch:assert role="ERROR" test="count(h:DistributionSystem) = 1">Expected DistributionSystem</sch:assert>
       <sch:assert role="ERROR" test="h:CoolingSystemFuel[text()=&quot;electricity&quot;]">Expected CoolingSystemFuel to be 'electricity'</sch:assert>
-      <sch:assert role="ERROR" test="count(h:CompressorType) = 1">Expected CompressorType</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionCoolLoadServed) = 1">Expected FractionCoolLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;SEER&quot; or h:Units=&quot;SEER2&quot;]/h:Value) = 1">Expected AnnualCoolingEfficiency[Units="SEER"]/Value or AnnualCoolingEfficiency[Units="SEER2"]/Value but not both</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;EER&quot; or h:Units=&quot;EER2&quot;]/h:Value) &lt;= 1">Expected not both AnnualCoolingEfficiency[Units="EER"]/Value and AnnualCoolingEfficiency[Units="EER2"]/Value</sch:assert>
@@ -1160,7 +1159,6 @@
       <sch:assert role="ERROR" test="number(h:extension/h:HeatingCapacityFraction17F) &gt;= 0 or not(h:extension/h:HeatingCapacityFraction17F)">Expected extension/HeatingCapacityFraction17F to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="number(h:HeatingCapacity17F) &lt;= number(h:HeatingCapacity) or not(h:HeatingCapacity17F) or not(h:HeatingCapacity)">Expected HeatingCapacity17F to be less than or equal to HeatingCapacity</sch:assert>
       <sch:assert role="ERROR" test="count(h:HeatingCapacity17F) &lt;= count(h:HeatingCapacity)">Expected HeatingCapacity if HeatingCapacity17F is specified</sch:assert>
-      <sch:assert role="ERROR" test="count(h:CompressorType) = 1">Expected CompressorType</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionHeatLoadServed) = 1">Expected FractionHeatLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionCoolLoadServed) = 1">Expected FractionCoolLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;SEER&quot; or h:Units=&quot;SEER2&quot;]/h:Value) = 1 or number(h:FractionCoolLoadServed) = 0">Expected AnnualCoolingEfficiency[Units="SEER"]/Value or AnnualCoolingEfficiency[Units="SEER2"]/Value but not both if FractionCoolLoadServed &gt; 0</sch:assert>
@@ -1311,7 +1309,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:HeatingCapacityFraction17F) &gt;= 0 or not(h:extension/h:HeatingCapacityFraction17F)">Expected extension/HeatingCapacityFraction17F to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="number(h:HeatingCapacity17F) &lt;= number(h:HeatingCapacity) or not(h:HeatingCapacity17F) or not(h:HeatingCapacity)">Expected HeatingCapacity17F to be less than or equal to HeatingCapacity</sch:assert>
       <sch:assert role="ERROR" test="count(h:HeatingCapacity17F) &lt;= count(h:HeatingCapacity)">Expected HeatingCapacity if HeatingCapacity17F is specified</sch:assert>
-      <sch:assert role="ERROR" test="h:CompressorType[text()=&quot;variable speed&quot;]">Expected CompressorType to be 'variable speed'</sch:assert>
+      <sch:assert role="ERROR" test="h:CompressorType[text()=&quot;variable speed&quot;] or not(h:CompressorType)">Expected CompressorType to be 'variable speed'</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionHeatLoadServed) = 1">Expected FractionHeatLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionCoolLoadServed) = 1">Expected FractionCoolLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;SEER&quot; or h:Units=&quot;SEER2&quot;]/h:Value) = 1 or number(h:FractionCoolLoadServed) = 0">Expected AnnualCoolingEfficiency[Units="SEER"]/Value or AnnualCoolingEfficiency[Units="SEER2"]/Value but not both if FractionCoolLoadServed &gt; 0</sch:assert>
@@ -1417,7 +1415,6 @@
       <sch:assert role="ERROR" test="h:UnitLocation[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other exterior&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot; or text()=&quot;roof deck&quot; or text()=&quot;unconditioned space&quot; or text()=&quot;manufactured home belly&quot;] or not(h:UnitLocation)">Expected UnitLocation to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other exterior' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'roof deck' or 'unconditioned space' or 'manufactured home belly'</sch:assert>
       <sch:assert role="ERROR" test="count(h:DistributionSystem) = 1">Expected DistributionSystem</sch:assert>
       <sch:assert role="ERROR" test="h:HeatPumpFuel[text()=&quot;electricity&quot;]">Expected HeatPumpFuel to be 'electricity'</sch:assert>
-      <sch:assert role="ERROR" test="count(h:CompressorType) = 1">Expected CompressorType</sch:assert>
       <sch:assert role="ERROR" test="count(h:BackupHeatingSwitchoverTemperature) = 0">Expected no BackupHeatingSwitchoverTemperature</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionHeatLoadServed) = 1">Expected FractionHeatLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionCoolLoadServed) = 1">Expected FractionCoolLoadServed</sch:assert>
@@ -1502,7 +1499,7 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem[h:CoolingSystemType=&quot;mini-split&quot;]">
       <sch:assert role="ERROR" test="h:UnitLocation[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other exterior&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot; or text()=&quot;roof deck&quot; or text()=&quot;unconditioned space&quot; or text()=&quot;manufactured home belly&quot;] or not(h:UnitLocation)">Expected UnitLocation to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other exterior' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'roof deck' or 'unconditioned space' or 'manufactured home belly'</sch:assert>
       <sch:assert role="ERROR" test="h:CoolingSystemFuel[text()=&quot;electricity&quot;]">Expected CoolingSystemFuel to be 'electricity'</sch:assert>
-      <sch:assert role="ERROR" test="h:CompressorType[text()=&quot;variable speed&quot;]">Expected CompressorType to be 'variable speed'</sch:assert>
+      <sch:assert role="ERROR" test="h:CompressorType[text()=&quot;variable speed&quot;] or not(h:CompressorType)">Expected CompressorType to be 'variable speed'</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionCoolLoadServed) = 1">Expected FractionCoolLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;SEER&quot; or h:Units=&quot;SEER2&quot;]/h:Value) = 1">Expected AnnualCoolingEfficiency[Units="SEER"]/Value or AnnualCoolingEfficiency[Units="SEER2"]/Value but not both</sch:assert>
       <sch:assert role="ERROR" test="count(h:AnnualCoolingEfficiency[h:Units=&quot;EER&quot; or h:Units=&quot;EER2&quot;]/h:Value) &lt;= 1">Expected not both AnnualCoolingEfficiency[Units="EER"]/Value and AnnualCoolingEfficiency[Units="EER2"]/Value</sch:assert>
@@ -1935,6 +1932,13 @@
   </sch:pattern>
   <sch:pattern>
     <sch:title>[Merged 23]</sch:title>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[h:HeatingDetailedPerformanceData or h:CoolingDetailedPerformanceData]">
+      <!-- CompressorType is required so that the appropriate detailed performance data rules below are applied -->
+      <sch:assert role="ERROR" test="count(h:CompressorType) = 1">Expected CompressorType when HeatingDetailedPerformanceData or CoolingDetailedPerformanceData is provided</sch:assert>
+    </sch:rule>
+  </sch:pattern>
+  <sch:pattern>
+    <sch:title>[Merged 24]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:HeatingDetailedPerformanceData[../h:CompressorType=&quot;single stage&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=47 and h:CapacityDescription=&quot;nominal&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=47 and CapacityDescription="nominal"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=17 and h:CapacityDescription=&quot;nominal&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=17 and CapacityDescription="nominal"]</sch:assert>
@@ -1944,7 +1948,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 24]</sch:title>
+    <sch:title>[Merged 25]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:HeatingDetailedPerformanceData[../h:CompressorType=&quot;two stage&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=47 and h:CapacityDescription=&quot;minimum&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=47 and CapacityDescription="minimum"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=47 and h:CapacityDescription=&quot;nominal&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=47 and CapacityDescription="nominal"]</sch:assert>
@@ -1980,7 +1984,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 25]</sch:title>
+    <sch:title>[Merged 26]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:HeatingDetailedPerformanceData[../h:CompressorType=&quot;variable speed&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=47 and h:CapacityDescription=&quot;minimum&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=47 and CapacityDescription="minimum"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=47 and h:CapacityDescription=&quot;nominal&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=47 and CapacityDescription="nominal"]</sch:assert>
@@ -2054,7 +2058,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 26]</sch:title>
+    <sch:title>[Merged 27]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:CoolingDetailedPerformanceData[../h:CompressorType=&quot;single stage&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature &gt; 95 and h:CapacityDescription=&quot;nominal&quot;]) &lt;= 1">Expected at most one PerformanceDataPoint[OutdoorTemperature&gt;95 and CapacityDescription="nominal"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature=95 and h:CapacityDescription=&quot;nominal&quot;]) = 1">Expected PerformanceDataPoint[OutdoorTemperature=95 and CapacityDescription="nominal"]</sch:assert>
@@ -2063,7 +2067,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 27]</sch:title>
+    <sch:title>[Merged 28]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:CoolingDetailedPerformanceData[../h:CompressorType=&quot;two stage&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature &gt; 95 and h:CapacityDescription=&quot;minimum&quot;]) &lt;= 1">Expected at most one PerformanceDataPoint[OutdoorTemperature&gt;95 and CapacityDescription="minimum"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature &gt; 95 and h:CapacityDescription=&quot;nominal&quot;]) &lt;= 1">Expected at most one PerformanceDataPoint[OutdoorTemperature&gt;95 and CapacityDescription="nominal"]</sch:assert>
@@ -2093,7 +2097,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 28]</sch:title>
+    <sch:title>[Merged 29]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:CoolingDetailedPerformanceData[../h:CompressorType=&quot;variable speed&quot;]">
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature &gt; 95 and h:CapacityDescription=&quot;minimum&quot;]) &lt;= 1">Expected at most one PerformanceDataPoint[OutdoorTemperature&gt;95 and CapacityDescription="minimum"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:PerformanceDataPoint[h:OutdoorTemperature &gt; 95 and h:CapacityDescription=&quot;nominal&quot;]) &lt;= 1">Expected at most one PerformanceDataPoint[OutdoorTemperature&gt;95 and CapacityDescription="nominal"]</sch:assert>
@@ -2152,7 +2156,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 29]</sch:title>
+    <sch:title>[Merged 30]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/*/h:PerformanceDataPoint">
       <sch:assert role="ERROR" test="count(h:Capacity) + count(h:CapacityFractionOfNominal) &gt;= 1">Expected Capacity or CapacityFractionOfNominal</sch:assert>
       <sch:assert role="ERROR" test="number(h:Capacity) &gt;= 0 or not(h:Capacity)">Expected Capacity to be greater than or equal to 0</sch:assert>
@@ -2160,7 +2164,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 30]</sch:title>
+    <sch:title>[Merged 31]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:HeatingDetailedPerformanceData/h:PerformanceDataPoint[number(h:OutdoorTemperature)=47 and h:CapacityDescription=&quot;nominal&quot;]">
       <sch:assert role="ERROR" test="(number(../../h:HeatingCapacity) &gt;= 0.99 * number(h:Capacity) or not (../../h:HeatingCapacity)) or not (h:Capacity)">Expected ../../HeatingCapacity to be equal to Capacity</sch:assert>
       <sch:assert role="ERROR" test="(number(../../h:HeatingCapacity) &lt;= 1.01 * number(h:Capacity) or not (../../h:HeatingCapacity)) or not (h:Capacity)">Expected ../../HeatingCapacity to be equal to Capacity</sch:assert>
@@ -2169,14 +2173,14 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 31]</sch:title>
+    <sch:title>[Merged 32]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:HeatingDetailedPerformanceData/h:PerformanceDataPoint[number(h:OutdoorTemperature)=17 and h:CapacityDescription=&quot;nominal&quot;]">
       <sch:assert role="ERROR" test="(number(../../h:HeatingCapacity17F) &gt;= 0.99 * number(h:Capacity) or not (../../h:HeatingCapacity17F)) or not (h:Capacity)">Expected ../../HeatingCapacity17F to be equal to Capacity</sch:assert>
       <sch:assert role="ERROR" test="(number(../../h:HeatingCapacity17F) &lt;= 1.01 * number(h:Capacity) or not (../../h:HeatingCapacity17F)) or not (h:Capacity)">Expected ../../HeatingCapacity17F to be equal to Capacity</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 32]</sch:title>
+    <sch:title>[Merged 33]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:CoolingDetailedPerformanceData/h:PerformanceDataPoint[number(h:OutdoorTemperature)=95 and h:CapacityDescription=&quot;nominal&quot;]">
       <sch:assert role="ERROR" test="(number(../../h:CoolingCapacity) &gt;= 0.99 * number(h:Capacity) or not (../../h:CoolingCapacity)) or not (h:Capacity)">Expected ../../CoolingCapacity to be equal to Capacity</sch:assert>
       <sch:assert role="ERROR" test="(number(../../h:CoolingCapacity) &lt;= 1.01 * number(h:Capacity) or not (../../h:CoolingCapacity)) or not (h:Capacity)">Expected ../../CoolingCapacity to be equal to Capacity</sch:assert>
@@ -2185,7 +2189,7 @@
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
-    <sch:title>[Merged 33]</sch:title>
+    <sch:title>[Merged 34]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[not(h:DistributionSystem)]">
       <sch:assert role="ERROR" test="number(h:extension/h:AirflowDefectRatio) = 0 or not(h:extension/h:AirflowDefectRatio)">Expected extension/AirflowDefectRatio to be 0</sch:assert>
     </sch:rule>
