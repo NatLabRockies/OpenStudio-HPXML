@@ -90,10 +90,10 @@ These concepts come up in many shims below; table rows link here instead of repe
 
 ## EPModel API Calls
 
-**Coverage** of the 937 API methods in the table:
+**Coverage** of the 935 API methods in the table:
 
-- **Native EPModel?:** 775 (82.7%)
-- **Works As-Is?:** 695 (74.2%)
+- **Native EPModel?:** 778 (83.2%)
+- **Works As-Is?:** 702 (75.1%)
 
 Recount after editing the table:
 
@@ -479,7 +479,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getOutputVariables` | Yes | Yes | `resources/model.rb` |  |
 | `Model#getOutsideSurfaceConvectionAlgorithm` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getPumpVariableSpeeds` | Yes | Yes | `tests/test_hvac.rb` | Native collection getter no longer segfaults (fixed by OpenStudio 8c3aedc554, SWIG submodule load order). |
-| `Model#getRunPeriod` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb`, `resources/simcontrols.rb` |  |
+| `Model#getRunPeriod` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getRunPeriodControlDaylightSavingTime` | Yes | Yes | `resources/location.rb` |  |
 | `Model#getScheduleFixedIntervals` |  |  | tests, `resources/epmodel.rb` | Used by unit tests. EPModel has no interval schedules (HPXML detailed schedules use ScheduleFile), so the shim returns an empty list. |
 | `Model#getScheduleTypeLimitss` | Yes | Yes | `resources/model.rb` |  |
@@ -499,7 +499,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#getThermalZones` | Yes | Yes | `resources/output.rb`, `ReportSimulationOutput/measure.rb` |  |
 | `Model#getTimestep` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getWeatherFile` |  |  | `resources/meta_measure.rb` | Missing EPModel method; called only by the OpenStudio 3.12 branch to find the EPW path. The EPModel branch uses `runner.lastEpwFilePath` (see `OSRunner#setLastEpwFilePath`). |
-| `Model#getYearDescription` |  |  | `resources/location.rb`, `resources/schedules.rb`, tests, `resources/epmodel.rb` | EPModel has no YearDescription; shim returns a façade over the RunPeriod `Begin Year` (`yearDescription` wraps it in an optional-like object), so `schedules.rb` uses `model.getYearDescription.assumedYear` for both builds. `Location.apply_year` keeps its `Version::UseEPModel` branch because EPModel also writes the RunPeriod End Year and start day of week. |
+| `Model#getYearDescription` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb`, tests | Native; creates the RunPeriod if missing and stores the calendar year in its year fields. |
 | `Model#getZoneCapacitanceMultiplierResearchSpecial` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `Model#getZoneHVACDehumidifierDXs` | Yes | Yes | `resources/output.rb` |  |
 | `Model#getZoneHVACFourPipeFanCoils` | Yes | Yes | `resources/airflow.rb` |  |
@@ -508,7 +508,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `Model#to_s` | Yes |  | `resources/output.rb` | Called only by the OpenStudio 3.12 branch to write the debug `in.osm`; under EPModel it returns EnergyPlus IDF text, so the file is not written (see [Debug Output](#debug-output)). |
 | `Model#toIdfFile` | Yes |  | `resources/epmodel.rb`, `resources/meta_measure.rb` | Used for direct EPModel export because the legacy ForwardTranslator accepts only OpenStudio Model. See [Direct IDF Export Normalization](#direct-idf-export-normalization). Shim first applies the virtual space transformations to the vertices, as the legacy ForwardTranslator does. |
 | `Model#workflowJSON` | Yes | Yes | `resources/model.rb` | `add_schedule_file` registers schedule-file directories with `filePaths`/`addFilePath`; the `ScheduleFile.new` shim resolves file names against them. |
-| `Model#yearDescription` |  |  | `resources/location.rb`, `resources/schedules.rb`, tests, `resources/epmodel.rb` | EPModel has no YearDescription; shim returns a façade over the RunPeriod `Begin Year` (`yearDescription` wraps it in an optional-like object), so `schedules.rb` uses `model.getYearDescription.assumedYear` for both builds. `Location.apply_year` keeps its `Version::UseEPModel` branch because EPModel also writes the RunPeriod End Year and start day of week. |
+| `Model#yearDescription` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb`, tests | Native; empty until a RunPeriod exists, as 3.12 is until a YearDescription exists. |
 | `Model.intersectSurfaces(spaces)` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
 | `Model.matchSurfaces(spaces)` | Yes |  | `BuildResidentialHPXML/resources/geometry.rb`, `resources/epmodel.rb` | Part of the [virtual space transformation](#recurring-terms). Shim converts each space's vertices to building coordinates, calls the native function, then converts them back. |
 | `Model.new` | Yes | Yes | `resources/meta_measure.rb` |  |
@@ -734,18 +734,16 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `PumpVariableSpeed#setRatedPowerConsumption` | Yes | Yes | `resources/model.rb` |  |
 | `PumpVariableSpeed#setRatedPumpHead` | Yes | Yes | `resources/model.rb` |  |
 | `PumpVariableSpeed.new` | Yes | Yes | `resources/model.rb` |  |
-| `RunPeriod#getInt` | Yes | Yes | `resources/schedules.rb` | Generic field-index read of Begin Year. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
-| `RunPeriod#iddObject` | Yes | Yes | `resources/location.rb`, `resources/schedules.rb` | Retrieves field indices for generic RunPeriod field access. |
+| `RunPeriod#getInt` | Yes | Yes | tests | Used by `test_epmodel.rb` to check the RunPeriod Begin/End Year written by `YearDescription#setCalendarYear`. |
+| `RunPeriod#iddObject` | Yes | Yes | tests | Used by `test_epmodel.rb` to look up RunPeriod year field indices. |
 | `RunPeriod#setBeginDayOfMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setBeginMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setEndDayOfMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `RunPeriod#setEndMonth` | Yes | Yes | `resources/simcontrols.rb` |  |
-| `RunPeriod#setInt` | Yes | Yes | `resources/location.rb` | Generic field-index writes for Begin/End Year. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
-| `RunPeriod#setString` | Yes | Yes | `resources/location.rb` | Generic field-index write for Day of Week for Start Day. Remaining work: EPModel has no typed accessors for RunPeriod `Begin Year`, `End Year`, and `Day of Week for Start Day`; replace the field-index access when they are exposed. |
-| `RunPeriodControlDaylightSavingTime#endDate` | Yes |  | tests, `resources/epmodel.rb` | EPModel returns the raw field string (e.g., `Mar 12`); shim parses it into an `OpenStudio::Date` in `getYearDescription.assumedYear` as 3.12 does. Tests look the object up via `OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType` rather than the `OS:` IDD name. |
+| `RunPeriodControlDaylightSavingTime#endDate` | Yes | Yes | tests | Native; returns an `OpenStudio::Date` in the model's calendar year. Tests look the object up via `OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType` rather than the `OS:` IDD name. |
 | `RunPeriodControlDaylightSavingTime#setEndDate` | Yes | Yes | `resources/location.rb` |  |
 | `RunPeriodControlDaylightSavingTime#setStartDate` | Yes | Yes | `resources/location.rb` |  |
-| `RunPeriodControlDaylightSavingTime#startDate` | Yes |  | tests, `resources/epmodel.rb` | EPModel returns the raw field string (e.g., `Mar 12`); shim parses it into an `OpenStudio::Date` in `getYearDescription.assumedYear` as 3.12 does. Tests look the object up via `OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType` rather than the `OS:` IDD name. |
+| `RunPeriodControlDaylightSavingTime#startDate` | Yes | Yes | tests | Native; returns an `OpenStudio::Date` in the model's calendar year. Tests look the object up via `OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType` rather than the `OS:` IDD name. |
 | `Schedule#name` | Yes | Yes | `measure.rb` |  |
 | `Schedule#remove` | Yes | Yes | `resources/waterheater.rb` |  |
 | `Schedule#to_ScheduleRuleset` | Yes | Yes | `resources/constructions.rb` |  |
@@ -761,7 +759,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ScheduleFile#setTranslateFileWithRelativePath` | Yes |  | `resources/model.rb` | Deprecated no-op as of 4.0.0 (Schedule:File is no longer translated) that logs a deprecation message per schedule, so `add_schedule_file` calls it only when `Version::UseEPModel` is false. The `ScheduleFile.new` shim keeps the relative file name instead. |
 | `ScheduleFile.new(model, file_path)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Native constructor (from [OpenStudio#5640](https://github.com/NatLabRockies/OpenStudio/pull/5640)) raises unless it can find `file_path` directly. Constructor shim resolves a relative name through the native `Model#workflowJSON`'s `findFile`, matching OpenStudio 3.12, then restores the relative name with `setFileName` (which does not check existence) so the IDF references the CSV relative to the run directory, as the legacy ForwardTranslator does with `setTranslateFileWithRelativePath(true)`. Until #5640 is in every 4.0 build tested (e.g., the `os-4.0-dev-ems` build lacks it), the shim falls back to `ScheduleFile.new(model)` and adds `fileName`/`setFileName`, which write the `File Name` field. |
 | `ScheduleRule#daySchedule` | Yes | Yes | `resources/model.rb` |  |
-| `ScheduleRule#endDate` | Yes |  | tests, `resources/epmodel.rb` | EPModel stores only month/day and returns dates in 2009; shim rebuilds them in `getYearDescription.assumedYear` as 3.12 does. |
+| `ScheduleRule#endDate` | Yes | Yes | tests | Native; returns the date in the model's calendar year. |
 | `ScheduleRule#setApplyFriday` | Yes | Yes | `resources/model.rb` |  |
 | `ScheduleRule#setApplyMonday` | Yes | Yes | `resources/model.rb` |  |
 | `ScheduleRule#setApplySaturday` | Yes | Yes | `resources/model.rb` |  |
@@ -772,7 +770,7 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `ScheduleRule#setEndDate` | Yes | Yes | `resources/model.rb`, `resources/schedules.rb` |  |
 | `ScheduleRule#setName` | Yes | Yes | `resources/model.rb` |  |
 | `ScheduleRule#setStartDate` | Yes | Yes | `resources/model.rb` |  |
-| `ScheduleRule#startDate` | Yes |  | tests, `resources/epmodel.rb` | EPModel stores only month/day and returns dates in 2009; shim rebuilds them in `getYearDescription.assumedYear` as 3.12 does. |
+| `ScheduleRule#startDate` | Yes | Yes | tests | Native; returns the date in the model's calendar year. |
 | `ScheduleRule.new(schedule)` | Yes |  | `resources/model.rb`, `resources/epmodel.rb` | Constructor shim assigns the ruleset's type limits to its day schedule when limits exist. |
 | `ScheduleRuleset#defaultDaySchedule` | Yes | Yes | `resources/model.rb` |  |
 | `ScheduleRuleset#getActiveRuleIndices` | Yes | Yes | `resources/schedules.rb` |  |
@@ -1032,9 +1030,9 @@ This is an observed-call list, not a complete EPModel API inventory. Ruby core m
 | `WaterUseEquipmentDefinition#setTargetTemperatureSchedule` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel WaterUseEquipment object and delegates to it. |
 | `WaterUseEquipmentDefinition.new(model)` |  |  | `resources/model.rb`, `resources/epmodel.rb` | Definition façade creates the underlying EPModel WaterUseEquipment object and delegates to it. |
 | `WeatherFile.setWeatherFile(model, epw_file)` |  |  | `resources/location.rb`, `BuildResidentialHPXML/measure.rb` | Called only when `Version::UseEPModel` is false. For EPModel, `meta_measure.rb` retains the EPW path through runner reset and passes it to EnergyPlus with `-w`. |
-| `YearDescription#assumedYear` |  |  | `resources/schedules.rb`, tests, `resources/epmodel.rb` | Façade reads the RunPeriod `Begin Year` (2009, OpenStudio's default, when unset). |
-| `YearDescription#calendarYear` |  |  | `resources/schedules.rb`, tests, `resources/epmodel.rb` | Façade reads the RunPeriod `Begin Year` (2009, OpenStudio's default, when unset). |
-| `YearDescription#setCalendarYear` |  |  | `resources/location.rb`, `resources/epmodel.rb` | Façade writes the RunPeriod `Begin Year`; `Location.apply_year` still uses its EPModel branch (see `Model#getYearDescription`). |
+| `YearDescription#assumedYear` | Yes | Yes | `resources/schedules.rb`, tests | Native; 2009 when no calendar year is set. |
+| `YearDescription#calendarYear` | Yes | Yes | `resources/schedules.rb`, tests |  |
+| `YearDescription#setCalendarYear` | Yes | Yes | `resources/location.rb` | Native; also sets the RunPeriod End Year (the next year if the run period wraps) and the start day of week from the begin date, so `Location.apply_year` no longer needs a `Version::UseEPModel` branch. |
 | `ZoneCapacitanceMultiplierResearchSpecial#setHumidityCapacityMultiplier` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `ZoneCapacitanceMultiplierResearchSpecial#setTemperatureCapacityMultiplier` | Yes | Yes | `resources/simcontrols.rb` |  |
 | `ZoneHVACBaseboardConvectiveElectric#efficiency` | Yes |  | tests, `resources/epmodel.rb` | EPModel returns an `OptionalDouble`; shim returns a double (EnergyPlus default 1.0) as 3.12 does. |

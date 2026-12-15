@@ -1030,29 +1030,6 @@ if Version::UseEPModel
     # Schedules, calendar, site, and workflow
     # --------------------------------------------------------------------------------------------------------------------
 
-    # EPModel has no YearDescription; the calendar year is the RunPeriod Begin Year (see Location.apply_year). The
-    # façade supports OpenStudio 3.12 callers such as model.getYearDescription.assumedYear (2009 when no year is set).
-    class YearDescription
-      def initialize(model)
-        @run_period = model.getRunPeriod
-        @begin_year_index = @run_period.iddObject.getFieldIndex('Begin Year').get
-      end
-
-      def calendarYear
-        year = @run_period.getInt(@begin_year_index)
-        year.is_initialized ? OpenStudio::OptionalInt.new(year.get) : OpenStudio::OptionalInt.new
-      end
-
-      def assumedYear
-        year = calendarYear
-        year.is_initialized ? year.get : 2009
-      end
-
-      def setCalendarYear(year)
-        @run_period.setInt(@begin_year_index, year)
-      end
-    end
-
     native_ruleset_set_schedule_type_limits = OpenStudio::EPModel::ScheduleRuleset.instance_method(:setScheduleTypeLimits)
     OpenStudio::EPModel::ScheduleRuleset.define_method(:setScheduleTypeLimits) do |limits|
       return false unless native_ruleset_set_schedule_type_limits.bind(self).call(limits)
@@ -1095,47 +1072,6 @@ if Version::UseEPModel
           end
         end
         true
-      end
-    end
-
-    unless OpenStudio::EPModel::Model.method_defined?(:getYearDescription)
-      OpenStudio::EPModel::Model.define_method(:getYearDescription) do
-        EPModelCompatibility::YearDescription.new(self)
-      end
-    end
-
-    unless OpenStudio::EPModel::Model.method_defined?(:yearDescription)
-      OpenStudio::EPModel::Model.define_method(:yearDescription) do
-        EPModelCompatibility::OptionalFacade.new(EPModelCompatibility::YearDescription.new(self))
-      end
-    end
-
-    # EPModel ScheduleRule stores only month/day and returns dates in 2009; 3.12 returns them in the model's calendar year.
-    [:startDate, :endDate].each do |method_name|
-      native_rule_date = OpenStudio::EPModel::ScheduleRule.instance_method(method_name)
-      OpenStudio::EPModel::ScheduleRule.define_method(method_name) do
-        date = native_rule_date.bind(self).call
-        next date unless date.is_initialized
-
-        OpenStudio::OptionalDate.new(OpenStudio::Date.new(date.get.monthOfYear, date.get.dayOfMonth, model.getYearDescription.assumedYear))
-      end
-    end
-
-    # EPModel returns the raw DST date field (e.g., "Mar 12" or "3/12"); 3.12 returns an OpenStudio::Date.
-    [:startDate, :endDate].each do |method_name|
-      native_dst_date = OpenStudio::EPModel::RunPeriodControlDaylightSavingTime.instance_method(method_name)
-      OpenStudio::EPModel::RunPeriodControlDaylightSavingTime.define_method(method_name) do
-        value = native_dst_date.bind(self).call
-        next value unless value.is_a?(String)
-
-        if (match = value.strip.match(%r{\A(\d{1,2})/(\d{1,2})\z}))
-          month, day = match[1].to_i, match[2].to_i
-        elsif (match = value.strip.match(/\A([A-Za-z]{3})[a-z]*\s+(\d{1,2})\z/))
-          month, day = Date::ABBR_MONTHNAMES.index(match[1].capitalize), match[2].to_i
-        else
-          raise "Unsupported daylight saving date '#{value}' on '#{name}'."
-        end
-        OpenStudio::Date.new(OpenStudio::MonthOfYear.new(month), day, model.getYearDescription.assumedYear)
       end
     end
 
