@@ -36,7 +36,7 @@ class HPXMLtoOpenStudioLocationTest < Minitest::Test
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base.xml'))
     model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
 
-    assert_equal(1, model.getObjectsByType('OS:RunPeriodControl:DaylightSavingTime'.to_IddObjectType).size)
+    assert_equal(1, model.getObjectsByType(OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType).size)
     begin_month, begin_day, end_month, end_day = get_daylight_saving_month_and_days(model)
     assert_equal(3, begin_month)
     assert_equal(12, begin_day)
@@ -49,7 +49,7 @@ class HPXMLtoOpenStudioLocationTest < Minitest::Test
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-simcontrol-daylight-saving-custom.xml'))
     model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
 
-    assert_equal(1, model.getObjectsByType('OS:RunPeriodControl:DaylightSavingTime'.to_IddObjectType).size)
+    assert_equal(1, model.getObjectsByType(OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType).size)
     begin_month, begin_day, end_month, end_day = get_daylight_saving_month_and_days(model)
     assert_equal(3, begin_month)
     assert_equal(10, begin_day)
@@ -62,7 +62,7 @@ class HPXMLtoOpenStudioLocationTest < Minitest::Test
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-simcontrol-daylight-saving-disabled.xml'))
     model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
 
-    assert_equal(0, model.getObjectsByType('OS:RunPeriodControl:DaylightSavingTime'.to_IddObjectType).size)
+    assert_equal(0, model.getObjectsByType(OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType).size)
   end
 
   def _test_measure(args_hash)

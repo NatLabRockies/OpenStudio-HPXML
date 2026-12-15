@@ -1320,12 +1320,18 @@ module HVAC
         ua_value: bb_ua,
         max_flow_rate: max_water_flow
       )
-      plant_loop.addDemandBranchForComponent(htg_coil)
+      unless Version::UseEPModel
+        plant_loop.addDemandBranchForComponent(htg_coil)
+      end
 
       # Baseboard
       zone_hvac = OpenStudio::Model::ZoneHVACBaseboardConvectiveWater.new(model, model.alwaysOnDiscreteSchedule, htg_coil)
       zone_hvac.setName(obj_name + ' baseboard')
-      zone_hvac.addToThermalZone(control_zone)
+      if Version::UseEPModel
+        EPModelCompatibility.add_baseboard_coil_to_plant_loop(plant_loop, zone_hvac, control_zone)
+      else
+        zone_hvac.addToThermalZone(control_zone)
+      end
       zone_hvac.additionalProperties.setFeature('IsHeatPumpBackup', heating_system.is_heat_pump_backup_system) # Used by reporting measure
       if heating_system.is_heat_pump_backup_system
         add_fan_pump_disaggregation_ems_program(model, pump, nil, nil, zone_hvac, heating_system)
@@ -3383,7 +3389,7 @@ module HVAC
     clg_coil.additionalProperties.setFeature('HPXML_ID', cooling_system.id) # Used by reporting measure
     if has_deadband_control
       # Apply startup capacity degradation
-      add_capacity_degradation_ems_proram(model, clg_ap, clg_coil.name.get, true, cap_fff_curve_0, eir_fff_curve_0)
+      add_capacity_degradation_ems_proram(model, clg_ap, clg_coil.name.to_s, true, cap_fff_curve_0, eir_fff_curve_0)
     end
 
     return clg_coil
@@ -3551,7 +3557,7 @@ module HVAC
     htg_coil.additionalProperties.setFeature('FractionHeatLoadServed', heating_system.fraction_heat_load_served) # Used by reporting measure
     if has_deadband_control
       # Apply startup capacity degradation
-      add_capacity_degradation_ems_proram(model, htg_ap, htg_coil.name.get, false, cap_fff_curve_0, eir_fff_curve_0)
+      add_capacity_degradation_ems_proram(model, htg_ap, htg_coil.name.to_s, false, cap_fff_curve_0, eir_fff_curve_0)
     end
 
     return htg_coil
@@ -3583,8 +3589,8 @@ module HVAC
   # @param htg_supp_coil [OpenStudio::Model::CoilHeatingElectricXXX] Heat pump backup heating coil model object
   # @return [Array<OpenStudio::Model::EnergyManagementSystemActuator, OpenStudio::Model::EnergyManagementSystemGlobalVariable>] OpenStudio EMS Actuator and Global Variable objects for supplemental coil availability schedule
   def self.get_supp_coil_avail_sch_actuator(model, htg_supp_coil)
-    actuator = model.getEnergyManagementSystemActuators.find { |act| act.name.get.include? Model.ems_friendly_name(htg_supp_coil.availabilitySchedule.name) }
-    global_var_supp_avail = model.getEnergyManagementSystemGlobalVariables.find { |var| var.name.get.include? Model.ems_friendly_name(htg_supp_coil.name) }
+    actuator = model.getEnergyManagementSystemActuators.find { |act| act.name.to_s.include? Model.ems_friendly_name(htg_supp_coil.availabilitySchedule.name) }
+    global_var_supp_avail = model.getEnergyManagementSystemGlobalVariables.find { |var| var.name.to_s.include? Model.ems_friendly_name(htg_supp_coil.name) }
 
     return actuator, global_var_supp_avail unless actuator.nil?
 
@@ -3747,14 +3753,14 @@ module HVAC
     # Sensors
     cap_curve_var_in = Model.add_ems_sensor(
       model,
-      name: "#{cap_fff_curve.name.get.gsub('-', '_')} Var",
+      name: "#{cap_fff_curve.name.to_s.gsub('-', '_')} Var",
       output_var_or_meter_name: 'Performance Curve Input Variable 1 Value',
       key_name: cap_fff_curve.name
     )
 
     eir_curve_var_in = Model.add_ems_sensor(
       model,
-      name: "#{eir_fff_curve.name.get.gsub('-', '_')} Var",
+      name: "#{eir_fff_curve.name.to_s.gsub('-', '_')} Var",
       output_var_or_meter_name: 'Performance Curve Input Variable 1 Value',
       key_name: eir_fff_curve.name
     )
@@ -4524,9 +4530,17 @@ module HVAC
       key_name: fan.name
     )
 
-    # No way to retrieve this node name from the model, it's
-    # created automatically during FT
-    clg_coil_inlet_node_name = "#{air_loop_unitary.name} Fan - Cooling Coil Node"
+    if Version::UseEPModel
+      fan_outlet_node = fan.outletModelObject
+      raise "Could not find outlet node for fan '#{fan.name}'." unless fan_outlet_node.is_initialized
+
+      fan_outlet_node = fan_outlet_node.get.to_Node
+      raise "Could not find outlet node for fan '#{fan.name}'." unless fan_outlet_node.is_initialized
+
+      clg_coil_inlet_node_name = fan_outlet_node.get.name.to_s
+    else
+      clg_coil_inlet_node_name = "#{air_loop_unitary.name} Fan - Cooling Coil Node"
+    end
 
     vfr_sensor = Model.add_ems_sensor(
       model,
