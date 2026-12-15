@@ -5404,7 +5404,8 @@ If exterior holiday lighting is specified, additional information is entered in 
   ``WeekendScheduleFractions``     array                          No                       24 comma-separated holiday weekend fractions
   ===============================  =======  =======  ===========  ========  =============  ============================================
 
-  .. [#] If Value not provided, defaults to 1.1 for single-family detached and 0.55 for others.
+  .. [#] If Value not provided, defaults to 1.1 kWh/day for single-family detached and 0.55 kWh/day for others.
+         If NumberofResidents is provided and zero (i.e., the dwelling unit is unoccupied), defaults to 0.
   .. [#] If :ref:`schedules_detailed` include a ``lighting_exterior_holiday`` column, the period is not used; holiday lighting is on whenever the column is non-zero.
          Annual holiday lighting energy is then Value * the number of days with non-zero values, distributed according to the schedule.
   .. [#] If WeekdayScheduleFractions or WeekendScheduleFractions not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.

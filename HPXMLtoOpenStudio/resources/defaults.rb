@@ -4693,7 +4693,10 @@ module Defaults
     if hpxml_bldg.lighting.holiday_exists
       if hpxml_bldg.lighting.holiday_kwh_per_day.nil?
         # From LA100 repo (2017)
-        if hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
+        if hpxml_bldg.building_occupancy.number_of_residents == 0
+          # Operational calculation w/ zero occupants, zero out energy use (see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2160)
+          hpxml_bldg.lighting.holiday_kwh_per_day = 0.0
+        elsif hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
           hpxml_bldg.lighting.holiday_kwh_per_day = 1.1
         else # Multifamily and others
           hpxml_bldg.lighting.holiday_kwh_per_day = 0.55

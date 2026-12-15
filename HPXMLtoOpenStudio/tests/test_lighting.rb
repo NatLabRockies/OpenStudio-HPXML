@@ -170,6 +170,7 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
     args_hash['hpxml_path'] = @tmp_hpxml_path
     hpxml, hpxml_bldg = _create_hpxml('base-residents-0.xml')
     hpxml_bldg.ceiling_fans.add(id: "CeilingFan#{hpxml_bldg.ceiling_fans.size + 1}")
+    hpxml_bldg.lighting.holiday_exists = true
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
 
@@ -177,6 +178,7 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
     assert_equal(0.0, get_kwh_per_year(model, Constants::ObjectTypeLightingInterior))
     assert_equal(0.0, get_kwh_per_year(model, Constants::ObjectTypeLightingGarage))
     assert_equal(0.0, get_kwh_per_year(model, Constants::ObjectTypeLightingExterior))
+    assert_equal(0.0, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday))
 
     # Check ceiling fan
     assert_equal(0.0, get_kwh_per_year(model, Constants::ObjectTypeCeilingFan))
@@ -194,6 +196,8 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
                                      location: location,
                                      kwh_per_year: 100)
     end
+    hpxml_bldg.lighting.holiday_exists = true
+    hpxml_bldg.lighting.holiday_kwh_per_day = 1.1
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
 
@@ -201,6 +205,7 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
     assert_in_delta(100, get_kwh_per_year(model, Constants::ObjectTypeLightingInterior), 1.0)
     assert_in_delta(100, get_kwh_per_year(model, Constants::ObjectTypeLightingExterior), 1.0)
     assert_in_delta(100, get_kwh_per_year(model, Constants::ObjectTypeLightingGarage), 1.0)
+    assert_in_delta(1.1 * 44, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0) # 1.1 kWh/day for Nov 24 - Jan 6
   end
 
   def _test_measure(args_hash)

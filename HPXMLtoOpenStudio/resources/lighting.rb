@@ -181,7 +181,7 @@ module Lighting
     end
 
     # Add exterior holiday lighting
-    if not lighting.holiday_kwh_per_day.nil?
+    if (not lighting.holiday_kwh_per_day.nil?) && (lighting.holiday_kwh_per_day > 0)
 
       # Create schedule
       exterior_holiday_sch = nil

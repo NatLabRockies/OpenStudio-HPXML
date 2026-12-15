@@ -9,7 +9,7 @@ __Bugfixes__
 - **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
-- Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule.
+- Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
 
 ## OpenStudio-HPXML v1.13.0
 
