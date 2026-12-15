@@ -571,6 +571,10 @@
     "parent_hpxml": "sample_files/base-dhw-indirect.xml",
     "dhw_solar_thermal": "65% Solar Fraction"
   },
+  "sample_files/base-dhw-indirect-pilot.xml": {
+    "parent_hpxml": "sample_files/base-dhw-indirect.xml",
+    "hvac_heating_system": "Detailed Example: Boiler, 80% AFUE, 600 Btu/hr Pilot Light"
+  },
   "sample_files/base-dhw-jacket-indirect.xml": {
     "parent_hpxml": "sample_files/base-dhw-indirect.xml"
   },
@@ -959,7 +963,8 @@
     "parent_hpxml": "sample_files/base.xml"
   },
   "sample_files/base-enclosure-windows-shading-seasons.xml": {
-    "parent_hpxml": "sample_files/base.xml"
+    "parent_hpxml": "sample_files/base.xml",
+    "enclosure_window_interior_shading": "Summer 0.7, Winter 0.9"
   },
   "sample_files/base-enclosure-windows-shading-types-detailed.xml": {
     "parent_hpxml": "sample_files/base-misc-neighbor-shading.xml"
@@ -1298,7 +1303,7 @@
   },
   "sample_files/base-hvac-boiler-gas-only-pilot.xml": {
     "parent_hpxml": "sample_files/base-hvac-boiler-gas-only.xml",
-    "hvac_heating_system": "Detailed Example: Boiler, 92% AFUE, 600 Btu/hr Pilot Light"
+    "hvac_heating_system": "Detailed Example: Boiler, 80% AFUE, 600 Btu/hr Pilot Light"
   },
   "sample_files/base-hvac-boiler-oil-only.xml": {
     "parent_hpxml": "sample_files/base-hvac-boiler-gas-only.xml",
@@ -1505,7 +1510,7 @@
   },
   "sample_files/base-hvac-furnace-gas-only-pilot.xml": {
     "parent_hpxml": "sample_files/base-hvac-furnace-gas-only.xml",
-    "hvac_heating_system": "Detailed Example: Central Furnace, 92% AFUE, 600 Btu/hr Pilot Light"
+    "hvac_heating_system": "Detailed Example: Central Furnace, 80% AFUE, 600 Btu/hr Pilot Light"
   },
   "sample_files/base-hvac-furnace-gas-only-detailed-setpoints.xml": {
     "parent_hpxml": "sample_files/base-hvac-furnace-gas-only.xml",
