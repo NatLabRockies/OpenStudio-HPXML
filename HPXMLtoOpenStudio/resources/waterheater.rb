@@ -286,6 +286,10 @@ module Waterheater
     solar_fraction = get_water_heater_solar_fraction(water_heating_system, hpxml_bldg)
 
     boiler, boiler_plant_loop = get_combi_boiler_and_plant_loop(model, water_heating_system.related_hvac_idref)
+    if boiler.nil?
+      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' must be a boiler."
+    end
+
     boiler.setName('combi boiler')
     boiler.additionalProperties.setFeature('HPXML_ID', water_heating_system.id) # Used by reporting measure
     boiler.additionalProperties.setFeature('IsCombiBoiler', true) # Used by reporting measure
