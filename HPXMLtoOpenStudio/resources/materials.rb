@@ -202,7 +202,7 @@ class Material
 
   # Creates a material for the wall exterior finish (siding).
   #
-  # @param type [HPXML::SidingTypeXXX] Type of siding
+  # @param type [String] Type of siding (HPXML::SidingTypeXXX)
   # @param thick_in [Double] Thickness of the siding (in)
   # @param apply_ashrae140_assumptions [Boolean] True if an ASHRAE 140 test case where we want to override our normal assumptions
   # @return [Material] The material object
@@ -289,7 +289,7 @@ class Material
 
   # Creates a material for the wall interior finish (e.g., gypsum board/drywall).
   #
-  # @param type [HPXML::InteriorFinishXXX] Type of interior finish
+  # @param type [String] Type of interior finish (HPXML::InteriorFinishXXX)
   # @param thick_in [Double] Thickness of the siding (in)
   # @return [Material] The material object
   def self.InteriorFinish(type, thick_in = nil)
@@ -364,10 +364,10 @@ class Material
 
   # Creates a material for the roof exterior layers (e.g. shingles + osb sheathing).
   #
-  # @param roof_type [HPXML::RoofTypeXXX] Type of roof material
+  # @param roof_material [String] Type of roof material (HPXML::RoofMaterialXXX)
   # @param apply_ashrae140_assumptions [Boolean] True if an ASHRAE 140 test case where we want to override our normal assumptions
   # @return [Material] The material object
-  def self.RoofMaterialAndSheathing(roof_type, apply_ashrae140_assumptions = nil)
+  def self.RoofMaterialAndSheathing(roof_material, apply_ashrae140_assumptions = nil)
     # Note: We include OSB sheathing in the same material layer to prevent possible attic
     # temperature out of bounds errors in E+.
     #
@@ -382,21 +382,19 @@ class Material
     # Roughness values generally sourced from DOE-2
     osb_thick_in = apply_ashrae140_assumptions ? 0.5 : 0.625
     mat_osb = OSBSheathing(osb_thick_in)
-    case roof_type
-    when HPXML::RoofTypeMetal
-      mat_roof = new(name: roof_type, thick_in: 0.02, k_in: 346.9, rho: 487.0, cp: 0.11, roughness: EPlus::RoughnessTypeSmooth)
-    when HPXML::RoofTypeAsphaltShingles, HPXML::RoofTypeWoodShingles, HPXML::RoofTypeShingles
-      mat_roof = new(name: roof_type, thick_in: 0.25, k_in: 1.128, rho: 70.0, cp: 0.35, roughness: EPlus::RoughnessTypeMediumRough)
-    when HPXML::RoofTypeConcrete
-      mat_roof = new(name: roof_type, thick_in: 0.75, k_in: 7.63, rho: 131.1, cp: 0.199, roughness: EPlus::RoughnessTypeVeryRough)
-    when HPXML::RoofTypeClayTile
-      mat_roof = new(name: roof_type, thick_in: 0.75, k_in: 5.83, rho: 118.6, cp: 0.191, roughness: EPlus::RoughnessTypeMediumSmooth)
-    when HPXML::RoofTypeEPS
-      mat_roof = new(name: roof_type, thick_in: 1.0, mat_base: BaseMaterial.InsulationRigid)
-    when HPXML::RoofTypePlasticRubber
-      mat_roof = new(name: roof_type, thick_in: 0.25, k_in: 2.78, rho: 110.8, cp: 0.36, roughness: EPlus::RoughnessTypeMediumSmooth)
+    case roof_material
+    when HPXML::RoofMaterialMetal
+      mat_roof = new(name: roof_material, thick_in: 0.02, k_in: 346.9, rho: 487.0, cp: 0.11, roughness: EPlus::RoughnessTypeSmooth)
+    when HPXML::RoofMaterialAsphaltShingles, HPXML::RoofMaterialWoodShingles, HPXML::RoofMaterialShingles
+      mat_roof = new(name: roof_material, thick_in: 0.25, k_in: 1.128, rho: 70.0, cp: 0.35, roughness: EPlus::RoughnessTypeMediumRough)
+    when HPXML::RoofMaterialConcrete
+      mat_roof = new(name: roof_material, thick_in: 0.75, k_in: 7.63, rho: 131.1, cp: 0.199, roughness: EPlus::RoughnessTypeVeryRough)
+    when HPXML::RoofMaterialClayTile
+      mat_roof = new(name: roof_material, thick_in: 0.75, k_in: 5.83, rho: 118.6, cp: 0.191, roughness: EPlus::RoughnessTypeMediumSmooth)
+    when HPXML::RoofMaterialPlasticRubber
+      mat_roof = new(name: roof_material, thick_in: 0.25, k_in: 2.78, rho: 110.8, cp: 0.36, roughness: EPlus::RoughnessTypeMediumSmooth)
     else
-      fail "Unexpected roof type: #{roof_type}."
+      fail "Unexpected roof material: #{roof_material}."
     end
 
     if apply_ashrae140_assumptions
