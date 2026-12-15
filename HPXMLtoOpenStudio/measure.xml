@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>8245cefc-5ab6-4616-a74c-9d1166597d6c</version_id>
-  <version_modified>2026-12-15T00:12:14Z</version_modified>
+  <version_id>63b067b1-cc83-472d-8abc-579a617c30c9</version_id>
+  <version_modified>2026-12-15T01:12:38Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -793,7 +793,7 @@
       <filename>test_hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>E9791D7D</checksum>
+      <checksum>39DC050F</checksum>
     </file>
     <file>
       <filename>test_hvac_sizing.rb</filename>
