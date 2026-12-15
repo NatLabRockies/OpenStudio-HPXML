@@ -4405,6 +4405,7 @@ Each combination boiler w/ storage tank (sometimes referred to as an indirect wa
   .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] RelatedHVACSystem must reference a ``HeatingSystem`` (Boiler).
+         When modeling :ref:`bldg_type_whole_mf_buildings`, it cannot currently reference a :ref:`hvac_heating_shared_boiler_whole_building`.
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
          Tank losses will be apportioned to the dwelling unit using its number of bedrooms divided by the total number of bedrooms served by the water heating system per `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
          Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
@@ -4437,6 +4438,7 @@ Each combination boiler w/ tankless coil is entered as a ``/HPXML/Building/Build
   .. [#] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
   .. [#] RelatedHVACSystem must reference a ``HeatingSystem`` (Boiler).
+         When modeling :ref:`bldg_type_whole_mf_buildings`, it cannot currently reference a :ref:`hvac_heating_shared_boiler_whole_building`.
   .. [#] NumberofBedroomsServed only required if IsSharedSystem is true.
          Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
 

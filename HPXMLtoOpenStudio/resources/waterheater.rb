@@ -315,7 +315,36 @@ module Waterheater
                                       schedules_file: schedules_file,
                                       unavailable_periods: unavailable_periods,
                                       unit_multiplier: unit_multiplier)
-    apply_combi_boiler_heater(model, water_heater, water_heating_system)
+
+    # Apply the space-heating boiler's fuel type, capacity, and efficiency to the water heater
+    boiler = model.getBoilerHotWaters.find { |b| b.additionalProperties.getFeatureAsString('HPXML_ID').to_s == water_heating_system.related_hvac_idref }
+    if boiler.nil?
+      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' must be a boiler."
+    end
+
+    water_heater.setHeaterFuelType(boiler.fuelType)
+    water_heater.setHeaterMaximumCapacity(boiler.nominalCapacity.get)
+    water_heater.setHeaterThermalEfficiency(boiler.nominalThermalEfficiency)
+
+    # Return water temperature for domestic hot water heating
+    heating_system = water_heating_system.related_hvac_system
+    if water_heating_system.temperature.nil?
+      # Detailed setpoint schedule; use its average value
+      setpoint_values = schedules_file.schedules[SchedulesFile::Columns[:WaterHeaterSetpoint].name]
+      wh_setpoint = setpoint_values.sum / setpoint_values.size.to_f # deg-F
+    else
+      wh_setpoint = water_heating_system.temperature # deg-F
+    end
+    # Use the higher of the boiler loop's design return temperature and the water heater setpoint. Water
+    # returning from the water heater's heat exchanger can't be colder than the domestic hot water it heats,
+    # so a low-temperature loop (e.g., a condensing boiler w/ radiant floor) would otherwise overstate how
+    # much the boiler condenses, and therefore its efficiency, while heating water.
+    return_temp = [heating_system.distribution_system.hydronic_return_temp, wh_setpoint].max # deg-F
+
+    # Water heater part load factor curve is the boiler's normalized efficiency curve at that return temperature
+    plf_curve = HVAC.get_boiler_eff_curve(model, heating_system, return_temp)
+    plf_curve.setName("#{water_heater.name} part load factor")
+    water_heater.setPartLoadFactorCurve(plf_curve)
 
     plant_loop.addSupplyBranchForComponent(water_heater)
 
@@ -403,50 +432,6 @@ module Waterheater
       end
     end
     fail 'Unexpected hot water distribution system.'
-  end
-
-  # Applies the space-heating boiler's fuel type, capacity, and efficiency to the heater of the
-  # combination boiler water heater.
-  #
-  # The boiler's normalized efficiency curve, a function of part load ratio and leaving water temperature,
-  # is converted to a part load factor curve (a function of only part load ratio) evaluated at the boiler's
-  # constant supply water temperature setpoint.
-  #
-  # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param water_heater [OpenStudio::Model::WaterHeaterMixed] The combination boiler water heater
-  # @param water_heating_system [HPXML::WaterHeatingSystem] The HPXML water heating system of interest
-  # @return [nil]
-  def self.apply_combi_boiler_heater(model, water_heater, water_heating_system)
-    boiler = model.getBoilerHotWaters.find { |b| b.additionalProperties.getFeatureAsString('HPXML_ID').to_s == water_heating_system.related_hvac_idref }
-    if boiler.nil?
-      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' must be a boiler."
-    end
-
-    eff_curve = boiler.normalizedBoilerEfficiencyCurve.get.to_CurveBicubic
-    if eff_curve.empty? || (boiler.efficiencyCurveTemperatureEvaluationVariable.to_s != 'LeavingBoiler')
-      fail 'Unexpected boiler efficiency curve for combination boiler.'
-    end
-
-    eff_curve = eff_curve.get
-    spm = boiler.plantLoop.get.supplyOutletNode.setpointManagers.find { |s| s.to_SetpointManagerScheduled.is_initialized }
-    t = spm.to_SetpointManagerScheduled.get.schedule.to_ScheduleConstant.get.value
-    t = t.clamp(eff_curve.minimumValueofy, eff_curve.maximumValueofy)
-
-    plf_curve = Model.add_curve_cubic(
-      model,
-      name: "#{water_heater.name} part load factor",
-      coeff: [eff_curve.coefficient1Constant + eff_curve.coefficient4y * t + eff_curve.coefficient5yPOW2 * t**2 + eff_curve.coefficient8yPOW3 * t**3,
-              eff_curve.coefficient2x + eff_curve.coefficient6xTIMESY * t + eff_curve.coefficient10xTIMESYPOW2 * t**2,
-              eff_curve.coefficient3xPOW2 + eff_curve.coefficient9xPOW2TIMESY * t,
-              eff_curve.coefficient7xPOW3],
-      min_x: eff_curve.minimumValueofx,
-      max_x: eff_curve.maximumValueofx
-    )
-
-    water_heater.setHeaterFuelType(boiler.fuelType)
-    water_heater.setHeaterMaximumCapacity(boiler.nominalCapacity.get)
-    water_heater.setHeaterThermalEfficiency(boiler.nominalThermalEfficiency)
-    water_heater.setPartLoadFactorCurve(plf_curve)
   end
 
   # Adds an HPXML Solar Thermal System to the OpenStudio model.
@@ -1764,7 +1749,7 @@ module Waterheater
   # @return [OpenStudio::Model::WaterHeaterMixed or OpenStudio::Model::WaterHeaterStratified] Water heater object
   def self.apply_water_heater(runner, model, name:, water_heating_system: nil, act_vol:, t_set_c: nil, loc_space:, loc_schedule: nil, tank_u: nil, tank_ua:, tank_eta_c: nil, is_dsh_storage: false, is_combi: false, schedules_file: nil, unavailable_periods: [], unit_multiplier: 1.0)
     # storage tank doesn't require water_heating_system class argument being passed
-    # combi boiler heater properties are subsequently set by apply_combi_boiler_heater
+    # combi boiler heater properties are subsequently set by apply_combi
     if is_dsh_storage || is_combi
       fuel = nil
       cap = 0.0

@@ -89,6 +89,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'boiler-multiple-burner-types' => ['At most one of the CondensingSystem, PowerBurner, and AtmosphericBurner properties can be true'],
                             'clothes-dryer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'clothes-washer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
+                            'combi-shared-boiler-whole-building' => ['RelatedHVACSystem cannot currently reference a shared boiler in a whole building model'],
+                            'combi-shared-boiler-whole-building-sameas' => ['RelatedHVACSystem cannot currently reference a shared boiler in a whole building model'],
                             'cooking-range-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'dehumidifier-fraction-served' => ['Expected sum(FractionDehumidificationLoadServed) to be less than or equal to 1 [context: /HPXML/Building/BuildingDetails, id: "MyBuilding"]'],
                             'dst-dates-not-observed' => ['Expected no extension/DSTBeginMonth if DSTObserved is false',
@@ -397,6 +399,18 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'clothes-washer-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.clothes_washers[0].location = HPXML::LocationGarage
+      when 'combi-shared-boiler-whole-building', 'combi-shared-boiler-whole-building-sameas'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        if error_case == 'combi-shared-boiler-whole-building'
+          hpxml_bldg = hpxml.buildings[0] # Building w/ shared boiler
+        else
+          hpxml_bldg = hpxml.buildings[1] # Building w/ shared boiler via sameas
+        end
+        water_heating_system = hpxml_bldg.water_heating_systems[0]
+        water_heating_system.water_heater_type = HPXML::WaterHeaterTypeCombiStorage
+        water_heating_system.fuel_type = nil
+        water_heating_system.uniform_energy_factor = nil
+        water_heating_system.related_hvac_idref = hpxml_bldg.heating_systems[0].id
       when 'cooking-range-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.cooking_ranges[0].location = HPXML::LocationGarage

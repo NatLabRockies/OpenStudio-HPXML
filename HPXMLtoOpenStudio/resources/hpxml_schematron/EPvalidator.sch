@@ -2287,7 +2287,8 @@
       <sch:assert role='ERROR' test='count(h:RecoveryEfficiency) = 0'>Expected no RecoveryEfficiency</sch:assert>
       <sch:assert role='ERROR' test='count(h:UsesDesuperheater[text()="true"]) = 0'>Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role='ERROR' test='count(h:RelatedHVACSystem) = 1'>Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0'>Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true")]) = 0'>Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem="true" or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true")'>RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
 
@@ -2304,7 +2305,8 @@
       <sch:assert role='ERROR' test='count(h:StandbyLoss[h:Units="F/hr"]/h:Value) = 0'>Expected no StandbyLoss[Units="F/hr"]/Value</sch:assert>
       <sch:assert role='ERROR' test='count(h:UsesDesuperheater[text()="true"]) = 0'>Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role='ERROR' test='count(h:RelatedHVACSystem) = 1'>Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0'>Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true")]) = 0'>Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role='ERROR' test='count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem="true" or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation="true")'>RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
 

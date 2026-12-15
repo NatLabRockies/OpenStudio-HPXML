@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 033464cca36435635fa5916da03eedf0d384ac298c6da2e302251c13c8b9a691 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 331c95254832ab263b4ea587eda6647aae4747ac5fcccec78a8aef6abebc8f1f -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -1738,7 +1738,8 @@
       <sch:assert role="ERROR" test="count(h:RecoveryEfficiency) = 0">Expected no RecoveryEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem=&quot;true&quot; or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)">RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
@@ -1796,7 +1797,8 @@
       <sch:assert role="ERROR" test="count(h:StandbyLoss[h:Units=&quot;F/hr&quot;]/h:Value) = 0">Expected no StandbyLoss[Units="F/hr"]/Value</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem=&quot;true&quot; or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)">RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>

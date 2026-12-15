@@ -1164,45 +1164,49 @@ module HVAC
     return water_flow_m3_per_s * flow_oversize_factor
   end
 
-  # Returns the boiler efficiency curve based on the type of boiler.
+  # Returns the boiler's normalized efficiency curve (i.e., relative to its rated efficiency) as a function
+  # of part load ratio, based on the type of boiler and evaluated at the given return water temperature.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param heating_system [HPXML::HeatingSystem] The HPXML heating system of interest
-  # @return [OpenStudio::Model::TableLookup] Boiler efficiency curve
-  def self.get_boiler_eff_curve(model, heating_system)
-    # Heat input ratio (HIR) curves, f(PLR, HWRT in deg-F)
+  # @param return_temp [Double] Boiler return water temperature (F)
+  # @return [OpenStudio::Model::CurveCubic] Boiler normalized efficiency curve
+  def self.get_boiler_eff_curve(model, heating_system, return_temp)
+    # Normalized efficiency curves, f(PLR, HWRT in deg-F), in Curve:Bicubic form:
+    #   C1 + C2*PLR + C3*PLR^2 + C4*T + C5*T^2 + C6*PLR*T + C7*PLR^3 + C8*T^3 + C9*PLR^2*T + C10*PLR*T^2
+    # Least squares fits of PLR / HIR, normalized at rated conditions (PLR = 1, HWRT = 80F), for PLR = 0.1, 0.2, ..., 1.0
+    # and HWRT = 80, 90, ..., 200F, where HIR is the eQuest heat input ratio curve noted below in biquadratic form.
     if heating_system.heating_system_fuel == HPXML::FuelTypeElectricity
       # Electric: Constant efficiency
       name = 'ElectricBoilerEff'
-      doe2_hir_curve = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+      coeff = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     elsif heating_system.atmospheric_burner
-      # Natural draft boiler: Coefficients from eQuest HW Boiler (80%) = f(PLR)
+      # Natural draft boiler: eQuest HW Boiler (80%), HIR = f(PLR) = [0.02699999, 1.10549998, -0.13249962, 0, 0, 0]
       name = 'AtmosphericBurnerBoilerEff'
-      doe2_hir_curve = [0.02699999, 1.10549998, -0.13249962, 0.0, 0.0, 0.0]
+      coeff = [0.64945095, 1.0513026, -1.3369768, 0.0, 0.0, 0.0, 0.64066522, 0.0, 0.0, 0.0]
     elsif heating_system.power_burner
-      # Forced draft boiler: Coefficients from eQuest HW Boiler w/ Draft (80%) = f(PLR)
+      # Forced draft boiler: eQuest HW Boiler w/ Draft (80%), HIR = f(PLR) = [0.01599992, 0.94495332, 0.03904687, 0, 0, 0]
       name = 'ForcedBurnerBoilerEff'
-      doe2_hir_curve = [0.01599992, 0.94495332, 0.03904687, 0.0, 0.0, 0.0]
+      coeff = [0.84053283, 0.80116395, -1.216959, 0.0, 0.0, 0.0, 0.57935362, 0.0, 0.0, 0.0]
     elsif heating_system.condensing_system
-      # Condensing boiler: Coefficients from eQuest Condensing Boiler (table) = f(PLR, HWRT)
+      # Condensing boiler: eQuest Condensing Boiler (table), HIR = f(PLR, HWRT) = [-0.00724287, 0.90550036, 0.01693828, 0.00005539, 0, 0.00108727]
       name = 'CondensingBoilerEff'
-      doe2_hir_curve = [-0.00724287, 0.90550036, 0.01693828, 0.00005539, 0.00000000, 0.00108727]
+      coeff = [1.1986958, -0.20734424, 0.10021588, -0.0021225705, 2.5155948e-06, 0.0016290594, 0.010799248, -1.589201e-09, -0.00087611148, -9.6937691e-07]
     else
       fail 'Unexpected boiler type.'
     end
 
-    # Convert HIR curve to a normalized efficiency (PLR / HIR) table at the design return water temperature, normalized at the rated conditions
-    rated_plr = 1.0
-    rated_hwrt = 80.0 # deg-F
-    min_hwrt = 80.0 # deg-F, lower limit of the curve data
-    hwrt = [heating_system.distribution_system.hydronic_return_temp, min_hwrt].max # deg-F
-    plr_values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-    boiler_eff_curve = Model.add_table_lookup(
+    # Evaluate at the return water temperature to get a function of only PLR
+    t = return_temp.clamp(80.0, 200.0) # deg-F, range of the curve fits
+    boiler_eff_curve = Model.add_curve_cubic(
       model,
       name: name,
-      ind_vars: [Model.add_table_independent_variable(model, name: 'boiler_plr', min: 0.0, max: 1.0, values: plr_values)],
-      output_values: plr_values.map { |plr| (plr / MathTools.biquadratic(plr, hwrt, doe2_hir_curve)) / (rated_plr / MathTools.biquadratic(rated_plr, rated_hwrt, doe2_hir_curve)) },
-      output_min: 0.0
+      coeff: [coeff[0] + coeff[3] * t + coeff[4] * t**2 + coeff[7] * t**3,
+              coeff[1] + coeff[5] * t + coeff[9] * t**2,
+              coeff[2] + coeff[8] * t,
+              coeff[6]],
+      min_x: 0.1, # Below this PLR, use the efficiency at PLR = 0.1
+      max_x: 1.0
     )
     return boiler_eff_curve
   end
@@ -1249,7 +1253,7 @@ module HVAC
     # Boiler
     heating_efficiency = heating_system.heating_efficiency_afue
     heating_efficiency = heating_system.heating_efficiency_percent if heating_efficiency.nil?
-    boiler_eff_curve = get_boiler_eff_curve(model, heating_system)
+    boiler_eff_curve = get_boiler_eff_curve(model, heating_system, return_temp)
     boiler = Model.add_boiler_hot_water(
       model,
       name: obj_name,
@@ -5649,7 +5653,7 @@ module HVAC
     hpxml_boilers.each do |hpxml_boiler|
       heating_efficiency = hpxml_boiler.heating_efficiency_afue
       heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
-      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler)
+      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler, return_temp)
       boiler = Model.add_boiler_hot_water(
         model,
         name: obj_name,
