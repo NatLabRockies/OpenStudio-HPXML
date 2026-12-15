@@ -10,6 +10,8 @@ __Features__
 
 __Bugfixes__
 - **Breaking change**: `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
+- Improves combination boiler (indirect and tankless coil) water heating accuracy.
+- Fixes combination boiler hot water use (gallons) outputs that were too low.
 - BuildResidentialHPXML measure:
   - **Breaking change**: Now throws an error if the "None" duct option is used with a central HVAC system.
   - **Breaking change**: Fixes solar thermal option name typo. "Direct. Flat Plate, 64 sqft" -> "Direct, Flat Plate, 64 sqft"
