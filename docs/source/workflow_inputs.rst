@@ -3334,7 +3334,7 @@ For air-source HVAC systems with detailed cooling performance data, performance 
   ``OutdoorTemperature``                          double    F               See [#]_     Yes                  Outdoor drybulb temperature
   ``Capacity`` or ``CapacityFractionOfNominal``   double    Btu/hr or frac  >= 0 [#]_    Yes                  Cooling capacity (or fraction) at the specified outdoor temperature
   ``CapacityDescription``                         string                    See [#]_     Yes                  Cooling capacity description
-  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0          Yes                  Cooling efficiency at the specified outdoor temperature [#]_
+  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0 [#]_     Yes                  Cooling efficiency at the specified outdoor temperature [#]_
   ==============================================  ========  ==============  ===========  ========  =========  ==========================================
 
   .. [#] OutdoorTemperature choices are 82F, 95F, and one optional user-specified temperature greater than 95F.
@@ -3343,6 +3343,7 @@ For air-source HVAC systems with detailed cooling performance data, performance 
          If CapacityFractionOfNominal is used, the nominal value for the 95F datapoint must be 1.
   .. [#] CapacityDescription choices are "minimum", "nominal", and "maximum".
          See the table below for the allowed combinations of CapacityDescription and OutdoorTemperature.
+  .. [#] The nominal COP at 95F must be greater than 1.
   .. [#] The COP should not include power required for defrost cycling or drain pan heater operation.
 
 Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoint are:
@@ -3375,7 +3376,7 @@ For air-source HVAC systems with detailed heating performance data, performance 
   ``OutdoorTemperature``                          double    F               See [#]_     Yes                  Outdoor drybulb temperature
   ``Capacity`` or ``CapacityFractionOfNominal``   double    Btu/hr or frac  >= 0 [#]_    Yes                  Heating capacity (or fraction) at the specified outdoor temperature
   ``CapacityDescription``                         string                    See [#]_     Yes                  Heating capacity description
-  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0          Yes                  Heating efficiency at the specified outdoor temperature [#]_
+  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0 [#]_     Yes                  Heating efficiency at the specified outdoor temperature [#]_
   ==============================================  ========  ==============  ===========  ========  =========  ==========================================
 
   .. [#] OutdoorTemperature choices are 47F, 17F, 5F, and one optional user-specified temperature less than 5F.
@@ -3384,6 +3385,7 @@ For air-source HVAC systems with detailed heating performance data, performance 
          If CapacityFractionOfNominal is used, the nominal value for the 47F datapoint must be 1.
   .. [#] CapacityDescription choices are "minimum", "nominal", and "maximum".
          See the table below for the allowed combinations of CapacityDescription and OutdoorTemperature.
+  .. [#] The nominal COP at 47F must be greater than 1.
   .. [#] The COP should not include power required for defrost cycling or drain pan heater operation.
 
 Allowed combinations of CapacityDescription and OutdoorTemperature for a given datapoint are:
