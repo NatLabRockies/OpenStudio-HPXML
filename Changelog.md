@@ -5,6 +5,7 @@ __Features__
 - BuildResidentialHPXML measure:
   - Improved error-checking.
   - Adds white siding options.
+- Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
 
