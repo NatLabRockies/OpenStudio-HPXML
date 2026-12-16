@@ -443,7 +443,7 @@ Building site information can be entered in ``/HPXML/Building/Site``.
   .. [#] If Longitude not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
   .. [#] If Elevation not provided, defaults according to the EPW weather file header.
   .. [#] If UTCOffset not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
-  .. [#] If DSTObserved not provided, defaults to false if StateCode is 'AZ' or 'HI' and no DST dates (see below) are provided, otherwise true.
+  .. [#] If DSTObserved not provided, defaults to false if StateCode is Arizona ('AZ'), Hawaii ('HI'), Puerto Rico ('PR'), US Virgin Islands ('VI'), Guam ('GU'), American Samoa ('AS'), or Northern Marianas Islands ('MP') and no DST dates (see below) are provided, otherwise true.
 
 If daylight saving time is observed, additional information can be specified in ``/HPXML/Building/Site/TimeZone/extension``.
 These inputs are not allowed if ``DSTObserved`` is false.
