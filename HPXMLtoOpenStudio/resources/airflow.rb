@@ -1790,21 +1790,27 @@ module Airflow
   def self.apply_dryer_exhaust(model, hpxml_header, vented_dryer, schedules_file, index, unavailable_periods)
     obj_name = "#{Constants::ObjectTypeClothesDryer} exhaust #{index}"
 
-    # Create schedule
+    # Create schedule and calculate the flow rate multiplier, assuming the dryer exhausts at its vented flow rate
+    # for 1 hr/day on average per the Building America House Simulation Protocols
     obj_sch = nil
     if not schedules_file.nil?
       obj_sch_name = SchedulesFile::Columns[:ClothesDryer].name
       obj_sch = schedules_file.create_schedule_file(model, col_name: obj_sch_name)
       full_load_hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: obj_sch_name)
+      if full_load_hrs == 0
+        cfm_mult = 0.0
+      else
+        cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
+      end
     end
     if obj_sch.nil?
       cd_weekday_sch = vented_dryer.weekday_fractions
       cd_weekend_sch = vented_dryer.weekend_fractions
       cd_monthly_sch = vented_dryer.monthly_multipliers
       obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', cd_weekday_sch, cd_weekend_sch, cd_monthly_sch, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: unavailable_periods)
+      cfm_mult = obj_sch.calc_design_level_from_daily_value(vented_dryer.usage_multiplier)
       obj_sch = obj_sch.schedule
       obj_sch_name = obj_sch.name.to_s
-      full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml_header.sim_calendar_year, obj_sch)
     end
 
     obj_sch_sensor = Model.add_ems_sensor(
@@ -1813,11 +1819,6 @@ module Airflow
       output_var_or_meter_name: 'Schedule Value',
       key_name: obj_sch_name
     )
-
-    return obj_sch_sensor, 0 if full_load_hrs == 0
-
-    # Assume standard dryer exhaust runs 1 hr/day per BA HSP
-    cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
 
     return obj_sch_sensor, cfm_mult
   end
