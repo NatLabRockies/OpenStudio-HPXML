@@ -1220,11 +1220,10 @@ If the dwelling unit has a vented crawlspace, additional information is entered 
   =================  ======  =====  =================  ========  ===================  ==========================
   Element            Type    Units  Constraints        Required  Default              Notes
   =================  ======  =====  =================  ========  ===================  ==========================
-  ``UnitofMeasure``  string         See [#fnd_units]_  No        SLA                  Units for ventilation rate
+  ``UnitofMeasure``  string         SLA                No        SLA                  Units for ventilation rate (specific leakage area)
   ``Value``          double         > 0 [#fnd_value]_  No        1/150 [#fnd_value]_  Value for ventilation rate
   =================  ======  =====  =================  ========  ===================  ==========================
 
-  .. [#fnd_units] UnitofMeasure only choice is "SLA" (specific leakage area).
   .. [#fnd_value] If there are multiple vented crawlspaces, they must all have the same value.
                   Default based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1>`_ for the Reference Home crawlspace.
 
@@ -1267,7 +1266,7 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
   ``Insulation/AssemblyEffectiveRValue``  double             F-ft2-hr/Btu      > 0                                   Yes                                                 Assembly R-value [#roof_rvalue]_
   ======================================  =================  ================  ====================================  ==================  ==============================  ==================================
 
-  .. [#roof_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space.
+  .. [#roof_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space.
   .. [#roof_intadj] InteriorAdjacentTo choices are "attic - vented", "attic - unvented", "conditioned space", or "garage".
                     See :ref:`hpxml_locations` for descriptions.
   .. [#roof_orient] Orientation choices are "northeast", "east", "southeast", "south", "southwest", "west", "northwest", or "north".
@@ -1322,7 +1321,7 @@ Each rim joist surface (i.e., the perimeter of floor joists typically found betw
   ``Insulation/AssemblyEffectiveRValue``  double             F-ft2-hr/Btu      > 0                                 Yes                                    Assembly R-value [#rim_rvalue]_
   ======================================  =================  ================  ==================================  =================  ==================  ==============================
 
-  .. [#rim_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
+  .. [#rim_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#rim_extadj] ExteriorAdjacentTo choices are "outside", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                    See :ref:`hpxml_locations` for descriptions.
   .. [#rim_intadj] InteriorAdjacentTo choices are "conditioned space", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", or "garage".
@@ -1364,7 +1363,7 @@ Each wall surface is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Wa
   ``Insulation/AssemblyEffectiveRValue``  double             F-ft2-hr/Btu      > 0                                  Yes                                      Assembly R-value [#wall_rvalue]_
   ======================================  =================  ================  ===================================  ==================  ===================  ====================================
 
-  .. [#wall_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
+  .. [#wall_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#wall_extadj] ExteriorAdjacentTo choices are "outside", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                     See :ref:`hpxml_locations` for descriptions.
   .. [#wall_intadj] InteriorAdjacentTo choices are "conditioned space", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", or "garage".
@@ -1409,7 +1408,7 @@ Any wall surface in contact with the ground is considered a foundation wall.
   ``Insulation/AssemblyEffectiveRValue``                          double             F-ft2-hr/Btu      > 0                                   See [#fwall_rvalue]_                        Assembly R-value
   ==============================================================  =================  ================  ====================================  ====================  ====================  ====================================
 
-  .. [#fwall_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
+  .. [#fwall_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#fwall_extadj] ExteriorAdjacentTo choices are "ground", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                      See :ref:`hpxml_locations` for descriptions.
                      Interior foundation walls (e.g., between basement and crawlspace) should **not** use "ground" even if the foundation wall has some contact with the ground due to the difference in below-grade depths of the two adjacent spaces.
@@ -1465,7 +1464,7 @@ Each floor/ceiling surface that is not in contact with the ground (Slab) nor adj
   ``Insulation/AssemblyEffectiveRValue``  double   F-ft2-hr/Btu  > 0                      Yes                                            Assembly R-value [#floor_rvalue]_
   ======================================  =======  ============  =======================  =======================  ====================  ============================
 
-  .. [#floor_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
+  .. [#floor_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#floor_extadj] ExteriorAdjacentTo choices are "outside", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", or "manufactured home underbelly".
                      See :ref:`hpxml_locations` for descriptions.
   .. [#floor_intadj] InteriorAdjacentTo choices are "conditioned space", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", or "garage".
@@ -1511,7 +1510,7 @@ Each space type that borders the ground (i.e., basement, crawlspace, garage, and
   ``extension/CarpetRValue``                                        double   F-ft2-hr/Btu  >= 0                     No                      See [#slab_carprval]_   Carpet R-value
   ================================================================  =======  ============  =======================  ======================  ======================  ===============================================================
 
-  .. [#slab_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space.
+  .. [#slab_space] AttachedToSpace only required if conditioned zones are specified (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space.
   .. [#slab_intadj] InteriorAdjacentTo choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", or "garage".
                     See :ref:`hpxml_locations` for descriptions.
   .. [#slab_thickness] If Thickness not provided, defaults to 0 when adjacent to crawlspace and 4 inches for all other cases.
@@ -2118,7 +2117,7 @@ Each electric resistance heating system is entered as a ``/HPXML/Building/Buildi
   ``extension/HeatingAutosizingLimit``                           double   Btu/hr  > 0                              No                        <none>                                  Heating autosizing capacity limit
   =============================================================  =======  ======  ===============================  ========================  ======================================  ==========
 
-  .. [#elecres_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#elecres_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#elecres_elecdist] ElectricDistribution choices are "baseboard", "radiant floor", or "radiant ceiling".
   .. [#elecres_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                          FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2153,7 +2152,7 @@ Each central furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/H
   ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                    No                     <none>                                  Heating autosizing capacity limit
   ============================================================  =======  ======  =====================================  =====================  ======================================  ================================================
 
-  .. [#furn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#furn_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#furn_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -2198,7 +2197,7 @@ Each wall furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC
   ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                               No                         <none>                                  Heating autosizing capacity limit
   ============================================================  =======  ======  ================================  =========================  ======================================  ================
 
-  .. [#wallfurn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#wallfurn_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#wallfurn_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#wallfurn_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                           FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2228,7 +2227,7 @@ Each floor furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVA
   ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                No                          <none>                                  Heating autosizing capacity limit
   ============================================================  =======  ======  =================================  ==========================  ======================================  ================
 
-  .. [#floorfurn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#floorfurn_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#floorfurn_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#floorfurn_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                            FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2260,7 +2259,7 @@ Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HV
   ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                      No                       <none>                                  Heating autosizing capacity limit
   ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
 
-  .. [#boiler_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#boiler_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#boiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                        If not provided, defaults based on the distribution system:
 
@@ -2309,7 +2308,7 @@ Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family
   ``extension/HeatingAutosizingLimit``                          double   Btu/hr       > 0                                        No                         <none>                    Heating autosizing capacity limit
   ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
 
-  .. [#shboiler_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#shboiler_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#shboiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
   .. [#shboiler_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop") or :ref:`hvac_distribution_air` (type: "fan coil").
                          If the shared boiler has "water loop" distribution, a :ref:`hvac_hp_water_loop` must also be specified.
@@ -2353,7 +2352,7 @@ Each stove is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPl
   ``extension/HeatingAutosizingLimit``                  double   Btu/hr  > 0                            No                      <none>                                  Heating autosizing capacity limit
   ====================================================  =======  ======  =============================  ======================  ======================================  ===================
 
-  .. [#stove_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#stove_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#stove_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#stove_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                        FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2383,7 +2382,7 @@ Each space heater is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC
   ``extension/HeatingAutosizingLimit``                        double   Btu/hr  > 0                               No                         <none>                                  Heating autosizing capacity limit
   ==========================================================  =======  ======  ================================  =========================  ======================================  ===================
 
-  .. [#spacehtr_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#spacehtr_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#spacehtr_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#spacehtr_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                           FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2414,7 +2413,7 @@ Instead of modeling fireplaces as serving a fraction of the heating load, firepl
   ``extension/HeatingAutosizingLimit``                      double   Btu/hr  > 0                                No                          <none>                                  Heating autosizing capacity limit
   ========================================================  =======  ======  =================================  ==========================  ======================================  ===================
 
-  .. [#fireplace_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#fireplace_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#fireplace_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#fireplace_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                            FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2468,7 +2467,7 @@ Each central air conditioner is entered as a ``/HPXML/Building/BuildingDetails/S
   ``extension/EquipmentType``                                 string           See [#cac_equiptype]_                 No                split system                            Used for SEER2 and EER2 conversions
   ==========================================================  =======  ======  ====================================  ================  ======================================  ===========================================================
 
-  .. [#cac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#cac_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#cac_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                     If not provided, defaults based on the distribution system:
 
@@ -2520,7 +2519,7 @@ Each room air conditioner is entered as a ``/HPXML/Building/BuildingDetails/Syst
   ``extension/CoolingAutosizingLimit``                      double  Btu/hr  > 0                                      No                   <none>                                  Cooling autosizing capacity limit
   ========================================================  ======  ======  =======================================  ===================  ======================================  ======================================
 
-  .. [#roomac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#roomac_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#roomac_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
                        If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_dse` with a DSE of 1.
   .. [#roomac_fraccool] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
@@ -2563,7 +2562,7 @@ Each packaged terminal air conditioner (PTAC) is entered as a ``/HPXML/Building/
   ``extension/CoolingAutosizingLimit``                      double  Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
   ========================================================  ======  ======  =====================================  =================  ======================================  ======================================
 
-  .. [#ptac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#ptac_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#ptac_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
                      If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_dse` with a DSE of 1.
   .. [#ptac_fraccool] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
@@ -2603,7 +2602,7 @@ Each evaporative cooler is entered as a ``/HPXML/Building/BuildingDetails/System
   ``extension/CoolingAutosizingLimit``   double  Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
   =====================================  ======  ======  =====================================  =================  ======================================  ==================================
 
-  .. [#evap_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#evap_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#evap_distsys] If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
   .. [#evap_fraccool] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
 
@@ -2639,7 +2638,7 @@ Each mini-split air conditioner is entered as a ``/HPXML/Building/BuildingDetail
   ``extension/CoolingAutosizingLimit``                        double   Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
   ==========================================================  =======  ======  =====================================  =================  ======================================  ===========================================================
 
-  .. [#msac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#msac_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#msac_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -2694,7 +2693,7 @@ Shared chillers are only allowed if ``ResidentialFacilityType`` is "single-famil
   ``extension/CoolingAutosizingLimit``               double   Btu/hr  > 0                                       No                        <none>   Cooling autosizing capacity limit
   =================================================  =======  ======  ========================================  ========================  =======  =========================================
 
-  .. [#chiller_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#chiller_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#chiller_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop") or :ref:`hvac_distribution_air` (type: "fan coil").
                         If the chiller has "water loop" distribution, a :ref:`hvac_hp_water_loop` must also be specified.
   .. [#chiller_fraccool] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
@@ -2728,7 +2727,7 @@ Shared cooling towers are only allowed if ``ResidentialFacilityType`` is "single
   ``extension/CoolingAutosizingLimit``   double   Btu/hr  > 0                                     No                  <none>   Cooling autosizing capacity limit
   =====================================  =======  ======  ======================================  ==================  =======  =========================================
 
-  .. [#tower_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#tower_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#tower_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "water loop").
                       A :ref:`hvac_hp_water_loop` must also be specified.
   .. [#tower_fraccool] The sum of all ``FractionCoolLoadServed`` (across all HVAC systems) must be less than or equal to 1.
@@ -2797,7 +2796,7 @@ Each air-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/Syst
   ``extension/EquipmentType``                                         string                   See [#ashp_equiptype]_                 No                 split system                            Used for SEER2, EER2, and HSPF2 conversions
   ==================================================================  =======  ==============  =====================================  =================  ======================================  =================================================
 
-  .. [#ashp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#ashp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#ashp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -2892,7 +2891,7 @@ Each ``HeatPump`` should represent a single outdoor unit, whether connected to o
   ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
   ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
 
-  .. [#mshp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#mshp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#mshp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -2972,7 +2971,7 @@ Each packaged terminal heat pump is entered as a ``/HPXML/Building/BuildingDetai
   ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
   ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
 
-  .. [#pthp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#pthp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#pthp_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
                      If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_dse` with a DSE of 1.
   .. [#pthp_htgcap17f] If neither HeatingCapacity17F nor extension/HeatingCapacityFraction17F provided, heating capacity fraction at 17F defaults to 0.626.
@@ -3024,7 +3023,7 @@ Each room air conditioner with reverse cycle is entered as a ``/HPXML/Building/B
   ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                      No                  <none>                                  Heating autosizing capacity limit
   ==================================================================  =======  ==============  =======================================  ==================  ======================================  ==============================================
 
-  .. [#rachp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#rachp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#rachp_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
                       If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_dse` with a DSE of 1.
   .. [#rachp_htgcap17f] If neither HeatingCapacity17F nor extension/HeatingCapacityFraction17F provided, heating capacity fraction at 17F defaults to 0.626.
@@ -3085,7 +3084,7 @@ Each ground-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/S
   ``extension/HeatingAutosizingLimit``            double   Btu/hr  > 0                                    No                      <none>                                  Heating autosizing capacity limit
   ==============================================  =======  ======  =====================================  ======================  ======================================  ==============================================
 
-  .. [#gshp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#gshp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#gshp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -3151,7 +3150,7 @@ Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetai
   ``extension/HeatingAutosizingLimit``            double  Btu/hr  > 0                                    No                   <none>                                  Heating autosizing capacity limit
   ==============================================  ======  ======  =====================================  ===================  ======================================  ======================================
 
-  .. [#wlhp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
+  .. [#wlhp_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#wlhp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
                      If not provided, defaults based on the distribution system:
 
@@ -3549,13 +3548,12 @@ Additional information is entered in each ``DuctLeakageMeasurement``.
   ================================  ======  =====  ==========================  ========  =======  =========================================================
   ``DuctLeakage/Units``             string         See [#airdist_units]_       Yes                Duct leakage units
   ``DuctLeakage/Value``             double         >= 0 [#airdist_leakvalue]_  Yes                Duct leakage value
-  ``DuctLeakage/TotalOrToOutside``  string         See [#airdist_totalout]_    Yes                Type of duct leakage (outside conditioned space vs total)
+  ``DuctLeakage/TotalOrToOutside``  string         to outside                  Yes                Type of duct leakage (outside conditioned space vs total)
   ================================  ======  =====  ==========================  ========  =======  =========================================================
 
   .. [#airdist_units] Units choices are "CFM25", "CFM50", or "Percent".
   .. [#airdist_leakvalue] Value also must be < 1 if Units is Percent.
                           If the HVAC system has no return ducts (e.g., a ducted evaporative cooler), use zero for the Value.
-  .. [#airdist_totalout] TotalOrToOutside only choice is "to outside".
 
 Additional information is entered in each ``Ducts``.
 
@@ -3914,15 +3912,14 @@ If pre-heating is specified for the shared system, additional information is ent
 
 If pre-cooling is specified for the shared system, additional information is entered in ``extension/PreCooling``.
 
-  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
-  Element                                         Type    Units  Constraints             Required  Default  Notes
-  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
-  ``Fuel``                                        string         See [#shvent_clgfuel]_  Yes                Pre-cooling equipment fuel type
-  ``AnnualCoolingEfficiency[Units="COP"]/Value``  double  W/W    > 0                     Yes                Pre-cooling equipment annual COP
-  ``FractionVentilationCoolLoadServed``           double  frac   >= 0, <= 1              Yes                Fraction of ventilation cooling load served by pre-cooling equipment
-  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
+  ==============================================  ======  =====  ===========  ========  =======  ====================================================================
+  Element                                         Type    Units  Constraints  Required  Default  Notes
+  ==============================================  ======  =====  ===========  ========  =======  ====================================================================
+  ``Fuel``                                        string         electricity  Yes                Pre-cooling equipment fuel type
+  ``AnnualCoolingEfficiency[Units="COP"]/Value``  double  W/W    > 0          Yes                Pre-cooling equipment annual COP
+  ``FractionVentilationCoolLoadServed``           double  frac   >= 0, <= 1   Yes                Fraction of ventilation cooling load served by pre-cooling equipment
+  ==============================================  ======  =====  ===========  ========  =======  ====================================================================
 
-  .. [#shvent_clgfuel] Fuel only choice is "electricity".
 
 HPXML Local Ventilation Fans
 ****************************
@@ -4780,7 +4777,7 @@ If not entered, the simulation will not include batteries.
   ``SystemIdentifier``                            id                                           Yes                                                  Unique identifier
   ``IsSharedSystem``                              boolean                                      No                        false                      Whether it serves multiple dwelling units
   ``Location``                                    string              See [#battery_loc]_      No                        See [#battery_loc]_        Location
-  ``BatteryType``                                 string              See [#battery_type]_     Yes                                                  Battery type
+  ``BatteryType``                                 string              Li-ion                   Yes                                                  Battery type
   ``NominalCapacity[Units="kWh" or "Ah"]/Value``  double   kWh or Ah  >= 0                     No                        See [#battery_nomcap]_     Nominal (total) capacity
   ``UsableCapacity[Units="kWh" or "Ah"]/Value``   double   kWh or Ah  >= 0, < NominalCapacity  No                        See [#battery_usablecap]_  Usable capacity
   ``RatedPowerOutput``                            double   W          >= 0                     No                        See [#battery_ratedpwr]_   Power output under non-peak conditions
@@ -4792,7 +4789,6 @@ If not entered, the simulation will not include batteries.
   .. [#battery_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "attic - vented", "attic - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", or "outside".
                     See :ref:`hpxml_locations` for descriptions.
                     If not provided, defaults to "garage" if a garage is present, otherwise "outside".
-  .. [#battery_type] BatteryType only choice is "Li-ion".
   .. [#battery_nomcap] If NominalCapacity not provided, defaults to UsableCapacity / 0.9 if UsableCapacity provided, else (RatedPowerOutput / 1000) / 0.5 if RatedPowerOutput provided, else 10 kWh.
   .. [#battery_usablecap] If UsableCapacity not provided, defaults to 0.9 * NominalCapacity.
   .. [#battery_ratedpwr] If RatedPowerOutput not provided, defaults to 0.5 * NominalCapacity * 1000.
@@ -5138,7 +5134,7 @@ If not entered, the simulation will not include a dehumidifier.
   ==============================================  ======  ==========  =============================  ========  =======  ========================================
   ``SystemIdentifier``                            id                                                 Yes                Unique identifier
   ``Type``                                        string              See [#dehum_type]_             Yes                Type of dehumidifier
-  ``Location``                                    string              See [#dehum_loc]_              Yes                Location of dehumidifier
+  ``Location``                                    string              conditioned space              Yes                Location of dehumidifier
   ``Capacity``                                    double  pints/day   > 0                            Yes                Dehumidification capacity
   ``IntegratedEnergyFactor`` or ``EnergyFactor``  double  liters/kWh  > 0                            Yes                Rated efficiency
   ``DehumidistatSetpoint``                        double  frac        >= 0, <= 1 [#dehum_setpoint]_  Yes                Relative humidity setpoint
@@ -5146,7 +5142,6 @@ If not entered, the simulation will not include a dehumidifier.
   ==============================================  ======  ==========  =============================  ========  =======  ========================================
 
   .. [#dehum_type] Type choices are "portable" or "whole-home".
-  .. [#dehum_loc] Location only choice is "conditioned space".
   .. [#dehum_setpoint] If multiple dehumidifiers are entered, they must all have the same setpoint or an error will be generated.
   .. [#dehum_fracload] The sum of all ``FractionDehumidificationLoadServed`` (across all Dehumidifiers) must be less than or equal to 1.
 
