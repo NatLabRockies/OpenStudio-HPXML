@@ -344,7 +344,6 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     create_global_ems_sensors(model, spaces, hpxml_bldg)
 
     # Geometry & Enclosure
-    Geometry.apply_foundation_and_walls_top(hpxml_bldg, hpxml.header)
     Geometry.apply_roofs(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_walls(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_rim_joists(runner, model, spaces, hpxml_bldg, hpxml.header)
@@ -408,6 +407,9 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
 
     # Store the fraction of windows operable before we collapse surfaces
     hpxml_bldg.additional_properties.initial_frac_windows_operable = hpxml_bldg.fraction_of_windows_operable()
+
+    # Calculate foundation/walls top before we collapse surfaces (which may average foundation wall depths)
+    Geometry.apply_foundation_and_walls_top(hpxml_bldg, hpxml_header)
 
     # Make adjustments for modeling purposes
     hpxml_bldg.collapse_enclosure_surfaces() # Speeds up simulation
