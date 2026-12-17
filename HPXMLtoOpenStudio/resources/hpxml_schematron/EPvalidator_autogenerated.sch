@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): ee49212f94aa08ad7889cde59c62ae41edf5992a58ceba033b5990667401a428 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): a80f562f1df64d0c70c46e0f620baf4f601998b3b3f75e7e1476290636511b04 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -793,7 +793,7 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure[*/*[h:InteriorAdjacentTo=&quot;conditioned space&quot;]]">
       <sch:assert role="ERROR" test="count(h:Roofs/h:Roof[h:InteriorAdjacentTo=&quot;conditioned space&quot;]) + count(h:Floors/h:Floor[h:InteriorAdjacentTo=&quot;conditioned space&quot; and (h:ExteriorAdjacentTo=&quot;attic - vented&quot; or h:ExteriorAdjacentTo=&quot;attic - unvented&quot; or ((h:ExteriorAdjacentTo=&quot;other housing unit&quot; or h:ExteriorAdjacentTo=&quot;other heated space&quot; or h:ExteriorAdjacentTo=&quot;other multifamily buffer space&quot; or h:ExteriorAdjacentTo=&quot;other non-freezing space&quot;) and h:FloorOrCeiling=&quot;ceiling&quot;))]) + count(h:Floors[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;]]/h:Floor[h:SystemIdentifier/@sameas]) &gt;= 1">There must be at least one ceiling or roof adjacent to conditioned space.</sch:assert>
       <sch:assert role="ERROR" test="count(h:Walls/h:Wall[h:InteriorAdjacentTo=&quot;conditioned space&quot; and h:ExteriorAdjacentTo=&quot;outside&quot;]) + count(h:Walls[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;]]/h:Wall[h:SystemIdentifier/@sameas]) &gt;= 1">There must be at least one exterior wall adjacent to conditioned space.</sch:assert>
-      <sch:assert role="ERROR" test="count(h:Slabs/h:Slab[contains(h:InteriorAdjacentTo, &quot;conditioned&quot;)]) + count(h:Floors/h:Floor[h:InteriorAdjacentTo=&quot;conditioned space&quot; and not(h:ExteriorAdjacentTo=&quot;attic - vented&quot; or h:ExteriorAdjacentTo=&quot;attic - unvented&quot; or ((h:ExteriorAdjacentTo=&quot;other housing unit&quot; or h:ExteriorAdjacentTo=&quot;other heated space&quot; or h:ExteriorAdjacentTo=&quot;other multifamily buffer space&quot; or h:ExteriorAdjacentTo=&quot;other non-freezing space&quot;) and h:FloorOrCeiling=&quot;ceiling&quot;))]) + count(h:Floors[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;]]/h:Floor[h:SystemIdentifier/@sameas]) &gt;= 1">There must be at least one floor or slab adjacent to conditioned space.</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Slabs/h:Slab[(h:InteriorAdjacentTo=&quot;conditioned space&quot; or h:InteriorAdjacentTo=&quot;basement - conditioned&quot;)]) + count(h:Floors/h:Floor[h:InteriorAdjacentTo=&quot;conditioned space&quot; and not(h:ExteriorAdjacentTo=&quot;attic - vented&quot; or h:ExteriorAdjacentTo=&quot;attic - unvented&quot; or ((h:ExteriorAdjacentTo=&quot;other housing unit&quot; or h:ExteriorAdjacentTo=&quot;other heated space&quot; or h:ExteriorAdjacentTo=&quot;other multifamily buffer space&quot; or h:ExteriorAdjacentTo=&quot;other non-freezing space&quot;) and h:FloorOrCeiling=&quot;ceiling&quot;))]) + count(h:Floors[/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;]]/h:Floor[h:SystemIdentifier/@sameas]) &gt;= 1">There must be at least one floor or slab adjacent to conditioned space.</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
@@ -1917,7 +1917,7 @@
   </sch:pattern>
   <sch:pattern>
     <sch:title>[Merged 20]</sch:title>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Enclosure/*/*[contains(h:InteriorAdjacentTo, &quot;conditioned&quot;) and (not(h:ExteriorAdjacentTo) or h:ExteriorAdjacentTo!=&quot;other housing unit&quot;)]">
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Enclosure/*/*[(h:InteriorAdjacentTo=&quot;conditioned space&quot; or h:InteriorAdjacentTo=&quot;basement - conditioned&quot;) and (not(h:ExteriorAdjacentTo) or h:ExteriorAdjacentTo!=&quot;other housing unit&quot;)]">
       <sch:assert role="ERROR" test="count(h:AttachedToSpace) = 1">Expected AttachedToSpace for a surface adjacent to conditioned space if there is a Zone[ZoneType="conditioned"]</sch:assert>
     </sch:rule>
   </sch:pattern>
