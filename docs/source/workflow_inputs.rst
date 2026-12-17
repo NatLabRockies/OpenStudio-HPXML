@@ -17,17 +17,17 @@ HPXML Simulation Control
 
 EnergyPlus simulation controls are entered in ``/HPXML/SoftwareInfo/extension/SimulationControl``.
 
-  ====================================  ========  =======  ===============================  ========  ===========================================  =====================================
-  Element                               Type      Units    Constraints                      Required  Default                                      Notes
-  ====================================  ========  =======  ===============================  ========  ===========================================  =====================================
-  ``Timestep``                          integer   minutes  See [#simctl_timestep]_          No        60 (1 hour)                                  Timestep
-  ``BeginMonth``                        integer            >= 1, <= 12 [#simctl_beginmon]_  No        1 (January)                                  Run period start date
-  ``BeginDayOfMonth``                   integer            >= 1, <= 31                      No        1                                            Run period start date
-  ``EndMonth``                          integer            >= 1, <= 12                      No        12 (December)                                Run period end date
-  ``EndDayOfMonth``                     integer            >= 1, <= 31                      No        31                                           Run period end date
-  ``CalendarYear``                      integer            >= 1600 [#simctl_calyear]_       No        2007 (for TMY weather) [#simctl_calyear]_    Calendar year (for start day of week)
-  ``AdvancedResearchFeatures``          element                                             No        <none>                                       Features used for advanced research modeling
-  ====================================  ========  =======  ===============================  ========  ===========================================  =====================================
+  ============================  =======  =======  ===============================  ========  =========================================  =====================================
+  Element                       Type     Units    Constraints                      Required  Default                                    Notes
+  ============================  =======  =======  ===============================  ========  =========================================  =====================================
+  ``Timestep``                  integer  minutes  See [#simctl_timestep]_          No        60 (1 hour)                                Timestep
+  ``BeginMonth``                integer           >= 1, <= 12 [#simctl_beginmon]_  No        1 (January)                                Run period start date
+  ``BeginDayOfMonth``           integer           >= 1, <= 31                      No        1                                          Run period start date
+  ``EndMonth``                  integer           >= 1, <= 12                      No        12 (December)                              Run period end date
+  ``EndDayOfMonth``             integer           >= 1, <= 31                      No        31                                         Run period end date
+  ``CalendarYear``              integer           >= 1600 [#simctl_calyear]_       No        2007 (for TMY weather) [#simctl_calyear]_  Calendar year (for start day of week)
+  ``AdvancedResearchFeatures``  element                                            No        <none>                                     Features used for advanced research modeling
+  ============================  =======  =======  ===============================  ========  =========================================  =====================================
 
   .. [#simctl_timestep] Timestep choices are 60, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, and 1.
                         Choice of timestep can have a significant impact on the speed of the EnergyPlus simulation.
@@ -40,16 +40,16 @@ To enable advanced research features, additional information is entered in ``/HP
 
 These features may require shorter timesteps, allow more sophisticated simulation control, and/or impact simulation runtime.
 
-  =============================================  ========  =======  ========================  ========  ========================  ========================================================
-  Element                                        Type      Units    Constraints               Required  Default                   Notes
-  =============================================  ========  =======  ========================  ========  ========================  ========================================================
-  ``TemperatureCapacitanceMultiplier``           double             > 0                       No        7.0 [#simctl_capmult]_    Multiplier on air heat capacitance
-  ``OnOffThermostatDeadbandTemperature``         double    F        > 0 [#simctl_deadband]_   No        <none>                    Temperature difference between cut-in and cut-out temperature for HVAC operation
-  ``LatentDegradationModel/Enabled``             boolean                                      No        false                     Whether to use the latent degradation model for cooling systems [#simctl_enabled]_
-  ``LatentDegradationModel/HVACBlowerOffDelay``  double    sec      >= 0                      No        See [#simctl_bloweroff]_  HVAC blower-off delay when using the latent degradation model
-  ``HeatPumpBackupCapacityIncrement``            double    Btu/hr   > 0 [#simctl_bkupincr]_   No        <none>                    Capacity increment of multi-stage heat pump backup systems
-  ``GroundToAirHeatPumpModelType``               string             See [#simctl_gshpmodel]_  No        standard                  Ground-to-air heat pump system model type
-  =============================================  ========  =======  ========================  ========  ========================  ========================================================
+  =============================================  =======  ======  ========================  ========  ========================  ========================================================
+  Element                                        Type     Units   Constraints               Required  Default                   Notes
+  =============================================  =======  ======  ========================  ========  ========================  ========================================================
+  ``TemperatureCapacitanceMultiplier``           double           > 0                       No        7.0 [#simctl_capmult]_    Multiplier on air heat capacitance
+  ``OnOffThermostatDeadbandTemperature``         double   F       > 0 [#simctl_deadband]_   No        <none>                    Temperature difference between cut-in and cut-out temperature for HVAC operation
+  ``LatentDegradationModel/Enabled``             boolean                                    No        false                     Whether to use the latent degradation model for cooling systems [#simctl_enabled]_
+  ``LatentDegradationModel/HVACBlowerOffDelay``  double   sec     >= 0                      No        See [#simctl_bloweroff]_  HVAC blower-off delay when using the latent degradation model
+  ``HeatPumpBackupCapacityIncrement``            double   Btu/hr  > 0 [#simctl_bkupincr]_   No        <none>                    Capacity increment of multi-stage heat pump backup systems
+  ``GroundToAirHeatPumpModelType``               string           See [#simctl_gshpmodel]_  No        standard                  Ground-to-air heat pump system model type
+  =============================================  =======  ======  ========================  ========  ========================  ========================================================
 
   .. [#simctl_capmult] TemperatureCapacitanceMultiplier affects the transient calculation of indoor air temperatures.
                        Values greater than 1.0 have the effect of smoothing or damping the rate of change in the indoor air temperature from timestep to timestep.
@@ -83,13 +83,13 @@ HPXML Emissions Scenarios
 One or more emissions scenarios can be entered as an ``/HPXML/SoftwareInfo/extension/EmissionsScenarios/EmissionsScenario``.
 If not entered, emissions will not be calculated.
 
-  ================================  ========  =====  =================  ===================  ========  ========================================================
-  Element                           Type      Units  Constraints        Required             Default   Notes
-  ================================  ========  =====  =================  ===================  ========  ========================================================
-  ``Name``                          string                              Yes                            Name of the scenario (which shows up in the output file)
-  ``EmissionsType``                 string           See [#emis_type]_  Yes                            Type of emissions (e.g., CO2e)
-  ``EmissionsFactor``               element                             See [#emis_factor]_            Emissions factor(s) for a given fuel type; multiple are allowed
-  ================================  ========  =====  =================  ===================  ========  ========================================================
+  ===================  =======  =====  =================  ===================  =======  ========================================================
+  Element              Type     Units  Constraints        Required             Default  Notes
+  ===================  =======  =====  =================  ===================  =======  ========================================================
+  ``Name``             string                             Yes                           Name of the scenario (which shows up in the output file)
+  ``EmissionsType``    string          See [#emis_type]_  Yes                           Type of emissions (e.g., CO2e)
+  ``EmissionsFactor``  element                            See [#emis_factor]_           Emissions factor(s) for a given fuel type; multiple are allowed
+  ===================  =======  =====  =================  ===================  =======  ========================================================
 
   .. [#emis_type] EmissionsType can be anything. But if certain values are provided (e.g., "CO2e"), then some emissions factors can be defaulted as described further below.
   .. [#emis_factor] EmissionsFactor is required for electricity and optional for all non-electric fuel types.
@@ -101,13 +101,13 @@ Electricity Emissions
 
 For each scenario, electricity emissions factors must be entered as an ``/HPXML/SoftwareInfo/extension/EmissionsScenarios/EmissionsScenario/EmissionsFactor``.
 
-  =================================  ================  =====  ======================  ========  ========  ============================================================
-  Element                            Type              Units  Constraints             Required  Default   Notes
-  =================================  ================  =====  ======================  ========  ========  ============================================================
-  ``FuelType``                       string                   electricity             Yes                 Emissions factor fuel type
-  ``Units``                          string                   See [#elecemis_units]_  Yes                 Emissions factor units
-  ``Value`` or ``ScheduleFilePath``  double or string         See [#elecemis_value]_  Yes                 Emissions factor annual value or schedule file with hourly values
-  =================================  ================  =====  ======================  ========  ========  ============================================================
+  =================================  ================  =====  ======================  ========  =======  ============================================================
+  Element                            Type              Units  Constraints             Required  Default  Notes
+  =================================  ================  =====  ======================  ========  =======  ============================================================
+  ``FuelType``                       string                   electricity             Yes                Emissions factor fuel type
+  ``Units``                          string                   See [#elecemis_units]_  Yes                Emissions factor units
+  ``Value`` or ``ScheduleFilePath``  double or string         See [#elecemis_value]_  Yes                Emissions factor annual value or schedule file with hourly values
+  =================================  ================  =====  ======================  ========  =======  ============================================================
 
   .. [#elecemis_units] Units choices are "lb/MWh" and "kg/MWh".
   .. [#elecemis_value] ScheduleFilePath must point to a CSV file with 8760 numeric hourly values.
@@ -115,25 +115,25 @@ For each scenario, electricity emissions factors must be entered as an ``/HPXML/
 
 If an electricity schedule file is used, additional information can be entered in the ``/HPXML/SoftwareInfo/extension/EmissionsScenarios/EmissionsScenario/EmissionsFactor``.
 
-  =================================  ================  =====  ===========  ========  ========  ==============================================
-  Element                            Type              Units  Constraints  Required  Default   Notes
-  =================================  ================  =====  ===========  ========  ========  ==============================================
-  ``NumberofHeaderRows``             integer           #      >= 0         No        0         Number of header rows in the schedule file
-  ``ColumnNumber``                   integer           #      >= 1         No        1         Column number of the data in the schedule file
-  =================================  ================  =====  ===========  ========  ========  ==============================================
+  ======================  =======  =====  ===========  ========  =======  ==============================================
+  Element                 Type     Units  Constraints  Required  Default  Notes
+  ======================  =======  =====  ===========  ========  =======  ==============================================
+  ``NumberofHeaderRows``  integer  #      >= 0         No        0        Number of header rows in the schedule file
+  ``ColumnNumber``        integer  #      >= 1         No        1        Column number of the data in the schedule file
+  ======================  =======  =====  ===========  ========  =======  ==============================================
 
 Fuel Emissions
 ~~~~~~~~~~~~~~
 
 For each scenario, fuel emissions factors can be optionally entered as an ``/HPXML/SoftwareInfo/extension/EmissionsScenarios/EmissionsScenario/EmissionsFactor``.
 
-  ================================  ========  =====  =========================  ========  ========  =============================
-  Element                           Type      Units  Constraints                Required  Default   Notes
-  ================================  ========  =====  =========================  ========  ========  =============================
-  ``FuelType``                      string           See [#fuelemis_fueltype]_  Yes                 Emissions factor fuel type
-  ``Units``                         string           See [#fuelemis_units]_     Yes                 Emissions factor units
-  ``Value``                         double                                      Yes                 Emissions factor annual value
-  ================================  ========  =====  =========================  ========  ========  =============================
+  ============  ======  =====  =========================  ========  =======  =============================
+  Element       Type    Units  Constraints                Required  Default  Notes
+  ============  ======  =====  =========================  ========  =======  =============================
+  ``FuelType``  string         See [#fuelemis_fueltype]_  Yes                Emissions factor fuel type
+  ``Units``     string         See [#fuelemis_units]_     Yes                Emissions factor units
+  ``Value``     double                                    Yes                Emissions factor annual value
+  ============  ======  =====  =========================  ========  =======  =============================
 
   .. [#fuelemis_fueltype] FuelType choices are "natural gas", "propane", "fuel oil", "coal", "wood", and "wood pellets".
   .. [#fuelemis_units] Units choices are "lb/MBtu" and "kg/MBtu" (million Btu).
@@ -166,13 +166,13 @@ HPXML Utility Bill Scenarios
 One or more utility bill scenarios can be entered as an ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario``.
 If not entered, utility bills will not be calculated.
 
-  ================================  ========  =====  ===========  ========  ========  ========================================================
-  Element                           Type      Units  Constraints  Required  Default   Notes
-  ================================  ========  =====  ===========  ========  ========  ========================================================
-  ``Name``                          string                        Yes                 Name of the scenario (which shows up in the output file)
-  ``UtilityRate``                   element                       No                  Utility rate(s) for a given fuel type; multiple are allowed
-  ``PVCompensation``                element                       No                  PV compensation information
-  ================================  ========  =====  ===========  ========  ========  ========================================================
+  ==================  =======  =====  ===========  ========  =======  ========================================================
+  Element             Type     Units  Constraints  Required  Default  Notes
+  ==================  =======  =====  ===========  ========  =======  ========================================================
+  ``Name``            string                       Yes                Name of the scenario (which shows up in the output file)
+  ``UtilityRate``     element                      No                 Utility rate(s) for a given fuel type; multiple are allowed
+  ``PVCompensation``  element                      No                 PV compensation information
+  ==================  =======  =====  ===========  ========  =======  ========================================================
 
 See :ref:`bill_outputs` for a description of how the calculated utility bills appear in the output files.
 
@@ -188,13 +188,13 @@ Electricity rates can be entered using Simple inputs or Detailed inputs.
 
 For simple utility rate structures, inputs can be entered using a fixed charge and a marginal rate.
 
-  ================================  ========  =======  ===========  ========  =========================  ====================
-  Element                           Type      Units    Constraints  Required  Default                    Notes
-  ================================  ========  =======  ===========  ========  =========================  ====================
-  ``FuelType``                      string             electricity  Yes                                  Fuel type
-  ``FixedCharge``                   double    $/month  >= 0         No        12.0                       Monthly fixed charge [#elecrate_fixedchg]_
-  ``MarginalRate``                  double    $/kWh    >= 0         No        See [#elecrate_marginal]_  Marginal flat rate
-  ================================  ========  =======  ===========  ========  =========================  ====================
+  ================  ======  =======  ===========  ========  =========================  ====================
+  Element           Type    Units    Constraints  Required  Default                    Notes
+  ================  ======  =======  ===========  ========  =========================  ====================
+  ``FuelType``      string           electricity  Yes                                  Fuel type
+  ``FixedCharge``   double  $/month  >= 0         No        12.0                       Monthly fixed charge [#elecrate_fixedchg]_
+  ``MarginalRate``  double  $/kWh    >= 0         No        See [#elecrate_marginal]_  Marginal flat rate
+  ================  ======  =======  ===========  ========  =========================  ====================
 
   .. [#elecrate_fixedchg] If running :ref:`bldg_type_whole_mf_buildings`, the fixed charge will apply to every dwelling unit in the building.
   .. [#elecrate_marginal] If MarginalRate not provided, it defaults to state-level value based on EIA SEDS data, available at ``ReportUtilityBills/resources/simple_rates/eia_fuel_rates_by_state.csv``.
@@ -203,12 +203,12 @@ For simple utility rate structures, inputs can be entered using a fixed charge a
 
 For detailed utility rate structures, inputs can be entered using a tariff JSON file.
 
-  ================================  ========  =======  ===========  ========  ========  =============================
-  Element                           Type      Units    Constraints  Required  Default   Notes
-  ================================  ========  =======  ===========  ========  ========  =============================
-  ``FuelType``                      string             electricity  Yes                 Fuel type
-  ``TariffFilePath``                string                          Yes                 Path to tariff JSON file [#elecrate_tariff]_
-  ================================  ========  =======  ===========  ========  ========  =============================
+  ==================  ======  =====  ===========  ========  =======  =============================
+  Element             Type    Units  Constraints  Required  Default  Notes
+  ==================  ======  =====  ===========  ========  =======  =============================
+  ``FuelType``        string         electricity  Yes                Fuel type
+  ``TariffFilePath``  string                      Yes                Path to tariff JSON file [#elecrate_tariff]_
+  ==================  ======  =====  ===========  ========  =======  =============================
 
   .. [#elecrate_tariff] TariffFilePath must point to a JSON file with utility rate structure information.
                         Tariff files can describe flat, tiered, time-of-use, tiered time-of-use, or real-time pricing rates.
@@ -223,13 +223,13 @@ Fuel Rates
 
 For each scenario, fuel rates can be optionally entered as an ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario/UtilityRate``.
 
-  ================================  ========  =========================  =========================  ========  ===========================  ====================
-  Element                           Type      Units                      Constraints                Required  Default                      Notes
-  ================================  ========  =========================  =========================  ========  ===========================  ====================
-  ``FuelType``                      string                               See [#fuelrate_fueltype]_  Yes                                    Fuel type
-  ``FixedCharge``                   double    $/month                    >= 0                       No        See [#fuelrate_fixedchg]_    Monthly fixed charge
-  ``MarginalRate``                  double    See [#fuelrate_marginal]_  >= 0                       No        See [#fuelrate_marginal]_    Marginal flat rate
-  ================================  ========  =========================  =========================  ========  ===========================  ====================
+  ================  ======  =========================  =========================  ========  =========================  ====================
+  Element           Type    Units                      Constraints                Required  Default                    Notes
+  ================  ======  =========================  =========================  ========  =========================  ====================
+  ``FuelType``      string                             See [#fuelrate_fueltype]_  Yes                                  Fuel type
+  ``FixedCharge``   double  $/month                    >= 0                       No        See [#fuelrate_fixedchg]_  Monthly fixed charge
+  ``MarginalRate``  double  See [#fuelrate_marginal]_  >= 0                       No        See [#fuelrate_marginal]_  Marginal flat rate
+  ================  ======  =========================  =========================  ========  =========================  ====================
 
   .. [#fuelrate_fueltype] FuelType choices are "natural gas", "propane", "fuel oil", "coal", "wood", and "wood pellets".
   .. [#fuelrate_fixedchg] FixedCharge defaults to $12/month for natural gas and $0/month for other fuels.
@@ -242,23 +242,23 @@ PV Compensation
 For each scenario, PV compensation information can be optionally entered in ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario/PVCompensation``.
 If PVCompensation is not entered, net-metering (with the default values below) is assumed.
 
-  =============================================================  ========  =======  ===========  ========  ==============  ==============================
-  Element                                                        Type      Units    Constraints  Required  Default         Notes
-  =============================================================  ========  =======  ===========  ========  ==============  ==============================
-  ``CompensationType[NetMetering | FeedInTariff]``               element                         Yes                       PV compensation type
-  ``MonthlyGridConnectionFee[Units="$/kW" or "$"]/Value``        double                          No        0               PV monthly grid connection fee
-  =============================================================  ========  =======  ===========  ========  ==============  ==============================
+  =======================================================  =======  =====  ===========  ========  =======  ==============================
+  Element                                                  Type     Units  Constraints  Required  Default  Notes
+  =======================================================  =======  =====  ===========  ========  =======  ==============================
+  ``CompensationType[NetMetering | FeedInTariff]``         element                      Yes                PV compensation type
+  ``MonthlyGridConnectionFee[Units="$/kW" or "$"]/Value``  double                       No        0        PV monthly grid connection fee
+  =======================================================  =======  =====  ===========  ========  =======  ==============================
 
 **Net-Metering**
 
 If the PV compensation type is net-metering, additional information can be entered in ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario/PVCompensation/CompensationType/NetMetering``.
 
-  ================================  ========  =======  =======================  ======================  ==============  =============================================================
-  Element                           Type      Units    Constraints              Required                Default         Notes
-  ================================  ========  =======  =======================  ======================  ==============  =============================================================
-  ``AnnualExcessSellbackRateType``  string             See [#pvcomp_selltype]_  No                      User-Specified  Net metering annual excess sellback rate type
-  ``AnnualExcessSellbackRate``      double    $/kWh    >= 0                     No [#pvcomp_sellrate]_  0.03            User-specified net metering annual excess sellback rate
-  ================================  ========  =======  =======================  ======================  ==============  =============================================================
+  ================================  ======  =====  =======================  ======================  ==============  =======================================================
+  Element                           Type    Units  Constraints              Required                Default         Notes
+  ================================  ======  =====  =======================  ======================  ==============  =======================================================
+  ``AnnualExcessSellbackRateType``  string         See [#pvcomp_selltype]_  No                      User-Specified  Net metering annual excess sellback rate type
+  ``AnnualExcessSellbackRate``      double  $/kWh  >= 0                     No [#pvcomp_sellrate]_  0.03            User-specified net metering annual excess sellback rate
+  ================================  ======  =====  =======================  ======================  ==============  =======================================================
 
   .. [#pvcomp_selltype] AnnualExcessSellbackRateType choices are "User-Specified" and "Retail Electricity Cost".
                         When annual PV production exceeds the annual building electricity consumption, this rate, which is often significantly below the retail rate, determines the value of the excess electricity sold back to the utility.
@@ -270,11 +270,11 @@ If the PV compensation type is net-metering, additional information can be enter
 
 If the PV compensation type is feed-in tariff, additional information can be entered in ``/HPXML/SoftwareInfo/extension/UtilityBillScenarios/UtilityBillScenario/PVCompensation/CompensationType/FeedInTariff``.
 
-  ============================  ========  =======  ===========  ========  ==============  ========================
-  Element                       Type      Units    Constraints  Required  Default         Notes
-  ============================  ========  =======  ===========  ========  ==============  ========================
-  ``FeedInTariffRate``          double    $/kWh    >= 0         No        0.12            Feed-in tariff rate [#pvcomp_feedin]_
-  ============================  ========  =======  ===========  ========  ==============  ========================
+  ====================  ======  =====  ===========  ========  =======  ========================
+  Element               Type    Units  Constraints  Required  Default  Notes
+  ====================  ======  =====  ===========  ========  =======  ========================
+  ``FeedInTariffRate``  double  $/kWh  >= 0         No        0.12     Feed-in tariff rate [#pvcomp_feedin]_
+  ====================  ======  =====  ===========  ========  =======  ========================
 
   .. [#pvcomp_feedin] FeedInTariffRate applies to full (not excess) PV production.
                       Some utilities/regions may have a feed-in tariff policy where compensation occurs for *excess* PV production (i.e., PV-generated electricity sent to the grid that is not immediately consumed by the building), rather than *full* PV production.
@@ -286,18 +286,18 @@ HPXML Unavailable Periods
 One or more unavailable periods (e.g., vacancies, power outages) can be entered as an ``/HPXML/SoftwareInfo/extension/UnavailablePeriods/UnavailablePeriod``.
 If not entered, the simulation will not include unavailable periods.
 
-  ====================================  ========  =======  =======================  ========  ================  ===========
-  Element                               Type      Units    Constraints              Required  Default           Notes
-  ====================================  ========  =======  =======================  ========  ================  ===========
-  ``ColumnName``                        string                                      Yes                         Column name associated with unavailable_periods.csv below
-  ``BeginMonth``                        integer            >= 1, <= 12              Yes                         Begin month
-  ``BeginDayOfMonth``                   integer            >= 1, <= 31              Yes                         Begin day
-  ``BeginHourOfDay``                    integer            >= 0, <= 23              No        0                 Begin hour [#unavail_beginhour]_
-  ``EndMonth``                          integer            >= 1, <= 12              Yes                         End month
-  ``EndDayOfMonth``                     integer            >= 1, <= 31              Yes                         End day
-  ``EndHourOfDay``                      integer            >= 1, <= 24              No        24                End hour [#unavail_endhour]_
-  ``NaturalVentilation``                string             See [#unavail_natvent]_  No        regular schedule  Natural ventilation availability
-  ====================================  ========  =======  =======================  ========  ================  ===========
+  ======================  =======  =====  =======================  ========  ================  ===========
+  Element                 Type     Units  Constraints              Required  Default           Notes
+  ======================  =======  =====  =======================  ========  ================  ===========
+  ``ColumnName``          string                                   Yes                         Column name associated with unavailable_periods.csv below
+  ``BeginMonth``          integer         >= 1, <= 12              Yes                         Begin month
+  ``BeginDayOfMonth``     integer         >= 1, <= 31              Yes                         Begin day
+  ``BeginHourOfDay``      integer         >= 0, <= 23              No        0                 Begin hour [#unavail_beginhour]_
+  ``EndMonth``            integer         >= 1, <= 12              Yes                         End month
+  ``EndDayOfMonth``       integer         >= 1, <= 31              Yes                         End day
+  ``EndHourOfDay``        integer         >= 1, <= 24              No        24                End hour [#unavail_endhour]_
+  ``NaturalVentilation``  string          See [#unavail_natvent]_  No        regular schedule  Natural ventilation availability
+  ======================  =======  =====  =======================  ========  ================  ===========
 
   .. [#unavail_beginhour] The hour when the unavailable period begins (i.e., hour 0 = 12am, hour 23 = 11pm).
   .. [#unavail_endhour] The hour when the unavailable period ends (i.e., hour 1 = 1am, hour 24 = 12am midnight of next day).
@@ -324,11 +324,11 @@ If not entered, electric panel loads will not be calculated.
 Load calculations are only performed (and reported) for dwelling units that have an electric panel defined; see :ref:`hpxml_electric_panels`.
 These calculations are currently considered experimental research features.
 
-  ====================================  ========  =======  ======================  ========  ================  ===========
-  Element                               Type      Units    Constraints             Required  Default           Notes
-  ====================================  ========  =======  ======================  ========  ================  ===========
-  ``Type``                              string             See [#panelcalc_type]_  Yes                         Electric panel calculation vintage/method; multiple are allowed
-  ====================================  ========  =======  ======================  ========  ================  ===========
+  ========  ======  =====  ======================  ========  =======  ===========
+  Element   Type    Units  Constraints             Required  Default  Notes
+  ========  ======  =====  ======================  ========  =======  ===========
+  ``Type``  string         See [#panelcalc_type]_  Yes                Electric panel calculation vintage/method; multiple are allowed
+  ========  ======  =====  ======================  ========  =======  ===========
 
   .. [#panelcalc_type] Type choices are "2023 Existing Dwelling Load-Based" and "2023 Existing Dwelling Meter-Based", and are described as follows:
 
@@ -342,11 +342,11 @@ See :ref:`panel_outputs` for descriptions of how calculated loads appear in the 
 
 The electric panel baseline peak power is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/extension``.
 
-  ====================================  ========  =======  ================  ==========================  ================  ===========
-  Element                               Type      Units    Constraints       Required                    Default           Notes
-  ====================================  ========  =======  ================  ==========================  ================  ===========
-  ``ElectricPanelBaselinePeakPower``    double    W        > 0               See [#panelcalc_basepeak]_                    Used for meter-based load calculations
-  ====================================  ========  =======  ================  ==========================  ================  ===========
+  ==================================  ======  =====  ===========  ==========================  =======  ===========
+  Element                             Type    Units  Constraints  Required                    Default  Notes
+  ==================================  ======  =====  ===========  ==========================  =======  ===========
+  ``ElectricPanelBaselinePeakPower``  double  W      > 0          See [#panelcalc_basepeak]_           Used for meter-based load calculations
+  ==================================  ======  =====  ===========  ==========================  =======  ===========
 
   .. [#panelcalc_basepeak] ElectricPanelBaselinePeakPower is required if a meter-based load calculation type is specified and the dwelling unit has an electric panel.
 
@@ -359,11 +359,11 @@ OpenStudio-HPXML can be used to model either individual residential :ref:`bldg_t
 
 In either case, each residential dwelling unit is entered as a ``/HPXML/Building``.
 
-  =========================  ======  =======  ===========  ========  =======  ==============================================
-  Element                    Type    Units    Constraints  Required  Default  Notes
-  =========================  ======  =======  ===========  ========  =======  ==============================================
-  ``BuildingID``             id                            Yes                Unique identifier
-  =========================  ======  =======  ===========  ========  =======  ==============================================
+  ==============  ====  =====  ===========  ========  =======  =================
+  Element         Type  Units  Constraints  Required  Default  Notes
+  ==============  ====  =====  ===========  ========  =======  =================
+  ``BuildingID``  id                        Yes                Unique identifier
+  ==============  ====  =====  ===========  ========  =======  =================
 
 .. _bldg_type_dwelling_units:
 
@@ -392,11 +392,11 @@ Alternatively, OpenStudio-HPXML can model whole SFA/MF buildings in a single com
 
 Modeling a whole SFA/MF building is defined in ``/HPXML/SoftwareInfo/extension``.
 
-  ==================================  ========  =====  ===========  ========  ========  ========================================================
-  Element                             Type      Units  Constraints  Required  Default   Notes
-  ==================================  ========  =====  ===========  ========  ========  ========================================================
-  ``WholeSFAorMFBuildingSimulation``  boolean                       No        false     Whether to run an individual dwelling unit or whole building for SFA/MF [#wholemf_wholebldg]_
-  ==================================  ========  =====  ===========  ========  ========  ========================================================
+  ==================================  =======  =====  ===========  ========  =======  ========================================================
+  Element                             Type     Units  Constraints  Required  Default  Notes
+  ==================================  =======  =====  ===========  ========  =======  ========================================================
+  ``WholeSFAorMFBuildingSimulation``  boolean                      No        false    Whether to run an individual dwelling unit or whole building for SFA/MF [#wholemf_wholebldg]_
+  ==================================  =======  =====  ===========  ========  =======  ========================================================
 
   .. [#wholemf_wholebldg] When WholeSFAorMFBuildingSimulation is false and the HPXML contains multiple ``Building`` elements, you must tell OpenStudio-HPXML which ``Building`` to run as described in the :ref:`basic_run` usage instructions.
 
@@ -421,19 +421,19 @@ HPXML Building Site
 
 Building site information can be entered in ``/HPXML/Building/Site``.
 
-  =======================================  ========  =====  ========================  ==========================  ==========================  ===============
-  Element                                  Type      Units  Constraints               Required                    Default                     Notes
-  =======================================  ========  =====  ========================  ==========================  ==========================  ===============
-  ``SiteID``                               id                                         Yes                                                     Unique identifier
-  ``Address/CityMunicipality``             string                                     No                          See [#bldgsite_city]_       Address city/municipality
-  ``Address/StateCode``                    string                                     No                          See [#bldgsite_statecode]_  Address state/territory
-  ``Address/ZipCode``                      string           See [#bldgsite_zipcode]_  See [#bldgsite_zipcode]_                                Address ZIP Code
-  ``GeoLocation/Latitude``                 double    deg    >= -90, <= 90             No                          See [#bldgsite_latitude]_   Site latitude (negative for southern hemisphere)
-  ``GeoLocation/Longitude``                double    deg    >= -180, <= 180           No                          See [#bldgsite_longitude]_  Site longitude (negative for western hemisphere)
-  ``Elevation``                            double    ft                               No                          See [#bldgsite_elevation]_  Site elevation
-  ``TimeZone/UTCOffset``                   double           >= -12, <= 14             No                          See [#bldgsite_utcoffset]_  Difference in decimal hours between the home's time zone and UTC
-  ``TimeZone/DSTObserved``                 boolean                                    No                          See [#bldgsite_dstobs]_     Daylight saving time observed?
-  =======================================  ========  =====  ========================  ==========================  ==========================  ===============
+  ============================  =======  =====  ========================  ========================  ==========================  ===============
+  Element                       Type     Units  Constraints               Required                  Default                     Notes
+  ============================  =======  =====  ========================  ========================  ==========================  ===============
+  ``SiteID``                    id                                        Yes                                                   Unique identifier
+  ``Address/CityMunicipality``  string                                    No                        See [#bldgsite_city]_       Address city/municipality
+  ``Address/StateCode``         string                                    No                        See [#bldgsite_statecode]_  Address state/territory
+  ``Address/ZipCode``           string          See [#bldgsite_zipcode]_  See [#bldgsite_zipcode]_                              Address ZIP Code
+  ``GeoLocation/Latitude``      double   deg    >= -90, <= 90             No                        See [#bldgsite_latitude]_   Site latitude (negative for southern hemisphere)
+  ``GeoLocation/Longitude``     double   deg    >= -180, <= 180           No                        See [#bldgsite_longitude]_  Site longitude (negative for western hemisphere)
+  ``Elevation``                 double   ft                               No                        See [#bldgsite_elevation]_  Site elevation
+  ``TimeZone/UTCOffset``        double          >= -12, <= 14             No                        See [#bldgsite_utcoffset]_  Difference in decimal hours between the home's time zone and UTC
+  ``TimeZone/DSTObserved``      boolean                                   No                        See [#bldgsite_dstobs]_     Daylight saving time observed?
+  ============================  =======  =====  ========================  ========================  ==========================  ===============
 
   .. [#bldgsite_city] If CityMunicipality not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
   .. [#bldgsite_statecode] If StateCode not provided, defaults to using the ZipCode mapping found at ``HPXMLtoOpenStudio/resources/data/zipcode_weather_stations.csv``, or defaults to the EPW weather file header.
@@ -449,12 +449,12 @@ If daylight saving time is observed, additional information can be specified in 
 These inputs are not allowed if ``DSTObserved`` is false.
 If any of these inputs are provided, all four must be provided.
 
-  ============================================  ========  =====  ===========================  ========  ==============================================  ===========
-  Element                                       Type      Units  Constraints                  Required  Default                                         Notes
-  ============================================  ========  =====  ===========================  ========  ==============================================  ===========
-  ``DSTBeginMonth`` and ``DSTBeginDayOfMonth``  integer          >= 1, <= 12 and >= 1, <= 31  No        EPW else 3/12 (March 12) [#bldgsite_dstbegin]_  Start date
-  ``DSTEndMonth`` and ``DSTEndDayOfMonth``      integer          >= 1, <= 12 and >= 1, <= 31  No        EPW else 11/5 (November 5)                      End date
-  ============================================  ========  =====  ===========================  ========  ==============================================  ===========
+  ============================================  =======  =====  ===========================  ========  ==============================================  ==========
+  Element                                       Type     Units  Constraints                  Required  Default                                         Notes
+  ============================================  =======  =====  ===========================  ========  ==============================================  ==========
+  ``DSTBeginMonth`` and ``DSTBeginDayOfMonth``  integer         >= 1, <= 12 and >= 1, <= 31  No        EPW else 3/12 (March 12) [#bldgsite_dstbegin]_  Start date
+  ``DSTEndMonth`` and ``DSTEndDayOfMonth``      integer         >= 1, <= 12 and >= 1, <= 31  No        EPW else 11/5 (November 5)                      End date
+  ============================================  =======  =====  ===========================  ========  ==============================================  ==========
 
   .. [#bldgsite_dstbegin] Daylight saving dates will be defined according to the EPW weather file header; if not available, fallback default values listed above will be used.
 
@@ -468,17 +468,17 @@ HPXML Site
 
 Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/Site``.
 
-  ================================  ========  ===========  ======================  ========  ========================  ============================================================
-  Element                           Type      Units        Constraints             Required  Default                   Notes
-  ================================  ========  ===========  ======================  ========  ========================  ============================================================
-  ``SiteType``                      string                 See [#site_sitetype]_   No        suburban                  Terrain type for infiltration model
-  ``ShieldingofHome``               string                 See [#site_shielding]_  No        See [#site_shielding]_    Presence of nearby buildings, trees, obstructions for infiltration model
-  ``Soil/SoilType``                 string                 See [#site_soiltype]_   No        unknown                   Soil type
-  ``Soil/MoistureType``             string                 See [#site_moisttype]_  No        mixed                     Soil moisture type
-  ``Soil/Conductivity``             double    Btu/hr-ft-F  > 0                     No        See [#site_conduct]_      Soil thermal conductivity
-  ``Soil/extension/Diffusivity``    double    ft2/hr       > 0                     No        See [#site_diffus]_       Soil thermal diffusivity
-  ``extension/Neighbors``           element                                        No        <none>                    Presence of neighboring buildings for solar shading
-  ================================  ========  ===========  ======================  ========  ========================  ============================================================
+  ==============================  =======  ===========  ======================  ========  ======================  ============================================================
+  Element                         Type     Units        Constraints             Required  Default                 Notes
+  ==============================  =======  ===========  ======================  ========  ======================  ============================================================
+  ``SiteType``                    string                See [#site_sitetype]_   No        suburban                Terrain type for infiltration model
+  ``ShieldingofHome``             string                See [#site_shielding]_  No        See [#site_shielding]_  Presence of nearby buildings, trees, obstructions for infiltration model
+  ``Soil/SoilType``               string                See [#site_soiltype]_   No        unknown                 Soil type
+  ``Soil/MoistureType``           string                See [#site_moisttype]_  No        mixed                   Soil moisture type
+  ``Soil/Conductivity``           double   Btu/hr-ft-F  > 0                     No        See [#site_conduct]_    Soil thermal conductivity
+  ``Soil/extension/Diffusivity``  double   ft2/hr       > 0                     No        See [#site_diffus]_     Soil thermal diffusivity
+  ``extension/Neighbors``         element                                       No        <none>                  Presence of neighboring buildings for solar shading
+  ==============================  =======  ===========  ======================  ========  ======================  ============================================================
 
   .. [#site_sitetype] SiteType choices are "rural", "suburban", or "urban".
   .. [#site_shielding] ShieldingofHome choices are "normal", "exposed", or "well-shielded".
@@ -580,18 +580,18 @@ HPXML Building Occupancy
 
 Building occupancy is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/BuildingOccupancy``.
 
-  =======================================================  ========  =====  ===========  ========  =====================  ========================
-  Element                                                  Type      Units  Constraints  Required  Default                Notes
-  =======================================================  ========  =====  ===========  ========  =====================  ========================
-  ``NumberofResidents``                                    double           >= 0         No        See [#occ_residents]_  Number of occupants
-  ``extension/WeekdayScheduleFractions``                   array                         No        See [#occ_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                   array                         No        See [#occ_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                 array                         No        See [#occ_sch]_        12 comma-separated monthly multipliers
-  ``extension/GeneralWaterUseUsageMultiplier``             double           >= 0         No        1.0                    Multiplier on general water use internal gains [#occ_gwusage]_
-  ``extension/GeneralWaterUseWeekdayScheduleFractions``    array                         No        See [#occ_sch]_        24 comma-separated weekday fractions
-  ``extension/GeneralWaterUseWeekendScheduleFractions``    array                         No        See [#occ_sch]_        24 comma-separated weekend fractions
-  ``extension/GeneralWaterUseMonthlyScheduleMultipliers``  array                         No        See [#occ_sch]_        12 comma-separated monthly multipliers
-  =======================================================  ========  =====  ===========  ========  =====================  ========================
+  =======================================================  ======  =====  ===========  ========  =====================  ========================
+  Element                                                  Type    Units  Constraints  Required  Default                Notes
+  =======================================================  ======  =====  ===========  ========  =====================  ========================
+  ``NumberofResidents``                                    double         >= 0         No        See [#occ_residents]_  Number of occupants
+  ``extension/WeekdayScheduleFractions``                   array                       No        See [#occ_sch]_        24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``                   array                       No        See [#occ_sch]_        24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``                 array                       No        See [#occ_sch]_        12 comma-separated monthly multipliers
+  ``extension/GeneralWaterUseUsageMultiplier``             double         >= 0         No        1.0                    Multiplier on general water use internal gains [#occ_gwusage]_
+  ``extension/GeneralWaterUseWeekdayScheduleFractions``    array                       No        See [#occ_sch]_        24 comma-separated weekday fractions
+  ``extension/GeneralWaterUseWeekendScheduleFractions``    array                       No        See [#occ_sch]_        24 comma-separated weekend fractions
+  ``extension/GeneralWaterUseMonthlyScheduleMultipliers``  array                       No        See [#occ_sch]_        12 comma-separated monthly multipliers
+  =======================================================  ======  =====  ===========  ========  =====================  ========================
 
   .. [#occ_residents] If NumberofResidents not provided, an *asset* calculation is performed assuming standard occupancy, in which occupant-driven end uses (e.g., plug loads, appliances, hot water) are calculated based on NumberofBedrooms.
                       If NumberofResidents is provided, an *operational* calculation is instead performed, in which *some* occupant-driven end uses, as described throughout the documentation, are adjusted using the following relationship from `RECS 2020 <https://www.eia.gov/consumption/residential/data/2020/>`_:
@@ -617,21 +617,21 @@ HPXML Building Construction
 
 Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/BuildingConstruction``.
 
-  =======================================  ========  =========  =================================  ========================  =======================  =======================================================================
-  Element                                  Type      Units      Constraints                        Required                  Default                  Notes
-  =======================================  ========  =========  =================================  ========================  =======================  =======================================================================
-  ``YearBuilt``                            integer              > 0                                See [#constr_yearbuilt]_                           Year built of the dwelling unit
-  ``ResidentialFacilityType``              string               See [#constr_factype]_             Yes                                                Type of dwelling unit
-  ``UnitHeightAboveGrade``                 double    ft                                            No                        See [#constr_unithgt]_   Height of the unit's lowest conditioned floor above grade
-  ``NumberofUnits``                        integer              >= 1                               No                        1                        Unit multiplier [#constr_numunits]_
-  ``NumberofConditionedFloors``            double               > 0                                Yes                                                Number of conditioned floors (including a conditioned basement)
-  ``NumberofConditionedFloorsAboveGrade``  double               > 0, <= NumberofConditionedFloors  Yes                                                Number of conditioned floors above grade (including a walkout basement)
-  ``AverageCeilingHeight``                 double    ft         > 0                                No                        See [#constr_ceilhgt]_   Floor to ceiling height within conditioned space
-  ``NumberofBedrooms``                     integer              >= 0                               Yes                                                Number of bedrooms
-  ``NumberofBathrooms``                    integer              > 0                                No                        See [#constr_numbaths]_  Number of bathrooms
-  ``ConditionedFloorArea``                 double    ft2        > 0                                Yes                                                Floor area within conditioned space boundary
-  ``ConditionedBuildingVolume``            double    ft3        > 0                                No                        See [#constr_condvol]_   Volume within conditioned space boundary (including a conditioned basement)
-  =======================================  ========  =========  =================================  ========================  =======================  =======================================================================
+  =======================================  =======  =====  =================================  ========================  =======================  =======================================================================
+  Element                                  Type     Units  Constraints                        Required                  Default                  Notes
+  =======================================  =======  =====  =================================  ========================  =======================  =======================================================================
+  ``YearBuilt``                            integer         > 0                                See [#constr_yearbuilt]_                           Year built of the dwelling unit
+  ``ResidentialFacilityType``              string          See [#constr_factype]_             Yes                                                Type of dwelling unit
+  ``UnitHeightAboveGrade``                 double   ft                                        No                        See [#constr_unithgt]_   Height of the unit's lowest conditioned floor above grade
+  ``NumberofUnits``                        integer         >= 1                               No                        1                        Unit multiplier [#constr_numunits]_
+  ``NumberofConditionedFloors``            double          > 0                                Yes                                                Number of conditioned floors (including a conditioned basement)
+  ``NumberofConditionedFloorsAboveGrade``  double          > 0, <= NumberofConditionedFloors  Yes                                                Number of conditioned floors above grade (including a walkout basement)
+  ``AverageCeilingHeight``                 double   ft     > 0                                No                        See [#constr_ceilhgt]_   Floor to ceiling height within conditioned space
+  ``NumberofBedrooms``                     integer         >= 0                               Yes                                                Number of bedrooms
+  ``NumberofBathrooms``                    integer         > 0                                No                        See [#constr_numbaths]_  Number of bathrooms
+  ``ConditionedFloorArea``                 double   ft2    > 0                                Yes                                                Floor area within conditioned space boundary
+  ``ConditionedBuildingVolume``            double   ft3    > 0                                No                        See [#constr_condvol]_   Volume within conditioned space boundary (including a conditioned basement)
+  =======================================  =======  =====  =================================  ========================  =======================  =======================================================================
 
   .. [#constr_yearbuilt] YearBuilt is required when :ref:`infil_leakiness_description` is the only air leakage type specified.
   .. [#constr_factype] ResidentialFacilityType choices are "single-family detached", "single-family attached", "apartment unit", or "manufactured home".
@@ -793,13 +793,13 @@ HVAC equipment sizing controls are entered in ``/HPXML/Building/BuildingDetails/
 HVAC capacities that are not provided are autosized per ACCA Manual J/S based on heating/cooling design loads (for air-source heat pumps, see also HeatPumpSizingMethodology below).
 Additional autosizing factor inputs are available at the system level, see :ref:`hvac_heating`, :ref:`hvac_cooling` and :ref:`hvac_heatpump`.
 
-  ===================================  ========  =====  =======================  ========  =========  ============================================
-  Element                              Type      Units  Constraints              Required  Default    Notes
-  ===================================  ========  =====  =======================  ========  =========  ============================================
-  ``HeatPumpSizingMethodology``        string           See [#sizing_hpsizing]_  No        HERS       Logic for autosized air-source heat pumps
-  ``HeatPumpBackupSizingMethodology``  string           See [#sizing_bkupsize]_  No        emergency  Logic for autosized air-source heat pump backup
-  ``AllowIncreasedFixedCapacities``    boolean                                   No        false      Logic for fixed capacity HVAC equipment [#sizing_allowincr]_
-  ===================================  ========  =====  =======================  ========  =========  ============================================
+  ===================================  =======  =====  =======================  ========  =========  ============================================
+  Element                              Type     Units  Constraints              Required  Default    Notes
+  ===================================  =======  =====  =======================  ========  =========  ============================================
+  ``HeatPumpSizingMethodology``        string          See [#sizing_hpsizing]_  No        HERS       Logic for autosized air-source heat pumps
+  ``HeatPumpBackupSizingMethodology``  string          See [#sizing_bkupsize]_  No        emergency  Logic for autosized air-source heat pump backup
+  ``AllowIncreasedFixedCapacities``    boolean                                  No        false      Logic for fixed capacity HVAC equipment [#sizing_allowincr]_
+  ===================================  =======  =====  =======================  ========  =========  ============================================
 
   .. [#sizing_hpsizing] HeatPumpSizingMethodology choices are 'ACCA', 'HERS', or 'MaxLoad', and are described as follows:
 
@@ -825,22 +825,22 @@ Manual J Inputs
 
 Additional inputs for ACCA Manual J design loads, used for sizing HVAC equipment, can be entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/extension/HVACSizingControl/ManualJInputs``.
 
-  =================================  ========  ======  ====================  ========  =============================  ============================================
-  Element                            Type      Units   Constraints           Required  Default                        Notes
-  =================================  ========  ======  ====================  ========  =============================  ============================================
-  ``HeatingDesignTemperature``       double    F                             No        See [#mj_htgdsgn]_             Heating outdoor design temperature
-  ``CoolingDesignTemperature``       double    F                             No        See [#mj_clgdsgn]_             Cooling outdoor design temperature
-  ``DailyTemperatureRange``          string            See [#mj_dailyrng]_   No        See [#mj_dailyrng]_            Class based on average difference between daily high/low outdoor temperatures during the hottest month
-  ``HeatingSetpoint``                double    F                             No        70                             Conditioned space heating setpoint [#mj_htgsetpt]_
-  ``CoolingSetpoint``                double    F                             No        75                             Conditioned space cooling setpoint [#mj_clgsetpt]_
-  ``HumiditySetpoint``               double    frac    > 0, < 1              No        0.45 if dry climate, else 0.5  Conditioned space relative humidity
-  ``HumidityDifference``             double    grains                        No        See [#mj_humdiff]_             Difference between absolute humidity of the outdoor/indoor air during the summer
-  ``InternalLoadsSensible``          double    Btu/hr  >= 0                  No        See [#mj_intsens]_             Sensible internal loads for cooling design load
-  ``InternalLoadsLatent``            double    Btu/hr  >= 0                  No        See [#mj_intlat]_              Latent internal loads for cooling design load
-  ``NumberofOccupants``              double            >= 0                  No        See [#mj_numocc]_              Number of occupants for cooling design load
-  ``InfiltrationShieldingClass``     integer           >= 1, <= 5            No        See [#mj_shielding]_           Wind shielding class for infiltration design loads
-  ``InfiltrationMethod``             string            See [#mj_infilmeth]_  No        See [#mj_infilmeth]_           Method to calculate infiltration design loads
-  =================================  ========  ======  ====================  ========  =============================  ============================================
+  ==============================  =======  ======  ====================  ========  =============================  ============================================
+  Element                         Type     Units   Constraints           Required  Default                        Notes
+  ==============================  =======  ======  ====================  ========  =============================  ============================================
+  ``HeatingDesignTemperature``    double   F                             No        See [#mj_htgdsgn]_             Heating outdoor design temperature
+  ``CoolingDesignTemperature``    double   F                             No        See [#mj_clgdsgn]_             Cooling outdoor design temperature
+  ``DailyTemperatureRange``       string           See [#mj_dailyrng]_   No        See [#mj_dailyrng]_            Class based on average difference between daily high/low outdoor temperatures during the hottest month
+  ``HeatingSetpoint``             double   F                             No        70                             Conditioned space heating setpoint [#mj_htgsetpt]_
+  ``CoolingSetpoint``             double   F                             No        75                             Conditioned space cooling setpoint [#mj_clgsetpt]_
+  ``HumiditySetpoint``            double   frac    > 0, < 1              No        0.45 if dry climate, else 0.5  Conditioned space relative humidity
+  ``HumidityDifference``          double   grains                        No        See [#mj_humdiff]_             Difference between absolute humidity of the outdoor/indoor air during the summer
+  ``InternalLoadsSensible``       double   Btu/hr  >= 0                  No        See [#mj_intsens]_             Sensible internal loads for cooling design load
+  ``InternalLoadsLatent``         double   Btu/hr  >= 0                  No        See [#mj_intlat]_              Latent internal loads for cooling design load
+  ``NumberofOccupants``           double           >= 0                  No        See [#mj_numocc]_              Number of occupants for cooling design load
+  ``InfiltrationShieldingClass``  integer          >= 1, <= 5            No        See [#mj_shielding]_           Wind shielding class for infiltration design loads
+  ``InfiltrationMethod``          string           See [#mj_infilmeth]_  No        See [#mj_infilmeth]_           Method to calculate infiltration design loads
+  ==============================  =======  ======  ====================  ========  =============================  ============================================
 
   .. [#mj_htgdsgn] If HeatingDesignTemperature not provided, the 99% heating design temperature is obtained from the DESIGN CONDITIONS header section inside the EPW weather file.
                    If not available in the EPW header, it is calculated from the 8760 hourly temperatures in the EPW.
@@ -876,14 +876,14 @@ Shading controls for window and skylight summer/winter shading coefficients are 
 If not provided, summer will be default based on the cooling season defined in the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_, using monthly average temperatures.
 The remainder of the year is winter.
 
-  ====================================  ========  =======  =============  ========  =======  =====================================
-  Element                               Type      Units    Constraints    Required  Default  Notes
-  ====================================  ========  =======  =============  ========  =======  =====================================
-  ``SummerBeginMonth``                  integer            >= 1, <= 12    Yes                Summer shading start date
-  ``SummerBeginDayOfMonth``             integer            >= 1, <= 31    Yes                Summer shading start date
-  ``SummerEndMonth``                    integer            >= 1, <= 12    Yes                Summer shading end date
-  ``SummerEndDayOfMonth``               integer            >= 1, <= 31    Yes                Summer shading end date
-  ====================================  ========  =======  =============  ========  =======  =====================================
+  =========================  =======  =====  ===========  ========  =======  =========================
+  Element                    Type     Units  Constraints  Required  Default  Notes
+  =========================  =======  =====  ===========  ========  =======  =========================
+  ``SummerBeginMonth``       integer         >= 1, <= 12  Yes                Summer shading start date
+  ``SummerBeginDayOfMonth``  integer         >= 1, <= 31  Yes                Summer shading start date
+  ``SummerEndMonth``         integer         >= 1, <= 12  Yes                Summer shading end date
+  ``SummerEndDayOfMonth``    integer         >= 1, <= 31  Yes                Summer shading end date
+  =========================  =======  =====  ===========  ========  =======  =========================
 
 .. _zones_spaces:
 
@@ -899,28 +899,28 @@ Conditioned zones can be provided to produce :ref:`hvac_zone_design_loads` and :
 
 One or more zones can be entered as a ``/HPXML/Building/BuildingDetails/Zones/Zone``.
 
-  =========================  =======  =======  ======================  ========  =======  ==============================================
-  Element                    Type     Units    Constraints             Required  Default  Notes
-  =========================  =======  =======  ======================  ========  =======  ==============================================
-  ``SystemIdentifier``       id                                        Yes                Unique identifier
-  ``ZoneType``               string            See [#zones_zonetype]_  Yes                Type of zone
-  ``Spaces/Space``           element                                   Yes                One or more spaces within the zone
-  =========================  =======  =======  ======================  ========  =======  ==============================================
+  ====================  =======  =====  ======================  ========  =======  ==================================
+  Element               Type     Units  Constraints             Required  Default  Notes
+  ====================  =======  =====  ======================  ========  =======  ==================================
+  ``SystemIdentifier``  id                                      Yes                Unique identifier
+  ``ZoneType``          string          See [#zones_zonetype]_  Yes                Type of zone
+  ``Spaces/Space``      element                                 Yes                One or more spaces within the zone
+  ====================  =======  =====  ======================  ========  =======  ==================================
 
   .. [#zones_zonetype] ZoneType choices are "unconditioned" or "conditioned".
 
 Each space within a conditioned zone can be entered as a ``/HPXML/Building/BuildingDetails/Zones/Zone[ZoneType="conditioned"]/Spaces/Space``.
 
-  =====================================================  =======  =======  =====================  ====================  =======================  ==============================================
-  Element                                                Type     Units    Constraints            Required              Default                  Notes
-  =====================================================  =======  =======  =====================  ====================  =======================  ==============================================
-  ``SystemIdentifier``                                   id                                       Yes                                            Unique identifier
-  ``FloorArea``                                          double   ft2      > 0                    Yes                                            Space floor area
-  ``extension/ManualJInputs/InternalLoadsSensible``      double   Btu/hr   >= 0                   No [#zones_intsens]_  See [#zones_intsens]_    Conditioned space sensible internal loads for cooling design load
-  ``extension/ManualJInputs/InternalLoadsLatent``        double   Btu/hr   >= 0                   No [#zones_intlat]_   See [#zones_intlat]_     Conditioned space latent internal loads for cooling design load
-  ``extension/ManualJInputs/NumberofOccupants``          double            >= 0                   No [#zones_numocc]_   See [#zones_numocc]_     Conditioned space number of occupants for cooling design load
-  ``extension/ManualJInputs/FenestrationLoadProcedure``  string            See [#zones_fenproc]_  No                    standard                 Conditioned space fenestration load procedure
-  =====================================================  =======  =======  =====================  ====================  =======================  ==============================================
+  =====================================================  ======  ======  =====================  ====================  =====================  ==============================================
+  Element                                                Type    Units   Constraints            Required              Default                Notes
+  =====================================================  ======  ======  =====================  ====================  =====================  ==============================================
+  ``SystemIdentifier``                                   id                                     Yes                                          Unique identifier
+  ``FloorArea``                                          double  ft2     > 0                    Yes                                          Space floor area
+  ``extension/ManualJInputs/InternalLoadsSensible``      double  Btu/hr  >= 0                   No [#zones_intsens]_  See [#zones_intsens]_  Conditioned space sensible internal loads for cooling design load
+  ``extension/ManualJInputs/InternalLoadsLatent``        double  Btu/hr  >= 0                   No [#zones_intlat]_   See [#zones_intlat]_   Conditioned space latent internal loads for cooling design load
+  ``extension/ManualJInputs/NumberofOccupants``          double          >= 0                   No [#zones_numocc]_   See [#zones_numocc]_   Conditioned space number of occupants for cooling design load
+  ``extension/ManualJInputs/FenestrationLoadProcedure``  string          See [#zones_fenproc]_  No                    standard               Conditioned space fenestration load procedure
+  =====================================================  ======  ======  =====================  ====================  =====================  ==============================================
 
   .. [#zones_intsens] InternalLoadsSensible must be provided for all spaces or no spaces.
                       If not provided for a conditioned space, the home's total internal sensible loads are apportioned to each space by floor area.
@@ -941,12 +941,12 @@ HPXML Climate Zone IECC
 
 Climate zone information can be optionally entered as an ``/HPXML/Building/BuildingDetails/ClimateandRiskZones/ClimateZoneIECC``.
 
-  =================================  ========  =====  =====================  ========  ========  ===============
-  Element                            Type      Units  Constraints            Required  Default   Notes
-  =================================  ========  =====  =====================  ========  ========  ===============
-  ``Year``                           integer          See [#iecc_year]_      Yes                 IECC year
-  ``ClimateZone``                    string           See [#iecc_climzone]_  Yes                 IECC zone
-  =================================  ========  =====  =====================  ========  ========  ===============
+  ===============  =======  =====  =====================  ========  =======  =========
+  Element          Type     Units  Constraints            Required  Default  Notes
+  ===============  =======  =====  =====================  ========  =======  =========
+  ``Year``         integer         See [#iecc_year]_      Yes                IECC year
+  ``ClimateZone``  string          See [#iecc_climzone]_  Yes                IECC zone
+  ===============  =======  =====  =====================  ========  =======  =========
 
   .. [#iecc_year] Year choices are 2003, 2006, 2009, 2012, 2015, 2018, 2021, or 2024.
   .. [#iecc_climzone] ClimateZone choices are "1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "3C", "4A", "4B", "4C", "5A", "5B", "5C", "6A", "6B", "6C", "7", or "8".
@@ -961,13 +961,13 @@ HPXML Weather Station
 
 Weather information is entered in ``/HPXML/Building/BuildingDetails/ClimateandRiskZones/WeatherStation``.
 
-  =========================  ======  =======  ===========  =======================  =========================  ==============================================
-  Element                    Type    Units    Constraints  Required                 Default                    Notes
-  =========================  ======  =======  ===========  =======================  =========================  ==============================================
-  ``SystemIdentifier``       id                            Yes                                                 Unique identifier
-  ``Name``                   string                        Yes                                                 Name of weather station
-  ``extension/EPWFilePath``  string                        See [#weather_epwpath]_  See [#weather_epwpath]_    Path to the EnergyPlus weather file (EPW)
-  =========================  ======  =======  ===========  =======================  =========================  ==============================================
+  =========================  ======  =====  ===========  =======================  =======================  =========================================
+  Element                    Type    Units  Constraints  Required                 Default                  Notes
+  =========================  ======  =====  ===========  =======================  =======================  =========================================
+  ``SystemIdentifier``       id                          Yes                                               Unique identifier
+  ``Name``                   string                      Yes                                               Name of weather station
+  ``extension/EPWFilePath``  string                      See [#weather_epwpath]_  See [#weather_epwpath]_  Path to the EnergyPlus weather file (EPW)
+  =========================  ======  =====  ===========  =======================  =======================  =========================================
 
   .. [#weather_epwpath] Either EPWFilePath or Address/ZipCode (see :ref:`building_site`) must be provided.
                         If not provided, defaults based on the U.S. TMY3 weather station closest to the zip code centroid.
@@ -1006,15 +1006,15 @@ HPXML Air Infiltration
 
 Building air leakage is entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration/AirInfiltrationMeasurement``.
 
-  =====================================  ======  =====  ======================  ========================  ====================  ===============================================
-  Element                                Type    Units  Constraints             Required                  Default               Notes
-  =====================================  ======  =====  ======================  ========================  ====================  ===============================================
-  ``SystemIdentifier``                   id                                     Yes                                             Unique identifier
-  ``TypeOfInfiltrationLeakage``          string         See [#infil_leaktype]_  See [#infil_leaktype]_                          Type of infiltration leakage
-  ``InfiltrationVolume``                 double  ft3    > 0                     No                        See [#infil_volume]_  Volume associated with infiltration measurement
-  ``InfiltrationHeight``                 double  ft     > 0                     No                        See [#infil_height]_  Height associated with infiltration measurement
-  ``extension/Aext``                     double  frac   > 0                     No                        See [#infil_aext]_    Exterior area ratio for SFA/MF dwelling units
-  =====================================  ======  =====  ======================  ========================  ====================  ===============================================
+  =============================  ======  =====  ======================  ======================  ====================  ===============================================
+  Element                        Type    Units  Constraints             Required                Default               Notes
+  =============================  ======  =====  ======================  ======================  ====================  ===============================================
+  ``SystemIdentifier``           id                                     Yes                                           Unique identifier
+  ``TypeOfInfiltrationLeakage``  string         See [#infil_leaktype]_  See [#infil_leaktype]_                        Type of infiltration leakage
+  ``InfiltrationVolume``         double  ft3    > 0                     No                      See [#infil_volume]_  Volume associated with infiltration measurement
+  ``InfiltrationHeight``         double  ft     > 0                     No                      See [#infil_height]_  Height associated with infiltration measurement
+  ``extension/Aext``             double  frac   > 0                     No                      See [#infil_aext]_    Exterior area ratio for SFA/MF dwelling units
+  =============================  ======  =====  ======================  ======================  ====================  ===============================================
 
   .. [#infil_leaktype] TypeOfInfiltrationLeakage choices are "unit total" or "unit exterior only", and are described as follows:
 
@@ -1055,13 +1055,13 @@ ACH or CFM
 If entering air leakage as ACH or CFM at a user-specific pressure, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration/AirInfiltrationMeasurement``.
 For example, ACH50 (ACH at 50 Pascals) is a commonly obtained value from a blower door measurement.
 
-  ====================================  ======  =====  ======================  =========  =======  ===============================================
-  Element                               Type    Units  Constraints             Required   Default  Notes
-  ====================================  ======  =====  ======================  =========  =======  ===============================================
-  ``HousePressure``                     double  Pa     > 0                     Yes                 House pressure with respect to outside [#infilach_pressure]_
-  ``BuildingAirLeakage/UnitofMeasure``  string         See [#infilach_units]_  Yes                 Units for air leakage
-  ``BuildingAirLeakage/AirLeakage``     double         > 0                     Yes                 Value for air leakage
-  ====================================  ======  =====  ======================  =========  =======  ===============================================
+  ====================================  ======  =====  ======================  ========  =======  ===============================================
+  Element                               Type    Units  Constraints             Required  Default  Notes
+  ====================================  ======  =====  ======================  ========  =======  ===============================================
+  ``HousePressure``                     double  Pa     > 0                     Yes                House pressure with respect to outside [#infilach_pressure]_
+  ``BuildingAirLeakage/UnitofMeasure``  string         See [#infilach_units]_  Yes                Units for air leakage
+  ``BuildingAirLeakage/AirLeakage``     double         > 0                     Yes                Value for air leakage
+  ====================================  ======  =====  ======================  ========  =======  ===============================================
 
   .. [#infilach_pressure] HousePressure typical value is 50 Pa.
   .. [#infilach_units] UnitofMeasure choices are "ACH" or "CFM".
@@ -1074,12 +1074,12 @@ Natural ACH or CFM
 If entering air leakage as natural ACH or CFM, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration/AirInfiltrationMeasurement``.
 Natural ACH or CFM represents the annual average infiltration that a building will see.
 
-  ====================================  ======  =====  =======================  =========  =======  =================================
-  Element                               Type    Units  Constraints              Required   Default  Notes
-  ====================================  ======  =====  =======================  =========  =======  =================================
-  ``BuildingAirLeakage/UnitofMeasure``  string         See [#infilnach_units]_  Yes                 Units for air leakage
-  ``BuildingAirLeakage/AirLeakage``     double         > 0                      Yes                 Value for air leakage
-  ====================================  ======  =====  =======================  =========  =======  =================================
+  ====================================  ======  =====  =======================  ========  =======  =====================
+  Element                               Type    Units  Constraints              Required  Default  Notes
+  ====================================  ======  =====  =======================  ========  =======  =====================
+  ``BuildingAirLeakage/UnitofMeasure``  string         See [#infilnach_units]_  Yes                Units for air leakage
+  ``BuildingAirLeakage/AirLeakage``     double         > 0                      Yes                Value for air leakage
+  ====================================  ======  =====  =======================  ========  =======  =====================
 
   .. [#infilnach_units] UnitofMeasure choices are "ACHnatural" or "CFMnatural".
 
@@ -1092,11 +1092,11 @@ If entering air leakage as Effective Leakage Area (ELA), additional information 
 Effective Leakage Area is defined as the area of a special nozzle-shaped hole (similar to the inlet of a blower door fan) that would leak the same amount of air as the building does at a pressure difference of 4 Pascals.
 Note that ELA is different than Equivalent Leakage Area (EqLA), which involves a sharp-edged hole at a pressure difference of 10 Pascals.
 
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
-  Element                               Type    Units    Constraints  Required   Default                    Notes
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
-  ``EffectiveLeakageArea``              double  sq. in.  > 0          Yes                                   Effective leakage area value
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
+  ========================  ======  =======  ===========  ========  =======  ============================
+  Element                   Type    Units    Constraints  Required  Default  Notes
+  ========================  ======  =======  ===========  ========  =======  ============================
+  ``EffectiveLeakageArea``  double  sq. in.  > 0          Yes                Effective leakage area value
+  ========================  ======  =======  ===========  ========  =======  ============================
 
 .. _infil_sla:
 
@@ -1106,11 +1106,11 @@ Specific Leakage Area
 If entering air leakage as Specific Leakage Area (SLA), additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration/AirInfiltrationMeasurement``.
 Specific Leakage Area is the unitless ratio of Effective Leakage Area (ELA) divided by conditioned floor area, given in the same units of measure (e.g., sqft).
 
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
-  Element                               Type    Units    Constraints  Required   Default                    Notes
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
-  ``SpecificLeakageArea``               double  frac     > 0          Yes                                   Specific leakage area value
-  ====================================  ======  =======  ===========  =========  =========================  ===============================================
+  =======================  ======  =====  ===========  ========  =======  ===========================
+  Element                  Type    Units  Constraints  Required  Default  Notes
+  =======================  ======  =====  ===========  ========  =======  ===========================
+  ``SpecificLeakageArea``  double  frac   > 0          Yes                Specific leakage area value
+  =======================  ======  =====  ===========  ========  =======  ===========================
 
 .. _infil_leakiness_description:
 
@@ -1119,11 +1119,11 @@ Leakiness Description
 
 If entering air leakage using the Leakiness Description, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration/AirInfiltrationMeasurement``.
 
-  ====================================  ======  =======  ===========================  =========  =========================  ===============================================
-  Element                               Type    Units    Constraints                  Required   Default                    Notes
-  ====================================  ======  =======  ===========================  =========  =========================  ===============================================
-  ``LeakinessDescription``              string           See [#infildesc_leakiness]_  Yes                                   Qualitative description of leakiness
-  ====================================  ======  =======  ===========================  =========  =========================  ===============================================
+  ========================  ======  =====  ===========================  ========  =======  ====================================
+  Element                   Type    Units  Constraints                  Required  Default  Notes
+  ========================  ======  =====  ===========================  ========  =======  ====================================
+  ``LeakinessDescription``  string         See [#infildesc_leakiness]_  Yes                Qualitative description of leakiness
+  ========================  ======  =====  ===========================  ========  =======  ====================================
 
   .. [#infildesc_leakiness] LeakinessDescription choices are "very tight", "tight", "average", "leaky" or "very leaky".
 
@@ -1138,11 +1138,11 @@ Flue or Chimney
 
 The presence of a flue or chimney with combustion air from conditioned space can be entered in ``/HPXML/Building/BuildingDetails/Enclosure/AirInfiltration``.
 
-  ================================================  =======  =====  ===========  =========  ======================  ===============================================
-  Element                                           Type     Units  Constraints  Required   Default                 Notes
-  ================================================  =======  =====  ===========  =========  ======================  ===============================================
-  ``extension/HasFlueOrChimneyInConditionedSpace``  boolean                      No         See [#flue_condspace]_  Flue or chimney with combustion air from conditioned space
-  ================================================  =======  =====  ===========  =========  ======================  ===============================================
+  ================================================  =======  =====  ===========  ========  ======================  ===============================================
+  Element                                           Type     Units  Constraints  Required  Default                 Notes
+  ================================================  =======  =====  ===========  ========  ======================  ===============================================
+  ``extension/HasFlueOrChimneyInConditionedSpace``  boolean                      No        See [#flue_condspace]_  Flue or chimney with combustion air from conditioned space
+  ================================================  =======  =====  ===========  ========  ======================  ===============================================
 
   .. [#flue_condspace] If HasFlueOrChimneyInConditionedSpace not provided, defaults to true if any of the following conditions are met, otherwise false:
 
@@ -1168,12 +1168,12 @@ If the dwelling unit has an unvented attic, additional information is entered in
 
 If the dwelling unit has a vented attic, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Attics/Attic[AtticType/Attic[Vented="true"]]/VentilationRate``.
 
-  =================  ======  =====  ===================  ========  =======================  ==========================
-  Element            Type    Units  Constraints          Required  Default                  Notes
-  =================  ======  =====  ===================  ========  =======================  ==========================
-  ``UnitofMeasure``  string         See [#attic_units]_  No        SLA                      Units for ventilation rate
-  ``Value``          double         > 0 [#attic_value]_  No        1/300 [#attic_value]_    Value for ventilation rate
-  =================  ======  =====  ===================  ========  =======================  ==========================
+  =================  ======  =====  ===================  ========  =====================  ==========================
+  Element            Type    Units  Constraints          Required  Default                Notes
+  =================  ======  =====  ===================  ========  =====================  ==========================
+  ``UnitofMeasure``  string         See [#attic_units]_  No        SLA                    Units for ventilation rate
+  ``Value``          double         > 0 [#attic_value]_  No        1/300 [#attic_value]_  Value for ventilation rate
+  =================  ======  =====  ===================  ========  =====================  ==========================
 
   .. [#attic_units] UnitofMeasure choices are "SLA" (specific leakage area) or "ACHnatural" (natural air changes per hour).
   .. [#attic_value] If there are multiple vented attics, they must all have the same value.
@@ -1217,12 +1217,12 @@ If the dwelling unit has an unvented crawlspace, additional information is enter
 
 If the dwelling unit has a vented crawlspace, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation[FoundationType/Crawlspace[Vented="true"]]/VentilationRate``.
 
-  =================  ======  =====  =================  ========  =====================  ==========================
-  Element            Type    Units  Constraints        Required  Default                Notes
-  =================  ======  =====  =================  ========  =====================  ==========================
-  ``UnitofMeasure``  string         See [#fnd_units]_  No        SLA                    Units for ventilation rate
-  ``Value``          double         > 0 [#fnd_value]_  No        1/150 [#fnd_value]_    Value for ventilation rate
-  =================  ======  =====  =================  ========  =====================  ==========================
+  =================  ======  =====  =================  ========  ===================  ==========================
+  Element            Type    Units  Constraints        Required  Default              Notes
+  =================  ======  =====  =================  ========  ===================  ==========================
+  ``UnitofMeasure``  string         See [#fnd_units]_  No        SLA                  Units for ventilation rate
+  ``Value``          double         > 0 [#fnd_value]_  No        1/150 [#fnd_value]_  Value for ventilation rate
+  =================  ======  =====  =================  ========  ===================  ==========================
 
   .. [#fnd_units] UnitofMeasure only choice is "SLA" (specific leakage area).
   .. [#fnd_value] If there are multiple vented crawlspaces, they must all have the same value.
@@ -1230,11 +1230,11 @@ If the dwelling unit has a vented crawlspace, additional information is entered 
 
 If the dwelling has a manufactured home belly-and-wing foundation, additional information is entered in ``/HPXML/Building/BuildingDetails/Enclosure/Foundations/Foundation/FoundationType/BellyAndWing``.
 
-  =================  =======  =====  =================  ========  ==========  ==========================
-  Element            Type     Units  Constraints        Required  Default     Notes
-  =================  =======  =====  =================  ========  ==========  ==========================
-  ``SkirtPresent``   boolean         See [#fnd_skirt]_  No        true        Presence of skirt
-  =================  =======  =====  =================  ========  ==========  ==========================
+  ================  =======  =====  =================  ========  =======  =================
+  Element           Type     Units  Constraints        Required  Default  Notes
+  ================  =======  =====  =================  ========  =======  =================
+  ``SkirtPresent``  boolean         See [#fnd_skirt]_  No        true     Presence of skirt
+  ================  =======  =====  =================  ========  =======  =================
 
   .. [#fnd_skirt] If there are multiple manufactured home belly-and-wing foundations, they must all have the same value.
                   When a skirt is present, it is assumed that the foundation does not have exposure to wind.
@@ -1388,26 +1388,26 @@ HPXML Foundation Walls
 Each foundation wall surface is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/FoundationWalls/FoundationWall``.
 Any wall surface in contact with the ground is considered a foundation wall.
 
-  ==============================================================  =================  ================  ====================================  ======================  ====================  ====================================
-  Element                                                         Type               Units             Constraints                           Required                Default               Notes
-  ==============================================================  =================  ================  ====================================  ======================  ====================  ====================================
-  ``SystemIdentifier``                                            id                                                                         Yes                                           Unique identifier
-  ``AttachedToSpace``                                             idref                                ``Space`` (conditioned)               See [#fwall_space]_                           ID of attached space
-  ``ExteriorAdjacentTo``                                          string                               See [#fwall_extadj]_                  Yes                                           Exterior adjacent space type
-  ``InteriorAdjacentTo``                                          string                               See [#fwall_intadj]_                  Yes                                           Interior adjacent space type
-  ``Type``                                                        string                               See [#fwall_type]_                    No                      solid concrete        Type of material
-  ``Height``                                                      double             ft                > 0                                   Yes                                           Total height
-  ``Area`` or ``Length``                                          double             ft2 or ft         > 0                                   Yes                                           Gross area (including doors/windows) or length
-  ``Azimuth`` or ``Orientation``                                  integer or string  deg or direction  >= 0, <= 359 or See [#fwall_orient]_  No                      See [#fwall_orient]_  Direction (clockwise from North)
-  ``Thickness``                                                   double             in                > 0                                   No                      8.0                   Thickness excluding interior framing
-  ``DepthBelowGrade``                                             double             ft                >= 0, <= Height                       Yes                                           Depth below grade [#fwall_depth]_
-  ``InteriorFinish/Type``                                         string                               See [#fwall_finish]_                  No                      See [#fwall_finish]_  Interior finish material
-  ``InteriorFinish/Thickness``                                    double             in                >= 0                                  No                      0.5                   Interior finish thickness
-  ``Insulation/SystemIdentifier``                                 id                                                                         Yes                                           Unique identifier
-  ``Insulation/Layer[InstallationType="continuous - interior"]``  element                                                                    See [#fwall_layer]_                           Interior insulation layer
-  ``Insulation/Layer[InstallationType="continuous - exterior"]``  element                                                                    See [#fwall_layer]_                           Exterior insulation layer
-  ``Insulation/AssemblyEffectiveRValue``                          double             F-ft2-hr/Btu      > 0                                   See [#fwall_rvalue]_                          Assembly R-value
-  ==============================================================  =================  ================  ====================================  ======================  ====================  ====================================
+  ==============================================================  =================  ================  ====================================  ====================  ====================  ====================================
+  Element                                                         Type               Units             Constraints                           Required              Default               Notes
+  ==============================================================  =================  ================  ====================================  ====================  ====================  ====================================
+  ``SystemIdentifier``                                            id                                                                         Yes                                         Unique identifier
+  ``AttachedToSpace``                                             idref                                ``Space`` (conditioned)               See [#fwall_space]_                         ID of attached space
+  ``ExteriorAdjacentTo``                                          string                               See [#fwall_extadj]_                  Yes                                         Exterior adjacent space type
+  ``InteriorAdjacentTo``                                          string                               See [#fwall_intadj]_                  Yes                                         Interior adjacent space type
+  ``Type``                                                        string                               See [#fwall_type]_                    No                    solid concrete        Type of material
+  ``Height``                                                      double             ft                > 0                                   Yes                                         Total height
+  ``Area`` or ``Length``                                          double             ft2 or ft         > 0                                   Yes                                         Gross area (including doors/windows) or length
+  ``Azimuth`` or ``Orientation``                                  integer or string  deg or direction  >= 0, <= 359 or See [#fwall_orient]_  No                    See [#fwall_orient]_  Direction (clockwise from North)
+  ``Thickness``                                                   double             in                > 0                                   No                    8.0                   Thickness excluding interior framing
+  ``DepthBelowGrade``                                             double             ft                >= 0, <= Height                       Yes                                         Depth below grade [#fwall_depth]_
+  ``InteriorFinish/Type``                                         string                               See [#fwall_finish]_                  No                    See [#fwall_finish]_  Interior finish material
+  ``InteriorFinish/Thickness``                                    double             in                >= 0                                  No                    0.5                   Interior finish thickness
+  ``Insulation/SystemIdentifier``                                 id                                                                         Yes                                         Unique identifier
+  ``Insulation/Layer[InstallationType="continuous - interior"]``  element                                                                    See [#fwall_layer]_                         Interior insulation layer
+  ``Insulation/Layer[InstallationType="continuous - exterior"]``  element                                                                    See [#fwall_layer]_                         Exterior insulation layer
+  ``Insulation/AssemblyEffectiveRValue``                          double             F-ft2-hr/Btu      > 0                                   See [#fwall_rvalue]_                        Assembly R-value
+  ==============================================================  =================  ================  ====================================  ====================  ====================  ====================================
 
   .. [#fwall_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#fwall_extadj] ExteriorAdjacentTo choices are "ground", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
@@ -1432,13 +1432,13 @@ Any wall surface in contact with the ground is considered a foundation wall.
 
 If insulation layers are provided, additional information is entered in each ``FoundationWall/Insulation/Layer``.
 
-  ==========================================  ========  ============  ======================  ========  =======  =====================================================================
-  Element                                     Type      Units         Constraints             Required  Default  Notes
-  ==========================================  ========  ============  ======================  ========  =======  =====================================================================
-  ``NominalRValue``                           double    F-ft2-hr/Btu  >= 0                    Yes                R-value of the foundation wall insulation; use zero if no insulation
-  ``DistanceToTopOfInsulation``               double    ft            >= 0                    No        0        Vertical distance from top of foundation wall to top of insulation
-  ``DistanceToBottomOfInsulation``            double    ft            See [#fwall_insulbot]_  No        Height   Vertical distance from top of foundation wall to bottom of insulation
-  ==========================================  ========  ============  ======================  ========  =======  =====================================================================
+  ================================  ======  ============  ======================  ========  =======  =====================================================================
+  Element                           Type    Units         Constraints             Required  Default  Notes
+  ================================  ======  ============  ======================  ========  =======  =====================================================================
+  ``NominalRValue``                 double  F-ft2-hr/Btu  >= 0                    Yes                R-value of the foundation wall insulation; use zero if no insulation
+  ``DistanceToTopOfInsulation``     double  ft            >= 0                    No        0        Vertical distance from top of foundation wall to top of insulation
+  ``DistanceToBottomOfInsulation``  double  ft            See [#fwall_insulbot]_  No        Height   Vertical distance from top of foundation wall to bottom of insulation
+  ================================  ======  ============  ======================  ========  =======  =====================================================================
 
   .. [#fwall_insulbot] DistanceToBottomOfInsulation must be greater than or equal to DistanceToTopOfInsulation and less than or equal to FoundationWall/Height.
 
@@ -1447,23 +1447,23 @@ HPXML Floors
 
 Each floor/ceiling surface that is not in contact with the ground (Slab) nor adjacent to ambient conditions above (Roof) is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Floors/Floor``.
 
-  ======================================  ========  ============  =======================  =======================  ====================  ============================
-  Element                                 Type      Units         Constraints              Required                 Default               Notes
-  ======================================  ========  ============  =======================  =======================  ====================  ============================
-  ``SystemIdentifier``                    id                                               Yes                                            Unique identifier
-  ``AttachedToSpace``                     idref                   ``Space`` (conditioned)  See [#floor_space]_                            ID of attached space
-  ``ExteriorAdjacentTo``                  string                  See [#floor_extadj]_     Yes                                            Exterior adjacent space type
-  ``InteriorAdjacentTo``                  string                  See [#floor_intadj]_     Yes                                            Interior adjacent space type
-  ``FloorOrCeiling``                      string                  See [#floor_floorceil]_  See [#floor_floorceil]_                        Floor or ceiling from the perspective of the conditioned space
-  ``FloorType``                           element                 See [#floor_floortype]_  Yes                                            Floor type (for thermal mass)
-  ``Area``                                double    ft2           > 0                      Yes                                            Gross area (including skylights for ceilings)
-  ``InteriorFinish/Type``                 string                  See [#floor_finish]_     No                       See [#floor_finish]_  Interior finish material
-  ``InteriorFinish/Thickness``            double    in            >= 0                     No                       0.5                   Interior finish thickness
-  ``RadiantBarrier``                      boolean                                          No                       false                 Presence of radiant barrier [#floor_radbarr]_
-  ``RadiantBarrierGrade``                 integer                 >= 1, <= 3               No                       1                     Radiant barrier installation grade
-  ``Insulation/SystemIdentifier``         id                                               Yes                                            Unique identifier
-  ``Insulation/AssemblyEffectiveRValue``  double    F-ft2-hr/Btu  > 0                      Yes                                            Assembly R-value [#floor_rvalue]_
-  ======================================  ========  ============  =======================  =======================  ====================  ============================
+  ======================================  =======  ============  =======================  =======================  ====================  ============================
+  Element                                 Type     Units         Constraints              Required                 Default               Notes
+  ======================================  =======  ============  =======================  =======================  ====================  ============================
+  ``SystemIdentifier``                    id                                              Yes                                            Unique identifier
+  ``AttachedToSpace``                     idref                  ``Space`` (conditioned)  See [#floor_space]_                            ID of attached space
+  ``ExteriorAdjacentTo``                  string                 See [#floor_extadj]_     Yes                                            Exterior adjacent space type
+  ``InteriorAdjacentTo``                  string                 See [#floor_intadj]_     Yes                                            Interior adjacent space type
+  ``FloorOrCeiling``                      string                 See [#floor_floorceil]_  See [#floor_floorceil]_                        Floor or ceiling from the perspective of the conditioned space
+  ``FloorType``                           element                See [#floor_floortype]_  Yes                                            Floor type (for thermal mass)
+  ``Area``                                double   ft2           > 0                      Yes                                            Gross area (including skylights for ceilings)
+  ``InteriorFinish/Type``                 string                 See [#floor_finish]_     No                       See [#floor_finish]_  Interior finish material
+  ``InteriorFinish/Thickness``            double   in            >= 0                     No                       0.5                   Interior finish thickness
+  ``RadiantBarrier``                      boolean                                         No                       false                 Presence of radiant barrier [#floor_radbarr]_
+  ``RadiantBarrierGrade``                 integer                >= 1, <= 3               No                       1                     Radiant barrier installation grade
+  ``Insulation/SystemIdentifier``         id                                              Yes                                            Unique identifier
+  ``Insulation/AssemblyEffectiveRValue``  double   F-ft2-hr/Btu  > 0                      Yes                                            Assembly R-value [#floor_rvalue]_
+  ======================================  =======  ============  =======================  =======================  ====================  ============================
 
   .. [#floor_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space (and not adiabatic).
   .. [#floor_extadj] ExteriorAdjacentTo choices are "outside", "attic - vented", "attic - unvented", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", or "manufactured home underbelly".
@@ -1485,31 +1485,31 @@ HPXML Slabs
 
 Each space type that borders the ground (i.e., basement, crawlspace, garage, and slab-on-grade foundation) should have a slab entered as an ``/HPXML/Building/BuildingDetails/Enclosure/Slabs/Slab``.
 
-  ==================================================================  ========  ============  =======================  ======================  ======================  ===============================================================
-  Element                                                             Type      Units         Constraints              Required                Default                 Notes
-  ==================================================================  ========  ============  =======================  ======================  ======================  ===============================================================
-  ``SystemIdentifier``                                                id                                               Yes                                             Unique identifier
-  ``AttachedToSpace``                                                 idref                   ``Space`` (conditioned)  See [#slab_space]_                              ID of attached space
-  ``InteriorAdjacentTo``                                              string                  See [#slab_intadj]_      Yes                                             Interior adjacent space type
-  ``Area``                                                            double    ft2           > 0                      Yes                                             Gross area
-  ``Thickness``                                                       double    in            >= 0                     No                      See [#slab_thickness]_  Thickness
-  ``ExposedPerimeter``                                                double    ft            >= 0                     Yes                                             Perimeter exposed to ambient conditions [#slab_perimeter]_
-  ``DepthBelowGrade``                                                 double    ft            >= 0                     No                      See [#slab_depth]_      Depth from the top of the slab surface to grade
-  ``PerimeterInsulation/SystemIdentifier``                            id                                               Yes                                             Unique identifier
-  ``PerimeterInsulation/Layer/NominalRValue``                         double    F-ft2-hr/Btu  >= 0                     Yes                                             R-value of vertical insulation (see figure below)
-  ``PerimeterInsulation/Layer/InsulationDepth``                       double    ft            >= 0                     Yes                                             Depth from top of slab to bottom of vertical insulation
-  ``ExteriorHorizontalInsulation/SystemIdentifier``                   id                                               See [#slab_systemid]_                           Unique identifier
-  ``ExteriorHorizontalInsulation/Layer/NominalRValue``                double    F-ft2-hr/Btu  >= 0                     No                      0                       R-value of exterior horizontal insulation (see figure below) [#slab_nomrvalue]_
-  ``ExteriorHorizontalInsulation/Layer/InsulationWidth``              double    ft            >= 0                     No                      0                       Width of exterior horizontal insulation from slab edge outward
-  ``ExteriorHorizontalInsulation/Layer/InsulationDepthBelowGrade``    double    ft            >= 0                     No                      0                       Depth from grade to the top of exterior horizontal insulation
-  ``UnderSlabInsulation/SystemIdentifier``                            id                                               Yes                                             Unique identifier
-  ``UnderSlabInsulation/Layer/NominalRValue``                         double    F-ft2-hr/Btu  >= 0                     Yes                                             R-value of horizontal insulation (see figure below)
-  ``UnderSlabInsulation/Layer/InsulationWidth``                       double    ft            >= 0                     See [#slab_insulwid]_                           Width from slab edge inward of horizontal insulation
-  ``UnderSlabInsulation/Layer/InsulationSpansEntireSlab``             boolean                                          See [#slab_insulspan]_                          Whether horizontal insulation spans entire slab
-  ``extension/GapInsulationRValue``                                   double    F-ft2-hr/Btu  >= 0                     No                      See [#slab_gaprvalue]_  R-value of gap insulation (see figure below)
-  ``extension/CarpetFraction``                                        double    frac          >= 0, <= 1               No                      See [#slab_carpfrac]_   Fraction of slab covered by carpet
-  ``extension/CarpetRValue``                                          double    F-ft2-hr/Btu  >= 0                     No                      See [#slab_carprval]_   Carpet R-value
-  ==================================================================  ========  ============  =======================  ======================  ======================  ===============================================================
+  ================================================================  =======  ============  =======================  ======================  ======================  ===============================================================
+  Element                                                           Type     Units         Constraints              Required                Default                 Notes
+  ================================================================  =======  ============  =======================  ======================  ======================  ===============================================================
+  ``SystemIdentifier``                                              id                                              Yes                                             Unique identifier
+  ``AttachedToSpace``                                               idref                  ``Space`` (conditioned)  See [#slab_space]_                              ID of attached space
+  ``InteriorAdjacentTo``                                            string                 See [#slab_intadj]_      Yes                                             Interior adjacent space type
+  ``Area``                                                          double   ft2           > 0                      Yes                                             Gross area
+  ``Thickness``                                                     double   in            >= 0                     No                      See [#slab_thickness]_  Thickness
+  ``ExposedPerimeter``                                              double   ft            >= 0                     Yes                                             Perimeter exposed to ambient conditions [#slab_perimeter]_
+  ``DepthBelowGrade``                                               double   ft            >= 0                     No                      See [#slab_depth]_      Depth from the top of the slab surface to grade
+  ``PerimeterInsulation/SystemIdentifier``                          id                                              Yes                                             Unique identifier
+  ``PerimeterInsulation/Layer/NominalRValue``                       double   F-ft2-hr/Btu  >= 0                     Yes                                             R-value of vertical insulation (see figure below)
+  ``PerimeterInsulation/Layer/InsulationDepth``                     double   ft            >= 0                     Yes                                             Depth from top of slab to bottom of vertical insulation
+  ``ExteriorHorizontalInsulation/SystemIdentifier``                 id                                              See [#slab_systemid]_                           Unique identifier
+  ``ExteriorHorizontalInsulation/Layer/NominalRValue``              double   F-ft2-hr/Btu  >= 0                     No                      0                       R-value of exterior horizontal insulation (see figure below) [#slab_nomrvalue]_
+  ``ExteriorHorizontalInsulation/Layer/InsulationWidth``            double   ft            >= 0                     No                      0                       Width of exterior horizontal insulation from slab edge outward
+  ``ExteriorHorizontalInsulation/Layer/InsulationDepthBelowGrade``  double   ft            >= 0                     No                      0                       Depth from grade to the top of exterior horizontal insulation
+  ``UnderSlabInsulation/SystemIdentifier``                          id                                              Yes                                             Unique identifier
+  ``UnderSlabInsulation/Layer/NominalRValue``                       double   F-ft2-hr/Btu  >= 0                     Yes                                             R-value of horizontal insulation (see figure below)
+  ``UnderSlabInsulation/Layer/InsulationWidth``                     double   ft            >= 0                     See [#slab_insulwid]_                           Width from slab edge inward of horizontal insulation
+  ``UnderSlabInsulation/Layer/InsulationSpansEntireSlab``           boolean                                         See [#slab_insulspan]_                          Whether horizontal insulation spans entire slab
+  ``extension/GapInsulationRValue``                                 double   F-ft2-hr/Btu  >= 0                     No                      See [#slab_gaprvalue]_  R-value of gap insulation (see figure below)
+  ``extension/CarpetFraction``                                      double   frac          >= 0, <= 1               No                      See [#slab_carpfrac]_   Fraction of slab covered by carpet
+  ``extension/CarpetRValue``                                        double   F-ft2-hr/Btu  >= 0                     No                      See [#slab_carprval]_   Carpet R-value
+  ================================================================  =======  ============  =======================  ======================  ======================  ===============================================================
 
   .. [#slab_space] AttachedToSpace only required if space-level HVAC design load calculations are desired (see :ref:`zones_spaces`) and the surface is adjacent to conditioned space.
   .. [#slab_intadj] InteriorAdjacentTo choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", or "garage".
@@ -1584,14 +1584,14 @@ UFactor/SHGC Lookup
 
 If UFactor and/or SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Window``.
 
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
-  Element                       Type      Units   Constraints                  Required  Default                       Notes
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
-  ``FrameType``                 element           See [#winlookup_frametype]_  Yes                                     Type of frame
-  ``FrameType/*/ThermalBreak``  boolean           See [#winlookup_thermbrk]_   No        See [#winlookup_thermbrk]_    Whether the Aluminum or Metal frame has a thermal break
-  ``GlassType``                 string            See [#winlookup_glasstype]_  No        clear                         Type of glass
-  ``GasFill``                   string            See [#winlookup_gasfill]_    No        See [#winlookup_gasfill]_     Type of gas inside double/triple-pane windows
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
+  Element                       Type     Units  Constraints                  Required  Default                     Notes
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
+  ``FrameType``                 element         See [#winlookup_frametype]_  Yes                                   Type of frame
+  ``FrameType/*/ThermalBreak``  boolean         See [#winlookup_thermbrk]_   No        See [#winlookup_thermbrk]_  Whether the Aluminum or Metal frame has a thermal break
+  ``GlassType``                 string          See [#winlookup_glasstype]_  No        clear                       Type of glass
+  ``GasFill``                   string          See [#winlookup_gasfill]_    No        See [#winlookup_gasfill]_   Type of gas inside double/triple-pane windows
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
 
   .. [#winlookup_frametype] FrameType child element choices are ``Aluminum``, ``Fiberglass``, ``Metal``, ``Vinyl``, or ``Wood``.
   .. [#winlookup_thermbrk] ThermalBreak is only valid if FrameType is ``Aluminum`` or ``Metal``.
@@ -1756,16 +1756,16 @@ HPXML Insect Screen
 If an insect screen is specified, additional information is entered in ``InsectScreen``.
 Either winter/summer shading coefficients can be directly provided, or they can be defaulted from the other inputs.
 
-  ============================  ========  ======  =====================  ========  ==========================  ========================================================
-  Element                       Type      Units   Constraints            Required  Default                     Notes
-  ============================  ========  ======  =====================  ========  ==========================  ========================================================
-  ``SystemIdentifier``          id                                       Yes                                   Unique identifier
-  ``Location``                  string            See [#winscreen_loc]_  No        exterior                    Whether the screen is on the interior or exterior of the glass
-  ``SummerFractionCovered``     double    frac    >= 0, <= 1             No        See [#winscreen_sumfrac]_   Fraction of window area covered in the summer
-  ``WinterFractionCovered``     double    frac    >= 0, <= 1             No        See [#winscreen_wintfrac]_  Fraction of window area covered in the winter
-  ``SummerShadingCoefficient``  double    frac    >= 0, <= 1             No        See [#winscreen_sumcoef]_   Insect screen summer shading coefficient for modeling (1=transparent, 0=opaque)
-  ``WinterShadingCoefficient``  double    frac    >= 0, <= 1             No        See [#winscreen_wintcoef]_  Insect screen winter shading coefficient for modeling (1=transparent, 0=opaque)
-  ============================  ========  ======  =====================  ========  ==========================  ========================================================
+  ============================  ======  =====  =====================  ========  ==========================  ========================================================
+  Element                       Type    Units  Constraints            Required  Default                     Notes
+  ============================  ======  =====  =====================  ========  ==========================  ========================================================
+  ``SystemIdentifier``          id                                    Yes                                   Unique identifier
+  ``Location``                  string         See [#winscreen_loc]_  No        exterior                    Whether the screen is on the interior or exterior of the glass
+  ``SummerFractionCovered``     double  frac   >= 0, <= 1             No        See [#winscreen_sumfrac]_   Fraction of window area covered in the summer
+  ``WinterFractionCovered``     double  frac   >= 0, <= 1             No        See [#winscreen_wintfrac]_  Fraction of window area covered in the winter
+  ``SummerShadingCoefficient``  double  frac   >= 0, <= 1             No        See [#winscreen_sumcoef]_   Insect screen summer shading coefficient for modeling (1=transparent, 0=opaque)
+  ``WinterShadingCoefficient``  double  frac   >= 0, <= 1             No        See [#winscreen_wintcoef]_  Insect screen winter shading coefficient for modeling (1=transparent, 0=opaque)
+  ============================  ======  =====  =====================  ========  ==========================  ========================================================
 
   .. [#winscreen_loc] Location choices are "interior" or "exterior".
   .. [#winscreen_sumfrac] If SummerFractionCovered not provided, defaults to the same value as FractionOperable.
@@ -1794,12 +1794,12 @@ HPXML Storm Window
 
 If a storm window is specified, additional information is entered in ``StormWindow``.
 
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
-  Element                       Type      Units   Constraints                 Required  Default  Notes
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
-  ``SystemIdentifier``          id                                            Yes                Unique identifier
-  ``GlassType``                 string            See [#winstorm_glasstype]_  No        <none>   Type of storm window glass
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
+  ====================  ======  =====  ==========================  ========  =======  ==========================
+  Element               Type    Units  Constraints                 Required  Default  Notes
+  ====================  ======  =====  ==========================  ========  =======  ==========================
+  ``SystemIdentifier``  id                                         Yes                Unique identifier
+  ``GlassType``         string         See [#winstorm_glasstype]_  No        <none>   Type of storm window glass
+  ====================  ======  =====  ==========================  ========  =======  ==========================
 
   .. [#winstorm_glasstype] GlassType choices are "clear" or "low-e".
                            The ``UFactor`` and ``SHGC`` of the window will be adjusted depending on the ``GlassType``, based on correlations derived using `data reported by PNNL <https://www.pnnl.gov/main/publications/external/technical_reports/PNNL-24444.pdf>`_.
@@ -1816,13 +1816,13 @@ HPXML Overhangs
 
 If overhangs are specified, additional information is entered in ``Overhangs``.
 
-  ============================  ========  ======  ========================  ==========================  =======  ========================================================
-  Element                       Type      Units   Constraints               Required                    Default  Notes
-  ============================  ========  ======  ========================  ==========================  =======  ========================================================
-  ``Depth``                     double    ft      >= 0                      Yes                                  Depth of overhang
-  ``DistanceToTopOfWindow``     double    ft      >= 0                      See [#overhang_disttop]_             Vertical distance from overhang to top of window
-  ``DistanceToBottomOfWindow``  double    ft      See [#overhang_distbot]_  See [#overhang_distbot]_             Vertical distance from overhang to bottom of window
-  ============================  ========  ======  ========================  ==========================  =======  ========================================================
+  ============================  ======  =====  ========================  ========================  =======  ===================================================
+  Element                       Type    Units  Constraints               Required                  Default  Notes
+  ============================  ======  =====  ========================  ========================  =======  ===================================================
+  ``Depth``                     double  ft     >= 0                      Yes                                Depth of overhang
+  ``DistanceToTopOfWindow``     double  ft     >= 0                      See [#overhang_disttop]_           Vertical distance from overhang to top of window
+  ``DistanceToBottomOfWindow``  double  ft     See [#overhang_distbot]_  See [#overhang_distbot]_           Vertical distance from overhang to bottom of window
+  ============================  ======  =====  ========================  ========================  =======  ===================================================
 
   .. [#overhang_disttop] DistanceToTopOfWindow only required if Depth is non-zero.
   .. [#overhang_distbot] When Depth is non-zero, DistanceToBottomOfWindow must be greater than DistanceToTopOfWindow.
@@ -1836,11 +1836,11 @@ Natural Ventilation
 
 If operable windows are defined, the availability of natural ventilation is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/extension``.
 
-  =============================================  ========  =========  ===========  ========  =======================  ========================================================
-  Element                                        Type      Units      Constraints  Required  Default                  Notes
-  =============================================  ========  =========  ===========  ========  =======================  ========================================================
-  ``NaturalVentilationAvailabilityDaysperWeek``  integer   days/week  >= 0, <= 7   No        3 [#natvent_availdays]_  How often windows can be opened by occupants for natural ventilation
-  =============================================  ========  =========  ===========  ========  =======================  ========================================================
+  =============================================  =======  =========  ===========  ========  =======================  ========================================================
+  Element                                        Type     Units      Constraints  Required  Default                  Notes
+  =============================================  =======  =========  ===========  ========  =======================  ========================================================
+  ``NaturalVentilationAvailabilityDaysperWeek``  integer  days/week  >= 0, <= 7   No        3 [#natvent_availdays]_  How often windows can be opened by occupants for natural ventilation
+  =============================================  =======  =========  ===========  ========  =======================  ========================================================
 
   .. [#natvent_availdays] Default of 3 days per week (Monday/Wednesday/Friday) is based on `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
 
@@ -1849,22 +1849,22 @@ HPXML Skylights
 
 Each skylight is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Skylights/Skylight``.
 
-  ==================================  =================  ================  ==================================  =================  =========  =============================================================
-  Element                             Type               Units             Constraints                         Required           Default    Notes
-  ==================================  =================  ================  ==================================  =================  =========  =============================================================
-  ``SystemIdentifier``                id                                                                       Yes                           Unique identifier
-  ``Area``                            double             ft2               > 0                                 Yes                           Total area [#sky_area]_
-  ``Azimuth`` or ``Orientation``      integer or string  deg or direction  >= 0, <= 359 or See [#sky_orient]_  Yes                           Direction (clockwise from North)
-  ``UFactor`` and/or ``GlassLayers``  double or string   Btu/F-ft2-hr      > 0 or See [#sky_ufactor]_          Yes                           Full-assembly NFRC U-factor or glass layers description
-  ``SHGC`` and/or ``GlassLayers``     double or string                     > 0, < 1                            Yes                           Full-assembly NFRC solar heat gain coefficient or glass layers description
-  ``ExteriorShading``                 element                                                                  No                 <none>     Presence of :ref:`exterior shading <skylight_exterior_shading>`
-  ``InteriorShading``                 element                                                                  No                 <none>     Presence of :ref:`interior shading <skylight_interior_shading>`
-  ``StormWindow``                     element                                                                  No                 <none>     Presence of :ref:`storm window <skylight_storm>`
-  ``AttachedToRoof``                  idref                                ``Roof``                            Yes                           ID of attached roof
-  ``AttachedToFloor``                 idref                                ``Floor``                           See [#sky_floor]_             ID of attached attic floor
-  ``extension/Curb``                  element                                                                  No                 <none>     Presence of :ref:`curb <skylight_curb>` (skylight wall above the roof deck)
-  ``extension/Shaft``                 element                                                                  No                 <none>     Presence of shaft (skylight wall below the roof deck) [#sky_shaft]_
-  ==================================  =================  ================  ==================================  =================  =========  =============================================================
+  ==================================  =================  ================  ==================================  =================  =======  =============================================================
+  Element                             Type               Units             Constraints                         Required           Default  Notes
+  ==================================  =================  ================  ==================================  =================  =======  =============================================================
+  ``SystemIdentifier``                id                                                                       Yes                         Unique identifier
+  ``Area``                            double             ft2               > 0                                 Yes                         Total area [#sky_area]_
+  ``Azimuth`` or ``Orientation``      integer or string  deg or direction  >= 0, <= 359 or See [#sky_orient]_  Yes                         Direction (clockwise from North)
+  ``UFactor`` and/or ``GlassLayers``  double or string   Btu/F-ft2-hr      > 0 or See [#sky_ufactor]_          Yes                         Full-assembly NFRC U-factor or glass layers description
+  ``SHGC`` and/or ``GlassLayers``     double or string                     > 0, < 1                            Yes                         Full-assembly NFRC solar heat gain coefficient or glass layers description
+  ``ExteriorShading``                 element                                                                  No                 <none>   Presence of :ref:`exterior shading <skylight_exterior_shading>`
+  ``InteriorShading``                 element                                                                  No                 <none>   Presence of :ref:`interior shading <skylight_interior_shading>`
+  ``StormWindow``                     element                                                                  No                 <none>   Presence of :ref:`storm window <skylight_storm>`
+  ``AttachedToRoof``                  idref                                ``Roof``                            Yes                         ID of attached roof
+  ``AttachedToFloor``                 idref                                ``Floor``                           See [#sky_floor]_           ID of attached attic floor
+  ``extension/Curb``                  element                                                                  No                 <none>   Presence of :ref:`curb <skylight_curb>` (skylight wall above the roof deck)
+  ``extension/Shaft``                 element                                                                  No                 <none>   Presence of shaft (skylight wall below the roof deck) [#sky_shaft]_
+  ==================================  =================  ================  ==================================  =================  =======  =============================================================
 
   .. [#sky_area] For dome skylights, this should represent the *total* area, not just the primary flat exposure.
                  The ratio of total area to primary flat exposure is typically around 1.25 for dome skylights.
@@ -1882,14 +1882,14 @@ UFactor/SHGC Lookup
 
 If UFactor and/or SHGC are not provided and GlassLayers is not "glass block", additional information is entered in ``Skylight``.
 
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
-  Element                       Type      Units   Constraints                  Required  Default                       Notes
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
-  ``FrameType``                 element           See [#skylookup_frametype]_  Yes                                     Type of frame
-  ``FrameType/*/ThermalBreak``  boolean           See [#skylookup_thermbrk]_   No        See [#skylookup_thermbrk]_    Whether the Aluminum or Metal frame has a thermal break
-  ``GlassType``                 string            See [#skylookup_glasstype]_  No        clear                         Type of glass
-  ``GasFill``                   string            See [#skylookup_gasfill]_    No        See [#skylookup_gasfill]_     Type of gas inside double/triple-pane skylights
-  ============================  ========  ======  ===========================  ========  ============================  ========================================================
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
+  Element                       Type     Units  Constraints                  Required  Default                     Notes
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
+  ``FrameType``                 element         See [#skylookup_frametype]_  Yes                                   Type of frame
+  ``FrameType/*/ThermalBreak``  boolean         See [#skylookup_thermbrk]_   No        See [#skylookup_thermbrk]_  Whether the Aluminum or Metal frame has a thermal break
+  ``GlassType``                 string          See [#skylookup_glasstype]_  No        clear                       Type of glass
+  ``GasFill``                   string          See [#skylookup_gasfill]_    No        See [#skylookup_gasfill]_   Type of gas inside double/triple-pane skylights
+  ============================  =======  =====  ===========================  ========  ==========================  =======================================================
 
   .. [#skylookup_frametype] FrameType child element choices are ``Aluminum``, ``Fiberglass``, ``Metal``, ``Vinyl``, or ``Wood``.
   .. [#skylookup_thermbrk] ThermalBreak is only valid if FrameType is ``Aluminum`` or ``Metal``.
@@ -1935,13 +1935,13 @@ HPXML Exterior Shading
 
 If exterior shading is present, additional information is entered in ``ExteriorShading``.
 
-  ============================  ======  =====  ===========  ========  =========  =============================================================
-  Element                       Type    Units  Constraints  Required  Default    Notes
-  ============================  ======  =====  ===========  ========  =========  =============================================================
-  ``SystemIdentifier``          id                          Yes                  Unique identifier
-  ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Exterior summer shading coefficient (1=transparent, 0=opaque)
-  ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Exterior winter shading coefficient (1=transparent, 0=opaque)
-  ============================  ======  =====  ===========  ========  =========  =============================================================
+  ============================  ======  =====  ===========  ========  =======  =============================================================
+  Element                       Type    Units  Constraints  Required  Default  Notes
+  ============================  ======  =====  ===========  ========  =======  =============================================================
+  ``SystemIdentifier``          id                          Yes                Unique identifier
+  ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0      Exterior summer shading coefficient (1=transparent, 0=opaque)
+  ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0      Exterior winter shading coefficient (1=transparent, 0=opaque)
+  ============================  ======  =====  ===========  ========  =======  =============================================================
 
 .. note::
 
@@ -1954,13 +1954,13 @@ HPXML Interior Shading
 
 If interior shading is present, additional information is entered in ``InteriorShading``.
 
-  ============================  ======  =====  ===========  ========  =========  =============================================================
-  Element                       Type    Units  Constraints  Required  Default    Notes
-  ============================  ======  =====  ===========  ========  =========  =============================================================
-  ``SystemIdentifier``          id                          Yes                  Unique identifier
-  ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Interior summer shading coefficient (1=transparent, 0=opaque)
-  ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0        Interior winter shading coefficient (1=transparent, 0=opaque)
-  ============================  ======  =====  ===========  ========  =========  =============================================================
+  ============================  ======  =====  ===========  ========  =======  =============================================================
+  Element                       Type    Units  Constraints  Required  Default  Notes
+  ============================  ======  =====  ===========  ========  =======  =============================================================
+  ``SystemIdentifier``          id                          Yes                Unique identifier
+  ``SummerShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0      Interior summer shading coefficient (1=transparent, 0=opaque)
+  ``WinterShadingCoefficient``  double  frac   >= 0, <= 1   No        1.0      Interior winter shading coefficient (1=transparent, 0=opaque)
+  ============================  ======  =====  ===========  ========  =======  =============================================================
 
 .. note::
 
@@ -1973,12 +1973,12 @@ HPXML Storm Window
 
 If a storm window is specified, additional information is entered in ``StormWindow``.
 
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
-  Element                       Type      Units   Constraints                 Required  Default  Notes
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
-  ``SystemIdentifier``          id                                            Yes                Unique identifier
-  ``GlassType``                 string            See [#skystorm_glasstype]_  No        <none>   Type of storm window glass
-  ============================  ========  ======  ==========================  ========  =======  ========================================================
+  ====================  ======  =====  ==========================  ========  =======  ==========================
+  Element               Type    Units  Constraints                 Required  Default  Notes
+  ====================  ======  =====  ==========================  ========  =======  ==========================
+  ``SystemIdentifier``  id                                         Yes                Unique identifier
+  ``GlassType``         string         See [#skystorm_glasstype]_  No        <none>   Type of storm window glass
+  ====================  ======  =====  ==========================  ========  =======  ==========================
 
   .. [#skystorm_glasstype] GlassType choices are "clear" or "low-e".
                            The ``UFactor`` and ``SHGC`` of the skylight will be adjusted depending on the ``GlassType``, based on correlations derived using `data reported by PNNL <https://www.pnnl.gov/main/publications/external/technical_reports/PNNL-24444.pdf>`_.
@@ -1995,12 +1995,12 @@ Skylight Curb
 
 If the skylight has a curb, additional information is entered in ``Skylight``.
 
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
-  Element                                      Type      Units         Constraints  Required  Default   Notes
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
-  ``extension/Curb/Area``                      double    ft2           > 0          Yes                 Total area including all sides
-  ``extension/Curb/AssemblyEffectiveRValue``   double    F-ft2-hr/Btu  > 0          Yes                 Assembly R-value [#skycurb_rvalue]_
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
+  ==========================================  ======  ============  ===========  ========  =======  ===================================
+  Element                                     Type    Units         Constraints  Required  Default  Notes
+  ==========================================  ======  ============  ===========  ========  =======  ===================================
+  ``extension/Curb/Area``                     double  ft2           > 0          Yes                Total area including all sides
+  ``extension/Curb/AssemblyEffectiveRValue``  double  F-ft2-hr/Btu  > 0          Yes                Assembly R-value [#skycurb_rvalue]_
+  ==========================================  ======  ============  ===========  ========  =======  ===================================
 
   .. [#skycurb_rvalue] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
 
@@ -2011,12 +2011,12 @@ Skylight Shaft
 
 If the skylight has a shaft, additional information is entered in ``Skylight``.
 
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
-  Element                                      Type      Units         Constraints  Required  Default   Notes
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
-  ``extension/Shaft/Area``                     double    ft2           > 0          Yes                 Total area including all sides
-  ``extension/Shaft/AssemblyEffectiveRValue``  double    F-ft2-hr/Btu  > 0          Yes                 Assembly R-value [#skyshaft_rvalue]_
-  ===========================================  ========  ============  ===========  ========  ========  ========================================================
+  ===========================================  ======  ============  ===========  ========  =======  ====================================
+  Element                                      Type    Units         Constraints  Required  Default  Notes
+  ===========================================  ======  ============  ===========  ========  =======  ====================================
+  ``extension/Shaft/Area``                     double  ft2           > 0          Yes                Total area including all sides
+  ``extension/Shaft/AssemblyEffectiveRValue``  double  F-ft2-hr/Btu  > 0          Yes                Assembly R-value [#skyshaft_rvalue]_
+  ===========================================  ======  ============  ===========  ========  =======  ====================================
 
   .. [#skyshaft_rvalue] AssemblyEffectiveRValue includes all material layers and interior/exterior air films.
 
@@ -2025,15 +2025,15 @@ HPXML Doors
 
 Each door with opaque area is entered as a ``/HPXML/Building/BuildingDetails/Enclosure/Doors/Door``.
 
-  ============================================  =================  ================  =====================================  ========  =====================  ==============================
-  Element                                       Type               Units             Constraints                            Required  Default                Notes
-  ============================================  =================  ================  =====================================  ========  =====================  ==============================
-  ``SystemIdentifier``                          id                                                                          Yes                              Unique identifier
-  ``AttachedToWall``                            idref                                ``Wall`` or ``FoundationWall``         Yes                              ID of attached wall
-  ``Area``                                      double             ft2               > 0                                    Yes                              Total opaque area [#door_area]_
-  ``Azimuth`` or ``Orientation``                integer or string  deg or direction  >= 0, <= 359 or See [#door_orient]_    No        See [#door_orient]_    Direction (clockwise from North)
-  ``RValue``                                    double             F-ft2-hr/Btu      > 0                                    Yes                              R-value [#door_rvalue]_
-  ============================================  =================  ================  =====================================  ========  =====================  ==============================
+  ==============================  =================  ================  ===================================  ========  ===================  ==============================
+  Element                         Type               Units             Constraints                          Required  Default              Notes
+  ==============================  =================  ================  ===================================  ========  ===================  ==============================
+  ``SystemIdentifier``            id                                                                        Yes                            Unique identifier
+  ``AttachedToWall``              idref                                ``Wall`` or ``FoundationWall``       Yes                            ID of attached wall
+  ``Area``                        double             ft2               > 0                                  Yes                            Total opaque area [#door_area]_
+  ``Azimuth`` or ``Orientation``  integer or string  deg or direction  >= 0, <= 359 or See [#door_orient]_  No        See [#door_orient]_  Direction (clockwise from North)
+  ``RValue``                      double             F-ft2-hr/Btu      > 0                                  Yes                            R-value [#door_rvalue]_
+  ==============================  =================  ================  ===================================  ========  ===================  ==============================
 
   .. [#door_area] Any *glass* area in the door should be modeled using :ref:`windowinputs`.
                   For example, if a 30 ft2 door has 10 ft2 of glass, the door area should be entered as 20 ft2 (with a separate ``Window`` for the remaining 10 ft2).
@@ -2046,13 +2046,13 @@ HPXML Partition Wall Mass
 
 Partition wall mass in the conditioned space is entered as ``/HPXML/Building/BuildingDetails/Enclosure/extension/PartitionWallMass``.
 
-  ============================================  ======  ============  ========================  ========  ============  =================================================
-  Element                                       Type    Units         Constraints               Required  Default       Notes
-  ============================================  ======  ============  ========================  ========  ============  =================================================
-  ``AreaFraction``                              double  frac          >= 0                      No        1.0           Fraction of both sides of wall area to conditioned floor area
-  ``InteriorFinish/Type``                       string                See [#partition_finish]_  No        gypsum board  Interior finish material
-  ``InteriorFinish/Thickness``                  double  in            >= 0                      No        0.5           Interior finish thickness
-  ============================================  ======  ============  ========================  ========  ============  =================================================
+  ============================  ======  =====  ========================  ========  ============  =================================================
+  Element                       Type    Units  Constraints               Required  Default       Notes
+  ============================  ======  =====  ========================  ========  ============  =================================================
+  ``AreaFraction``              double  frac   >= 0                      No        1.0           Fraction of both sides of wall area to conditioned floor area
+  ``InteriorFinish/Type``       string         See [#partition_finish]_  No        gypsum board  Interior finish material
+  ``InteriorFinish/Thickness``  double  in     >= 0                      No        0.5           Interior finish thickness
+  ============================  ======  =====  ========================  ========  ============  =================================================
 
   .. [#partition_finish] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
 
@@ -2061,12 +2061,12 @@ HPXML Furniture Mass
 
 Furniture mass in the conditioned space is entered as ``/HPXML/Building/BuildingDetails/Enclosure/extension/FurnitureMass``.
 
-  ============================================  ======  ============  ======================  ========  ============  =================================================
-  Element                                       Type    Units         Constraints             Required  Default       Notes
-  ============================================  ======  ============  ======================  ========  ============  =================================================
-  ``AreaFraction``                              double  frac          >= 0                    No        0.4           Fraction of conditioned floor area covered by furniture
-  ``Type``                                      string                See [#furniture_type]_  No        light-weight  Type of furniture
-  ============================================  ======  ============  ======================  ========  ============  =================================================
+  ================  ======  =====  ======================  ========  ============  =================================================
+  Element           Type    Units  Constraints             Required  Default       Notes
+  ================  ======  =====  ======================  ========  ============  =================================================
+  ``AreaFraction``  double  frac   >= 0                    No        0.4           Fraction of conditioned floor area covered by furniture
+  ``Type``          string         See [#furniture_type]_  No        light-weight  Type of furniture
+  ================  ======  =====  ======================  ========  ============  =================================================
 
   .. [#furniture_type] Type choices are "light-weight" and "heavy-weight".
 
@@ -2103,20 +2103,20 @@ Electric Resistance
 
 Each electric resistance heating system is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  =============================================================  =======  ======  ===============================  ==========================  ======================================  ==========
-  Element                                                        Type     Units   Constraints                      Required                    Default                                 Notes
-  =============================================================  =======  ======  ===============================  ==========================  ======================================  ==========
-  ``SystemIdentifier``                                           id                                                Yes                                                                 Unique identifier
-  ``AttachedToZone``                                             idref            ``Zone`` (conditioned)           See [#elecres_zone]_                                                ID of attached zone
-  ``HeatingSystemType/ElectricResistance``                       element                                           Yes                                                                 Type of heating system
-  ``HeatingSystemType/ElectricResistance/ElectricDistribution``  string           See [#elecres_elecdist]_         No                          baseboard                               Type of electric resistance distribution
-  ``HeatingSystemFuel``                                          string           electricity                      Yes                                                                 Fuel type
-  ``HeatingCapacity``                                            double   Btu/hr  >= 0                             No                          :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="Percent"]/Value``             double   frac    > 0, <= 1                        Yes                                                                 Heating efficiency
-  ``FractionHeatLoadServed``                                     double   frac    >= 0, <= 1 [#elecres_fracheat]_  See [#elecres_fracheat]_                                            Fraction of heating load served
-  ``extension/HeatingAutosizingFactor``                          double   frac    > 0                              No                          1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                           double   Btu/hr  > 0                              No                          <none>                                  Heating autosizing capacity limit
-  =============================================================  =======  ======  ===============================  ==========================  ======================================  ==========
+  =============================================================  =======  ======  ===============================  ========================  ======================================  ==========
+  Element                                                        Type     Units   Constraints                      Required                  Default                                 Notes
+  =============================================================  =======  ======  ===============================  ========================  ======================================  ==========
+  ``SystemIdentifier``                                           id                                                Yes                                                               Unique identifier
+  ``AttachedToZone``                                             idref            ``Zone`` (conditioned)           See [#elecres_zone]_                                              ID of attached zone
+  ``HeatingSystemType/ElectricResistance``                       element                                           Yes                                                               Type of heating system
+  ``HeatingSystemType/ElectricResistance/ElectricDistribution``  string           See [#elecres_elecdist]_         No                        baseboard                               Type of electric resistance distribution
+  ``HeatingSystemFuel``                                          string           electricity                      Yes                                                               Fuel type
+  ``HeatingCapacity``                                            double   Btu/hr  >= 0                             No                        :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="Percent"]/Value``             double   frac    > 0, <= 1                        Yes                                                               Heating efficiency
+  ``FractionHeatLoadServed``                                     double   frac    >= 0, <= 1 [#elecres_fracheat]_  See [#elecres_fracheat]_                                          Fraction of heating load served
+  ``extension/HeatingAutosizingFactor``                          double   frac    > 0                              No                        1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                           double   Btu/hr  > 0                              No                        <none>                                  Heating autosizing capacity limit
+  =============================================================  =======  ======  ===============================  ========================  ======================================  ==========
 
   .. [#elecres_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#elecres_elecdist] ElectricDistribution choices are "baseboard", "radiant floor", or "radiant ceiling".
@@ -2131,27 +2131,27 @@ Furnace
 
 Each central furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==================================================================  =======  =========  =====================================  =====================  ======================================  ================================================
-  Element                                                             Type     Units      Constraints                            Required               Default                                 Notes
-  ==================================================================  =======  =========  =====================================  =====================  ======================================  ================================================
-  ``SystemIdentifier``                                                id                                                         Yes                                                            Unique identifier
-  ``AttachedToZone``                                                  idref               ``Zone`` (conditioned)                 See [#furn_zone]_                                              ID of attached zone
-  ``UnitLocation``                                                    string              See [#furn_unitloc]_                   No                     See [#furn_unitloc]_                    Location of air handler
-  ``DistributionSystem``                                              idref               ``HVACDistribution`` [#furn_distsys]_  Yes                                                            ID of attached distribution system
-  ``HeatingSystemType/Furnace``                                       element                                                    Yes                                                            Type of heating system
-  ``HeatingSystemType/Furnace/PilotLight``                            boolean                                                    No                     false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Furnace/extension/PilotLightBtuh``              double   Btu/hr     >= 0                                   No                     500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                               string              See [#furn_fuel]_                      Yes                                                            Fuel type
-  ``HeatingCapacity``                                                 double   Btu/hr     >= 0                                   No                     :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac       > 0, <= 1                              Yes                                                            Rated heating efficiency
-  ``FractionHeatLoadServed``                                          double   frac       >= 0, <= 1 [#furn_fracheat]_           See [#furn_fracheat]_                                          Fraction of heating load served
-  ``extension/FanMotorType``                                          string              See [#furn_fanmotor]_                  No                     See [#furn_fanmotor]_                   Blower fan model type
-  ``extension/FanPowerWattsPerCFM``                                   double   W/cfm      >= 0 [#furn_fanpower]_                 No                     See [#furn_fanpower]_                   Blower fan efficiency at maximum fan speed
-  ``extension/HeatingDesignAirflowCFM``                               double   cfm        >= 0                                   No                     240 cfm/ton                             Blower fan heating design airflow rate
-  ``extension/AirflowDefectRatio``                                    double   frac       >= -0.9, <= 9                          No                     0.0                                     Deviation between design/installed airflow rates [#furn_airdefect]_
-  ``extension/HeatingAutosizingFactor``                               double   frac       > 0                                    No                     1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                                double   Btu/hr     > 0                                    No                     <none>                                  Heating autosizing capacity limit
-  ==================================================================  =======  =========  =====================================  =====================  ======================================  ================================================
+  ============================================================  =======  ======  =====================================  =====================  ======================================  ================================================
+  Element                                                       Type     Units   Constraints                            Required               Default                                 Notes
+  ============================================================  =======  ======  =====================================  =====================  ======================================  ================================================
+  ``SystemIdentifier``                                          id                                                      Yes                                                            Unique identifier
+  ``AttachedToZone``                                            idref            ``Zone`` (conditioned)                 See [#furn_zone]_                                              ID of attached zone
+  ``UnitLocation``                                              string           See [#furn_unitloc]_                   No                     See [#furn_unitloc]_                    Location of air handler
+  ``DistributionSystem``                                        idref            ``HVACDistribution`` [#furn_distsys]_  Yes                                                            ID of attached distribution system
+  ``HeatingSystemType/Furnace``                                 element                                                 Yes                                                            Type of heating system
+  ``HeatingSystemType/Furnace/PilotLight``                      boolean                                                 No                     false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Furnace/extension/PilotLightBtuh``        double   Btu/hr  >= 0                                   No                     500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                         string           See [#furn_fuel]_                      Yes                                                            Fuel type
+  ``HeatingCapacity``                                           double   Btu/hr  >= 0                                   No                     :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac    > 0, <= 1                              Yes                                                            Rated heating efficiency
+  ``FractionHeatLoadServed``                                    double   frac    >= 0, <= 1 [#furn_fracheat]_           See [#furn_fracheat]_                                          Fraction of heating load served
+  ``extension/FanMotorType``                                    string           See [#furn_fanmotor]_                  No                     See [#furn_fanmotor]_                   Blower fan model type
+  ``extension/FanPowerWattsPerCFM``                             double   W/cfm   >= 0 [#furn_fanpower]_                 No                     See [#furn_fanpower]_                   Blower fan efficiency at maximum fan speed
+  ``extension/HeatingDesignAirflowCFM``                         double   cfm     >= 0                                   No                     240 cfm/ton                             Blower fan heating design airflow rate
+  ``extension/AirflowDefectRatio``                              double   frac    >= -0.9, <= 9                          No                     0.0                                     Deviation between design/installed airflow rates [#furn_airdefect]_
+  ``extension/HeatingAutosizingFactor``                         double   frac    > 0                                    No                     1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                    No                     <none>                                  Heating autosizing capacity limit
+  ============================================================  =======  ======  =====================================  =====================  ======================================  ================================================
 
   .. [#furn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#furn_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2181,22 +2181,22 @@ Wall Furnace
 
 Each wall furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==================================================================  =======  ======  ================================  ===========================  ======================================  ================
-  Element                                                             Type     Units   Constraints                       Required                     Default                                 Notes
-  ==================================================================  =======  ======  ================================  ===========================  ======================================  ================
-  ``SystemIdentifier``                                                id                                                 Yes                                                                  Unique identifier
-  ``AttachedToZone``                                                  idref            ``Zone`` (conditioned)            See [#wallfurn_zone]_                                                ID of attached zone
-  ``HeatingSystemType/WallFurnace``                                   element                                            Yes                                                                  Type of heating system
-  ``HeatingSystemType/WallFurnace/PilotLight``                        boolean                                            No                           false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/WallFurnace/extension/PilotLightBtuh``          double   Btu/hr  >= 0                              No                           500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                               string           See [#wallfurn_fuel]_             Yes                                                                  Fuel type
-  ``HeatingCapacity``                                                 double   Btu/hr  >= 0                              No                           :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac    > 0, <= 1                         Yes                                                                  Rated heating efficiency
-  ``FractionHeatLoadServed``                                          double   frac    >= 0, <= 1 [#wallfurn_fracheat]_  See [#wallfurn_fracheat]_                                            Fraction of heating load served
-  ``extension/FanPowerWatts``                                         double   W       >= 0                              No                           0                                       Fan power
-  ``extension/HeatingAutosizingFactor``                               double   frac    > 0                               No                           1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                                double   Btu/hr  > 0                               No                           <none>                                  Heating autosizing capacity limit
-  ==================================================================  =======  ======  ================================  ===========================  ======================================  ================
+  ============================================================  =======  ======  ================================  =========================  ======================================  ================
+  Element                                                       Type     Units   Constraints                       Required                   Default                                 Notes
+  ============================================================  =======  ======  ================================  =========================  ======================================  ================
+  ``SystemIdentifier``                                          id                                                 Yes                                                                Unique identifier
+  ``AttachedToZone``                                            idref            ``Zone`` (conditioned)            See [#wallfurn_zone]_                                              ID of attached zone
+  ``HeatingSystemType/WallFurnace``                             element                                            Yes                                                                Type of heating system
+  ``HeatingSystemType/WallFurnace/PilotLight``                  boolean                                            No                         false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/WallFurnace/extension/PilotLightBtuh``    double   Btu/hr  >= 0                              No                         500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                         string           See [#wallfurn_fuel]_             Yes                                                                Fuel type
+  ``HeatingCapacity``                                           double   Btu/hr  >= 0                              No                         :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac    > 0, <= 1                         Yes                                                                Rated heating efficiency
+  ``FractionHeatLoadServed``                                    double   frac    >= 0, <= 1 [#wallfurn_fracheat]_  See [#wallfurn_fracheat]_                                          Fraction of heating load served
+  ``extension/FanPowerWatts``                                   double   W       >= 0                              No                         0                                       Fan power
+  ``extension/HeatingAutosizingFactor``                         double   frac    > 0                               No                         1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                               No                         <none>                                  Heating autosizing capacity limit
+  ============================================================  =======  ======  ================================  =========================  ======================================  ================
 
   .. [#wallfurn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#wallfurn_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2211,22 +2211,22 @@ Floor Furnace
 
 Each floor furnace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==================================================================  =======  ======  =================================  ============================  ======================================  ================
-  Element                                                             Type     Units   Constraints                        Required                      Default                                 Notes
-  ==================================================================  =======  ======  =================================  ============================  ======================================  ================
-  ``SystemIdentifier``                                                id                                                  Yes                                                                   Unique identifier
-  ``AttachedToZone``                                                  idref            ``Zone`` (conditioned)             See [#floorfurn_zone]_                                                ID of attached zone
-  ``HeatingSystemType/FloorFurnace``                                  element                                             Yes                                                                   Type of heating system
-  ``HeatingSystemType/FloorFurnace/PilotLight``                       boolean                                             No                            false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/FloorFurnace/extension/PilotLightBtuh``         double   Btu/hr  >= 0                               No                            500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                               string           See [#floorfurn_fuel]_             Yes                                                                   Fuel type
-  ``HeatingCapacity``                                                 double   Btu/hr  >= 0                               No                            :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac    > 0, <= 1                          Yes                                                                   Rated heating efficiency
-  ``FractionHeatLoadServed``                                          double   frac    >= 0, <= 1 [#floorfurn_fracheat]_  See [#floorfurn_fracheat]_                                            Fraction of heating load served
-  ``extension/FanPowerWatts``                                         double   W       >= 0                               No                            0                                       Fan power
-  ``extension/HeatingAutosizingFactor``                               double   frac    > 0                                No                            1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                                double   Btu/hr  > 0                                No                            <none>                                  Heating autosizing capacity limit
-  ==================================================================  =======  ======  =================================  ============================  ======================================  ================
+  ============================================================  =======  ======  =================================  ==========================  ======================================  ================
+  Element                                                       Type     Units   Constraints                        Required                    Default                                 Notes
+  ============================================================  =======  ======  =================================  ==========================  ======================================  ================
+  ``SystemIdentifier``                                          id                                                  Yes                                                                 Unique identifier
+  ``AttachedToZone``                                            idref            ``Zone`` (conditioned)             See [#floorfurn_zone]_                                              ID of attached zone
+  ``HeatingSystemType/FloorFurnace``                            element                                             Yes                                                                 Type of heating system
+  ``HeatingSystemType/FloorFurnace/PilotLight``                 boolean                                             No                          false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/FloorFurnace/extension/PilotLightBtuh``   double   Btu/hr  >= 0                               No                          500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                         string           See [#floorfurn_fuel]_             Yes                                                                 Fuel type
+  ``HeatingCapacity``                                           double   Btu/hr  >= 0                               No                          :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac    > 0, <= 1                          Yes                                                                 Rated heating efficiency
+  ``FractionHeatLoadServed``                                    double   frac    >= 0, <= 1 [#floorfurn_fracheat]_  See [#floorfurn_fracheat]_                                          Fraction of heating load served
+  ``extension/FanPowerWatts``                                   double   W       >= 0                               No                          0                                       Fan power
+  ``extension/HeatingAutosizingFactor``                         double   frac    > 0                                No                          1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                No                          <none>                                  Heating autosizing capacity limit
+  ============================================================  =======  ======  =================================  ==========================  ======================================  ================
 
   .. [#floorfurn_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#floorfurn_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2241,24 +2241,24 @@ Boiler (In-Unit)
 
 Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==================================================================  =======  =========  =======================================  =======================  ======================================  =========================================
-  Element                                                             Type     Units      Constraints                              Required                 Default                                 Notes
-  ==================================================================  =======  =========  =======================================  =======================  ======================================  =========================================
-  ``SystemIdentifier``                                                id                                                           Yes                                                              Unique identifier
-  ``AttachedToZone``                                                  idref               ``Zone`` (conditioned)                   See [#boiler_zone]_                                              ID of attached zone
-  ``UnitLocation``                                                    string              See [#boiler_unitloc]_                   No                       See [#boiler_unitloc]_                  Location of boiler
-  ``DistributionSystem``                                              idref               ``HVACDistribution`` [#boiler_distsys]_  Yes                                                              ID of attached distribution system
-  ``HeatingSystemType/Boiler``                                        element                                                      Yes                                                              Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                             boolean                                                      No                       false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``               double   Btu/hr     >= 0                                     No                       500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                               string              See [#boiler_fuel]_                      Yes                                                              Fuel type
-  ``HeatingCapacity``                                                 double   Btu/hr     >= 0                                     No                       :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac       > 0, <= 1                                Yes                                                              Rated heating efficiency
-  ``FractionHeatLoadServed``                                          double   frac       >= 0, <= 1 [#boiler_fracheat]_           See [#boiler_fracheat]_                                          Fraction of heating load served
-  ``ElectricAuxiliaryEnergy``                                         double   kWh/yr     >= 0                                     No                       See [#boiler_elecaux]_                  Electric auxiliary energy
-  ``extension/HeatingAutosizingFactor``                               double   frac       > 0                                      No                       1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                                double   Btu/hr     > 0                                      No                       <none>                                  Heating autosizing capacity limit
-  ==================================================================  =======  =========  =======================================  =======================  ======================================  =========================================
+  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
+  Element                                                       Type     Units   Constraints                              Required                 Default                                 Notes
+  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
+  ``SystemIdentifier``                                          id                                                        Yes                                                              Unique identifier
+  ``AttachedToZone``                                            idref            ``Zone`` (conditioned)                   See [#boiler_zone]_                                              ID of attached zone
+  ``UnitLocation``                                              string           See [#boiler_unitloc]_                   No                       See [#boiler_unitloc]_                  Location of boiler
+  ``DistributionSystem``                                        idref            ``HVACDistribution`` [#boiler_distsys]_  Yes                                                              ID of attached distribution system
+  ``HeatingSystemType/Boiler``                                  element                                                   Yes                                                              Type of heating system
+  ``HeatingSystemType/Boiler/PilotLight``                       boolean                                                   No                       false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``         double   Btu/hr  >= 0                                     No                       500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                         string           See [#boiler_fuel]_                      Yes                                                              Fuel type
+  ``HeatingCapacity``                                           double   Btu/hr  >= 0                                     No                       :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac    > 0, <= 1                                Yes                                                              Rated heating efficiency
+  ``FractionHeatLoadServed``                                    double   frac    >= 0, <= 1 [#boiler_fracheat]_           See [#boiler_fracheat]_                                          Fraction of heating load served
+  ``ElectricAuxiliaryEnergy``                                   double   kWh/yr  >= 0                                     No                       See [#boiler_elecaux]_                  Electric auxiliary energy
+  ``extension/HeatingAutosizingFactor``                         double   frac    > 0                                      No                       1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                      No                       <none>                                  Heating autosizing capacity limit
+  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
 
   .. [#boiler_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#boiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2288,26 +2288,26 @@ Boiler (Shared)
 Each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
-  ==================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
-  Element                                                             Type     Units        Constraints                                Required                   Default                   Notes
-  ==================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
-  ``SystemIdentifier``                                                id                                                               Yes                                                  Unique identifier
-  ``AttachedToZone``                                                  idref                 ``Zone`` (conditioned)                     See [#shboiler_zone]_                                ID of attached zone
-  ``UnitLocation``                                                    string                See [#shboiler_unitloc]_                   No                         other heated space        Location of boiler
-  ``DistributionSystem``                                              idref                 ``HVACDistribution`` [#shboiler_distsys]_  Yes                                                  ID of attached distribution system
-  ``IsSharedSystem``                                                  boolean               true                                       Yes                                                  Whether it serves multiple dwelling units
-  ``NumberofUnitsServed``                                             integer               > 1                                        Yes                                                  Number of dwelling units served
-  ``HeatingSystemType/Boiler``                                        element                                                          Yes                                                  Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                             boolean                                                          No                         false                     Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``               double   Btu/hr       >= 0                                       No                         500                       Pilot light burn rate
-  ``HeatingSystemFuel``                                               string                See [#shboiler_fuel]_                      Yes                                                  Fuel type
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``        double   frac         > 0, <= 1                                  Yes                                                  Rated heating efficiency
-  ``FractionHeatLoadServed``                                          double   frac         >= 0, <= 1 [#shboiler_fracheat]_           See [#shboiler_fracheat]_                            Fraction of heating load served
-  ``ElectricAuxiliaryEnergy`` or ``extension/SharedLoopWatts``        double   kWh/yr or W  >= 0                                       No                         See [#shboiler_loopaux]_  Electric auxiliary energy or shared loop power
-  ``ElectricAuxiliaryEnergy`` or ``extension/FanCoilWatts``           double   kWh/yr or W  >= 0                                       No [#shboiler_fcaux]_                                Electric auxiliary energy or fan coil power
-  ``extension/HeatingAutosizingFactor``                               double   frac         > 0                                        No                         1.0                       Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                                double   Btu/hr       > 0                                        No                         <none>                    Heating autosizing capacity limit
-  ==================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  Element                                                       Type     Units        Constraints                                Required                   Default                   Notes
+  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  ``SystemIdentifier``                                          id                                                               Yes                                                  Unique identifier
+  ``AttachedToZone``                                            idref                 ``Zone`` (conditioned)                     See [#shboiler_zone]_                                ID of attached zone
+  ``UnitLocation``                                              string                See [#shboiler_unitloc]_                   No                         other heated space        Location of boiler
+  ``DistributionSystem``                                        idref                 ``HVACDistribution`` [#shboiler_distsys]_  Yes                                                  ID of attached distribution system
+  ``IsSharedSystem``                                            boolean               true                                       Yes                                                  Whether it serves multiple dwelling units
+  ``NumberofUnitsServed``                                       integer               > 1                                        Yes                                                  Number of dwelling units served
+  ``HeatingSystemType/Boiler``                                  element                                                          Yes                                                  Type of heating system
+  ``HeatingSystemType/Boiler/PilotLight``                       boolean                                                          No                         false                     Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``         double   Btu/hr       >= 0                                       No                         500                       Pilot light burn rate
+  ``HeatingSystemFuel``                                         string                See [#shboiler_fuel]_                      Yes                                                  Fuel type
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac         > 0, <= 1                                  Yes                                                  Rated heating efficiency
+  ``FractionHeatLoadServed``                                    double   frac         >= 0, <= 1 [#shboiler_fracheat]_           See [#shboiler_fracheat]_                            Fraction of heating load served
+  ``ElectricAuxiliaryEnergy`` or ``extension/SharedLoopWatts``  double   kWh/yr or W  >= 0                                       No                         See [#shboiler_loopaux]_  Electric auxiliary energy or shared loop power
+  ``ElectricAuxiliaryEnergy`` or ``extension/FanCoilWatts``     double   kWh/yr or W  >= 0                                       No [#shboiler_fcaux]_                                Electric auxiliary energy or fan coil power
+  ``extension/HeatingAutosizingFactor``                         double   frac         > 0                                        No                         1.0                       Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                          double   Btu/hr       > 0                                        No                         <none>                    Heating autosizing capacity limit
+  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
 
   .. [#shboiler_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#shboiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2336,22 +2336,22 @@ Stove
 
 Each stove is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ====================================================  =======  ======  =============================  ========================  ======================================  ===================
-  Element                                               Type     Units   Constraints                    Required                  Default                                 Notes
-  ====================================================  =======  ======  =============================  ========================  ======================================  ===================
-  ``SystemIdentifier``                                  id                                              Yes                                                               Unique identifier
-  ``AttachedToZone``                                    idref            ``Zone`` (conditioned)         See [#stove_zone]_                                                ID of attached zone
-  ``HeatingSystemType/Stove``                           element                                         Yes                                                               Type of heating system
-  ``HeatingSystemType/Stove/PilotLight``                boolean                                         No                        false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Stove/extension/PilotLightBtuh``  double   Btu/hr  >= 0                           No                        500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                 string           See [#stove_fuel]_             Yes                                                               Fuel type
-  ``HeatingCapacity``                                   double   Btu/hr  >= 0                           No                        :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="Percent"]/Value``    double   frac    > 0, <= 1                      Yes                                                               Heating efficiency
-  ``FractionHeatLoadServed``                            double   frac    >= 0, <= 1 [#stove_fracheat]_  See [#stove_fracheat]_                                            Fraction of heating load served
-  ``extension/FanPowerWatts``                           double   W       >= 0                           No                        40                                      Fan power
-  ``extension/HeatingAutosizingFactor``                 double   frac    > 0                            No                        1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                  double   Btu/hr  > 0                            No                        <none>                                  Heating autosizing capacity limit
-  ====================================================  =======  ======  =============================  ========================  ======================================  ===================
+  ====================================================  =======  ======  =============================  ======================  ======================================  ===================
+  Element                                               Type     Units   Constraints                    Required                Default                                 Notes
+  ====================================================  =======  ======  =============================  ======================  ======================================  ===================
+  ``SystemIdentifier``                                  id                                              Yes                                                             Unique identifier
+  ``AttachedToZone``                                    idref            ``Zone`` (conditioned)         See [#stove_zone]_                                              ID of attached zone
+  ``HeatingSystemType/Stove``                           element                                         Yes                                                             Type of heating system
+  ``HeatingSystemType/Stove/PilotLight``                boolean                                         No                      false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Stove/extension/PilotLightBtuh``  double   Btu/hr  >= 0                           No                      500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                 string           See [#stove_fuel]_             Yes                                                             Fuel type
+  ``HeatingCapacity``                                   double   Btu/hr  >= 0                           No                      :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="Percent"]/Value``    double   frac    > 0, <= 1                      Yes                                                             Heating efficiency
+  ``FractionHeatLoadServed``                            double   frac    >= 0, <= 1 [#stove_fracheat]_  See [#stove_fracheat]_                                          Fraction of heating load served
+  ``extension/FanPowerWatts``                           double   W       >= 0                           No                      40                                      Fan power
+  ``extension/HeatingAutosizingFactor``                 double   frac    > 0                            No                      1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                  double   Btu/hr  > 0                            No                      <none>                                  Heating autosizing capacity limit
+  ====================================================  =======  ======  =============================  ======================  ======================================  ===================
 
   .. [#stove_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#stove_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2366,22 +2366,22 @@ Space Heater
 
 Each space heater is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ==========================================================  =======  ======  ================================  ===========================  ======================================  ===================
-  Element                                                     Type     Units   Constraints                       Required                     Default                                 Notes
-  ==========================================================  =======  ======  ================================  ===========================  ======================================  ===================
-  ``SystemIdentifier``                                        id                                                 Yes                                                                  Unique identifier
-  ``AttachedToZone``                                          idref            ``Zone`` (conditioned)            See [#spacehtr_zone]_                                                ID of attached zone
-  ``HeatingSystemType/SpaceHeater``                           element                                            Yes                                                                  Type of heating system
-  ``HeatingSystemType/SpaceHeater/PilotLight``                boolean                                            No                           false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/SpaceHeater/extension/PilotLightBtuh``  double   Btu/hr  >= 0                              No                           500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                       string           See [#spacehtr_fuel]_             Yes                                                                  Fuel type
-  ``HeatingCapacity``                                         double   Btu/hr  >= 0                              No                           :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="Percent"]/Value``          double   frac    > 0, <= 1                         Yes                                                                  Heating efficiency
-  ``FractionHeatLoadServed``                                  double   frac    >= 0, <= 1 [#spacehtr_fracheat]_  See [#spacehtr_fracheat]_                                            Fraction of heating load served
-  ``extension/FanPowerWatts``                                 double   W       >= 0                              No                           0                                       Fan power
-  ``extension/HeatingAutosizingFactor``                       double   frac    > 0                               No                           1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                        double   Btu/hr  > 0                               No                           <none>                                  Heating autosizing capacity limit
-  ==========================================================  =======  ======  ================================  ===========================  ======================================  ===================
+  ==========================================================  =======  ======  ================================  =========================  ======================================  ===================
+  Element                                                     Type     Units   Constraints                       Required                   Default                                 Notes
+  ==========================================================  =======  ======  ================================  =========================  ======================================  ===================
+  ``SystemIdentifier``                                        id                                                 Yes                                                                Unique identifier
+  ``AttachedToZone``                                          idref            ``Zone`` (conditioned)            See [#spacehtr_zone]_                                              ID of attached zone
+  ``HeatingSystemType/SpaceHeater``                           element                                            Yes                                                                Type of heating system
+  ``HeatingSystemType/SpaceHeater/PilotLight``                boolean                                            No                         false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/SpaceHeater/extension/PilotLightBtuh``  double   Btu/hr  >= 0                              No                         500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                       string           See [#spacehtr_fuel]_             Yes                                                                Fuel type
+  ``HeatingCapacity``                                         double   Btu/hr  >= 0                              No                         :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="Percent"]/Value``          double   frac    > 0, <= 1                         Yes                                                                Heating efficiency
+  ``FractionHeatLoadServed``                                  double   frac    >= 0, <= 1 [#spacehtr_fracheat]_  See [#spacehtr_fracheat]_                                          Fraction of heating load served
+  ``extension/FanPowerWatts``                                 double   W       >= 0                              No                         0                                       Fan power
+  ``extension/HeatingAutosizingFactor``                       double   frac    > 0                               No                         1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                        double   Btu/hr  > 0                               No                         <none>                                  Heating autosizing capacity limit
+  ==========================================================  =======  ======  ================================  =========================  ======================================  ===================
 
   .. [#spacehtr_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#spacehtr_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2397,22 +2397,22 @@ Fireplace
 Each fireplace is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 Instead of modeling fireplaces as serving a fraction of the heating load, fireplaces can be assigned a therm/year usage using :ref:`fuel_loads`.
 
-  ========================================================  =======  ======  =================================  ============================  ======================================  ===================
-  Element                                                   Type     Units   Constraints                        Required                      Default                                 Notes
-  ========================================================  =======  ======  =================================  ============================  ======================================  ===================
-  ``SystemIdentifier``                                      id                                                  Yes                                                                   Unique identifier
-  ``AttachedToZone``                                        idref            ``Zone`` (conditioned)             See [#fireplace_zone]_                                                ID of attached zone
-  ``HeatingSystemType/Fireplace``                           element                                             Yes                                                                   Type of heating system
-  ``HeatingSystemType/Fireplace/PilotLight``                boolean                                             No                            false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Fireplace/extension/PilotLightBtuh``  double   Btu/hr  >= 0                               No                            500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                     string           See [#fireplace_fuel]_             Yes                                                                   Fuel type
-  ``HeatingCapacity``                                       double   Btu/hr  >= 0                               No                            :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="Percent"]/Value``        double   frac    > 0, <= 1                          Yes                                                                   Heating efficiency
-  ``FractionHeatLoadServed``                                double   frac    >= 0, <= 1 [#fireplace_fracheat]_  See [#fireplace_fracheat]_                                            Fraction of heating load served
-  ``extension/FanPowerWatts``                               double   W       >= 0                               No                            0                                       Fan power
-  ``extension/HeatingAutosizingFactor``                     double   frac    > 0                                No                            1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                      double   Btu/hr  > 0                                No                            <none>                                  Heating autosizing capacity limit
-  ========================================================  =======  ======  =================================  ============================  ======================================  ===================
+  ========================================================  =======  ======  =================================  ==========================  ======================================  ===================
+  Element                                                   Type     Units   Constraints                        Required                    Default                                 Notes
+  ========================================================  =======  ======  =================================  ==========================  ======================================  ===================
+  ``SystemIdentifier``                                      id                                                  Yes                                                                 Unique identifier
+  ``AttachedToZone``                                        idref            ``Zone`` (conditioned)             See [#fireplace_zone]_                                              ID of attached zone
+  ``HeatingSystemType/Fireplace``                           element                                             Yes                                                                 Type of heating system
+  ``HeatingSystemType/Fireplace/PilotLight``                boolean                                             No                          false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Fireplace/extension/PilotLightBtuh``  double   Btu/hr  >= 0                               No                          500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                     string           See [#fireplace_fuel]_             Yes                                                                 Fuel type
+  ``HeatingCapacity``                                       double   Btu/hr  >= 0                               No                          :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="Percent"]/Value``        double   frac    > 0, <= 1                          Yes                                                                 Heating efficiency
+  ``FractionHeatLoadServed``                                double   frac    >= 0, <= 1 [#fireplace_fracheat]_  See [#fireplace_fracheat]_                                          Fraction of heating load served
+  ``extension/FanPowerWatts``                               double   W       >= 0                               No                          0                                       Fan power
+  ``extension/HeatingAutosizingFactor``                     double   frac    > 0                                No                          1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                      double   Btu/hr  > 0                                No                          <none>                                  Heating autosizing capacity limit
+  ========================================================  =======  ======  =================================  ==========================  ======================================  ===================
 
   .. [#fireplace_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#fireplace_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
@@ -2442,31 +2442,31 @@ Central Air Conditioner
 
 Each central air conditioner is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 
-  ================================================================  =======  ===========  ====================================  ================  ======================================  ===========================================================
-  Element                                                           Type     Units        Constraints                           Required          Default                                 Notes
-  ================================================================  =======  ===========  ====================================  ================  ======================================  ===========================================================
-  ``SystemIdentifier``                                              id                                                          Yes                                                       Unique identifier
-  ``AttachedToZone``                                                idref                 ``Zone`` (conditioned)                See [#cac_zone]_                                          ID of attached zone
-  ``UnitLocation``                                                  string                See [#cac_unitloc]_                   No                See [#cac_unitloc]_                     Location of air handler
-  ``DistributionSystem``                                            idref                 ``HVACDistribution`` [#cac_distsys]_  Yes                                                       ID of attached distribution system
-  ``CoolingSystemType``                                             string                central air conditioner               Yes                                                       Type of cooling system
-  ``CoolingSystemFuel``                                             string                electricity                           Yes                                                       Fuel type
-  ``CoolingCapacity``                                               double   Btu/hr       >= 0                                  No                :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
-  ``CompressorType``                                                string                See [#cac_comptype]_                  Yes                                                       Type of compressor
-  ``FractionCoolLoadServed``                                        double   frac         >= 0, <= 1 [#cac_fraccool]_           Yes                                                       Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``        double   Btu/Wh       > 0                                   Yes                                                       Rated cooling efficiency [#cac_seer]_
-  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``          double   Btu/Wh       > 0 [#cac_eer]_                       No                See [#cac_eer]_                         Rated cooling efficiency
-  ``CoolingDetailedPerformanceData``                                element                                                     No                <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
-  ``extension/FanMotorType``                                        string                See [#cac_fanmotor]_                  No                See [#cac_fanmotor]_                    Blower fan model type
-  ``extension/FanPowerWattsPerCFM``                                 double   W/cfm        >= 0 [#cac_fanpower]_                 No                See [#cac_fanpower]_                    Blower fan efficiency at maximum fan speed
-  ``extension/CoolingDesignAirflowCFM``                             double   cfm          >= 0                                  No                360 cfm/ton                             Blower fan cooling design airflow rate
-  ``extension/AirflowDefectRatio``                                  double   frac         >= -0.9, <= 9                         No                0.0                                     Deviation between design/installed airflow rates [#cac_airdefect]_
-  ``extension/ChargeDefectRatio``                                   double   frac         >= -0.9, <= 9                         No                0.0                                     Deviation between design/installed refrigerant charges [#cac_chgdefect]_
-  ``extension/CrankcaseHeaterPowerWatts``                           double   W            >= 0                                  No                See [#cac_crankcase]_                   Crankcase heater power
-  ``extension/CoolingAutosizingFactor``                             double   frac         > 0                                   No                1.0                                     Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                              double   Btu/hr       > 0                                   No                <none>                                  Cooling autosizing capacity limit
-  ``extension/EquipmentType``                                       string                See [#cac_equiptype]_                 No                split system                            Used for SEER2 and EER2 conversions
-  ================================================================  =======  ===========  ====================================  ================  ======================================  ===========================================================
+  ==========================================================  =======  ======  ====================================  ================  ======================================  ===========================================================
+  Element                                                     Type     Units   Constraints                           Required          Default                                 Notes
+  ==========================================================  =======  ======  ====================================  ================  ======================================  ===========================================================
+  ``SystemIdentifier``                                        id                                                     Yes                                                       Unique identifier
+  ``AttachedToZone``                                          idref            ``Zone`` (conditioned)                See [#cac_zone]_                                          ID of attached zone
+  ``UnitLocation``                                            string           See [#cac_unitloc]_                   No                See [#cac_unitloc]_                     Location of air handler
+  ``DistributionSystem``                                      idref            ``HVACDistribution`` [#cac_distsys]_  Yes                                                       ID of attached distribution system
+  ``CoolingSystemType``                                       string           central air conditioner               Yes                                                       Type of cooling system
+  ``CoolingSystemFuel``                                       string           electricity                           Yes                                                       Fuel type
+  ``CoolingCapacity``                                         double   Btu/hr  >= 0                                  No                :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
+  ``CompressorType``                                          string           See [#cac_comptype]_                  Yes                                                       Type of compressor
+  ``FractionCoolLoadServed``                                  double   frac    >= 0, <= 1 [#cac_fraccool]_           Yes                                                       Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``  double   Btu/Wh  > 0                                   Yes                                                       Rated cooling efficiency [#cac_seer]_
+  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``    double   Btu/Wh  > 0 [#cac_eer]_                       No                See [#cac_eer]_                         Rated cooling efficiency
+  ``CoolingDetailedPerformanceData``                          element                                                No                <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
+  ``extension/FanMotorType``                                  string           See [#cac_fanmotor]_                  No                See [#cac_fanmotor]_                    Blower fan model type
+  ``extension/FanPowerWattsPerCFM``                           double   W/cfm   >= 0 [#cac_fanpower]_                 No                See [#cac_fanpower]_                    Blower fan efficiency at maximum fan speed
+  ``extension/CoolingDesignAirflowCFM``                       double   cfm     >= 0                                  No                360 cfm/ton                             Blower fan cooling design airflow rate
+  ``extension/AirflowDefectRatio``                            double   frac    >= -0.9, <= 9                         No                0.0                                     Deviation between design/installed airflow rates [#cac_airdefect]_
+  ``extension/ChargeDefectRatio``                             double   frac    >= -0.9, <= 9                         No                0.0                                     Deviation between design/installed refrigerant charges [#cac_chgdefect]_
+  ``extension/CrankcaseHeaterPowerWatts``                     double   W       >= 0                                  No                See [#cac_crankcase]_                   Crankcase heater power
+  ``extension/CoolingAutosizingFactor``                       double   frac    > 0                                   No                1.0                                     Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                        double   Btu/hr  > 0                                   No                <none>                                  Cooling autosizing capacity limit
+  ``extension/EquipmentType``                                 string           See [#cac_equiptype]_                 No                split system                            Used for SEER2 and EER2 conversions
+  ==========================================================  =======  ======  ====================================  ================  ======================================  ===========================================================
 
   .. [#cac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#cac_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2503,22 +2503,22 @@ Room Air Conditioner
 
 Each room air conditioner is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 
-  ==============================================================  ======  ======  =======================================  =====================  ======================================  ============================================
-  Element                                                         Type    Units   Constraints                              Required               Default                                 Notes
-  ==============================================================  ======  ======  =======================================  =====================  ======================================  ============================================
-  ``SystemIdentifier``                                            id                                                       Yes                                                            Unique identifier
-  ``AttachedToZone``                                              idref           ``Zone`` (conditioned)                   See [#roomac_zone]_                                            ID of attached zone
-  ``DistributionSystem``                                          idref           ``HVACDistribution`` [#roomac_distsys]_  No                                                             ID of attached distribution system
-  ``CoolingSystemType``                                           string          room air conditioner                     Yes                                                            Type of cooling system
-  ``CoolingSystemFuel``                                           string          electricity                              Yes                                                            Fuel type
-  ``CoolingCapacity``                                             double  Btu/hr  >= 0                                     No                     :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
-  ``FractionCoolLoadServed``                                      double  frac    >= 0, <= 1 [#roomac_fraccool]_           Yes                                                            Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``        double  Btu/Wh  > 0                                      Yes                                                            Rated cooling efficiency
-  ``IntegratedHeatingSystemFuel``                                 string          See [#roomac_integfuel]_                 No                     <none>                                  Fuel type of integrated heater
-  ``extension/CrankcaseHeaterPowerWatts``                         double  W       >= 0                                     No                     0.0                                     Crankcase heater power
-  ``extension/CoolingAutosizingFactor``                           double  frac    > 0                                      No                     1.0                                     Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                            double  Btu/hr  > 0                                      No                     <none>                                  Cooling autosizing capacity limit
-  ==============================================================  ======  ======  =======================================  =====================  ======================================  ============================================
+  ========================================================  ======  ======  =======================================  ===================  ======================================  ======================================
+  Element                                                   Type    Units   Constraints                              Required             Default                                 Notes
+  ========================================================  ======  ======  =======================================  ===================  ======================================  ======================================
+  ``SystemIdentifier``                                      id                                                       Yes                                                          Unique identifier
+  ``AttachedToZone``                                        idref           ``Zone`` (conditioned)                   See [#roomac_zone]_                                          ID of attached zone
+  ``DistributionSystem``                                    idref           ``HVACDistribution`` [#roomac_distsys]_  No                                                           ID of attached distribution system
+  ``CoolingSystemType``                                     string          room air conditioner                     Yes                                                          Type of cooling system
+  ``CoolingSystemFuel``                                     string          electricity                              Yes                                                          Fuel type
+  ``CoolingCapacity``                                       double  Btu/hr  >= 0                                     No                   :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
+  ``FractionCoolLoadServed``                                double  frac    >= 0, <= 1 [#roomac_fraccool]_           Yes                                                          Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``  double  Btu/Wh  > 0                                      Yes                                                          Rated cooling efficiency
+  ``IntegratedHeatingSystemFuel``                           string          See [#roomac_integfuel]_                 No                   <none>                                  Fuel type of integrated heater
+  ``extension/CrankcaseHeaterPowerWatts``                   double  W       >= 0                                     No                   0.0                                     Crankcase heater power
+  ``extension/CoolingAutosizingFactor``                     double  frac    > 0                                      No                   1.0                                     Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                      double  Btu/hr  > 0                                      No                   <none>                                  Cooling autosizing capacity limit
+  ========================================================  ======  ======  =======================================  ===================  ======================================  ======================================
 
   .. [#roomac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#roomac_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
@@ -2529,13 +2529,13 @@ Each room air conditioner is entered as a ``/HPXML/Building/BuildingDetails/Syst
 If the room air conditioner has integrated heating, additional information is entered in ``CoolingSystem``.
 Note that a room air conditioner with reverse cycle heating should be entered as a heat pump; see :ref:`hvac_hp_room_ac_reverse_cycle`.
 
-  ==================================================================  ======  ======  ==============================  ========  ===========================================  ============================================
-  Element                                                             Type    Units   Constraints                     Required  Default                                      Notes
-  ==================================================================  ======  ======  ==============================  ========  ===========================================  ============================================
-  ``IntegratedHeatingSystemCapacity``                                 double  Btu/hr  >= 0                            No        :ref:`autosized <hvac_sizing_control>`       Heating output capacity of integrated heater
-  ``IntegratedHeatingSystemAnnualEfficiency[Units="Percent"]/Value``  double  frac    > 0, <= 1                       Yes                                                    Efficiency of integrated heater
-  ``IntegratedHeatingSystemFractionHeatLoadServed``                   double  frac    >= 0, <= 1 [#roomac_fracheat]_  Yes                                                    Fraction of heating load served
-  ==================================================================  ======  ======  ==============================  ========  ===========================================  ============================================
+  ==================================================================  ======  ======  ==============================  ========  ======================================  ============================================
+  Element                                                             Type    Units   Constraints                     Required  Default                                 Notes
+  ==================================================================  ======  ======  ==============================  ========  ======================================  ============================================
+  ``IntegratedHeatingSystemCapacity``                                 double  Btu/hr  >= 0                            No        :ref:`autosized <hvac_sizing_control>`  Heating output capacity of integrated heater
+  ``IntegratedHeatingSystemAnnualEfficiency[Units="Percent"]/Value``  double  frac    > 0, <= 1                       Yes                                               Efficiency of integrated heater
+  ``IntegratedHeatingSystemFractionHeatLoadServed``                   double  frac    >= 0, <= 1 [#roomac_fracheat]_  Yes                                               Fraction of heating load served
+  ==================================================================  ======  ======  ==============================  ========  ======================================  ============================================
 
   .. [#roomac_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
 
@@ -2546,22 +2546,22 @@ Packaged Terminal Air Conditioner
 
 Each packaged terminal air conditioner (PTAC) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 
-  ==============================================================  ======  ======  =====================================  ===================  ======================================  ==========================================
-  Element                                                         Type    Units   Constraints                            Required             Default                                 Notes
-  ==============================================================  ======  ======  =====================================  ===================  ======================================  ==========================================
-  ``SystemIdentifier``                                            id                                                     Yes                                                          Unique identifier
-  ``AttachedToZone``                                              idref           ``Zone`` (conditioned)                 See [#ptac_zone]_                                            ID of attached zone
-  ``DistributionSystem``                                          idref           ``HVACDistribution`` [#ptac_distsys]_  No                                                           ID of attached distribution system
-  ``CoolingSystemType``                                           string          packaged terminal air conditioner      Yes                                                          Type of cooling system
-  ``CoolingSystemFuel``                                           string          electricity                            Yes                                                          Fuel type
-  ``CoolingCapacity``                                             double  Btu/hr  >= 0                                   No                   :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
-  ``FractionCoolLoadServed``                                      double  frac    >= 0, <= 1 [#ptac_fraccool]_           Yes                                                          Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``        double  Btu/Wh  > 0                                    Yes                                                          Rated cooling efficiency
-  ``IntegratedHeatingSystemFuel``                                 string          See [#ptac_integfuel]_                 No                   <none>                                  Fuel type of integrated heater
-  ``extension/CrankcaseHeaterPowerWatts``                         double  W       >= 0                                   No                   0.0                                     Crankcase heater power
-  ``extension/CoolingAutosizingFactor``                           double  frac    > 0                                    No                   1.0                                     Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                            double  Btu/hr  > 0                                    No                   <none>                                  Cooling autosizing capacity limit
-  ==============================================================  ======  ======  =====================================  ===================  ======================================  ==========================================
+  ========================================================  ======  ======  =====================================  =================  ======================================  ======================================
+  Element                                                   Type    Units   Constraints                            Required           Default                                 Notes
+  ========================================================  ======  ======  =====================================  =================  ======================================  ======================================
+  ``SystemIdentifier``                                      id                                                     Yes                                                        Unique identifier
+  ``AttachedToZone``                                        idref           ``Zone`` (conditioned)                 See [#ptac_zone]_                                          ID of attached zone
+  ``DistributionSystem``                                    idref           ``HVACDistribution`` [#ptac_distsys]_  No                                                         ID of attached distribution system
+  ``CoolingSystemType``                                     string          packaged terminal air conditioner      Yes                                                        Type of cooling system
+  ``CoolingSystemFuel``                                     string          electricity                            Yes                                                        Fuel type
+  ``CoolingCapacity``                                       double  Btu/hr  >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
+  ``FractionCoolLoadServed``                                double  frac    >= 0, <= 1 [#ptac_fraccool]_           Yes                                                        Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``  double  Btu/Wh  > 0                                    Yes                                                        Rated cooling efficiency
+  ``IntegratedHeatingSystemFuel``                           string          See [#ptac_integfuel]_                 No                 <none>                                  Fuel type of integrated heater
+  ``extension/CrankcaseHeaterPowerWatts``                   double  W       >= 0                                   No                 0.0                                     Crankcase heater power
+  ``extension/CoolingAutosizingFactor``                     double  frac    > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                      double  Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
+  ========================================================  ======  ======  =====================================  =================  ======================================  ======================================
 
   .. [#ptac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#ptac_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
@@ -2572,13 +2572,13 @@ Each packaged terminal air conditioner (PTAC) is entered as a ``/HPXML/Building/
 If the PTAC has integrated heating, additional information is entered in ``CoolingSystem``.
 Note that a packaged terminal heat pump should be entered as a heat pump; see :ref:`hvac_hp_pthp`.
 
-  ==================================================================  ======  ======  ============================  ========  =========================================  ============================================
-  Element                                                             Type    Units   Constraints                   Required  Default                                    Notes
-  ==================================================================  ======  ======  ============================  ========  =========================================  ============================================
-  ``IntegratedHeatingSystemCapacity``                                 double  Btu/hr  >= 0                          No        :ref:`autosized <hvac_sizing_control>`     Heating output capacity of integrated heater
-  ``IntegratedHeatingSystemAnnualEfficiency[Units="Percent"]/Value``  double  frac    > 0, <= 1                     Yes                                                  Efficiency of integrated heater
-  ``IntegratedHeatingSystemFractionHeatLoadServed``                   double  frac    >= 0, <= 1 [#ptac_fracheat]_  Yes                                                  Fraction of heating load served
-  ==================================================================  ======  ======  ============================  ========  =========================================  ============================================
+  ==================================================================  ======  ======  ============================  ========  ======================================  ============================================
+  Element                                                             Type    Units   Constraints                   Required  Default                                 Notes
+  ==================================================================  ======  ======  ============================  ========  ======================================  ============================================
+  ``IntegratedHeatingSystemCapacity``                                 double  Btu/hr  >= 0                          No        :ref:`autosized <hvac_sizing_control>`  Heating output capacity of integrated heater
+  ``IntegratedHeatingSystemAnnualEfficiency[Units="Percent"]/Value``  double  frac    > 0, <= 1                     Yes                                               Efficiency of integrated heater
+  ``IntegratedHeatingSystemFractionHeatLoadServed``                   double  frac    >= 0, <= 1 [#ptac_fracheat]_  Yes                                               Fraction of heating load served
+  ==================================================================  ======  ======  ============================  ========  ======================================  ============================================
 
   .. [#ptac_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
 
@@ -2589,19 +2589,19 @@ Evaporative Cooler
 
 Each evaporative cooler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 
-  ======================================  ========  ======  =====================================  ===================  ======================================  ==================================
-  Element                                 Type      Units   Constraints                            Required             Default                                 Notes
-  ======================================  ========  ======  =====================================  ===================  ======================================  ==================================
-  ``SystemIdentifier``                    id                                                       Yes                                                          Unique identifier
-  ``AttachedToZone``                      idref             ``Zone`` (conditioned)                 See [#evap_zone]_                                            ID of attached zone
-  ``DistributionSystem``                  idref             ``HVACDistribution`` [#evap_distsys]_  No                                                           ID of attached distribution system
-  ``CoolingSystemType``                   string            evaporative cooler                     Yes                                                          Type of cooling system
-  ``CoolingSystemFuel``                   string            electricity                            Yes                                                          Fuel type
-  ``CoolingCapacity``                     double    Btu/hr  >= 0                                   No                   :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
-  ``FractionCoolLoadServed``              double    frac    >= 0, <= 1 [#evap_fraccool]_           Yes                                                          Fraction of cooling load served
-  ``extension/CoolingAutosizingFactor``   double    frac    > 0                                    No                   1.0                                     Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``    double    Btu/hr  > 0                                    No                   <none>                                  Cooling autosizing capacity limit
-  ======================================  ========  ======  =====================================  ===================  ======================================  ==================================
+  =====================================  ======  ======  =====================================  =================  ======================================  ==================================
+  Element                                Type    Units   Constraints                            Required           Default                                 Notes
+  =====================================  ======  ======  =====================================  =================  ======================================  ==================================
+  ``SystemIdentifier``                   id                                                     Yes                                                        Unique identifier
+  ``AttachedToZone``                     idref           ``Zone`` (conditioned)                 See [#evap_zone]_                                          ID of attached zone
+  ``DistributionSystem``                 idref           ``HVACDistribution`` [#evap_distsys]_  No                                                         ID of attached distribution system
+  ``CoolingSystemType``                  string          evaporative cooler                     Yes                                                        Type of cooling system
+  ``CoolingSystemFuel``                  string          electricity                            Yes                                                        Fuel type
+  ``CoolingCapacity``                    double  Btu/hr  >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
+  ``FractionCoolLoadServed``             double  frac    >= 0, <= 1 [#evap_fraccool]_           Yes                                                        Fraction of cooling load served
+  ``extension/CoolingAutosizingFactor``  double  frac    > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``   double  Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
+  =====================================  ======  ======  =====================================  =================  ======================================  ==================================
 
   .. [#evap_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#evap_distsys] If DistributionSystem provided, HVACDistribution type must be :ref:`hvac_distribution_air` (type: "regular velocity") or :ref:`hvac_distribution_dse`.
@@ -2614,30 +2614,30 @@ Mini-Split Air Conditioner
 
 Each mini-split air conditioner is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 
-  ================================================================  ========  ======  =====================================  =================  ======================================  ===========================================================
-  Element                                                           Type      Units   Constraints                            Required           Default                                 Notes
-  ================================================================  ========  ======  =====================================  =================  ======================================  ===========================================================
-  ``SystemIdentifier``                                              id                                                       Yes                                                        Unique identifier
-  ``AttachedToZone``                                                idref             ``Zone`` (conditioned)                 See [#msac_zone]_                                          ID of attached zone
-  ``UnitLocation``                                                  string            See [#msac_unitloc]_                   No                 See [#msac_unitloc]_                    Location of air handler
-  ``DistributionSystem``                                            idref             ``HVACDistribution`` [#msac_distsys]_  No                                                         ID of attached distribution system
-  ``CoolingSystemType``                                             string            mini-split                             Yes                                                        Type of cooling system
-  ``CoolingSystemFuel``                                             string            electricity                            Yes                                                        Fuel type
-  ``CoolingCapacity``                                               double    Btu/hr  >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
-  ``CompressorType``                                                string            variable speed                         Yes                                                        Type of compressor
-  ``FractionCoolLoadServed``                                        double    frac    >= 0, <= 1 [#msac_fraccool]_           Yes                                                        Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``        double    Btu/Wh  > 0                                    Yes                                                        Rated cooling efficiency [#msac_seer]_
-  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``          double    Btu/Wh  > 0 [#msac_eer]_                       No                 See [#msac_eer]_                        Rated cooling efficiency
-  ``CoolingDetailedPerformanceData``                                element                                                  No                 <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
-  ``extension/FanMotorType``                                        string            See [#msac_fanmotor]_                  No                 BPM                                     Blower fan model type
-  ``extension/FanPowerWattsPerCFM``                                 double    W/cfm   >= 0 [#msac_fanpower]_                 No                 See [#msac_fanpower]_                   Blower fan efficiency at maximum fan speed
-  ``extension/CoolingDesignAirflowCFM``                             double    cfm     >= 0                                   No                 360 cfm/ton                             Blower fan cooling design airflow rate
-  ``extension/AirflowDefectRatio``                                  double    frac    >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed airflow rates [#msac_airdefect]_
-  ``extension/ChargeDefectRatio``                                   double    frac    >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed refrigerant charges [#msac_chgdefect]_
-  ``extension/CrankcaseHeaterPowerWatts``                           double    W       >= 0                                   No                 See [#msac_crankcase]_                  Crankcase heater power
-  ``extension/CoolingAutosizingFactor``                             double    frac    > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                              double    Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
-  ================================================================  ========  ======  =====================================  =================  ======================================  ===========================================================
+  ==========================================================  =======  ======  =====================================  =================  ======================================  ===========================================================
+  Element                                                     Type     Units   Constraints                            Required           Default                                 Notes
+  ==========================================================  =======  ======  =====================================  =================  ======================================  ===========================================================
+  ``SystemIdentifier``                                        id                                                      Yes                                                        Unique identifier
+  ``AttachedToZone``                                          idref            ``Zone`` (conditioned)                 See [#msac_zone]_                                          ID of attached zone
+  ``UnitLocation``                                            string           See [#msac_unitloc]_                   No                 See [#msac_unitloc]_                    Location of air handler
+  ``DistributionSystem``                                      idref            ``HVACDistribution`` [#msac_distsys]_  No                                                         ID of attached distribution system
+  ``CoolingSystemType``                                       string           mini-split                             Yes                                                        Type of cooling system
+  ``CoolingSystemFuel``                                       string           electricity                            Yes                                                        Fuel type
+  ``CoolingCapacity``                                         double   Btu/hr  >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
+  ``CompressorType``                                          string           variable speed                         Yes                                                        Type of compressor
+  ``FractionCoolLoadServed``                                  double   frac    >= 0, <= 1 [#msac_fraccool]_           Yes                                                        Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``  double   Btu/Wh  > 0                                    Yes                                                        Rated cooling efficiency [#msac_seer]_
+  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``    double   Btu/Wh  > 0 [#msac_eer]_                       No                 See [#msac_eer]_                        Rated cooling efficiency
+  ``CoolingDetailedPerformanceData``                          element                                                 No                 <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
+  ``extension/FanMotorType``                                  string           See [#msac_fanmotor]_                  No                 BPM                                     Blower fan model type
+  ``extension/FanPowerWattsPerCFM``                           double   W/cfm   >= 0 [#msac_fanpower]_                 No                 See [#msac_fanpower]_                   Blower fan efficiency at maximum fan speed
+  ``extension/CoolingDesignAirflowCFM``                       double   cfm     >= 0                                   No                 360 cfm/ton                             Blower fan cooling design airflow rate
+  ``extension/AirflowDefectRatio``                            double   frac    >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed airflow rates [#msac_airdefect]_
+  ``extension/ChargeDefectRatio``                             double   frac    >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed refrigerant charges [#msac_chgdefect]_
+  ``extension/CrankcaseHeaterPowerWatts``                     double   W       >= 0                                   No                 See [#msac_crankcase]_                  Crankcase heater power
+  ``extension/CoolingAutosizingFactor``                       double   frac    > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                        double   Btu/hr  > 0                                    No                 <none>                                  Cooling autosizing capacity limit
+  ==========================================================  =======  ======  =====================================  =================  ======================================  ===========================================================
 
   .. [#msac_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#msac_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2675,24 +2675,24 @@ Chiller (Shared)
 Each shared chiller (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 Shared chillers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
-  =================================================  ========  ======  ========================================  ========================  =========  =========================================
-  Element                                            Type      Units   Constraints                               Required                  Default    Notes
-  =================================================  ========  ======  ========================================  ========================  =========  =========================================
-  ``SystemIdentifier``                               id                                                          Yes                                  Unique identifier
-  ``AttachedToZone``                                 idref             ``Zone`` (conditioned)                    See [#chiller_zone]_                 ID of attached zone
-  ``DistributionSystem``                             idref             ``HVACDistribution`` [#chiller_distsys]_  Yes                                  ID of attached distribution system
-  ``IsSharedSystem``                                 boolean           true                                      Yes                                  Whether it serves multiple dwelling units
-  ``NumberofUnitsServed``                            integer           > 1                                       Yes                                  Number of dwelling units served
-  ``CoolingSystemType``                              string            chiller                                   Yes                                  Type of cooling system
-  ``CoolingSystemFuel``                              string            electricity                               Yes                                  Fuel type
-  ``CoolingCapacity``                                double    Btu/hr  >= 0                                      Yes                                  Total cooling output capacity
-  ``FractionCoolLoadServed``                         double    frac    >= 0, <= 1 [#chiller_fraccool]_           Yes                                  Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="kW/ton"]/Value``  double    kW/ton  > 0                                       Yes                                  Rated cooling efficiency
-  ``extension/SharedLoopWatts``                      double    W       >= 0                                      Yes                                  Pumping and fan power serving the system
-  ``extension/FanCoilWatts``                         double    W       >= 0                                      See [#chiller_fancoilw]_             Fan coil power
-  ``extension/CoolingAutosizingFactor``              double    frac    > 0                                       No                        1.0        Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``               double    Btu/hr  > 0                                       No                        <none>     Cooling autosizing capacity limit
-  =================================================  ========  ======  ========================================  ========================  =========  =========================================
+  =================================================  =======  ======  ========================================  ========================  =======  =========================================
+  Element                                            Type     Units   Constraints                               Required                  Default  Notes
+  =================================================  =======  ======  ========================================  ========================  =======  =========================================
+  ``SystemIdentifier``                               id                                                         Yes                                Unique identifier
+  ``AttachedToZone``                                 idref            ``Zone`` (conditioned)                    See [#chiller_zone]_               ID of attached zone
+  ``DistributionSystem``                             idref            ``HVACDistribution`` [#chiller_distsys]_  Yes                                ID of attached distribution system
+  ``IsSharedSystem``                                 boolean          true                                      Yes                                Whether it serves multiple dwelling units
+  ``NumberofUnitsServed``                            integer          > 1                                       Yes                                Number of dwelling units served
+  ``CoolingSystemType``                              string           chiller                                   Yes                                Type of cooling system
+  ``CoolingSystemFuel``                              string           electricity                               Yes                                Fuel type
+  ``CoolingCapacity``                                double   Btu/hr  >= 0                                      Yes                                Total cooling output capacity
+  ``FractionCoolLoadServed``                         double   frac    >= 0, <= 1 [#chiller_fraccool]_           Yes                                Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="kW/ton"]/Value``  double   kW/ton  > 0                                       Yes                                Rated cooling efficiency
+  ``extension/SharedLoopWatts``                      double   W       >= 0                                      Yes                                Pumping and fan power serving the system
+  ``extension/FanCoilWatts``                         double   W       >= 0                                      See [#chiller_fancoilw]_           Fan coil power
+  ``extension/CoolingAutosizingFactor``              double   frac    > 0                                       No                        1.0      Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``               double   Btu/hr  > 0                                       No                        <none>   Cooling autosizing capacity limit
+  =================================================  =======  ======  ========================================  ========================  =======  =========================================
 
   .. [#chiller_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#chiller_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop") or :ref:`hvac_distribution_air` (type: "fan coil").
@@ -2712,21 +2712,21 @@ Cooling Tower (Shared)
 Each shared cooling tower (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 Shared cooling towers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
 
-  =====================================  ========  ======  ======================================  ====================  =========  =========================================
-  Element                                Type      Units   Constraints                             Required              Default    Notes
-  =====================================  ========  ======  ======================================  ====================  =========  =========================================
-  ``SystemIdentifier``                   id                                                        Yes                              Unique identifier
-  ``AttachedToZone``                     idref             ``Zone`` (conditioned)                  See [#tower_zone]_               ID of attached zone
-  ``DistributionSystem``                 idref             ``HVACDistribution`` [#tower_distsys]_  Yes                              ID of attached distribution system
-  ``IsSharedSystem``                     boolean           true                                    Yes                              Whether it serves multiple dwelling units
-  ``NumberofUnitsServed``                integer           > 1                                     Yes                              Number of dwelling units served
-  ``CoolingSystemType``                  string            cooling tower                           Yes                              Type of cooling system
-  ``CoolingSystemFuel``                  string            electricity                             Yes                              Fuel type
-  ``FractionCoolLoadServed``             double    frac    >= 0, <= 1 [#tower_fraccool]_           Yes                              Fraction of cooling load served
-  ``extension/SharedLoopWatts``          double    W       >= 0                                    Yes                              Pumping and fan power serving the system
-  ``extension/CoolingAutosizingFactor``  double    frac    > 0                                     No                    1.0        Cooling autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``   double    Btu/hr  > 0                                     No                    <none>     Cooling autosizing capacity limit
-  =====================================  ========  ======  ======================================  ====================  =========  =========================================
+  =====================================  =======  ======  ======================================  ==================  =======  =========================================
+  Element                                Type     Units   Constraints                             Required            Default  Notes
+  =====================================  =======  ======  ======================================  ==================  =======  =========================================
+  ``SystemIdentifier``                   id                                                       Yes                          Unique identifier
+  ``AttachedToZone``                     idref            ``Zone`` (conditioned)                  See [#tower_zone]_           ID of attached zone
+  ``DistributionSystem``                 idref            ``HVACDistribution`` [#tower_distsys]_  Yes                          ID of attached distribution system
+  ``IsSharedSystem``                     boolean          true                                    Yes                          Whether it serves multiple dwelling units
+  ``NumberofUnitsServed``                integer          > 1                                     Yes                          Number of dwelling units served
+  ``CoolingSystemType``                  string           cooling tower                           Yes                          Type of cooling system
+  ``CoolingSystemFuel``                  string           electricity                             Yes                          Fuel type
+  ``FractionCoolLoadServed``             double   frac    >= 0, <= 1 [#tower_fraccool]_           Yes                          Fraction of cooling load served
+  ``extension/SharedLoopWatts``          double   W       >= 0                                    Yes                          Pumping and fan power serving the system
+  ``extension/CoolingAutosizingFactor``  double   frac    > 0                                     No                  1.0      Cooling autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``   double   Btu/hr  > 0                                     No                  <none>   Cooling autosizing capacity limit
+  =====================================  =======  ======  ======================================  ==================  =======  =========================================
 
   .. [#tower_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#tower_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "water loop").
@@ -2854,43 +2854,43 @@ Mini-Split Heat Pump
 Each mini-split heat pump is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump``.
 Each ``HeatPump`` should represent a single outdoor unit, whether connected to one indoor head or multiple indoor heads.
 
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
-  Element                                                             Type      Units           Constraints                            Required           Default                                 Notes
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
-  ``SystemIdentifier``                                                id                                                               Yes                                                        Unique identifier
-  ``AttachedToZone``                                                  idref                     ``Zone`` (conditioned)                 See [#mshp_zone]_                                          ID of attached zone
-  ``UnitLocation``                                                    string                    See [#mshp_unitloc]_                   No                 See [#mshp_unitloc]_                    Location of air handler
-  ``DistributionSystem``                                              idref                     ``HVACDistribution`` [#mshp_distsys]_  No                                                         ID of attached distribution system, if present
-  ``HeatPumpType``                                                    string                    mini-split                             Yes                                                        Type of heat pump
-  ``HeatPumpFuel``                                                    string                    electricity                            Yes                                                        Fuel type
-  ``HeatingCapacity``                                                 double    Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
-  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double    Btu/hr or frac  >= 0, <= HeatingCapacity or < 1        No                 See [#mshp_htgcap17f]_                  Heating output capacity at 17F
-  ``CoolingCapacity``                                                 double    Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
-  ``CompressorType``                                                  string                    variable speed                         Yes                                                        Type of compressor
-  ``CompressorLockoutTemperature``                                    double    F                                                      No                 See [#mshp_complock]_                   Minimum outdoor temperature for compressor operation
-  ``BackupType``                                                      string                    See [#mshp_bkuptype]_                  No                 <none>                                  Type of backup heating
-  ``FractionHeatLoadServed``                                          double    frac            >= 0, <= 1 [#mshp_fracheat]_           Yes                                                        Fraction of heating load served
-  ``FractionCoolLoadServed``                                          double    frac            >= 0, <= 1 [#mshp_fraccool]_           Yes                                                        Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``          double    Btu/Wh          > 0                                    See [#mshp_seer]_                                          Rated cooling efficiency
-  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``            double    Btu/Wh          > 0 [#mshp_eer]_                       No                 See [#mshp_eer]_                        Rated cooling efficiency
-  ``AnnualHeatingEfficiency[Units="HSPF2" or "HSPF"]/Value``          double    Btu/Wh          > 0                                    See [#mshp_hspf]_                                          Rated heating efficiency
-  ``CoolingDetailedPerformanceData``                                  element                                                          No                 <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
-  ``HeatingDetailedPerformanceData``                                  element                                                          No                 <none>                                  Presence of :ref:`heating detailed performance data <htg_detailed_perf_data>`
-  ``extension/FanMotorType``                                          string                    See [#mshp_fanmotor]_                  No                 BPM                                     Blower fan model type
-  ``extension/FanPowerWattsPerCFM``                                   double    W/cfm           >= 0                                   No                 0.07 if ductless, else 0.18             Blower fan efficiency at maximum fan speed
-  ``extension/HeatingDesignAirflowCFM``                               double    cfm             >= 0                                   No                 See [#mshp_htgcfm]_                     Blower fan heating design airflow rate
-  ``extension/CoolingDesignAirflowCFM``                               double    cfm             >= 0                                   No                 See [#mshp_clgcfm]_                     Blower fan cooling design airflow rate
-  ``extension/AirflowDefectRatio``                                    double    frac            >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed airflow rates [#mshp_airdefect]_
-  ``extension/ChargeDefectRatio``                                     double    frac            >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed refrigerant charges [#mshp_chgdefect]_
-  ``extension/CrankcaseHeaterPowerWatts``                             double    W               >= 0                                   No                 See [#mshp_crankcase]_                  Crankcase heater power
-  ``extension/PanHeaterPowerWatts``                                   double    W               >= 0                                   No                 150.0                                   Pan heater power
-  ``extension/PanHeaterControlType``                                  string                    See [#mshp_panheater]_                 No                 continuous                              Pan heater control type
-  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                          No                 See [#mshp_defrost]_                    Whether integrated backup heat is used during defrost
-  ``extension/CoolingAutosizingFactor``                               double    frac            > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
-  ``extension/HeatingAutosizingFactor``                               double    frac            > 0                                    No                 1.0                                     Heating autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                                double    Btu/hr          > 0                                    No                 <none>                                  Cooling autosizing capacity limit
-  ``extension/HeatingAutosizingLimit``                                double    Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
+  Element                                                             Type     Units           Constraints                            Required           Default                                 Notes
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
+  ``SystemIdentifier``                                                id                                                              Yes                                                        Unique identifier
+  ``AttachedToZone``                                                  idref                    ``Zone`` (conditioned)                 See [#mshp_zone]_                                          ID of attached zone
+  ``UnitLocation``                                                    string                   See [#mshp_unitloc]_                   No                 See [#mshp_unitloc]_                    Location of air handler
+  ``DistributionSystem``                                              idref                    ``HVACDistribution`` [#mshp_distsys]_  No                                                         ID of attached distribution system, if present
+  ``HeatPumpType``                                                    string                   mini-split                             Yes                                                        Type of heat pump
+  ``HeatPumpFuel``                                                    string                   electricity                            Yes                                                        Fuel type
+  ``HeatingCapacity``                                                 double   Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
+  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double   Btu/hr or frac  >= 0, <= HeatingCapacity or < 1        No                 See [#mshp_htgcap17f]_                  Heating output capacity at 17F
+  ``CoolingCapacity``                                                 double   Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
+  ``CompressorType``                                                  string                   variable speed                         Yes                                                        Type of compressor
+  ``CompressorLockoutTemperature``                                    double   F                                                      No                 See [#mshp_complock]_                   Minimum outdoor temperature for compressor operation
+  ``BackupType``                                                      string                   See [#mshp_bkuptype]_                  No                 <none>                                  Type of backup heating
+  ``FractionHeatLoadServed``                                          double   frac            >= 0, <= 1 [#mshp_fracheat]_           Yes                                                        Fraction of heating load served
+  ``FractionCoolLoadServed``                                          double   frac            >= 0, <= 1 [#mshp_fraccool]_           Yes                                                        Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="SEER2" or "SEER"]/Value``          double   Btu/Wh          > 0                                    See [#mshp_seer]_                                          Rated cooling efficiency
+  ``AnnualCoolingEfficiency[Units="EER2" or "EER"]/Value``            double   Btu/Wh          > 0 [#mshp_eer]_                       No                 See [#mshp_eer]_                        Rated cooling efficiency
+  ``AnnualHeatingEfficiency[Units="HSPF2" or "HSPF"]/Value``          double   Btu/Wh          > 0                                    See [#mshp_hspf]_                                          Rated heating efficiency
+  ``CoolingDetailedPerformanceData``                                  element                                                         No                 <none>                                  Presence of :ref:`cooling detailed performance data <clg_detailed_perf_data>`
+  ``HeatingDetailedPerformanceData``                                  element                                                         No                 <none>                                  Presence of :ref:`heating detailed performance data <htg_detailed_perf_data>`
+  ``extension/FanMotorType``                                          string                   See [#mshp_fanmotor]_                  No                 BPM                                     Blower fan model type
+  ``extension/FanPowerWattsPerCFM``                                   double   W/cfm           >= 0                                   No                 0.07 if ductless, else 0.18             Blower fan efficiency at maximum fan speed
+  ``extension/HeatingDesignAirflowCFM``                               double   cfm             >= 0                                   No                 See [#mshp_htgcfm]_                     Blower fan heating design airflow rate
+  ``extension/CoolingDesignAirflowCFM``                               double   cfm             >= 0                                   No                 See [#mshp_clgcfm]_                     Blower fan cooling design airflow rate
+  ``extension/AirflowDefectRatio``                                    double   frac            >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed airflow rates [#mshp_airdefect]_
+  ``extension/ChargeDefectRatio``                                     double   frac            >= -0.9, <= 9                          No                 0.0                                     Deviation between design/installed refrigerant charges [#mshp_chgdefect]_
+  ``extension/CrankcaseHeaterPowerWatts``                             double   W               >= 0                                   No                 See [#mshp_crankcase]_                  Crankcase heater power
+  ``extension/PanHeaterPowerWatts``                                   double   W               >= 0                                   No                 150.0                                   Pan heater power
+  ``extension/PanHeaterControlType``                                  string                   See [#mshp_panheater]_                 No                 continuous                              Pan heater control type
+  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                         No                 See [#mshp_defrost]_                    Whether integrated backup heat is used during defrost
+  ``extension/CoolingAutosizingFactor``                               double   frac            > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
+  ``extension/HeatingAutosizingFactor``                               double   frac            > 0                                    No                 1.0                                     Heating autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Cooling autosizing capacity limit
+  ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
 
   .. [#mshp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#mshp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2947,30 +2947,30 @@ Packaged Terminal Heat Pump
 
 Each packaged terminal heat pump is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump``.
 
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
-  Element                                                             Type      Units           Constraints                            Required           Default                                 Notes
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
-  ``SystemIdentifier``                                                id                                                               Yes                                                        Unique identifier
-  ``AttachedToZone``                                                  idref                     ``Zone`` (conditioned)                 See [#pthp_zone]_                                          ID of attached zone
-  ``DistributionSystem``                                              idref                     ``HVACDistribution`` [#pthp_distsys]_  No                                                         ID of attached distribution system
-  ``HeatPumpType``                                                    string                    packaged terminal heat pump            Yes                                                        Type of heat pump
-  ``HeatPumpFuel``                                                    string                    electricity                            Yes                                                        Fuel type
-  ``HeatingCapacity``                                                 double    Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
-  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double    Btu/hr or frac  >= 0, <= HeatingCapacity or < 1        No                 See [#pthp_htgcap17f]_                  Heating output capacity at 17F
-  ``CoolingCapacity``                                                 double    Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
-  ``CompressorLockoutTemperature``                                    double    F                                                      No                 See [#pthp_complock]_                   Minimum outdoor temperature for compressor operation
-  ``BackupType``                                                      string                    See [#pthp_bkuptype]_                  No                 <none>                                  Type of backup heating
-  ``FractionHeatLoadServed``                                          double    frac            >= 0, <= 1 [#pthp_fracheat]_           Yes                                                        Fraction of heating load served
-  ``FractionCoolLoadServed``                                          double    frac            >= 0, <= 1 [#pthp_fraccool]_           Yes                                                        Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double    Btu/Wh          > 0                                    See [#pthp_ceer]_                                          Rated cooling efficiency
-  ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double    W/W             > 0                                    See [#pthp_cop]_                                           Rated heating efficiency
-  ``extension/CrankcaseHeaterPowerWatts``                             double    W               >= 0                                   No                 0.0                                     Crankcase heater power
-  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                          No                 See [#pthp_defrost]_                    Whether integrated backup heat is used during defrost
-  ``extension/CoolingAutosizingFactor``                               double    frac            > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
-  ``extension/HeatingAutosizingFactor``                               double    frac            > 0                                    No                 1.0                                     Heating autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                                double    Btu/hr          > 0                                    No                 <none>                                  Cooling autosizing capacity limit
-  ``extension/HeatingAutosizingLimit``                                double    Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
-  ==================================================================  ========  ==============  =====================================  =================  ======================================  ==============================================
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
+  Element                                                             Type     Units           Constraints                            Required           Default                                 Notes
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
+  ``SystemIdentifier``                                                id                                                              Yes                                                        Unique identifier
+  ``AttachedToZone``                                                  idref                    ``Zone`` (conditioned)                 See [#pthp_zone]_                                          ID of attached zone
+  ``DistributionSystem``                                              idref                    ``HVACDistribution`` [#pthp_distsys]_  No                                                         ID of attached distribution system
+  ``HeatPumpType``                                                    string                   packaged terminal heat pump            Yes                                                        Type of heat pump
+  ``HeatPumpFuel``                                                    string                   electricity                            Yes                                                        Fuel type
+  ``HeatingCapacity``                                                 double   Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
+  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double   Btu/hr or frac  >= 0, <= HeatingCapacity or < 1        No                 See [#pthp_htgcap17f]_                  Heating output capacity at 17F
+  ``CoolingCapacity``                                                 double   Btu/hr          >= 0                                   No                 :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
+  ``CompressorLockoutTemperature``                                    double   F                                                      No                 See [#pthp_complock]_                   Minimum outdoor temperature for compressor operation
+  ``BackupType``                                                      string                   See [#pthp_bkuptype]_                  No                 <none>                                  Type of backup heating
+  ``FractionHeatLoadServed``                                          double   frac            >= 0, <= 1 [#pthp_fracheat]_           Yes                                                        Fraction of heating load served
+  ``FractionCoolLoadServed``                                          double   frac            >= 0, <= 1 [#pthp_fraccool]_           Yes                                                        Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double   Btu/Wh          > 0                                    See [#pthp_ceer]_                                          Rated cooling efficiency
+  ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double   W/W             > 0                                    See [#pthp_cop]_                                           Rated heating efficiency
+  ``extension/CrankcaseHeaterPowerWatts``                             double   W               >= 0                                   No                 0.0                                     Crankcase heater power
+  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                         No                 See [#pthp_defrost]_                    Whether integrated backup heat is used during defrost
+  ``extension/CoolingAutosizingFactor``                               double   frac            > 0                                    No                 1.0                                     Cooling autosizing capacity multiplier
+  ``extension/HeatingAutosizingFactor``                               double   frac            > 0                                    No                 1.0                                     Heating autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Cooling autosizing capacity limit
+  ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                    No                 <none>                                  Heating autosizing capacity limit
+  ==================================================================  =======  ==============  =====================================  =================  ======================================  ==============================================
 
   .. [#pthp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#pthp_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
@@ -2999,30 +2999,30 @@ Room Air Conditioner w/ Reverse Cycle
 
 Each room air conditioner with reverse cycle is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump``.
 
-  ==================================================================  ========  ==============  =======================================  ==================  ======================================  ==============================================
-  Element                                                             Type      Units           Constraints                              Required            Default                                 Notes
-  ==================================================================  ========  ==============  =======================================  ==================  ======================================  ==============================================
-  ``SystemIdentifier``                                                id                                                                 Yes                                                         Unique identifier
-  ``AttachedToZone``                                                  idref                     ``Zone`` (conditioned)                   See [#rachp_zone]_                                          ID of attached zone
-  ``DistributionSystem``                                              idref                     ``HVACDistribution`` [#rachp_distsys]_   No                                                          ID of attached distribution system
-  ``HeatPumpType``                                                    string                    room air conditioner with reverse cycle  Yes                                                         Type of heat pump
-  ``HeatPumpFuel``                                                    string                    electricity                              Yes                                                         Fuel type
-  ``HeatingCapacity``                                                 double    Btu/hr          >= 0                                     No                  :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
-  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double    Btu/hr or frac  >= 0, <= HeatingCapacity or < 1          No                  See [#rachp_htgcap17f]_                 Heating output capacity at 17F
-  ``CoolingCapacity``                                                 double    Btu/hr          >= 0                                     No                  :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
-  ``CompressorLockoutTemperature``                                    double    F                                                        No                  See [#rachp_complock]_                  Minimum outdoor temperature for compressor operation
-  ``BackupType``                                                      string                    See [#rachp_bkuptype]_                   No                  <none>                                  Type of backup heating
-  ``FractionHeatLoadServed``                                          double    frac            >= 0, <= 1 [#rachp_fracheat]_            Yes                                                         Fraction of heating load served
-  ``FractionCoolLoadServed``                                          double    frac            >= 0, <= 1 [#rachp_fraccool]_            Yes                                                         Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double    Btu/Wh          > 0                                      See [#rachp_ceer]_                                          Rated cooling efficiency
-  ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double    W/W             > 0                                      See [#rachp_cop]_                                           Rated heating efficiency
-  ``extension/CrankcaseHeaterPowerWatts``                             double    W               >= 0                                     No                  0.0                                     Crankcase heater power
-  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                            No                  See [#rachp_defrost]_                   Whether integrated backup heat is used during defrost
-  ``extension/CoolingAutosizingFactor``                               double    frac            > 0                                      No                  1.0                                     Cooling autosizing capacity multiplier
-  ``extension/HeatingAutosizingFactor``                               double    frac            > 0                                      No                  1.0                                     Heating autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``                                double    Btu/hr          > 0                                      No                  <none>                                  Cooling autosizing capacity limit
-  ``extension/HeatingAutosizingLimit``                                double    Btu/hr          > 0                                      No                  <none>                                  Heating autosizing capacity limit
-  ==================================================================  ========  ==============  =======================================  ==================  ======================================  ==============================================
+  ==================================================================  =======  ==============  =======================================  ==================  ======================================  ==============================================
+  Element                                                             Type     Units           Constraints                              Required            Default                                 Notes
+  ==================================================================  =======  ==============  =======================================  ==================  ======================================  ==============================================
+  ``SystemIdentifier``                                                id                                                                Yes                                                         Unique identifier
+  ``AttachedToZone``                                                  idref                    ``Zone`` (conditioned)                   See [#rachp_zone]_                                          ID of attached zone
+  ``DistributionSystem``                                              idref                    ``HVACDistribution`` [#rachp_distsys]_   No                                                          ID of attached distribution system
+  ``HeatPumpType``                                                    string                   room air conditioner with reverse cycle  Yes                                                         Type of heat pump
+  ``HeatPumpFuel``                                                    string                   electricity                              Yes                                                         Fuel type
+  ``HeatingCapacity``                                                 double   Btu/hr          >= 0                                     No                  :ref:`autosized <hvac_sizing_control>`  Heating output capacity at 47F
+  ``HeatingCapacity17F`` or ``extension/HeatingCapacityFraction17F``  double   Btu/hr or frac  >= 0, <= HeatingCapacity or < 1          No                  See [#rachp_htgcap17f]_                 Heating output capacity at 17F
+  ``CoolingCapacity``                                                 double   Btu/hr          >= 0                                     No                  :ref:`autosized <hvac_sizing_control>`  Cooling output capacity at 95F
+  ``CompressorLockoutTemperature``                                    double   F                                                        No                  See [#rachp_complock]_                  Minimum outdoor temperature for compressor operation
+  ``BackupType``                                                      string                   See [#rachp_bkuptype]_                   No                  <none>                                  Type of backup heating
+  ``FractionHeatLoadServed``                                          double   frac            >= 0, <= 1 [#rachp_fracheat]_            Yes                                                         Fraction of heating load served
+  ``FractionCoolLoadServed``                                          double   frac            >= 0, <= 1 [#rachp_fraccool]_            Yes                                                         Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="CEER" or "EER"]/Value``            double   Btu/Wh          > 0                                      See [#rachp_ceer]_                                          Rated cooling efficiency
+  ``AnnualHeatingEfficiency[Units="COP"]/Value``                      double   W/W             > 0                                      See [#rachp_cop]_                                           Rated heating efficiency
+  ``extension/CrankcaseHeaterPowerWatts``                             double   W               >= 0                                     No                  0.0                                     Crankcase heater power
+  ``extension/BackupHeatingActiveDuringDefrost``                      boolean                                                           No                  See [#rachp_defrost]_                   Whether integrated backup heat is used during defrost
+  ``extension/CoolingAutosizingFactor``                               double   frac            > 0                                      No                  1.0                                     Cooling autosizing capacity multiplier
+  ``extension/HeatingAutosizingFactor``                               double   frac            > 0                                      No                  1.0                                     Heating autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``                                double   Btu/hr          > 0                                      No                  <none>                                  Cooling autosizing capacity limit
+  ``extension/HeatingAutosizingLimit``                                double   Btu/hr          > 0                                      No                  <none>                                  Heating autosizing capacity limit
+  ==================================================================  =======  ==============  =======================================  ==================  ======================================  ==============================================
 
   .. [#rachp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#rachp_distsys] DistributionSystem is only allowed to accommodate attaching a :ref:`vent_fan_cfis` mechanical ventilation system to the ductless HVAC system.
@@ -3051,39 +3051,39 @@ Ground-to-Air Heat Pump
 
 Each ground-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump``.
 
-  ===============================================  ========  ======  =====================================  ======================  ======================================  ==============================================
-  Element                                          Type      Units   Constraints                            Required                Default                                 Notes
-  ===============================================  ========  ======  =====================================  ======================  ======================================  ==============================================
-  ``SystemIdentifier``                             id                                                       Yes                                                             Unique identifier
-  ``AttachedToZone``                               idref             ``Zone`` (conditioned)                 See [#gshp_zone]_                                               ID of attached zone
-  ``UnitLocation``                                 string            See [#gshp_unitloc]_                   No                      See [#gshp_unitloc]_                    Location of air handler
-  ``DistributionSystem``                           idref             ``HVACDistribution`` [#gshp_distsys]_  Yes                                                             ID of attached distribution system
-  ``IsSharedSystem``                               boolean                                                  No                      false                                   Whether it has a shared hydronic circulation loop [#gshp_shared]_
-  ``HeatPumpType``                                 string            ground-to-air                          Yes                                                             Type of heat pump
-  ``HeatPumpFuel``                                 string            electricity                            Yes                                                             Fuel type
-  ``HeatingCapacity``                              double    Btu/hr  >= 0                                   No                      :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``CoolingCapacity``                              double    Btu/hr  >= 0                                   No                      :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
-  ``CompressorType``                               string            See [#gshp_comptype]_                  Yes                                                             Type of compressor
-  ``BackupType``                                   string            See [#gshp_bkuptype]_                  No                      <none>                                  Type of backup heating
-  ``FractionHeatLoadServed``                       double    frac    >= 0, <= 1 [#gshp_fracheat]_           Yes                                                             Fraction of heating load served
-  ``FractionCoolLoadServed``                       double    frac    >= 0, <= 1 [#gshp_fraccool]_           Yes                                                             Fraction of cooling load served
-  ``AnnualCoolingEfficiency[Units="EER"]/Value``   double    Btu/Wh  > 0                                    See [#gshp_eer]_                                                Rated cooling efficiency
-  ``AnnualHeatingEfficiency[Units="COP"]/Value``   double    W/W     > 0                                    See [#gshp_cop]_                                                Rated heating efficiency
-  ``NumberofUnitsServed``                          integer           > 0                                    See [#gshp_numunits]_                                           Number of dwelling units served
-  ``AttachedToGeothermalLoop``                     idref             ``GeothermalLoop``                     No [#gshp_loop]_                                                ID of attached geothermal loop
-  ``extension/PumpPowerWattsPerTon``               double    W/ton   >= 0                                   No                      See [#gshp_pumpwatts]_                  Pump power
-  ``extension/SharedLoopWatts``                    double    W       >= 0                                   See [#gshp_loopwatts]_                                          Shared pump power
-  ``extension/FanMotorType``                       string            See [#gshp_fanmotor]_                  No                      See [#gshp_fanmotor]_                   Blower fan model type
-  ``extension/FanPowerWattsPerCFM``                double    W/cfm   >= 0                                   No                      See [#gshp_fanpower]_                   Blower fan efficiency at maximum fan speed
-  ``extension/HeatingDesignAirflowCFM``            double    cfm     >= 0                                   No                      See [#gshp_htgcfm]_                     Blower fan heating design airflow rate
-  ``extension/CoolingDesignAirflowCFM``            double    cfm     >= 0                                   No                      See [#gshp_clgcfm]_                     Blower fan cooling design airflow rate
-  ``extension/AirflowDefectRatio``                 double    frac    >= -0.9, <= 9                          No                      0.0                                     Deviation between design/installed airflow rates [#gshp_airdefect]_
-  ``extension/ChargeDefectRatio``                  double    frac    >= -0.9, <= 9                          No                      0.0                                     Deviation between design/installed refrigerant charges [#gshp_chgdefect]_
-  ``extension/CoolingAutosizingFactor``            double    frac    > 0                                    No                      1.0                                     Cooling autosizing capacity multiplier
-  ``extension/HeatingAutosizingFactor``            double    frac    > 0                                    No                      1.0                                     Heating autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``             double    Btu/hr  > 0                                    No                      <none>                                  Cooling autosizing capacity limit
-  ``extension/HeatingAutosizingLimit``             double    Btu/hr  > 0                                    No                      <none>                                  Heating autosizing capacity limit
-  ===============================================  ========  ======  =====================================  ======================  ======================================  ==============================================
+  ==============================================  =======  ======  =====================================  ======================  ======================================  ==============================================
+  Element                                         Type     Units   Constraints                            Required                Default                                 Notes
+  ==============================================  =======  ======  =====================================  ======================  ======================================  ==============================================
+  ``SystemIdentifier``                            id                                                      Yes                                                             Unique identifier
+  ``AttachedToZone``                              idref            ``Zone`` (conditioned)                 See [#gshp_zone]_                                               ID of attached zone
+  ``UnitLocation``                                string           See [#gshp_unitloc]_                   No                      See [#gshp_unitloc]_                    Location of air handler
+  ``DistributionSystem``                          idref            ``HVACDistribution`` [#gshp_distsys]_  Yes                                                             ID of attached distribution system
+  ``IsSharedSystem``                              boolean                                                 No                      false                                   Whether it has a shared hydronic circulation loop [#gshp_shared]_
+  ``HeatPumpType``                                string           ground-to-air                          Yes                                                             Type of heat pump
+  ``HeatPumpFuel``                                string           electricity                            Yes                                                             Fuel type
+  ``HeatingCapacity``                             double   Btu/hr  >= 0                                   No                      :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``CoolingCapacity``                             double   Btu/hr  >= 0                                   No                      :ref:`autosized <hvac_sizing_control>`  Cooling output capacity
+  ``CompressorType``                              string           See [#gshp_comptype]_                  Yes                                                             Type of compressor
+  ``BackupType``                                  string           See [#gshp_bkuptype]_                  No                      <none>                                  Type of backup heating
+  ``FractionHeatLoadServed``                      double   frac    >= 0, <= 1 [#gshp_fracheat]_           Yes                                                             Fraction of heating load served
+  ``FractionCoolLoadServed``                      double   frac    >= 0, <= 1 [#gshp_fraccool]_           Yes                                                             Fraction of cooling load served
+  ``AnnualCoolingEfficiency[Units="EER"]/Value``  double   Btu/Wh  > 0                                    See [#gshp_eer]_                                                Rated cooling efficiency
+  ``AnnualHeatingEfficiency[Units="COP"]/Value``  double   W/W     > 0                                    See [#gshp_cop]_                                                Rated heating efficiency
+  ``NumberofUnitsServed``                         integer          > 0                                    See [#gshp_numunits]_                                           Number of dwelling units served
+  ``AttachedToGeothermalLoop``                    idref            ``GeothermalLoop``                     No [#gshp_loop]_                                                ID of attached geothermal loop
+  ``extension/PumpPowerWattsPerTon``              double   W/ton   >= 0                                   No                      See [#gshp_pumpwatts]_                  Pump power
+  ``extension/SharedLoopWatts``                   double   W       >= 0                                   See [#gshp_loopwatts]_                                          Shared pump power
+  ``extension/FanMotorType``                      string           See [#gshp_fanmotor]_                  No                      See [#gshp_fanmotor]_                   Blower fan model type
+  ``extension/FanPowerWattsPerCFM``               double   W/cfm   >= 0                                   No                      See [#gshp_fanpower]_                   Blower fan efficiency at maximum fan speed
+  ``extension/HeatingDesignAirflowCFM``           double   cfm     >= 0                                   No                      See [#gshp_htgcfm]_                     Blower fan heating design airflow rate
+  ``extension/CoolingDesignAirflowCFM``           double   cfm     >= 0                                   No                      See [#gshp_clgcfm]_                     Blower fan cooling design airflow rate
+  ``extension/AirflowDefectRatio``                double   frac    >= -0.9, <= 9                          No                      0.0                                     Deviation between design/installed airflow rates [#gshp_airdefect]_
+  ``extension/ChargeDefectRatio``                 double   frac    >= -0.9, <= 9                          No                      0.0                                     Deviation between design/installed refrigerant charges [#gshp_chgdefect]_
+  ``extension/CoolingAutosizingFactor``           double   frac    > 0                                    No                      1.0                                     Cooling autosizing capacity multiplier
+  ``extension/HeatingAutosizingFactor``           double   frac    > 0                                    No                      1.0                                     Heating autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``            double   Btu/hr  > 0                                    No                      <none>                                  Cooling autosizing capacity limit
+  ``extension/HeatingAutosizingLimit``            double   Btu/hr  > 0                                    No                      <none>                                  Heating autosizing capacity limit
+  ==============================================  =======  ======  =====================================  ======================  ======================================  ==============================================
 
   .. [#gshp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#gshp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -3131,25 +3131,25 @@ Water-Loop-to-Air Heat Pump
 
 Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump``.
 
-  ===============================================  ========  ======  =====================================  ===================  ======================================  ==============================================
-  Element                                          Type      Units   Constraints                            Required             Default                                 Notes
-  ===============================================  ========  ======  =====================================  ===================  ======================================  ==============================================
-  ``SystemIdentifier``                             id                                                       Yes                                                          Unique identifier
-  ``AttachedToZone``                               idref             ``Zone`` (conditioned)                 See [#wlhp_zone]_                                            ID of attached zone
-  ``UnitLocation``                                 string            See [#wlhp_unitloc]_                   No                   See [#wlhp_unitloc]_                    Location of air handler
-  ``DistributionSystem``                           idref             ``HVACDistribution`` [#wlhp_distsys]_  Yes                                                          ID of attached distribution system
-  ``HeatPumpType``                                 string            water-loop-to-air                      Yes                                                          Type of heat pump
-  ``HeatPumpFuel``                                 string            electricity                            Yes                                                          Fuel type
-  ``HeatingCapacity``                              double    Btu/hr  >= 0                                   No                   :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``CoolingCapacity``                              double    Btu/hr  >= 0                                   See [#wlhp_clgcap]_                                          Cooling output capacity
-  ``BackupType``                                   string            See [#wlhp_bkuptype]_                  No                   <none>                                  Type of backup heating
-  ``AnnualCoolingEfficiency[Units="EER"]/Value``   double    Btu/Wh  > 0                                    See [#wlhp_eer]_                                             Rated cooling efficiency
-  ``AnnualHeatingEfficiency[Units="COP"]/Value``   double    W/W     > 0                                    See [#wlhp_cop]_                                             Rated heating efficiency
-  ``extension/CoolingAutosizingFactor``            double    frac    > 0                                    No                   1.0                                     Cooling autosizing capacity multiplier
-  ``extension/HeatingAutosizingFactor``            double    frac    > 0                                    No                   1.0                                     Heating autosizing capacity multiplier
-  ``extension/CoolingAutosizingLimit``             double    Btu/hr  > 0                                    No                   <none>                                  Cooling autosizing capacity limit
-  ``extension/HeatingAutosizingLimit``             double    Btu/hr  > 0                                    No                   <none>                                  Heating autosizing capacity limit
-  ===============================================  ========  ======  =====================================  ===================  ======================================  ==============================================
+  ==============================================  ======  ======  =====================================  ===================  ======================================  ======================================
+  Element                                         Type    Units   Constraints                            Required             Default                                 Notes
+  ==============================================  ======  ======  =====================================  ===================  ======================================  ======================================
+  ``SystemIdentifier``                            id                                                     Yes                                                          Unique identifier
+  ``AttachedToZone``                              idref           ``Zone`` (conditioned)                 See [#wlhp_zone]_                                            ID of attached zone
+  ``UnitLocation``                                string          See [#wlhp_unitloc]_                   No                   See [#wlhp_unitloc]_                    Location of air handler
+  ``DistributionSystem``                          idref           ``HVACDistribution`` [#wlhp_distsys]_  Yes                                                          ID of attached distribution system
+  ``HeatPumpType``                                string          water-loop-to-air                      Yes                                                          Type of heat pump
+  ``HeatPumpFuel``                                string          electricity                            Yes                                                          Fuel type
+  ``HeatingCapacity``                             double  Btu/hr  >= 0                                   No                   :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``CoolingCapacity``                             double  Btu/hr  >= 0                                   See [#wlhp_clgcap]_                                          Cooling output capacity
+  ``BackupType``                                  string          See [#wlhp_bkuptype]_                  No                   <none>                                  Type of backup heating
+  ``AnnualCoolingEfficiency[Units="EER"]/Value``  double  Btu/Wh  > 0                                    See [#wlhp_eer]_                                             Rated cooling efficiency
+  ``AnnualHeatingEfficiency[Units="COP"]/Value``  double  W/W     > 0                                    See [#wlhp_cop]_                                             Rated heating efficiency
+  ``extension/CoolingAutosizingFactor``           double  frac    > 0                                    No                   1.0                                     Cooling autosizing capacity multiplier
+  ``extension/HeatingAutosizingFactor``           double  frac    > 0                                    No                   1.0                                     Heating autosizing capacity multiplier
+  ``extension/CoolingAutosizingLimit``            double  Btu/hr  > 0                                    No                   <none>                                  Cooling autosizing capacity limit
+  ``extension/HeatingAutosizingLimit``            double  Btu/hr  > 0                                    No                   <none>                                  Heating autosizing capacity limit
+  ==============================================  ======  ======  =====================================  ===================  ======================================  ======================================
 
   .. [#wlhp_zone] AttachedToZone only required if zone-level HVAC design load calculations are desired (see :ref:`zones_spaces`).
   .. [#wlhp_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -3180,12 +3180,12 @@ Backup
 
 If a backup type ("integrated" or "separate") is provided, additional information is entered in ``HeatPump``.
 
-  =============================================================================  ========  ======  ========================  ========  ========================  ==========================================
-  Element                                                                        Type      Units   Constraints               Required  Default                   Notes
-  =============================================================================  ========  ======  ========================  ========  ========================  ==========================================
-  ``BackupHeatingSwitchoverTemperature`` or ``CompressorLockoutTemperature``     double    F                                 No        See [#hpbackup_switch]_   Minimum outdoor temperature for compressor operation
-  ``BackupHeatingSwitchoverTemperature`` or ``BackupHeatingLockoutTemperature``  double    F       See [#hpbackup_lockout]_  No        See [#hpbackup_lockout]_  Maximum outdoor temperature for backup operation
-  =============================================================================  ========  ======  ========================  ========  ========================  ==========================================
+  =============================================================================  ======  =====  ========================  ========  ========================  ==========================================
+  Element                                                                        Type    Units  Constraints               Required  Default                   Notes
+  =============================================================================  ======  =====  ========================  ========  ========================  ==========================================
+  ``BackupHeatingSwitchoverTemperature`` or ``CompressorLockoutTemperature``     double  F                                No        See [#hpbackup_switch]_   Minimum outdoor temperature for compressor operation
+  ``BackupHeatingSwitchoverTemperature`` or ``BackupHeatingLockoutTemperature``  double  F      See [#hpbackup_lockout]_  No        See [#hpbackup_lockout]_  Maximum outdoor temperature for backup operation
+  =============================================================================  ======  =====  ========================  ========  ========================  ==========================================
 
   .. [#hpbackup_switch] If neither BackupHeatingSwitchoverTemperature nor CompressorLockoutTemperature provided, CompressorLockoutTemperature defaults as described above for individual heat pump types.
   .. [#hpbackup_lockout] If both BackupHeatingLockoutTemperature and CompressorLockoutTemperature provided, BackupHeatingLockoutTemperature must be greater than or equal to CompressorLockoutTemperature.
@@ -3204,15 +3204,15 @@ If a backup type ("integrated" or "separate") is provided, additional informatio
 
 If a backup type of "integrated" is provided, additional information is entered in ``HeatPump``.
 
-  =============================================================================  ========  ======  =====================  ========  =============================  ==========================================
-  Element                                                                        Type      Units   Constraints            Required  Default                        Notes
-  =============================================================================  ========  ======  =====================  ========  =============================  ==========================================
-  ``BackupSystemFuel``                                                           string            See [#hpbackup_fuel]_  Yes                                      Integrated backup heating fuel type
-  ``BackupAnnualHeatingEfficiency[Units="Percent" or "AFUE"]/Value``             double    frac    > 0, <= 1              Yes                                      Integrated backup heating efficiency
-  ``BackupHeatingCapacity``                                                      double    Btu/hr  >= 0                   No        autosized [#hpbackup_htgcap]_  Integrated backup heating output capacity
-  ``extension/BackupHeatingAutosizingFactor``                                    double    frac    > 0                    No        1.0                            Backup Heating autosizing capacity multiplier
-  ``extension/BackupHeatingAutosizingLimit``                                     double    Btu/hr  > 0                    No        <none>                         Backup Heating autosizing capacity limit
-  =============================================================================  ========  ======  =====================  ========  =============================  ==========================================
+  ==================================================================  ======  ======  =====================  ========  =============================  ==========================================
+  Element                                                             Type    Units   Constraints            Required  Default                        Notes
+  ==================================================================  ======  ======  =====================  ========  =============================  ==========================================
+  ``BackupSystemFuel``                                                string          See [#hpbackup_fuel]_  Yes                                      Integrated backup heating fuel type
+  ``BackupAnnualHeatingEfficiency[Units="Percent" or "AFUE"]/Value``  double  frac    > 0, <= 1              Yes                                      Integrated backup heating efficiency
+  ``BackupHeatingCapacity``                                           double  Btu/hr  >= 0                   No        autosized [#hpbackup_htgcap]_  Integrated backup heating output capacity
+  ``extension/BackupHeatingAutosizingFactor``                         double  frac    > 0                    No        1.0                            Backup Heating autosizing capacity multiplier
+  ``extension/BackupHeatingAutosizingLimit``                          double  Btu/hr  > 0                    No        <none>                         Backup Heating autosizing capacity limit
+  ==================================================================  ======  ======  =====================  ========  =============================  ==========================================
 
   .. [#hpbackup_fuel] BackupSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#hpbackup_htgcap] Heating capacity autosized per ACCA Manual J/S based on heating design load.
@@ -3220,11 +3220,11 @@ If a backup type of "integrated" is provided, additional information is entered 
 
 If a backup type of "separate" is provided, additional information is entered in ``HeatPump``.
 
-  =============================================================================  ========  ======  =======================  ========  =========  ==========================================
-  Element                                                                        Type      Units   Constraints              Required  Default    Notes
-  =============================================================================  ========  ======  =======================  ========  =========  ==========================================
-  ``BackupSystem``                                                               idref             ``HeatingSystem``        Yes                  ID of separate backup heating system
-  =============================================================================  ========  ======  =======================  ========  =========  ==========================================
+  ================  =====  =====  =================  ========  =======  ====================================
+  Element           Type   Units  Constraints        Required  Default  Notes
+  ================  =====  =====  =================  ========  =======  ====================================
+  ``BackupSystem``  idref         ``HeatingSystem``  Yes                ID of separate backup heating system
+  ================  =====  =====  =================  ========  =======  ====================================
 
   .. note::
 
@@ -3246,14 +3246,14 @@ Detailed Cooling Performance Data
 
 For air-source HVAC systems with detailed cooling performance data, performance datapoints are entered in ``CoolingDetailedPerformanceData/PerformanceDataPoint``.
 
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
-  Element                                         Type      Units           Constraints              Required  Default    Notes
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
-  ``OutdoorTemperature``                          double    F               See [#clgperf_outtemp]_  Yes                  Outdoor drybulb temperature
-  ``Capacity`` or ``CapacityFractionOfNominal``   double    Btu/hr or frac  >= 0 [#clgperf_cap]_     Yes                  Cooling capacity (or fraction) at the specified outdoor temperature
-  ``CapacityDescription``                         string                    See [#clgperf_capdesc]_  Yes                  Cooling capacity description
-  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0 [#clgperf_eff]_      Yes                  Cooling efficiency at the specified outdoor temperature
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
+  Element                                        Type    Units           Constraints              Required  Default  Notes
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
+  ``OutdoorTemperature``                         double  F               See [#clgperf_outtemp]_  Yes                Outdoor drybulb temperature
+  ``Capacity`` or ``CapacityFractionOfNominal``  double  Btu/hr or frac  >= 0 [#clgperf_cap]_     Yes                Cooling capacity (or fraction) at the specified outdoor temperature
+  ``CapacityDescription``                        string                  See [#clgperf_capdesc]_  Yes                Cooling capacity description
+  ``Efficiency[Units="COP"]/Value``              double  W/W             > 0 [#clgperf_eff]_      Yes                Cooling efficiency at the specified outdoor temperature
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
 
   .. [#clgperf_outtemp] OutdoorTemperature choices are 82F, 95F, and one optional user-specified temperature greater than 95F.
                         Datapoints at additional outdoor temperatures are not currently supported.
@@ -3288,14 +3288,14 @@ Detailed Heating Performance Data
 
 For air-source HVAC systems with detailed heating performance data, performance datapoints are entered in ``HeatingDetailedPerformanceData/PerformanceDataPoint``.
 
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
-  Element                                         Type      Units           Constraints              Required  Default    Notes
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
-  ``OutdoorTemperature``                          double    F               See [#htgperf_outtemp]_  Yes                  Outdoor drybulb temperature
-  ``Capacity`` or ``CapacityFractionOfNominal``   double    Btu/hr or frac  >= 0 [#htgperf_cap]_     Yes                  Heating capacity (or fraction) at the specified outdoor temperature
-  ``CapacityDescription``                         string                    See [#htgperf_capdesc]_  Yes                  Heating capacity description
-  ``Efficiency[Units="COP"]/Value``               double    W/W             > 0 [#htgperf_eff]_      Yes                  Heating efficiency at the specified outdoor temperature
-  ==============================================  ========  ==============  =======================  ========  =========  ==========================================
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
+  Element                                        Type    Units           Constraints              Required  Default  Notes
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
+  ``OutdoorTemperature``                         double  F               See [#htgperf_outtemp]_  Yes                Outdoor drybulb temperature
+  ``Capacity`` or ``CapacityFractionOfNominal``  double  Btu/hr or frac  >= 0 [#htgperf_cap]_     Yes                Heating capacity (or fraction) at the specified outdoor temperature
+  ``CapacityDescription``                        string                  See [#htgperf_capdesc]_  Yes                Heating capacity description
+  ``Efficiency[Units="COP"]/Value``              double  W/W             > 0 [#htgperf_eff]_      Yes                Heating efficiency at the specified outdoor temperature
+  =============================================  ======  ==============  =======================  ========  =======  ==========================================
 
   .. [#htgperf_outtemp] OutdoorTemperature choices are 47F, 17F, 5F, and one optional user-specified temperature less than 5F.
                         Datapoints at additional outdoor temperatures are not currently supported.
@@ -3405,14 +3405,14 @@ HPXML HVAC Control
 
 If any HVAC systems are specified, a single thermostat is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACControl``.
 
-  =======================================================  ========  =====  ===========  ========  =========================  ===========================================================
-  Element                                                  Type      Units  Constraints  Required  Default                    Notes
-  =======================================================  ========  =====  ===========  ========  =========================  ===========================================================
-  ``SystemIdentifier``                                     id                            Yes                                  Unique identifier
-  ``HeatingSeason``                                        element                       No        See [#hvacctl_htgseason]_  Heating season
-  ``CoolingSeason``                                        element                       No        See [#hvacctl_clgseason]_  Cooling season
-  ``extension/CeilingFanSetpointTempCoolingSeasonOffset``  double    F      >= 0         No        0                          Cooling setpoint temperature offset [#hvacctl_ceilfan]_
-  =======================================================  ========  =====  ===========  ========  =========================  ===========================================================
+  =======================================================  =======  =====  ===========  ========  =========================  =======================================================
+  Element                                                  Type     Units  Constraints  Required  Default                    Notes
+  =======================================================  =======  =====  ===========  ========  =========================  =======================================================
+  ``SystemIdentifier``                                     id                           Yes                                  Unique identifier
+  ``HeatingSeason``                                        element                      No        See [#hvacctl_htgseason]_  Heating season
+  ``CoolingSeason``                                        element                      No        See [#hvacctl_clgseason]_  Cooling season
+  ``extension/CeilingFanSetpointTempCoolingSeasonOffset``  double   F      >= 0         No        0                          Cooling setpoint temperature offset [#hvacctl_ceilfan]_
+  =======================================================  =======  =====  ===========  ========  =========================  =======================================================
 
   .. [#hvacctl_htgseason] If HeatingSeason not provided, defaults to year-round.
   .. [#hvacctl_clgseason] If CoolingSeason not provided, defaults to year-round.
@@ -3424,14 +3424,14 @@ HPXML HVAC Seasons
 If a heating and/or cooling season is defined, additional information is entered in ``HVACControl/HeatingSeason`` and/or ``HVACControl/CoolingSeason``.
 If not provided, OpenStudio-HPXML defaults to year-round availability of heating and cooling.
 
-  ===================  ========  =====  ===========  ========  =======  ===========
-  Element              Type      Units  Constraints  Required  Default  Notes
-  ===================  ========  =====  ===========  ========  =======  ===========
-  ``BeginMonth``       integer          >= 1, <= 12  Yes                Begin month
-  ``BeginDayOfMonth``  integer          >= 1, <= 31  Yes                Begin day
-  ``EndMonth``         integer          >= 1, <= 12  Yes                End month
-  ``EndDayOfMonth``    integer          >= 1, <= 31  Yes                End day
-  ===================  ========  =====  ===========  ========  =======  ===========
+  ===================  =======  =====  ===========  ========  =======  ===========
+  Element              Type     Units  Constraints  Required  Default  Notes
+  ===================  =======  =====  ===========  ========  =======  ===========
+  ``BeginMonth``       integer         >= 1, <= 12  Yes                Begin month
+  ``BeginDayOfMonth``  integer         >= 1, <= 31  Yes                Begin day
+  ``EndMonth``         integer         >= 1, <= 12  Yes                End month
+  ``EndDayOfMonth``    integer         >= 1, <= 31  Yes                End day
+  ===================  =======  =====  ===========  ========  =======  ===========
 
 HPXML HVAC Setpoints
 ~~~~~~~~~~~~~~~~~~~~
@@ -3442,37 +3442,37 @@ Thermostat setpoints are additionally entered using either simple inputs, hourly
 
 To define simple thermostat setpoints, additional information is entered in ``HVACControl``.
 
-  =============================  ========  =======  ===========  ======================  =========  ============================
-  Element                        Type      Units    Constraints  Required                Default    Notes
-  =============================  ========  =======  ===========  ======================  =========  ============================
-  ``SetpointTempHeatingSeason``  double    F                     No [#setpt_htgseason]_  68         Heating setpoint temperature
-  ``SetpointTempCoolingSeason``  double    F                     No [#setpt_clgseason]_  78         Cooling setpoint temperature
-  =============================  ========  =======  ===========  ======================  =========  ============================
+  =============================  ======  =====  ===========  ======================  =======  ============================
+  Element                        Type    Units  Constraints  Required                Default  Notes
+  =============================  ======  =====  ===========  ======================  =======  ============================
+  ``SetpointTempHeatingSeason``  double  F                   No [#setpt_htgseason]_  68       Heating setpoint temperature
+  ``SetpointTempCoolingSeason``  double  F                   No [#setpt_clgseason]_  78       Cooling setpoint temperature
+  =============================  ======  =====  ===========  ======================  =======  ============================
 
   .. [#setpt_htgseason] SetpointTempHeatingSeason only used if there is heating equipment.
   .. [#setpt_clgseason] SetpointTempCoolingSeason only used if there is cooling equipment.
 
 If there is a heating temperature setback, additional information is entered in ``HVACControl``.
 
-  =====================================  ========  ========  ===========  ========  =========  =========================================
-  Element                                Type      Units     Constraints  Required  Default    Notes
-  =====================================  ========  ========  ===========  ========  =========  =========================================
-  ``SetbackTempHeatingSeason``           double    F                      Yes                  Heating setback temperature
-  ``TotalSetbackHoursperWeekHeating``    integer   hrs/week  >= 0         Yes                  Hours/week of heating temperature setback [#setpt_setback]_
-  ``extension/SetbackStartHourHeating``  integer             >= 0, <= 23  No        23 (11pm)  Daily setback start hour
-  =====================================  ========  ========  ===========  ========  =========  =========================================
+  =====================================  =======  ========  ===========  ========  =========  =========================================
+  Element                                Type     Units     Constraints  Required  Default    Notes
+  =====================================  =======  ========  ===========  ========  =========  =========================================
+  ``SetbackTempHeatingSeason``           double   F                      Yes                  Heating setback temperature
+  ``TotalSetbackHoursperWeekHeating``    integer  hrs/week  >= 0         Yes                  Hours/week of heating temperature setback [#setpt_setback]_
+  ``extension/SetbackStartHourHeating``  integer            >= 0, <= 23  No        23 (11pm)  Daily setback start hour
+  =====================================  =======  ========  ===========  ========  =========  =========================================
 
   .. [#setpt_setback] TotalSetbackHoursperWeekHeating is converted to hrs/day and modeled as a temperature setback every day starting at SetbackStartHourHeating.
 
 If there is a cooling temperature setup, additional information is entered in ``HVACControl``.
 
-  =====================================  ========  ========  ===========  ========  =========  =========================================
-  Element                                Type      Units     Constraints  Required  Default    Notes
-  =====================================  ========  ========  ===========  ========  =========  =========================================
-  ``SetupTempCoolingSeason``             double    F                      Yes                  Cooling setup temperature
-  ``TotalSetupHoursperWeekCooling``      integer   hrs/week  >= 0         Yes                  Hours/week of cooling temperature setup [#setpt_setup]_
-  ``extension/SetupStartHourCooling``    integer             >= 0, <= 23  No        9 (9am)    Daily setup start hour
-  =====================================  ========  ========  ===========  ========  =========  =========================================
+  ===================================  =======  ========  ===========  ========  =======  =========================================
+  Element                              Type     Units     Constraints  Required  Default  Notes
+  ===================================  =======  ========  ===========  ========  =======  =========================================
+  ``SetupTempCoolingSeason``           double   F                      Yes                Cooling setup temperature
+  ``TotalSetupHoursperWeekCooling``    integer  hrs/week  >= 0         Yes                Hours/week of cooling temperature setup [#setpt_setup]_
+  ``extension/SetupStartHourCooling``  integer            >= 0, <= 23  No        9 (9am)  Daily setup start hour
+  ===================================  =======  ========  ===========  ========  =======  =========================================
 
   .. [#setpt_setup] TotalSetupHoursperWeekCooling is converted to hrs/day and modeled as a temperature setup every day starting at SetupStartHourCooling.
 
@@ -3480,14 +3480,14 @@ If there is a cooling temperature setup, additional information is entered in ``
 
 To define hourly thermostat setpoints, additional information is entered in ``HVACControl``.
 
-  ===============================================  =====  =======  ===========  =====================  =========  ============================================
-  Element                                          Type   Units    Constraints  Required               Default    Notes
-  ===============================================  =====  =======  ===========  =====================  =========  ============================================
-  ``extension/WeekdaySetpointTempsHeatingSeason``  array  F                     No [#setpt_htgwkday]_             24 comma-separated weekday heating setpoints
-  ``extension/WeekendSetpointTempsHeatingSeason``  array  F                     No                                24 comma-separated weekend heating setpoints
-  ``extension/WeekdaySetpointTempsCoolingSeason``  array  F                     No [#setpt_clgwkday]_             24 comma-separated weekday cooling setpoints
-  ``extension/WeekendSetpointTempsCoolingSeason``  array  F                     No                                24 comma-separated weekend cooling setpoints
-  ===============================================  =====  =======  ===========  =====================  =========  ============================================
+  ===============================================  =====  =====  ===========  =====================  =======  ============================================
+  Element                                          Type   Units  Constraints  Required               Default  Notes
+  ===============================================  =====  =====  ===========  =====================  =======  ============================================
+  ``extension/WeekdaySetpointTempsHeatingSeason``  array  F                   No [#setpt_htgwkday]_           24 comma-separated weekday heating setpoints
+  ``extension/WeekendSetpointTempsHeatingSeason``  array  F                   No                              24 comma-separated weekend heating setpoints
+  ``extension/WeekdaySetpointTempsCoolingSeason``  array  F                   No [#setpt_clgwkday]_           24 comma-separated weekday cooling setpoints
+  ``extension/WeekendSetpointTempsCoolingSeason``  array  F                   No                              24 comma-separated weekend cooling setpoints
+  ===============================================  =====  =====  ===========  =====================  =======  ============================================
 
   .. [#setpt_htgwkday] If either WeekdaySetpointTempsHeatingSeason or WeekendSetpointTempsHeatingSeason is provided, both must be provided.
                        WeekdaySetpointTempsHeatingSeason and WeekendSetpointTempsHeatingSeason only used if there is heating equipment.
@@ -3516,20 +3516,20 @@ Air Distribution
 
 Each air distribution system is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution``.
 
-  =======================================================================================  =======  =======  ====================  =========================  =========================  ==========================
-  Element                                                                                  Type     Units    Constraints           Required                   Default                    Notes
-  =======================================================================================  =======  =======  ====================  =========================  =========================  ==========================
-  ``SystemIdentifier``                                                                     id                                      Yes                                                   Unique identifier
-  ``DistributionSystemType/AirDistribution``                                               element                                 Yes                                                   Type of distribution system
-  ``DistributionSystemType/AirDistribution/AirDistributionType``                           string            See [#airdist_type]_  Yes                                                   Type of air distribution
-  ``DistributionSystemType/AirDistribution/DuctLeakageMeasurement[DuctType="supply"]``     element                                 See [#airdist_supleak]_                               Supply duct leakage value
-  ``DistributionSystemType/AirDistribution/DuctLeakageMeasurement[DuctType="return"]``     element                                 See [#airdist_retleak]_                               Return duct leakage value
-  ``DistributionSystemType/AirDistribution/Ducts``                                         element                                 No                                                    Supply/return ducts; multiple are allowed [#airdist_ducts]_
-  ``DistributionSystemType/AirDistribution/NumberofReturnRegisters``                       integer           >= 0                  No                         See [#airdist_numreturn]_  Number of return registers
-  ``DistributionSystemType/AirDistribution/extension/ManualJInputs/BlowerFanHeatBtuh``     double   Btu/hr   >= 0                  No                         0                          Blower fan heat for ACCA Manual J design loads [#airdist_blowerfan]_
-  ``DistributionSystemType/AirDistribution/extension/ManualJInputs/DefaultTableDuctLoad``  element                                 No                         <none>                     Duct Factor Table inputs for ACCA Manual J design loads; multiple are allowed [#airdist_tableload]_
-  ``ConditionedFloorAreaServed``                                                           double   ft2      > 0                   See [#airdist_cfaserved]_                             Conditioned floor area served
-  =======================================================================================  =======  =======  ====================  =========================  =========================  ==========================
+  =======================================================================================  =======  ======  ====================  =========================  =========================  ==========================
+  Element                                                                                  Type     Units   Constraints           Required                   Default                    Notes
+  =======================================================================================  =======  ======  ====================  =========================  =========================  ==========================
+  ``SystemIdentifier``                                                                     id                                     Yes                                                   Unique identifier
+  ``DistributionSystemType/AirDistribution``                                               element                                Yes                                                   Type of distribution system
+  ``DistributionSystemType/AirDistribution/AirDistributionType``                           string           See [#airdist_type]_  Yes                                                   Type of air distribution
+  ``DistributionSystemType/AirDistribution/DuctLeakageMeasurement[DuctType="supply"]``     element                                See [#airdist_supleak]_                               Supply duct leakage value
+  ``DistributionSystemType/AirDistribution/DuctLeakageMeasurement[DuctType="return"]``     element                                See [#airdist_retleak]_                               Return duct leakage value
+  ``DistributionSystemType/AirDistribution/Ducts``                                         element                                No                                                    Supply/return ducts; multiple are allowed [#airdist_ducts]_
+  ``DistributionSystemType/AirDistribution/NumberofReturnRegisters``                       integer          >= 0                  No                         See [#airdist_numreturn]_  Number of return registers
+  ``DistributionSystemType/AirDistribution/extension/ManualJInputs/BlowerFanHeatBtuh``     double   Btu/hr  >= 0                  No                         0                          Blower fan heat for ACCA Manual J design loads [#airdist_blowerfan]_
+  ``DistributionSystemType/AirDistribution/extension/ManualJInputs/DefaultTableDuctLoad``  element                                No                         <none>                     Duct Factor Table inputs for ACCA Manual J design loads; multiple are allowed [#airdist_tableload]_
+  ``ConditionedFloorAreaServed``                                                           double   ft2     > 0                   See [#airdist_cfaserved]_                             Conditioned floor area served
+  =======================================================================================  =======  ======  ====================  =========================  =========================  ==========================
 
   .. [#airdist_type] AirDistributionType choices are "regular velocity", "gravity", or "fan coil" and are further restricted based on attached HVAC system type (e.g., only "regular velocity" or "gravity" for a furnace, only "fan coil" for a shared boiler, etc.).
   .. [#airdist_supleak] Supply duct leakage required if AirDistributionType is "regular velocity" or "gravity" and optional if AirDistributionType is "fan coil".
@@ -3544,13 +3544,13 @@ Each air distribution system is entered as a ``/HPXML/Building/BuildingDetails/S
 
 Additional information is entered in each ``DuctLeakageMeasurement``.
 
-  ================================  =======  =======  ==========================  ========  =========  =========================================================
-  Element                           Type     Units    Constraints                 Required  Default    Notes
-  ================================  =======  =======  ==========================  ========  =========  =========================================================
-  ``DuctLeakage/Units``             string            See [#airdist_units]_       Yes                  Duct leakage units
-  ``DuctLeakage/Value``             double            >= 0 [#airdist_leakvalue]_  Yes                  Duct leakage value
-  ``DuctLeakage/TotalOrToOutside``  string            See [#airdist_totalout]_    Yes                  Type of duct leakage (outside conditioned space vs total)
-  ================================  =======  =======  ==========================  ========  =========  =========================================================
+  ================================  ======  =====  ==========================  ========  =======  =========================================================
+  Element                           Type    Units  Constraints                 Required  Default  Notes
+  ================================  ======  =====  ==========================  ========  =======  =========================================================
+  ``DuctLeakage/Units``             string         See [#airdist_units]_       Yes                Duct leakage units
+  ``DuctLeakage/Value``             double         >= 0 [#airdist_leakvalue]_  Yes                Duct leakage value
+  ``DuctLeakage/TotalOrToOutside``  string         See [#airdist_totalout]_    Yes                Type of duct leakage (outside conditioned space vs total)
+  ================================  ======  =====  ==========================  ========  =======  =========================================================
 
   .. [#airdist_units] Units choices are "CFM25", "CFM50", or "Percent".
   .. [#airdist_leakvalue] Value also must be < 1 if Units is Percent.
@@ -3613,16 +3613,16 @@ Additional information is entered in each ``Ducts``.
 
 If using Manual J default duct factor tables, additional information is entered in each ``DistributionSystemType/AirDistribution/extension/ManualJInputs/DefaultTableDuctLoad``.
 
-  ================================  =======  ============  =========================  ========  =========  =========================================================
-  Element                           Type     Units         Constraints                Required  Default    Notes
-  ================================  =======  ============  =========================  ========  =========  =========================================================
-  ``TableNumber``                   string                 See [#airdist_tablenum]_   Yes                  Manual J Default Duct Factor Table number
-  ``LookupFloorArea``               double   ft2           > 0                        Yes                  Lookup floor area value for the Manual J table [#airdist_lookupcfa]_
-  ``LeakageLevel``                  string                 See [#airdist_leaklevel]_  Yes                  Leakage tightness value for the Manual J table
-  ``InsulationRValue``              double   F-ft2-hr/Btu  >= 2                       Yes                  Insulation R-value for the Manual J table
-  ``SupplySurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0                       No        DSF=1      Surface area or estimated fraction of supply ducts in unconditioned space [#airdist_supsurf]_
-  ``ReturnSurfaceArea`` or ``DSF``  double   ft2 or frac   >= 0                       No        DSF=1      Surface area or estimated fraction of return ducts in unconditioned space [#airdist_retsurf]_
-  ================================  =======  ============  =========================  ========  =========  =========================================================
+  ================================  ======  ============  =========================  ========  =======  =========================================================
+  Element                           Type    Units         Constraints                Required  Default  Notes
+  ================================  ======  ============  =========================  ========  =======  =========================================================
+  ``TableNumber``                   string                See [#airdist_tablenum]_   Yes                Manual J Default Duct Factor Table number
+  ``LookupFloorArea``               double  ft2           > 0                        Yes                Lookup floor area value for the Manual J table [#airdist_lookupcfa]_
+  ``LeakageLevel``                  string                See [#airdist_leaklevel]_  Yes                Leakage tightness value for the Manual J table
+  ``InsulationRValue``              double  F-ft2-hr/Btu  >= 2                       Yes                Insulation R-value for the Manual J table
+  ``SupplySurfaceArea`` or ``DSF``  double  ft2 or frac   >= 0                       No        DSF=1    Surface area or estimated fraction of supply ducts in unconditioned space [#airdist_supsurf]_
+  ``ReturnSurfaceArea`` or ``DSF``  double  ft2 or frac   >= 0                       No        DSF=1    Surface area or estimated fraction of return ducts in unconditioned space [#airdist_retsurf]_
+  ================================  ======  ============  =========================  ========  =======  =========================================================
 
   .. [#airdist_tablenum] TableNumber choices are "7A-R", "7A-T", "7B-R", "7B-T", "7A-AE", "7B-AE", "7C-AE", "7C-R", "7C-T", "7D-R", "7D-T", "7E-R", "7E-T", "7F-R", "7F-T", "7G-R", "7G-T", "7H", "7I", "7D-AE", "7J-1", "7J-2", "7K", "7L", "7M", "7N", "7O-1", "7O-2", "7O-3", "7O-4", "7P-1", "7P-2", "7P-3", or "7P-4".
   .. [#airdist_lookupcfa] The floor area lookup value should follow the Case 1, Case 2, Case 3, or Case 4 rules per ACCA Manual J Section 23-6.
@@ -3639,14 +3639,14 @@ Hydronic Distribution
 
 Each hydronic distribution system is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution``.
 
-  ==========================================================================================  =======  =======  =====================  ========  =========  ====================================
-  Element                                                                                     Type     Units    Constraints            Required  Default    Notes
-  ==========================================================================================  =======  =======  =====================  ========  =========  ====================================
-  ``SystemIdentifier``                                                                        id                                       Yes                  Unique identifier
-  ``DistributionSystemType/HydronicDistribution``                                             element                                  Yes                  Type of distribution system
-  ``DistributionSystemType/HydronicDistribution/HydronicDistributionType``                    string            See [#hydronic_type]_  Yes                  Type of hydronic distribution system
-  ``DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh``  double   Btu/hr   >= 0                   No        0          Piping load for ACCA Manual J design loads [#hydronic_piping]_
-  ==========================================================================================  =======  =======  =====================  ========  =========  ====================================
+  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
+  Element                                                                                     Type     Units   Constraints            Required  Default  Notes
+  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
+  ``SystemIdentifier``                                                                        id                                      Yes                Unique identifier
+  ``DistributionSystemType/HydronicDistribution``                                             element                                 Yes                Type of distribution system
+  ``DistributionSystemType/HydronicDistribution/HydronicDistributionType``                    string           See [#hydronic_type]_  Yes                Type of hydronic distribution system
+  ``DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh``  double   Btu/hr  >= 0                   No        0        Piping load for ACCA Manual J design loads [#hydronic_piping]_
+  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
 
   .. [#hydronic_type] HydronicDistributionType choices are "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop".
   .. [#hydronic_piping] HotWaterPipingBtuh should only be provided when hydronic distribution pipes run through unconditioned spaces.
@@ -3664,14 +3664,14 @@ Distribution System Efficiency (DSE)
 
 Each distribution system using DSE is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution``.
 
-  =============================================  =======  =======  ===========  ========  =========  ===================================================
-  Element                                        Type     Units    Constraints  Required  Default    Notes
-  =============================================  =======  =======  ===========  ========  =========  ===================================================
-  ``SystemIdentifier``                           id                             Yes                  Unique identifier
-  ``DistributionSystemType/Other``               string            DSE          Yes                  Type of distribution system
-  ``AnnualHeatingDistributionSystemEfficiency``  double   frac     > 0, <= 1    Yes                  Seasonal distribution system efficiency for heating
-  ``AnnualCoolingDistributionSystemEfficiency``  double   frac     > 0, <= 1    Yes                  Seasonal distribution system efficiency for cooling
-  =============================================  =======  =======  ===========  ========  =========  ===================================================
+  =============================================  ======  =====  ===========  ========  =======  ===================================================
+  Element                                        Type    Units  Constraints  Required  Default  Notes
+  =============================================  ======  =====  ===========  ========  =======  ===================================================
+  ``SystemIdentifier``                           id                          Yes                Unique identifier
+  ``DistributionSystemType/Other``               string         DSE          Yes                Type of distribution system
+  ``AnnualHeatingDistributionSystemEfficiency``  double  frac   > 0, <= 1    Yes                Seasonal distribution system efficiency for heating
+  ``AnnualCoolingDistributionSystemEfficiency``  double  frac   > 0, <= 1    Yes                Seasonal distribution system efficiency for cooling
+  =============================================  ======  =====  ===========  ========  =======  ===================================================
 
   DSE values can be calculated using, e.g., `ASHRAE Standard 152 <https://www.energy.gov/eere/buildings/downloads/ashrae-standard-152-spreadsheet>`_.
 
@@ -3694,17 +3694,17 @@ Exhaust Only
 
 Each exhaust only fan is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  ========  =======  ============  =====================  ========================  =========================================
-  Element                                                                                        Type      Units    Constraints   Required               Default                   Notes
-  =============================================================================================  ========  =======  ============  =====================  ========================  =========================================
-  ``SystemIdentifier``                                                                           id                               Yes                                              Unique identifier
-  ``IsSharedSystem``                                                                             boolean                          No                     false                     Whether it serves multiple dwelling units [#exhaust_shared]_
-  ``FanType``                                                                                    string             exhaust only  Yes                                              Type of ventilation system
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0          No                     See [#exhaust_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24   See [#exhaust_hours]_  24                        Hours per day of operation
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true          Yes                                              Ventilation fan use case [#exhaust_wholebldg]_
-  ``FanPower``                                                                                   double    W        >= 0          No                     See [#exhaust_fanpower]_  Fan power
-  =============================================================================================  ========  =======  ============  =====================  ========================  =========================================
+  =============================================================================================  =======  =======  ============  =====================  ========================  =========================================
+  Element                                                                                        Type     Units    Constraints   Required               Default                   Notes
+  =============================================================================================  =======  =======  ============  =====================  ========================  =========================================
+  ``SystemIdentifier``                                                                           id                              Yes                                              Unique identifier
+  ``IsSharedSystem``                                                                             boolean                         No                     false                     Whether it serves multiple dwelling units [#exhaust_shared]_
+  ``FanType``                                                                                    string            exhaust only  Yes                                              Type of ventilation system
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0          No                     See [#exhaust_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24   See [#exhaust_hours]_  24                        Hours per day of operation
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true          Yes                                              Ventilation fan use case [#exhaust_wholebldg]_
+  ``FanPower``                                                                                   double   W        >= 0          No                     See [#exhaust_fanpower]_  Fan power
+  =============================================================================================  =======  =======  ============  =====================  ========================  =========================================
 
   .. [#exhaust_shared] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#exhaust_flowrate] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -3722,17 +3722,17 @@ Supply Only
 
 Each supply only fan is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  ========  =======  ===========  ====================  =======================  =========================================
-  Element                                                                                        Type      Units    Constraints  Required              Default                  Notes
-  =============================================================================================  ========  =======  ===========  ====================  =======================  =========================================
-  ``SystemIdentifier``                                                                           id                              Yes                                            Unique identifier
-  ``IsSharedSystem``                                                                             boolean                         No                    false                    Whether it serves multiple dwelling units [#supply_shared]_
-  ``FanType``                                                                                    string             supply only  Yes                                            Type of ventilation system
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0         No                    See [#supply_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24  See [#supply_hours]_  24                       Hours per day of operation
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true         Yes                                            Ventilation fan use case [#supply_wholebldg]_
-  ``FanPower``                                                                                   double    W        >= 0         No                    See [#supply_fanpower]_  Fan power
-  =============================================================================================  ========  =======  ===========  ====================  =======================  =========================================
+  =============================================================================================  =======  =======  ===========  ====================  =======================  =========================================
+  Element                                                                                        Type     Units    Constraints  Required              Default                  Notes
+  =============================================================================================  =======  =======  ===========  ====================  =======================  =========================================
+  ``SystemIdentifier``                                                                           id                             Yes                                            Unique identifier
+  ``IsSharedSystem``                                                                             boolean                        No                    false                    Whether it serves multiple dwelling units [#supply_shared]_
+  ``FanType``                                                                                    string            supply only  Yes                                            Type of ventilation system
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No                    See [#supply_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24  See [#supply_hours]_  24                       Hours per day of operation
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true         Yes                                            Ventilation fan use case [#supply_wholebldg]_
+  ``FanPower``                                                                                   double   W        >= 0         No                    See [#supply_fanpower]_  Fan power
+  =============================================================================================  =======  =======  ===========  ====================  =======================  =========================================
 
   .. [#supply_shared] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#supply_flowrate] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -3750,17 +3750,17 @@ Balanced
 
 Each balanced (supply and exhaust) fan is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  ========  =======  ===========  ========  =========================  =========================================
-  Element                                                                                        Type      Units    Constraints  Required  Default                    Notes
-  =============================================================================================  ========  =======  ===========  ========  =========================  =========================================
-  ``SystemIdentifier``                                                                           id                              Yes                                  Unique identifier
-  ``IsSharedSystem``                                                                             boolean                         No        false                      Whether it serves multiple dwelling units [#balanced_shared]_
-  ``FanType``                                                                                    string             balanced     Yes                                  Type of ventilation system
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0         No        See [#balanced_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24  No        24                         Hours per day of operation
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true         Yes                                  Ventilation fan use case [#balanced_wholebldg]_
-  ``FanPower``                                                                                   double    W        >= 0         No        See [#balanced_fanpower]_  Fan power
-  =============================================================================================  ========  =======  ===========  ========  =========================  =========================================
+  =============================================================================================  =======  =======  ===========  ========  =========================  =========================================
+  Element                                                                                        Type     Units    Constraints  Required  Default                    Notes
+  =============================================================================================  =======  =======  ===========  ========  =========================  =========================================
+  ``SystemIdentifier``                                                                           id                             Yes                                  Unique identifier
+  ``IsSharedSystem``                                                                             boolean                        No        false                      Whether it serves multiple dwelling units [#balanced_shared]_
+  ``FanType``                                                                                    string            balanced     Yes                                  Type of ventilation system
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No        See [#balanced_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24  No        24                         Hours per day of operation
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true         Yes                                  Ventilation fan use case [#balanced_wholebldg]_
+  ``FanPower``                                                                                   double   W        >= 0         No        See [#balanced_fanpower]_  Fan power
+  =============================================================================================  =======  =======  ===========  ========  =========================  =========================================
 
   .. [#balanced_shared] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#balanced_flowrate] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -3777,18 +3777,18 @@ Heat Recovery Ventilator (HRV)
 
 Each heat recovery ventilator (HRV) is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  ========  =======  ========================  ========  ====================  =========================================
-  Element                                                                                        Type      Units    Constraints               Required  Default               Notes
-  =============================================================================================  ========  =======  ========================  ========  ====================  =========================================
-  ``SystemIdentifier``                                                                           id                                           Yes                             Unique identifier
-  ``IsSharedSystem``                                                                             boolean                                      No        false                 Whether it serves multiple dwelling units [#hrv_shared]_
-  ``FanType``                                                                                    string             heat recovery ventilator  Yes                             Type of ventilation system
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0                      No        See [#hrv_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24               No        24                    Hours per day of operation
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true                      Yes                             Ventilation fan use case [#hrv_wholebldg]_
-  ``AdjustedSensibleRecoveryEfficiency`` or ``SensibleRecoveryEfficiency``                       double    frac     > 0, <= 1                 Yes                             (Adjusted) Sensible recovery efficiency [#hrv_recoveff]_
-  ``FanPower``                                                                                   double    W        >= 0                      No        See [#hrv_fanpower]_  Fan power
-  =============================================================================================  ========  =======  ========================  ========  ====================  =========================================
+  =============================================================================================  =======  =======  ========================  ========  ====================  =========================================
+  Element                                                                                        Type     Units    Constraints               Required  Default               Notes
+  =============================================================================================  =======  =======  ========================  ========  ====================  =========================================
+  ``SystemIdentifier``                                                                           id                                          Yes                             Unique identifier
+  ``IsSharedSystem``                                                                             boolean                                     No        false                 Whether it serves multiple dwelling units [#hrv_shared]_
+  ``FanType``                                                                                    string            heat recovery ventilator  Yes                             Type of ventilation system
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0                      No        See [#hrv_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24               No        24                    Hours per day of operation
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true                      Yes                             Ventilation fan use case [#hrv_wholebldg]_
+  ``AdjustedSensibleRecoveryEfficiency`` or ``SensibleRecoveryEfficiency``                       double   frac     > 0, <= 1                 Yes                             (Adjusted) Sensible recovery efficiency [#hrv_recoveff]_
+  ``FanPower``                                                                                   double   W        >= 0                      No        See [#hrv_fanpower]_  Fan power
+  =============================================================================================  =======  =======  ========================  ========  ====================  =========================================
 
   .. [#hrv_shared] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#hrv_flowrate] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -3806,19 +3806,19 @@ Energy Recovery Ventilator (ERV)
 
 Each energy recovery ventilator (ERV) is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  ========  =======  ==========================  ========  ====================  =========================================
-  Element                                                                                        Type      Units    Constraints                 Required  Default               Notes
-  =============================================================================================  ========  =======  ==========================  ========  ====================  =========================================
-  ``SystemIdentifier``                                                                           id                                             Yes                             Unique identifier
-  ``IsSharedSystem``                                                                             boolean                                        No        false                 Whether it serves multiple dwelling units [#erv_shared]_
-  ``FanType``                                                                                    string             energy recovery ventilator  Yes                             Type of ventilation system
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0                        No        See [#erv_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24                 No        24                    Hours per day of operation
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true                        Yes                             Ventilation fan use case [#erv_wholebldg]_
-  ``AdjustedTotalRecoveryEfficiency`` or ``TotalRecoveryEfficiency``                             double    frac     > 0, <= 1                   Yes                             (Adjusted) Total recovery efficiency [#erv_recoveff]_
-  ``AdjustedSensibleRecoveryEfficiency`` or ``SensibleRecoveryEfficiency``                       double    frac     > 0, <= 1                   Yes                             (Adjusted) Sensible recovery efficiency [#erv_recoveff]_
-  ``FanPower``                                                                                   double    W        >= 0                        No        See [#erv_fanpower]_  Fan power
-  =============================================================================================  ========  =======  ==========================  ========  ====================  =========================================
+  =============================================================================================  =======  =======  ==========================  ========  ====================  =========================================
+  Element                                                                                        Type     Units    Constraints                 Required  Default               Notes
+  =============================================================================================  =======  =======  ==========================  ========  ====================  =========================================
+  ``SystemIdentifier``                                                                           id                                            Yes                             Unique identifier
+  ``IsSharedSystem``                                                                             boolean                                       No        false                 Whether it serves multiple dwelling units [#erv_shared]_
+  ``FanType``                                                                                    string            energy recovery ventilator  Yes                             Type of ventilation system
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0                        No        See [#erv_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24                 No        24                    Hours per day of operation
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true                        Yes                             Ventilation fan use case [#erv_wholebldg]_
+  ``AdjustedTotalRecoveryEfficiency`` or ``TotalRecoveryEfficiency``                             double   frac     > 0, <= 1                   Yes                             (Adjusted) Total recovery efficiency [#erv_recoveff]_
+  ``AdjustedSensibleRecoveryEfficiency`` or ``SensibleRecoveryEfficiency``                       double   frac     > 0, <= 1                   Yes                             (Adjusted) Sensible recovery efficiency [#erv_recoveff]_
+  ``FanPower``                                                                                   double   W        >= 0                        No        See [#erv_fanpower]_  Fan power
+  =============================================================================================  =======  =======  ==========================  ========  ====================  =========================================
 
   .. [#erv_shared] Additional inputs for shared systems are described in :ref:`vent_fan_shared`.
   .. [#erv_flowrate] If flow rate not provided, defaults based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note dd <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -3837,23 +3837,23 @@ Central Fan Integrated Supply (CFIS)
 Each central fan integrated supply (CFIS) system is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 A CFIS system is a supply ventilation system with an outdoor air inlet duct on the return side of a forced-air HVAC system.
 
-  =============================================================================================  ========  =======  ===================================  ====================  =====================  =========================================
-  Element                                                                                        Type      Units    Constraints                          Required              Default                Notes
-  =============================================================================================  ========  =======  ===================================  ====================  =====================  =========================================
-  ``SystemIdentifier``                                                                           id                                                      Yes                                          Unique identifier
-  ``FanType``                                                                                    string             central fan integrated supply        Yes                                          Type of ventilation system
-  ``CFISControls/HasOutdoorAirControl``                                                          boolean                                                 No                    true                   Presence of controls to block outdoor air when not ventilating [#cfis_outairctl]_
-  ``CFISControls/AdditionalRuntimeOperatingMode``                                                string             See [#cfis_addlmode]_                No                    air handler fan        How additional ventilation is provided (beyond HVAC system operation)
-  ``CFISControls/SupplementalFan``                                                               idref              ``VentilationFan`` [#cfis_suppfan]_  See [#cfis_suppfan]_                         The supplemental fan providing additional ventilation
-  ``CFISControls/extension/ControlType``                                                         string             See [#cfis_ctrltype]_                No                    optimized              Primary air handler fan control strategy
-  ``CFISControls/extension/SupplementalFanRunsWithAirHandlerFan``                                boolean                                                 No [#cfis_suppahu]_   false                  Whether the supplemental fan also runs with the air handler fan
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double    cfm      >= 0                                 No                    See [#cfis_flowrate]_  Flow rate
-  ``HoursInOperation``                                                                           double    hrs/day  >= 0, <= 24                          No                    8                      Hours per day of operation [#cfis_hours]_
-  ``UsedForWholeBuildingVentilation``                                                            boolean            true                                 Yes                                          Ventilation fan use case [#cfis_wholebldg]_
-  ``FanPower``                                                                                   double    W        >= 0                                 No [#cfis_fanpower]_  See [#cfis_fanpower]_  Blower fan power during ventilation only mode
-  ``AttachedToHVACDistributionSystem``                                                           idref              ``HVACDistribution`` (air or DSE)    Yes                                          ID of attached distribution system
-  ``extension/VentilationOnlyModeAirflowFraction``                                               double    frac     >= 0, <= 1                           No                    1.0                    Blower airflow rate fraction during ventilation only mode [#cfis_ventonly]_
-  =============================================================================================  ========  =======  ===================================  ====================  =====================  =========================================
+  =============================================================================================  =======  =======  ===================================  ====================  =====================  =========================================
+  Element                                                                                        Type     Units    Constraints                          Required              Default                Notes
+  =============================================================================================  =======  =======  ===================================  ====================  =====================  =========================================
+  ``SystemIdentifier``                                                                           id                                                     Yes                                          Unique identifier
+  ``FanType``                                                                                    string            central fan integrated supply        Yes                                          Type of ventilation system
+  ``CFISControls/HasOutdoorAirControl``                                                          boolean                                                No                    true                   Presence of controls to block outdoor air when not ventilating [#cfis_outairctl]_
+  ``CFISControls/AdditionalRuntimeOperatingMode``                                                string            See [#cfis_addlmode]_                No                    air handler fan        How additional ventilation is provided (beyond HVAC system operation)
+  ``CFISControls/SupplementalFan``                                                               idref             ``VentilationFan`` [#cfis_suppfan]_  See [#cfis_suppfan]_                         The supplemental fan providing additional ventilation
+  ``CFISControls/extension/ControlType``                                                         string            See [#cfis_ctrltype]_                No                    optimized              Primary air handler fan control strategy
+  ``CFISControls/extension/SupplementalFanRunsWithAirHandlerFan``                                boolean                                                No [#cfis_suppahu]_   false                  Whether the supplemental fan also runs with the air handler fan
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0                                 No                    See [#cfis_flowrate]_  Flow rate
+  ``HoursInOperation``                                                                           double   hrs/day  >= 0, <= 24                          No                    8                      Hours per day of operation [#cfis_hours]_
+  ``UsedForWholeBuildingVentilation``                                                            boolean           true                                 Yes                                          Ventilation fan use case [#cfis_wholebldg]_
+  ``FanPower``                                                                                   double   W        >= 0                                 No [#cfis_fanpower]_  See [#cfis_fanpower]_  Blower fan power during ventilation only mode
+  ``AttachedToHVACDistributionSystem``                                                           idref             ``HVACDistribution`` (air or DSE)    Yes                                          ID of attached distribution system
+  ``extension/VentilationOnlyModeAirflowFraction``                                               double   frac     >= 0, <= 1                           No                    1.0                    Blower airflow rate fraction during ventilation only mode [#cfis_ventonly]_
+  =============================================================================================  =======  =======  ===================================  ====================  =====================  =========================================
 
   .. [#cfis_outairctl] For example, an electronically-controlled mechanical damper, or an in-line fan that substantially blocks the flow when not running.
   .. [#cfis_addlmode] AdditionalRuntimeOperatingMode choices are "air handler fan", "supplemental fan", or "none".
@@ -3902,25 +3902,25 @@ If the specified system is a shared system (i.e., serving multiple dwelling unit
 
 If pre-heating is specified for the shared system, additional information is entered in ``extension/PreHeating``.
 
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
-  Element                                         Type     Units  Constraints             Required  Default  Notes
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
-  ``Fuel``                                        string          See [#shvent_htgfuel]_  Yes                Pre-heating equipment fuel type
-  ``AnnualHeatingEfficiency[Units="COP"]/Value``  double   W/W    > 0                     Yes                Pre-heating equipment annual COP
-  ``FractionVentilationHeatLoadServed``           double   frac   >= 0, <= 1              Yes                Fraction of ventilation heating load served by pre-heating equipment
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
+  Element                                         Type    Units  Constraints             Required  Default  Notes
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
+  ``Fuel``                                        string         See [#shvent_htgfuel]_  Yes                Pre-heating equipment fuel type
+  ``AnnualHeatingEfficiency[Units="COP"]/Value``  double  W/W    > 0                     Yes                Pre-heating equipment annual COP
+  ``FractionVentilationHeatLoadServed``           double  frac   >= 0, <= 1              Yes                Fraction of ventilation heating load served by pre-heating equipment
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
 
   .. [#shvent_htgfuel] Fuel choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "electricity", "wood", or "wood pellets".
 
 If pre-cooling is specified for the shared system, additional information is entered in ``extension/PreCooling``.
 
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
-  Element                                         Type     Units  Constraints             Required  Default  Notes
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
-  ``Fuel``                                        string          See [#shvent_clgfuel]_  Yes                Pre-cooling equipment fuel type
-  ``AnnualCoolingEfficiency[Units="COP"]/Value``  double   W/W    > 0                     Yes                Pre-cooling equipment annual COP
-  ``FractionVentilationCoolLoadServed``           double   frac   >= 0, <= 1              Yes                Fraction of ventilation cooling load served by pre-cooling equipment
-  ==============================================  =======  =====  ======================  ========  =======  ====================================================================
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
+  Element                                         Type    Units  Constraints             Required  Default  Notes
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
+  ``Fuel``                                        string         See [#shvent_clgfuel]_  Yes                Pre-cooling equipment fuel type
+  ``AnnualCoolingEfficiency[Units="COP"]/Value``  double  W/W    > 0                     Yes                Pre-cooling equipment annual COP
+  ``FractionVentilationCoolLoadServed``           double  frac   >= 0, <= 1              Yes                Fraction of ventilation cooling load served by pre-cooling equipment
+  ==============================================  ======  =====  ======================  ========  =======  ====================================================================
 
   .. [#shvent_clgfuel] Fuel only choice is "electricity".
 
@@ -3957,14 +3957,14 @@ HPXML Whole House Fans
 
 Each whole house fan that provides cooling load reduction is entered as a ``/HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan``.
 
-  =============================================================================================  =======  =======  ===========  ========  ======================  ==========================
-  Element                                                                                        Type     Units    Constraints  Required  Default                 Notes
-  =============================================================================================  =======  =======  ===========  ========  ======================  ==========================
-  ``SystemIdentifier``                                                                           id                             Yes                               Unique identifier
-  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm      >= 0         No        2*ConditionedFloorArea  Flow rate [#whf_flowrate]_
-  ``UsedForSeasonalCoolingLoadReduction``                                                        boolean           true         Yes                               Ventilation fan use case [#whf_seasonal]_
-  ``FanPower``                                                                                   double   W        >= 0         No        See [#whf_fanpower]_    Fan power
-  =============================================================================================  =======  =======  ===========  ========  ======================  ==========================
+  =============================================================================================  =======  =====  ===========  ========  ======================  ==========================
+  Element                                                                                        Type     Units  Constraints  Required  Default                 Notes
+  =============================================================================================  =======  =====  ===========  ========  ======================  ==========================
+  ``SystemIdentifier``                                                                           id                           Yes                               Unique identifier
+  ``RatedFlowRate`` or ``TestedFlowRate`` or ``CalculatedFlowRate`` or ``DeliveredVentilation``  double   cfm    >= 0         No        2*ConditionedFloorArea  Flow rate [#whf_flowrate]_
+  ``UsedForSeasonalCoolingLoadReduction``                                                        boolean         true         Yes                               Ventilation fan use case [#whf_seasonal]_
+  ``FanPower``                                                                                   double   W      >= 0         No        See [#whf_fanpower]_    Fan power
+  =============================================================================================  =======  =====  ===========  ========  ======================  ==========================
 
   .. [#whf_flowrate] If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
   .. [#whf_seasonal] All other UsedFor... elements (i.e., ``UsedForWholeBuildingVentilation``, ``UsedForLocalVentilation``, ``UsedForGarageVentilation``) must be omitted or false.
@@ -3996,28 +3996,28 @@ Conventional Storage
 
 Each conventional storage water heater is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem``.
 
-  =============================================  =================  =============  ==============================  =======================  =======================  =============================================
-  Element                                        Type               Units          Constraints                     Required                 Default                  Notes
-  =============================================  =================  =============  ==============================  =======================  =======================  =============================================
-  ``SystemIdentifier``                           id                                                                Yes                                               Unique identifier
-  ``FuelType``                                   string                            See [#whtank_fueltype]_         Yes                                               Fuel type
-  ``WaterHeaterType``                            string                            storage water heater            Yes                                               Type of water heater
-  ``Location``                                   string                            See [#whtank_location]_         No                       See [#whtank_location]_  Water heater location
-  ``IsSharedSystem``                             boolean                                                           No                       false                    Whether it serves multiple dwelling units or shared laundry room
-  ``TankVolume``                                 double             gal            > 0                             No                       See [#whtank_tankvol]_   Nominal tank volume
-  ``FractionDHWLoadServed``                      double             frac           >= 0, <= 1 [#whtank_fracdhw]_   Yes                                               Fraction of hot water load served
-  ``HeatingCapacity``                            double             Btu/hr         > 0                             No                       See [#whtank_htgcap]_    Heating input capacity
-  ``UniformEnergyFactor`` or ``EnergyFactor``    double             frac           < 1                             Yes                                               EnergyGuide label rated efficiency
-  ``UsageBin`` or ``FirstHourRating``            string or double   str or gal/hr  See [#whtank_usagebin]_ or > 0  No                       See [#whtank_usagebin]_  EnergyGuide label usage bin/first hour rating
-  ``RecoveryEfficiency``                         double             frac           > 0, <= 1 [#whtank_recoveff]_   No                       See [#whtank_recoveff]_  Recovery efficiency
-  ``WaterHeaterInsulation/Jacket/JacketRValue``  double             F-ft2-hr/Btu   >= 0                            No                       0                        R-value of additional tank insulation wrap
-  ``HotWaterTemperature``                        double             F              >= 105                          No                       125                      Water heater setpoint [#whtank_hwtemp]_
-  ``HasMixingValve``                             boolean                                                           No                       See [#whtank_mixvalve]_  Presence of a water heater mixing valve?
-  ``MixingValveSetpoint``                        double             F              >= 105, <= HotWaterTemperature  No                       See [#whtank_mixsetpt]_  Temperature setpoint for the mixing valve
-  ``UsesDesuperheater``                          boolean                                                           No                       false                    Presence of :ref:`desuperheater <water_heater_desuperheater>`?
-  ``extension/TankModelType``                    string                            See [#whtank_tankmodel]_        No                       mixed                    Tank model type
-  ``extension/NumberofBedroomsServed``           integer                           > NumberofBedrooms              See [#whtank_bedrooms]_                           Number of bedrooms served directly or indirectly
-  =============================================  =================  =============  ==============================  =======================  =======================  =============================================
+  =============================================  ================  =============  ==============================  =======================  =======================  =============================================
+  Element                                        Type              Units          Constraints                     Required                 Default                  Notes
+  =============================================  ================  =============  ==============================  =======================  =======================  =============================================
+  ``SystemIdentifier``                           id                                                               Yes                                               Unique identifier
+  ``FuelType``                                   string                           See [#whtank_fueltype]_         Yes                                               Fuel type
+  ``WaterHeaterType``                            string                           storage water heater            Yes                                               Type of water heater
+  ``Location``                                   string                           See [#whtank_location]_         No                       See [#whtank_location]_  Water heater location
+  ``IsSharedSystem``                             boolean                                                          No                       false                    Whether it serves multiple dwelling units or shared laundry room
+  ``TankVolume``                                 double            gal            > 0                             No                       See [#whtank_tankvol]_   Nominal tank volume
+  ``FractionDHWLoadServed``                      double            frac           >= 0, <= 1 [#whtank_fracdhw]_   Yes                                               Fraction of hot water load served
+  ``HeatingCapacity``                            double            Btu/hr         > 0                             No                       See [#whtank_htgcap]_    Heating input capacity
+  ``UniformEnergyFactor`` or ``EnergyFactor``    double            frac           < 1                             Yes                                               EnergyGuide label rated efficiency
+  ``UsageBin`` or ``FirstHourRating``            string or double  str or gal/hr  See [#whtank_usagebin]_ or > 0  No                       See [#whtank_usagebin]_  EnergyGuide label usage bin/first hour rating
+  ``RecoveryEfficiency``                         double            frac           > 0, <= 1 [#whtank_recoveff]_   No                       See [#whtank_recoveff]_  Recovery efficiency
+  ``WaterHeaterInsulation/Jacket/JacketRValue``  double            F-ft2-hr/Btu   >= 0                            No                       0                        R-value of additional tank insulation wrap
+  ``HotWaterTemperature``                        double            F              >= 105                          No                       125                      Water heater setpoint [#whtank_hwtemp]_
+  ``HasMixingValve``                             boolean                                                          No                       See [#whtank_mixvalve]_  Presence of a water heater mixing valve?
+  ``MixingValveSetpoint``                        double            F              >= 105, <= HotWaterTemperature  No                       See [#whtank_mixsetpt]_  Temperature setpoint for the mixing valve
+  ``UsesDesuperheater``                          boolean                                                          No                       false                    Presence of :ref:`desuperheater <water_heater_desuperheater>`?
+  ``extension/TankModelType``                    string                           See [#whtank_tankmodel]_        No                       mixed                    Tank model type
+  ``extension/NumberofBedroomsServed``           integer                          > NumberofBedrooms              See [#whtank_bedrooms]_                           Number of bedrooms served directly or indirectly
+  =============================================  ================  =============  ==============================  =======================  =======================  =============================================
 
   .. [#whtank_fueltype] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "electricity", "wood", or "wood pellets".
   .. [#whtank_location] Location choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
@@ -4061,22 +4061,22 @@ Tankless
 
 Each instantaneous tankless water heater is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem``.
 
-  ===========================================  =======  ============  ===============================  =========================  =========================  ==========================================================
-  Element                                      Type     Units         Constraints                      Required                   Default                    Notes
-  ===========================================  =======  ============  ===============================  =========================  =========================  ==========================================================
-  ``SystemIdentifier``                         id                                                      Yes                                                   Unique identifier
-  ``FuelType``                                 string                 See [#tankless_fueltype]_        Yes                                                   Fuel type
-  ``WaterHeaterType``                          string                 instantaneous water heater       Yes                                                   Type of water heater
-  ``IsSharedSystem``                           boolean                                                 No                         false                      Whether it serves multiple dwelling units or shared laundry room
-  ``PerformanceAdjustment``                    double   frac          >= 0, <= 1                       No                         See [#tankless_perfadj]_   Multiplier on efficiency, typically to account for cycling
-  ``FractionDHWLoadServed``                    double   frac          >= 0, <= 1 [#tankless_fracdhw]_  Yes                                                   Fraction of hot water load served
-  ``UniformEnergyFactor`` or ``EnergyFactor``  double   frac          < 1                              Yes                                                   EnergyGuide label rated efficiency
-  ``HotWaterTemperature``                      double   F             >= 105                           No                         125                        Water heater setpoint [#tankless_hwtemp]_
-  ``HasMixingValve``                           boolean                                                 No                         See [#tankless_mixvalve]_  Presence of a water heater mixing valve?
-  ``MixingValveSetpoint``                      double   F             >= 105, <= HotWaterTemperature   No                         See [#tankless_mixsetpt]_  Temperature setpoint for the mixing valve
-  ``UsesDesuperheater``                        boolean                                                 No                         false                      Presence of :ref:`desuperheater <water_heater_desuperheater>`?
-  ``extension/NumberofBedroomsServed``         integer                > NumberofBedrooms               See [#tankless_bedrooms]_                             Number of bedrooms served directly or indirectly
-  ===========================================  =======  ============  ===============================  =========================  =========================  ==========================================================
+  ===========================================  =======  =====  ===============================  =========================  =========================  ==========================================================
+  Element                                      Type     Units  Constraints                      Required                   Default                    Notes
+  ===========================================  =======  =====  ===============================  =========================  =========================  ==========================================================
+  ``SystemIdentifier``                         id                                               Yes                                                   Unique identifier
+  ``FuelType``                                 string          See [#tankless_fueltype]_        Yes                                                   Fuel type
+  ``WaterHeaterType``                          string          instantaneous water heater       Yes                                                   Type of water heater
+  ``IsSharedSystem``                           boolean                                          No                         false                      Whether it serves multiple dwelling units or shared laundry room
+  ``PerformanceAdjustment``                    double   frac   >= 0, <= 1                       No                         See [#tankless_perfadj]_   Multiplier on efficiency, typically to account for cycling
+  ``FractionDHWLoadServed``                    double   frac   >= 0, <= 1 [#tankless_fracdhw]_  Yes                                                   Fraction of hot water load served
+  ``UniformEnergyFactor`` or ``EnergyFactor``  double   frac   < 1                              Yes                                                   EnergyGuide label rated efficiency
+  ``HotWaterTemperature``                      double   F      >= 105                           No                         125                        Water heater setpoint [#tankless_hwtemp]_
+  ``HasMixingValve``                           boolean                                          No                         See [#tankless_mixvalve]_  Presence of a water heater mixing valve?
+  ``MixingValveSetpoint``                      double   F      >= 105, <= HotWaterTemperature   No                         See [#tankless_mixsetpt]_  Temperature setpoint for the mixing valve
+  ``UsesDesuperheater``                        boolean                                          No                         false                      Presence of :ref:`desuperheater <water_heater_desuperheater>`?
+  ``extension/NumberofBedroomsServed``         integer         > NumberofBedrooms               See [#tankless_bedrooms]_                             Number of bedrooms served directly or indirectly
+  ===========================================  =======  =====  ===============================  =========================  =========================  ==========================================================
 
   .. [#tankless_fueltype] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "electricity", "wood", or "wood pellets".
   .. [#tankless_perfadj] If PerformanceAdjustment not provided, defaults to 0.94 (UEF) or 0.92 (EF) based on `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
@@ -4096,32 +4096,32 @@ Heat Pump
 
 Each heat pump water heater (HPWH) is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem``.
 
-  ===================================================  ================  =============  ==============================  =====================  =====================  =============================================
-  Element                                              Type              Units          Constraints                     Required               Default                Notes
-  ===================================================  ================  =============  ==============================  =====================  =====================  =============================================
-  ``SystemIdentifier``                                 id                                                               Yes                                           Unique identifier
-  ``FuelType``                                         string                           electricity                     Yes                                           Fuel type
-  ``WaterHeaterType``                                  string                           heat pump water heater          Yes                                           Type of water heater
-  ``Location``                                         string                           See [#hpwh_location]_           No                     See [#hpwh_location]_  Water heater location
-  ``IsSharedSystem``                                   boolean                                                          No                     false                  Whether it serves multiple dwelling units or shared laundry room
-  ``TankVolume``                                       double            gal            > 0                             No                     See [#hpwh_tankvol]_   Nominal tank volume
-  ``FractionDHWLoadServed``                            double            frac           >= 0, <= 1 [#hpwh_fracdhw]_     Yes                                           Fraction of hot water load served
-  ``HeatingCapacity``                                  double            Btu/hr         > 0                             No                     See [#hpwh_htgcap]_    Heating input capacity
-  ``BackupHeatingCapacity``                            double            Btu/hr         >= 0                            No                     See [#hpwh_bkupcap]_   Heating capacity of the electric resistance backup
-  ``UniformEnergyFactor`` or ``EnergyFactor``          double            frac           >= 1.45, <= 5                   Yes                                           EnergyGuide label rated efficiency
-  ``HPWHOperatingMode``                                string                           See [#hpwh_opmode]_             No                     See [#hpwh_opmode]_    HPWH operating mode
-  ``HPWHVoltage``                                      string                           See [#hpwh_voltage]_            No                     240V                   HPWH voltage
-  ``HPWHDucting/ExhaustAirTermination``                string                           See [#hpwh_exhaust]_            No                     <none>                 The location where HPWH exhaust air is ducted to
-  ``UsageBin`` or ``FirstHourRating``                  string or double  str or gal/hr  See [#hpwh_usagebin]_ or > 0    No                     See [#hpwh_usagebin]_  EnergyGuide label usage bin/first hour rating
-  ``WaterHeaterInsulation/Jacket/JacketRValue``        double            F-ft2-hr/Btu   >= 0                            No                     0                      R-value of additional tank insulation wrap
-  ``HotWaterTemperature``                              double            F              >= 105                          No                     125                    Water heater setpoint [#hpwh_hwtemp]_
-  ``HasMixingValve``                                   boolean                                                          No                     See [#hpwh_mixvalve]_  Presence of a water heater mixing valve?
-  ``MixingValveSetpoint``                              double            F              >= 105, <= HotWaterTemperature  No                     See [#hpwh_mixsetpt]_  Temperature setpoint for the mixing valve
-  ``UsesDesuperheater``                                boolean                                                          No                     false                  Presence of :ref:`desuperheater <water_heater_desuperheater>`?
-  ``extension/NumberofBedroomsServed``                 integer                          > NumberofBedrooms              See [#hpwh_bedrooms]_                         Number of bedrooms served directly or indirectly
-  ``extension/HPWHInConfinedSpaceWithoutMitigation``   boolean                                                          No                     false                  Whether HPWH is installed in confined space without mitigation [#hpwh_confined]_
-  ``extension/HPWHContainmentVolume``                  double            ft3            >= 32                           See [#hpwh_contvol]_                          Containment volume of the space where HPWH is installed
-  ===================================================  ================  =============  ==============================  =====================  =====================  =============================================
+  ==================================================  ================  =============  ==============================  =====================  =====================  =============================================
+  Element                                             Type              Units          Constraints                     Required               Default                Notes
+  ==================================================  ================  =============  ==============================  =====================  =====================  =============================================
+  ``SystemIdentifier``                                id                                                               Yes                                           Unique identifier
+  ``FuelType``                                        string                           electricity                     Yes                                           Fuel type
+  ``WaterHeaterType``                                 string                           heat pump water heater          Yes                                           Type of water heater
+  ``Location``                                        string                           See [#hpwh_location]_           No                     See [#hpwh_location]_  Water heater location
+  ``IsSharedSystem``                                  boolean                                                          No                     false                  Whether it serves multiple dwelling units or shared laundry room
+  ``TankVolume``                                      double            gal            > 0                             No                     See [#hpwh_tankvol]_   Nominal tank volume
+  ``FractionDHWLoadServed``                           double            frac           >= 0, <= 1 [#hpwh_fracdhw]_     Yes                                           Fraction of hot water load served
+  ``HeatingCapacity``                                 double            Btu/hr         > 0                             No                     See [#hpwh_htgcap]_    Heating input capacity
+  ``BackupHeatingCapacity``                           double            Btu/hr         >= 0                            No                     See [#hpwh_bkupcap]_   Heating capacity of the electric resistance backup
+  ``UniformEnergyFactor`` or ``EnergyFactor``         double            frac           >= 1.45, <= 5                   Yes                                           EnergyGuide label rated efficiency
+  ``HPWHOperatingMode``                               string                           See [#hpwh_opmode]_             No                     See [#hpwh_opmode]_    HPWH operating mode
+  ``HPWHVoltage``                                     string                           See [#hpwh_voltage]_            No                     240V                   HPWH voltage
+  ``HPWHDucting/ExhaustAirTermination``               string                           See [#hpwh_exhaust]_            No                     <none>                 The location where HPWH exhaust air is ducted to
+  ``UsageBin`` or ``FirstHourRating``                 string or double  str or gal/hr  See [#hpwh_usagebin]_ or > 0    No                     See [#hpwh_usagebin]_  EnergyGuide label usage bin/first hour rating
+  ``WaterHeaterInsulation/Jacket/JacketRValue``       double            F-ft2-hr/Btu   >= 0                            No                     0                      R-value of additional tank insulation wrap
+  ``HotWaterTemperature``                             double            F              >= 105                          No                     125                    Water heater setpoint [#hpwh_hwtemp]_
+  ``HasMixingValve``                                  boolean                                                          No                     See [#hpwh_mixvalve]_  Presence of a water heater mixing valve?
+  ``MixingValveSetpoint``                             double            F              >= 105, <= HotWaterTemperature  No                     See [#hpwh_mixsetpt]_  Temperature setpoint for the mixing valve
+  ``UsesDesuperheater``                               boolean                                                          No                     false                  Presence of :ref:`desuperheater <water_heater_desuperheater>`?
+  ``extension/NumberofBedroomsServed``                integer                          > NumberofBedrooms              See [#hpwh_bedrooms]_                         Number of bedrooms served directly or indirectly
+  ``extension/HPWHInConfinedSpaceWithoutMitigation``  boolean                                                          No                     false                  Whether HPWH is installed in confined space without mitigation [#hpwh_confined]_
+  ``extension/HPWHContainmentVolume``                 double            ft3            >= 32                           See [#hpwh_contvol]_                          Containment volume of the space where HPWH is installed
+  ==================================================  ================  =============  ==============================  =====================  =====================  =============================================
 
   .. [#hpwh_location] Location choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                       See :ref:`hpxml_locations` for descriptions.
@@ -4253,11 +4253,11 @@ Desuperheater
 
 If the water heater uses a desuperheater, additional information is entered in ``WaterHeatingSystem``.
 
-  =====================  =======  ============  =====================================================  ============  ========  ==================================
-  Element                Type     Units         Constraints                                            Required      Default   Notes
-  =====================  =======  ============  =====================================================  ============  ========  ==================================
-  ``RelatedHVACSystem``  idref                  ``HeatPump`` or ``CoolingSystem`` [#desuper_relhvac]_  Yes                     ID of heat pump or air conditioner
-  =====================  =======  ============  =====================================================  ============  ========  ==================================
+  =====================  =====  =====  =====================================================  ========  =======  ==================================
+  Element                Type   Units  Constraints                                            Required  Default  Notes
+  =====================  =====  =====  =====================================================  ========  =======  ==================================
+  ``RelatedHVACSystem``  idref         ``HeatPump`` or ``CoolingSystem`` [#desuper_relhvac]_  Yes                ID of heat pump or air conditioner
+  =====================  =====  =====  =====================================================  ========  =======  ==================================
 
   .. [#desuper_relhvac] RelatedHVACSystem must reference a ``HeatPump`` (air-to-air, mini-split, or ground-to-air) or ``CoolingSystem`` (central air conditioner or mini-split).
                         The same HVAC system cannot be referenced by multiple water heating systems.
@@ -4310,21 +4310,21 @@ Recirculation (In-Unit)
 
 An in-unit recirculation hot water distribution system is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/HotWaterDistribution``.
 
-  ==========================================================  =======  ============  =======================  ========  ========================  =====================================
-  Element                                                     Type     Units         Constraints              Required  Default                   Notes
-  ==========================================================  =======  ============  =======================  ========  ========================  =====================================
-  ``SystemIdentifier``                                        id                                              Yes                                 Unique identifier
-  ``SystemType/Recirculation``                                element                                         Yes                                 Type of distribution system
-  ``SystemType/Recirculation/ControlType``                    string                 See [#recirc_ctrltype]_  Yes                                 Recirculation control type
-  ``SystemType/Recirculation/RecirculationPipingLoopLength``  double   ft            >= 0                     No        See [#recirc_looplen]_    Recirculation piping loop length
-  ``SystemType/Recirculation/BranchPipingLength``             double   ft            >= 0                     No        10                        Branch piping length [#recirc_branchlen]_
-  ``SystemType/Recirculation/PumpPower``                      double   W             >= 0                     No        50 [#recirc_pumppower]_   Recirculation pump power
-  ``PipeInsulation/PipeRValue``                               double   F-ft2-hr/Btu  >= 0                     No        0.0                       Pipe insulation R-value
-  ``DrainWaterHeatRecovery``                                  element                                         No        <none>                    Presence of :ref:`drain water heat recovery device <water_heater_dwhr>`
-  ``extension/RecirculationPumpWeekdayScheduleFractions``     array                                           No        See [#recirc_sch]_        24 comma-separated recirculation pump weekday fractions
-  ``extension/RecirculationPumpWeekendScheduleFractions``     array                                           No        See [#recirc_sch]_        24 comma-separated recirculation pump weekend fractions
-  ``extension/RecirculationPumpMonthlyScheduleMultipliers``   array                                           No        See [#recirc_sch]_        12 comma-separated recirculation pump monthly multipliers
-  ==========================================================  =======  ============  =======================  ========  ========================  =====================================
+  ==========================================================  =======  ============  =======================  ========  =======================  =====================================
+  Element                                                     Type     Units         Constraints              Required  Default                  Notes
+  ==========================================================  =======  ============  =======================  ========  =======================  =====================================
+  ``SystemIdentifier``                                        id                                              Yes                                Unique identifier
+  ``SystemType/Recirculation``                                element                                         Yes                                Type of distribution system
+  ``SystemType/Recirculation/ControlType``                    string                 See [#recirc_ctrltype]_  Yes                                Recirculation control type
+  ``SystemType/Recirculation/RecirculationPipingLoopLength``  double   ft            >= 0                     No        See [#recirc_looplen]_   Recirculation piping loop length
+  ``SystemType/Recirculation/BranchPipingLength``             double   ft            >= 0                     No        10                       Branch piping length [#recirc_branchlen]_
+  ``SystemType/Recirculation/PumpPower``                      double   W             >= 0                     No        50 [#recirc_pumppower]_  Recirculation pump power
+  ``PipeInsulation/PipeRValue``                               double   F-ft2-hr/Btu  >= 0                     No        0.0                      Pipe insulation R-value
+  ``DrainWaterHeatRecovery``                                  element                                         No        <none>                   Presence of :ref:`drain water heat recovery device <water_heater_dwhr>`
+  ``extension/RecirculationPumpWeekdayScheduleFractions``     array                                           No        See [#recirc_sch]_       24 comma-separated recirculation pump weekday fractions
+  ``extension/RecirculationPumpWeekendScheduleFractions``     array                                           No        See [#recirc_sch]_       24 comma-separated recirculation pump weekend fractions
+  ``extension/RecirculationPumpMonthlyScheduleMultipliers``   array                                           No        See [#recirc_sch]_       12 comma-separated recirculation pump monthly multipliers
+  ==========================================================  =======  ============  =======================  ========  =======================  =====================================
 
   .. [#recirc_ctrltype] ControlType choices are "manual demand control", "presence sensor demand control", "temperature", "timer", or "no control".
 
@@ -4398,13 +4398,13 @@ Drain Water Heat Recovery
 
 If a drain water heat recovery (DWHR) device is specified, additional information is entered in ``DrainWaterHeatRecovery``.
 
-  =======================  =======  =====  ======================  ========  ========  =========================================
-  Element                  Type     Units  Constraints             Required  Default   Notes
-  =======================  =======  =====  ======================  ========  ========  =========================================
-  ``FacilitiesConnected``  string          See [#dwhr_connected]_  Yes                 Specifies which facilities are connected
-  ``EqualFlow``            boolean                                 Yes                 Specifies how the DHWR is configured [#dwhr_equalflow]_
-  ``Efficiency``           double   frac   > 0, <= 1               Yes                 Efficiency according to CSA 55.1
-  =======================  =======  =====  ======================  ========  ========  =========================================
+  =======================  =======  =====  ======================  ========  =======  =========================================
+  Element                  Type     Units  Constraints             Required  Default  Notes
+  =======================  =======  =====  ======================  ========  =======  =========================================
+  ``FacilitiesConnected``  string          See [#dwhr_connected]_  Yes                Specifies which facilities are connected
+  ``EqualFlow``            boolean                                 Yes                Specifies how the DHWR is configured [#dwhr_equalflow]_
+  ``Efficiency``           double   frac   > 0, <= 1               Yes                Efficiency according to CSA 55.1
+  =======================  =======  =====  ======================  ========  =======  =========================================
 
   .. [#dwhr_connected] FacilitiesConnected choices are "one" or "all".
                        Use "one" if there are multiple showers and only one of them is connected to the DWHR.
@@ -4436,14 +4436,14 @@ If any water heating systems are provided, at least one water fixture must be de
 
 Additional information can be entered in ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/``.
 
-  =====================================================  =======  =====  ===========  ========  =========================  ===============================================
-  Element                                                Type     Units  Constraints  Required  Default                    Notes
-  =====================================================  =======  =====  ===========  ========  =========================  ===============================================
-  ``extension/WaterFixturesUsageMultiplier``             double          >= 0         No        1.0                        Multiplier on hot water usage
-  ``extension/WaterFixturesWeekdayScheduleFractions``    array                        No        See [#fixture_sch]_        24 comma-separated weekday fractions
-  ``extension/WaterFixturesWeekendScheduleFractions``    array                        No        See [#fixture_sch]_        24 comma-separated weekend fractions
-  ``extension/WaterFixturesMonthlyScheduleMultipliers``  array                        No        See [#fixture_sch]_        12 comma-separated monthly multipliers
-  =====================================================  =======  =====  ===========  ========  =========================  ===============================================
+  =====================================================  ======  =====  ===========  ========  ===================  ======================================
+  Element                                                Type    Units  Constraints  Required  Default              Notes
+  =====================================================  ======  =====  ===========  ========  ===================  ======================================
+  ``extension/WaterFixturesUsageMultiplier``             double         >= 0         No        1.0                  Multiplier on hot water usage
+  ``extension/WaterFixturesWeekdayScheduleFractions``    array                       No        See [#fixture_sch]_  24 comma-separated weekday fractions
+  ``extension/WaterFixturesWeekendScheduleFractions``    array                       No        See [#fixture_sch]_  24 comma-separated weekend fractions
+  ``extension/WaterFixturesMonthlyScheduleMultipliers``  array                       No        See [#fixture_sch]_  12 comma-separated monthly multipliers
+  =====================================================  ======  =====  ===========  ========  ===================  ======================================
 
   .. [#fixture_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
@@ -4468,14 +4468,14 @@ Simple Inputs
 
 A simple solar hot water system is entered as a ``/HPXML/Building/BuildingDetails/Systems/SolarThermal/SolarThermalSystem``.
 
-  ====================  =======  =====  ===========================  ============================  ========  ======================
-  Element               Type     Units  Constraints                  Required                      Default   Notes
-  ====================  =======  =====  ===========================  ============================  ========  ======================
-  ``SystemIdentifier``  id                                           Yes                                     Unique identifier
-  ``SystemType``        string          hot water                    Yes                                     Type of solar thermal system
-  ``SolarFraction``     double   frac   > 0, <= 0.99                 Yes                                     Solar fraction [#solsimple_solarfrac]_
-  ``ConnectedTo``       idref           ``WaterHeatingSystem``       No [#solsimple_connected]_    <none>    Connected water heater
-  ====================  =======  =====  ===========================  ============================  ========  ======================
+  ====================  ======  =====  ======================  ==========================  =======  ======================
+  Element               Type    Units  Constraints             Required                    Default  Notes
+  ====================  ======  =====  ======================  ==========================  =======  ======================
+  ``SystemIdentifier``  id                                     Yes                                  Unique identifier
+  ``SystemType``        string         hot water               Yes                                  Type of solar thermal system
+  ``SolarFraction``     double  frac   > 0, <= 0.99            Yes                                  Solar fraction [#solsimple_solarfrac]_
+  ``ConnectedTo``       idref          ``WaterHeatingSystem``  No [#solsimple_connected]_  <none>   Connected water heater
+  ====================  ======  =====  ======================  ==========================  =======  ======================
 
   .. [#solsimple_solarfrac] Portion of total conventional hot water heating load (delivered energy plus tank standby losses).
                             Can be obtained from `Directory of SRCC OG-300 Solar Water Heating System Ratings <https://solar-rating.org/programs/og-300-program/>`_ or NLR's `System Advisor Model <https://sam.nlr.gov/>`_ or equivalent.
@@ -4575,12 +4575,12 @@ HPXML Inverters
 
 Each inverter for a PV system can be entered as a ``/HPXML/Building/BuildingDetails/Systems/Photovoltaics/Inverter``.
 
-  =======================================================  =================  ================  ===========  ========  ========  ============================================
-  Element                                                  Type               Units             Constraints  Required  Default   Notes
-  =======================================================  =================  ================  ===========  ========  ========  ============================================
-  ``SystemIdentifier``                                     id                                                Yes                 Unique identifier
-  ``InverterEfficiency``                                   double             frac              > 0, <= 1    No        0.96      Inverter efficiency [#inverter_eff]_
-  =======================================================  =================  ================  ===========  ========  ========  ============================================
+  ======================  ======  =====  ===========  ========  =======  ====================================
+  Element                 Type    Units  Constraints  Required  Default  Notes
+  ======================  ======  =====  ===========  ========  =======  ====================================
+  ``SystemIdentifier``    id                          Yes                Unique identifier
+  ``InverterEfficiency``  double  frac   > 0, <= 1    No        0.96     Inverter efficiency [#inverter_eff]_
+  ======================  ======  =====  ===========  ========  =======  ====================================
 
   .. [#inverter_eff] If there are multiple inverters with different efficiencies, a PV size weighted-average efficiency will be used due to EnergyPlus limitations.
 
@@ -4594,17 +4594,17 @@ A single electric panel can be entered as a ``/HPXML/Building/BuildingDetails/Sy
 **Note**: An electric panel is only used and subject to having default values applied when load calculation types are specified.
 See :ref:`hpxml_electric_panel_calculations` for more information about specifying electric panel load calculation types.
 
-  =======================================================================  =======  =========  =======================  ========  =======================  ============================================
-  Element                                                                  Type     Units      Constraints              Required  Default                  Notes
-  =======================================================================  =======  =========  =======================  ========  =======================  ============================================
-  ``SystemIdentifier``                                                     id                                           Yes                                Unique identifier
-  ``Voltage``                                                              string   V          See [#panel_voltage]_    No        240                      Service voltage
-  ``MaxCurrentRating``                                                     double   A          >= 0                     No        200                      Service max current rating
-  ``HeadroomSpaces``                                                       integer                                      No        See [#panel_headroom]_   Number of unoccupied breaker spaces
-  ``RatedTotalSpaces``                                                     integer             > 0                      No        See [#panel_totspaces]_  Total number of breaker spaces
-  ``BranchCircuits``                                                       element                                      No                                 Individual :ref:`branch circuits <branch_circuits>`
-  ``ServiceFeeders``                                                       element                                      No                                 Individual :ref:`service feeders <service_feeders>`
-  =======================================================================  =======  =========  =======================  ========  =======================  ============================================
+  ====================  =======  =====  =====================  ========  =======================  ============================================
+  Element               Type     Units  Constraints            Required  Default                  Notes
+  ====================  =======  =====  =====================  ========  =======================  ============================================
+  ``SystemIdentifier``  id                                     Yes                                Unique identifier
+  ``Voltage``           string   V      See [#panel_voltage]_  No        240                      Service voltage
+  ``MaxCurrentRating``  double   A      >= 0                   No        200                      Service max current rating
+  ``HeadroomSpaces``    integer                                No        See [#panel_headroom]_   Number of unoccupied breaker spaces
+  ``RatedTotalSpaces``  integer         > 0                    No        See [#panel_totspaces]_  Total number of breaker spaces
+  ``BranchCircuits``    element                                No                                 Individual :ref:`branch circuits <branch_circuits>`
+  ``ServiceFeeders``    element                                No                                 Individual :ref:`service feeders <service_feeders>`
+  ====================  =======  =====  =====================  ========  =======================  ============================================
 
   .. [#panel_voltage] Voltage choices are "120" or "240".
   .. [#panel_headroom] If HeadroomSpaces not provided, defaults to RatedTotalSpaces minus the sum of OccupiedSpaces for all BranchCircuits, or defaults to 3 if RatedTotalSpaces also not provided.
@@ -4620,15 +4620,15 @@ Branch Circuits
 
 Individual branch circuits entered in ``BranchCircuits/BranchCircuit``.
 
-  ==============================================  ========  ==============  ========================  ========  ========================  ==========================================
-  Element                                         Type      Units           Constraints               Required  Default                   Notes
-  ==============================================  ========  ==============  ========================  ========  ========================  ==========================================
-  ``SystemIdentifier``                            id                                                  Yes                                 Unique identifier
-  ``Voltage``                                     string    V               See [#branch_voltage]_    No        See [#branch_voltage]_    Voltage of the branch circuit
-  ``MaxCurrentRating``                            double    A               >= 0                      No        See [#branch_maxcurr]_    Max current rating of the branch circuit
-  ``OccupiedSpaces``                              double                    See [#branch_occspaces]_  No        See [#branch_occspaces]_  Number of occupied breaker spaces
-  ``AttachedToComponent``                         idref                                               No                                  ID of attached component; multiple are allowed [#branch_component]_
-  ==============================================  ========  ==============  ========================  ========  ========================  ==========================================
+  =======================  ======  =====  ========================  ========  ========================  ==========================================
+  Element                  Type    Units  Constraints               Required  Default                   Notes
+  =======================  ======  =====  ========================  ========  ========================  ==========================================
+  ``SystemIdentifier``     id                                       Yes                                 Unique identifier
+  ``Voltage``              string  V      See [#branch_voltage]_    No        See [#branch_voltage]_    Voltage of the branch circuit
+  ``MaxCurrentRating``     double  A      >= 0                      No        See [#branch_maxcurr]_    Max current rating of the branch circuit
+  ``OccupiedSpaces``       double         See [#branch_occspaces]_  No        See [#branch_occspaces]_  Number of occupied breaker spaces
+  ``AttachedToComponent``  idref                                    No                                  ID of attached component; multiple are allowed [#branch_component]_
+  =======================  ======  =====  ========================  ========  ========================  ==========================================
 
   .. [#branch_voltage] Voltage choices are "120" or "240".
                        A "240" branch circuit is not allowed if the electric panel Voltage is "120".
@@ -4690,15 +4690,15 @@ Service Feeders
 
 Individual service feeders entered in ``ServiceFeeders/ServiceFeeder``.
 
-  ==============================================  ========  ==============  ========================  ==========================  ==========================  ==========================================
-  Element                                         Type      Units           Constraints               Required                    Default                     Notes
-  ==============================================  ========  ==============  ========================  ==========================  ==========================  ==========================================
-  ``SystemIdentifier``                            id                                                  Yes                                                     Unique identifier
-  ``LoadType``                                    string                    See [#feeder_loadtype]_   Yes                                                     The type of the service feeder load
-  ``PowerRating``                                 double    W               >= 0                      No                          See [#feeder_pwrrating]_    The power rating of the service feeder
-  ``IsNewLoad``                                   boolean                                             No                          false                       Whether, in the context of NEC calculations, the load is new
-  ``AttachedToComponent``                         idref                     See [#feeder_component]_  See [#feeder_component]_    See [#feeder_component]_    ID of attached component
-  ==============================================  ========  ==============  ========================  ==========================  ==========================  ==========================================
+  =======================  =======  =====  ========================  ========================  ========================  ==========================================
+  Element                  Type     Units  Constraints               Required                  Default                   Notes
+  =======================  =======  =====  ========================  ========================  ========================  ==========================================
+  ``SystemIdentifier``     id                                        Yes                                                 Unique identifier
+  ``LoadType``             string          See [#feeder_loadtype]_   Yes                                                 The type of the service feeder load
+  ``PowerRating``          double   W      >= 0                      No                        See [#feeder_pwrrating]_  The power rating of the service feeder
+  ``IsNewLoad``            boolean                                   No                        false                     Whether, in the context of NEC calculations, the load is new
+  ``AttachedToComponent``  idref           See [#feeder_component]_  See [#feeder_component]_  See [#feeder_component]_  ID of attached component
+  =======================  =======  =====  ========================  ========================  ========================  ==========================================
 
   .. [#feeder_loadtype] LoadType choices are "heating", "cooling", "hot water", "clothes dryer", "dishwasher", "range/oven", "mech vent", "permanent spa heater", "permanent spa pump", "pool heater", "pool pump", "well pump", "electric vehicle charging", "lighting", "kitchen", "laundry", and "other".
   .. [#feeder_pwrrating] If PowerRating not provided, then :ref:`panels_default` are used based on Voltage and properties of components referenced by AttachedToComponent.
@@ -4774,20 +4774,20 @@ HPXML Batteries
 A single battery can be entered as a ``/HPXML/Building/BuildingDetails/Systems/Batteries/Battery``.
 If not entered, the simulation will not include batteries.
 
-  ====================================================  =======  =========  =======================  ========================  =========================  ============================================
-  Element                                               Type     Units      Constraints              Required                  Default                    Notes
-  ====================================================  =======  =========  =======================  ========================  =========================  ============================================
-  ``SystemIdentifier``                                  id                                           Yes                                                  Unique identifier
-  ``IsSharedSystem``                                    boolean                                      No                        false                      Whether it serves multiple dwelling units
-  ``Location``                                          string              See [#battery_loc]_      No                        See [#battery_loc]_        Location
-  ``BatteryType``                                       string              See [#battery_type]_     Yes                                                  Battery type
-  ``NominalCapacity[Units="kWh" or "Ah"]/Value``        double   kWh or Ah  >= 0                     No                        See [#battery_nomcap]_     Nominal (total) capacity
-  ``UsableCapacity[Units="kWh" or "Ah"]/Value``         double   kWh or Ah  >= 0, < NominalCapacity  No                        See [#battery_usablecap]_  Usable capacity
-  ``RatedPowerOutput``                                  double   W          >= 0                     No                        See [#battery_ratedpwr]_   Power output under non-peak conditions
-  ``NominalVoltage``                                    double   V          >= 0                     No                        50                         Nominal voltage
-  ``RoundTripEfficiency``                               double   frac       > 0, <= 1                No                        0.925                      Round trip efficiency
-  ``extension/NumberofBedroomsServed``                  integer             > NumberofBedrooms       See [#battery_bedrooms]_                             Number of bedrooms served
-  ====================================================  =======  =========  =======================  ========================  =========================  ============================================
+  ==============================================  =======  =========  =======================  ========================  =========================  =========================================
+  Element                                         Type     Units      Constraints              Required                  Default                    Notes
+  ==============================================  =======  =========  =======================  ========================  =========================  =========================================
+  ``SystemIdentifier``                            id                                           Yes                                                  Unique identifier
+  ``IsSharedSystem``                              boolean                                      No                        false                      Whether it serves multiple dwelling units
+  ``Location``                                    string              See [#battery_loc]_      No                        See [#battery_loc]_        Location
+  ``BatteryType``                                 string              See [#battery_type]_     Yes                                                  Battery type
+  ``NominalCapacity[Units="kWh" or "Ah"]/Value``  double   kWh or Ah  >= 0                     No                        See [#battery_nomcap]_     Nominal (total) capacity
+  ``UsableCapacity[Units="kWh" or "Ah"]/Value``   double   kWh or Ah  >= 0, < NominalCapacity  No                        See [#battery_usablecap]_  Usable capacity
+  ``RatedPowerOutput``                            double   W          >= 0                     No                        See [#battery_ratedpwr]_   Power output under non-peak conditions
+  ``NominalVoltage``                              double   V          >= 0                     No                        50                         Nominal voltage
+  ``RoundTripEfficiency``                         double   frac       > 0, <= 1                No                        0.925                      Round trip efficiency
+  ``extension/NumberofBedroomsServed``            integer             > NumberofBedrooms       See [#battery_bedrooms]_                             Number of bedrooms served
+  ==============================================  =======  =========  =======================  ========================  =========================  =========================================
 
   .. [#battery_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "crawlspace - vented", "crawlspace - unvented", "attic - vented", "attic - unvented", "garage", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", or "outside".
                     See :ref:`hpxml_locations` for descriptions.
@@ -4822,24 +4822,24 @@ All other vehicle types are currently not modeled.
 This provides detailed modeling of electric vehicles (batteries and charging/discharging) as an alternative to the simple EV charging in :ref:`plug_loads`.
 If not entered, the simulation will not include a detailed electric vehicle model.
 
-  ===============================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
-  Element                                                                                          Type    Units      Constraints                 Required  Default                Notes
-  ===============================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
-  ``SystemIdentifier``                                                                             id                                             Yes                              Unique identifier
-  ``VehicleType/BatteryElectricVehicle/Battery/BatteryType``                                       string             Li-ion                      No        Li-ion                 EV battery type
-  ``VehicleType/BatteryElectricVehicle/Battery/NominalCapacity[Units="kWh" or "Ah"]/Value``        double  kWh or Ah  >= 0                        No        See [#ev_nomcap]_      Nominal (total) capacity
-  ``VehicleType/BatteryElectricVehicle/Battery/UsableCapacity[Units="kWh" or "Ah"]/Value``         double  kWh or Ah  >= 0, < NominalCapacity     No        0.8 * NominalCapacity  Usable capacity
-  ``VehicleType/BatteryElectricVehicle/Battery/NominalVoltage``                                    double  V          >= 0                        No        50                     Nominal voltage
-  ``VehicleType/BatteryElectricVehicle/FractionChargedLocation[Location="Home"]/Percentage``       double  frac       >= 0, <= 1                  No        See [#ev_chargeloc]_   Fraction of EV charging energy provided by home charger
-  ``VehicleType/BatteryElectricVehicle/ConnectedCharger``                                          idref              ``ElectricVehicleCharger``  No        See [#ev_charger]_     ID of connected EV charger
-  ``VehicleType/BatteryElectricVehicle/extension/UsageMultiplier``                                 double             >= 0                        No        1.0                    Multiplier on energy use
-  ``VehicleType/BatteryElectricVehicle/extension/WeekdayScheduleFractions``                        array                                          No        See [#ev_sch]_         24 comma-separated weekday fractions
-  ``VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions``                        array                                          No        See [#ev_sch]_         24 comma-separated weekend fractions
-  ``VehicleType/BatteryElectricVehicle/extension/MonthlyScheduleMultipliers``                      array                                          No        See [#ev_sch]_         12 comma-separated monthly multipliers
-  ``MilesDrivenPerYear``                                                                           double  miles      >= 0                        No        See [#ev_miles]_       Number of miles driven per year
-  ``HoursDrivenPerWeek``                                                                           double  hours      >= 0                        No        See [#ev_hours]_       Number of hours driven per week
-  ``FuelEconomyCombined[Units="kWh/mile" or "mile/kWh" or "mpge"]/Value``                          double             > 0                         No        See [#ev_mile]_        The vehicle combined city and highway fuel economy
-  ===============================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
+  ==========================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
+  Element                                                                                     Type    Units      Constraints                 Required  Default                Notes
+  ==========================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
+  ``SystemIdentifier``                                                                        id                                             Yes                              Unique identifier
+  ``VehicleType/BatteryElectricVehicle/Battery/BatteryType``                                  string             Li-ion                      No        Li-ion                 EV battery type
+  ``VehicleType/BatteryElectricVehicle/Battery/NominalCapacity[Units="kWh" or "Ah"]/Value``   double  kWh or Ah  >= 0                        No        See [#ev_nomcap]_      Nominal (total) capacity
+  ``VehicleType/BatteryElectricVehicle/Battery/UsableCapacity[Units="kWh" or "Ah"]/Value``    double  kWh or Ah  >= 0, < NominalCapacity     No        0.8 * NominalCapacity  Usable capacity
+  ``VehicleType/BatteryElectricVehicle/Battery/NominalVoltage``                               double  V          >= 0                        No        50                     Nominal voltage
+  ``VehicleType/BatteryElectricVehicle/FractionChargedLocation[Location="Home"]/Percentage``  double  frac       >= 0, <= 1                  No        See [#ev_chargeloc]_   Fraction of EV charging energy provided by home charger
+  ``VehicleType/BatteryElectricVehicle/ConnectedCharger``                                     idref              ``ElectricVehicleCharger``  No        See [#ev_charger]_     ID of connected EV charger
+  ``VehicleType/BatteryElectricVehicle/extension/UsageMultiplier``                            double             >= 0                        No        1.0                    Multiplier on energy use
+  ``VehicleType/BatteryElectricVehicle/extension/WeekdayScheduleFractions``                   array                                          No        See [#ev_sch]_         24 comma-separated weekday fractions
+  ``VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions``                   array                                          No        See [#ev_sch]_         24 comma-separated weekend fractions
+  ``VehicleType/BatteryElectricVehicle/extension/MonthlyScheduleMultipliers``                 array                                          No        See [#ev_sch]_         12 comma-separated monthly multipliers
+  ``MilesDrivenPerYear``                                                                      double  miles      >= 0                        No        See [#ev_miles]_       Number of miles driven per year
+  ``HoursDrivenPerWeek``                                                                      double  hours      >= 0                        No        See [#ev_hours]_       Number of hours driven per week
+  ``FuelEconomyCombined[Units="kWh/mile" or "mile/kWh" or "mpge"]/Value``                     double             > 0                         No        See [#ev_mile]_        The vehicle combined city and highway fuel economy
+  ==========================================================================================  ======  =========  ==========================  ========  =====================  =======================================================
 
   .. [#ev_nomcap] If NominalCapacity not provided, defaults to UsableCapacity / 0.8 if UsableCapacity provided, else 63 kWh per `2022 Autonomie release <https://vms.taps.anl.gov/tools/autonomie/>`_.
   .. [#ev_chargeloc] If FractionChargedLocation[Location="Home"] not provided, defaults to 0.8 per `Levelized Cost of Charging Electric Vehicles in the United States <https://www.sciencedirect.com/science/article/pii/S2542435120302312?via%3Dihub#bib28>`_.
@@ -4863,13 +4863,13 @@ HPXML Electric Vehicle Chargers
 
 Each electric vehicle charger is entered as a ``/HPXML/Building/BuildingDetails/Systems/ElectricVehicleChargers/ElectricVehicleCharger``.
 
-  ====================  =======  =====  ===========  ========  =======================  ============================================
+  ====================  =======  =====  ===========  ========  =======================  ====================
   Element               Type     Units  Constraints  Required  Default                  Notes
-  ====================  =======  =====  ===========  ========  =======================  ============================================
+  ====================  =======  =====  ===========  ========  =======================  ====================
   ``SystemIdentifier``  id                           Yes                                Unique identifier
   ``ChargingLevel``     integer         >= 1, <= 3   No        See [#evcharger_level]_  Charger power level
   ``ChargingPower``     double   W      > 0          No        See [#evcharger_power]_  Charger power output
-  ====================  =======  =====  ===========  ========  =======================  ============================================
+  ====================  =======  =====  ===========  ========  =======================  ====================
 
   .. [#evcharger_level] If neither ChargingLevel nor ChargingPower provided, defaults to level 2.
   .. [#evcharger_power] If ChargingPower not provided, defaults to 1600 W if a level 1 charger, otherwise 5690 W per `EV Watts Public Database <https://www.osti.gov/biblio/1970735>`_.
@@ -4880,16 +4880,16 @@ HPXML Generators
 Each generator that provides on-site power is entered as a ``/HPXML/Building/BuildingDetails/Systems/extension/Generators/Generator``.
 If not entered, the simulation will not include generators.
 
-  ==========================  =======  =======  ===========================  ==========================  =======  ============================================
+  ==========================  =======  =======  ===========================  ==========================  =======  =========================================
   Element                     Type     Units    Constraints                  Required                    Default  Notes
-  ==========================  =======  =======  ===========================  ==========================  =======  ============================================
+  ==========================  =======  =======  ===========================  ==========================  =======  =========================================
   ``SystemIdentifier``        id                                             Yes                                  Unique identifier
   ``IsSharedSystem``          boolean                                        No                          false    Whether it serves multiple dwelling units
   ``FuelType``                string            See [#generator_fueltype]_   Yes                                  Fuel type
   ``AnnualConsumptionkBtu``   double   kBtu/yr  > 0                          Yes                                  Annual fuel consumed
   ``AnnualOutputkWh``         double   kWh/yr   > 0 [#generator_annualkwh]_  Yes                                  Annual electricity produced
   ``NumberofBedroomsServed``  integer           > NumberofBedrooms           See [#generator_bedrooms]_           Number of bedrooms served
-  ==========================  =======  =======  ===========================  ==========================  =======  ============================================
+  ==========================  =======  =======  ===========================  ==========================  =======  =========================================
 
   .. [#generator_fueltype] FuelType choices are "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "anthracite coal", "wood", or "wood pellets".
   .. [#generator_annualkwh] AnnualOutputkWh must also be < AnnualConsumptionkBtu/3.412 (i.e., the generator must consume more energy than it produces).
@@ -4912,19 +4912,19 @@ A single clothes washer can be entered as a ``/HPXML/Building/BuildingDetails/Ap
 If not entered, the simulation will not include a clothes washer.
 If a clothes washer is entered, a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/HotWaterDistribution`` must also be entered (see `HPXML Hot Water Distribution`_).
 
-  ======================================================================  =======  ===========  =======================  =========================  ========================  ==============================================
-  Element                                                                 Type     Units        Constraints              Required                   Default                   Notes
-  ======================================================================  =======  ===========  =======================  =========================  ========================  ==============================================
-  ``SystemIdentifier``                                                    id                                             Yes                                                  Unique identifier
-  ``IsSharedAppliance``                                                   boolean                                        No                         false                     Whether it serves multiple dwelling units [#washer_shared]_
-  ``Location``                                                            string                See [#washer_loc]_       No                         conditioned space         Location
-  ``IntegratedModifiedEnergyFactor`` or ``ModifiedEnergyFactor``          double   ft3/kWh/cyc  > 0                      No                         See [#washer_imef]_       Efficiency
-  ``AttachedToWaterHeatingSystem`` or ``AttachedToHotWaterDistribution``  idref                 See [#washer_waterhtr]_  See [#washer_waterhtr]_                              ID of attached water heater or distribution system
-  ``extension/UsageMultiplier``                                           double                >= 0                     No                         1.0                       Multiplier on energy & hot water usage
-  ``extension/WeekdayScheduleFractions``                                  array                                          No                         See [#washer_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                                  array                                          No                         See [#washer_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                                array                                          No                         See [#washer_sch]_        12 comma-separated monthly multipliers
-  ======================================================================  =======  ===========  =======================  =========================  ========================  ==============================================
+  ======================================================================  =======  ===========  =======================  =======================  ===================  ==============================================
+  Element                                                                 Type     Units        Constraints              Required                 Default              Notes
+  ======================================================================  =======  ===========  =======================  =======================  ===================  ==============================================
+  ``SystemIdentifier``                                                    id                                             Yes                                           Unique identifier
+  ``IsSharedAppliance``                                                   boolean                                        No                       false                Whether it serves multiple dwelling units [#washer_shared]_
+  ``Location``                                                            string                See [#washer_loc]_       No                       conditioned space    Location
+  ``IntegratedModifiedEnergyFactor`` or ``ModifiedEnergyFactor``          double   ft3/kWh/cyc  > 0                      No                       See [#washer_imef]_  Efficiency
+  ``AttachedToWaterHeatingSystem`` or ``AttachedToHotWaterDistribution``  idref                 See [#washer_waterhtr]_  See [#washer_waterhtr]_                       ID of attached water heater or distribution system
+  ``extension/UsageMultiplier``                                           double                >= 0                     No                       1.0                  Multiplier on energy & hot water usage
+  ``extension/WeekdayScheduleFractions``                                  array                                          No                       See [#washer_sch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``                                  array                                          No                       See [#washer_sch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``                                array                                          No                       See [#washer_sch]_   12 comma-separated monthly multipliers
+  ======================================================================  =======  ===========  =======================  =======================  ===================  ==============================================
 
   .. [#washer_shared] For example, a clothes washer in a shared laundry room of a MF building.
                       IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
@@ -4947,16 +4947,16 @@ If a clothes washer is entered, a ``/HPXML/Building/BuildingDetails/Systems/Wate
 
 If IntegratedModifiedEnergyFactor or ModifiedEnergyFactor is provided, a complete set of EnergyGuide label information is entered in ``ClothesWasher``.
 
-  ================================  =======  =======  ===========  ============  =======  ====================================
-  Element                           Type     Units    Constraints  Required      Default  Notes
-  ================================  =======  =======  ===========  ============  =======  ====================================
-  ``RatedAnnualkWh``                double   kWh/yr   > 0          Yes                    EnergyGuide label annual consumption
-  ``LabelElectricRate``             double   $/kWh    > 0          Yes                    EnergyGuide label electricity rate
-  ``LabelGasRate``                  double   $/therm  > 0          Yes                    EnergyGuide label natural gas rate
-  ``LabelAnnualGasCost``            double   $        > 0          Yes                    EnergyGuide label annual gas cost
-  ``LabelUsage``                    double   cyc/wk   > 0          Yes                    EnergyGuide label number of cycles
-  ``Capacity``                      double   ft3      > 0          Yes                    Clothes washer volume
-  ================================  =======  =======  ===========  ============  =======  ====================================
+  ======================  ======  =======  ===========  ========  =======  ====================================
+  Element                 Type    Units    Constraints  Required  Default  Notes
+  ======================  ======  =======  ===========  ========  =======  ====================================
+  ``RatedAnnualkWh``      double  kWh/yr   > 0          Yes                EnergyGuide label annual consumption
+  ``LabelElectricRate``   double  $/kWh    > 0          Yes                EnergyGuide label electricity rate
+  ``LabelGasRate``        double  $/therm  > 0          Yes                EnergyGuide label natural gas rate
+  ``LabelAnnualGasCost``  double  $        > 0          Yes                EnergyGuide label annual gas cost
+  ``LabelUsage``          double  cyc/wk   > 0          Yes                EnergyGuide label number of cycles
+  ``Capacity``            double  ft3      > 0          Yes                Clothes washer volume
+  ======================  ======  =======  ===========  ========  =======  ====================================
 
 Clothes washer energy use and hot water use is calculated per `ANSI/RESNET/ICC 301-2025 Section 402.2.8.2.10 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10>`_, including `RESNET HERS Addendum 81 <https://www.resnet.us/wp-content/uploads/Addendum81_mcd1.1.27.pdf>`_ and `RESNET HERS Addendum 90f <https://www.resnet.us/wp-content/uploads/Addendum-90f-Service-Hot-Water.pdf>`_.
 If NumberofResidents is provided, then the number of cycles from Equation 1 of `Estimating Daily Domestic Hot-Water Use in North American Homes <http://www.fsec.ucf.edu/en/publications/pdf/fsec-pf-464-15.pdf>`_ is substituted into the ANSI/RESNET/ICC 301 equations.
@@ -4968,22 +4968,22 @@ A single clothes dryer can be entered as a ``/HPXML/Building/BuildingDetails/App
 If not entered, the simulation will not include a clothes dryer.
 A clothes dryer can only be entered if a clothes washer is also entered (see `HPXML Clothes Washer`_).
 
-  ============================================  =======  ======  ======================  ========  =======================  ==============================================
-  Element                                       Type     Units   Constraints             Required  Default                  Notes
-  ============================================  =======  ======  ======================  ========  =======================  ==============================================
-  ``SystemIdentifier``                          id                                       Yes                                Unique identifier
-  ``IsSharedAppliance``                         boolean                                  No        false                    Whether it serves multiple dwelling units [#dryer_shared]_
-  ``Location``                                  string           See [#dryer_loc]_       No        conditioned space        Location
-  ``FuelType``                                  string           See [#dryer_fueltype]_  Yes                                Fuel type
-  ``DryingMethod``                              string           See [#dryer_drying]_    No        conventional             The method of drying clothes
-  ``CombinedEnergyFactor`` or ``EnergyFactor``  double   lb/kWh  > 0                     No        See [#dryer_cef]_        Efficiency
-  ``Vented``                                    boolean                                  No        See [#dryer_vented]_     Whether dryer is vented
-  ``VentedFlowRate``                            double   cfm     >= 0                    No        100 [#dryer_ventflow]_   Exhaust flow rate during operation
-  ``extension/UsageMultiplier``                 double           >= 0                    No        1.0                      Multiplier on energy use
-  ``extension/WeekdayScheduleFractions``        array                                    No        See [#dryer_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``        array                                    No        See [#dryer_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``      array                                    No        See [#dryer_sch]_        12 comma-separated monthly multipliers
-  ============================================  =======  ======  ======================  ========  =======================  ==============================================
+  ============================================  =======  ======  ======================  ========  ======================  ==============================================
+  Element                                       Type     Units   Constraints             Required  Default                 Notes
+  ============================================  =======  ======  ======================  ========  ======================  ==============================================
+  ``SystemIdentifier``                          id                                       Yes                               Unique identifier
+  ``IsSharedAppliance``                         boolean                                  No        false                   Whether it serves multiple dwelling units [#dryer_shared]_
+  ``Location``                                  string           See [#dryer_loc]_       No        conditioned space       Location
+  ``FuelType``                                  string           See [#dryer_fueltype]_  Yes                               Fuel type
+  ``DryingMethod``                              string           See [#dryer_drying]_    No        conventional            The method of drying clothes
+  ``CombinedEnergyFactor`` or ``EnergyFactor``  double   lb/kWh  > 0                     No        See [#dryer_cef]_       Efficiency
+  ``Vented``                                    boolean                                  No        See [#dryer_vented]_    Whether dryer is vented
+  ``VentedFlowRate``                            double   cfm     >= 0                    No        100 [#dryer_ventflow]_  Exhaust flow rate during operation
+  ``extension/UsageMultiplier``                 double           >= 0                    No        1.0                     Multiplier on energy use
+  ``extension/WeekdayScheduleFractions``        array                                    No        See [#dryer_sch]_       24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``        array                                    No        See [#dryer_sch]_       24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``      array                                    No        See [#dryer_sch]_       12 comma-separated monthly multipliers
+  ============================================  =======  ======  ======================  ========  ======================  ==============================================
 
   .. [#dryer_shared] For example, a clothes dryer in a shared laundry room of a MF building.
                      IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
@@ -5009,19 +5009,19 @@ HPXML Dishwasher
 A single dishwasher can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/Dishwasher``.
 If not entered, the simulation will not include a dishwasher.
 
-  ======================================================================  =======  ===========  =========================  ===========================  ==========================  ==============================================
-  Element                                                                 Type     Units        Constraints                Required                     Default                     Notes
-  ======================================================================  =======  ===========  =========================  ===========================  ==========================  ==============================================
-  ``SystemIdentifier``                                                    id                                               Yes                                                      Unique identifier
-  ``IsSharedAppliance``                                                   boolean                                          No                           false                       Whether it serves multiple dwelling units [#dishwash_shared]_
-  ``Location``                                                            string                See [#dishwash_loc]_       No                           conditioned space           Location
-  ``RatedAnnualkWh`` or ``EnergyFactor``                                  double   kWh/yr or #  > 0                        No                           See [#dishwash_annualkwh]_  EnergyGuide label consumption/efficiency
-  ``AttachedToWaterHeatingSystem`` or ``AttachedToHotWaterDistribution``  idref                 See [#dishwash_waterhtr]_  See [#dishwash_waterhtr]_                                ID of attached water heater or distribution system
-  ``extension/UsageMultiplier``                                           double                >= 0                       No                           1.0                         Multiplier on energy & hot water usage
-  ``extension/WeekdayScheduleFractions``                                  array                                            No                           See [#dishwash_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                                  array                                            No                           See [#dishwash_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                                array                                            No                           See [#dishwash_sch]_        12 comma-separated monthly multipliers
-  ======================================================================  =======  ===========  =========================  ===========================  ==========================  ==============================================
+  ======================================================================  =======  ===========  =========================  =========================  ==========================  ==============================================
+  Element                                                                 Type     Units        Constraints                Required                   Default                     Notes
+  ======================================================================  =======  ===========  =========================  =========================  ==========================  ==============================================
+  ``SystemIdentifier``                                                    id                                               Yes                                                    Unique identifier
+  ``IsSharedAppliance``                                                   boolean                                          No                         false                       Whether it serves multiple dwelling units [#dishwash_shared]_
+  ``Location``                                                            string                See [#dishwash_loc]_       No                         conditioned space           Location
+  ``RatedAnnualkWh`` or ``EnergyFactor``                                  double   kWh/yr or #  > 0                        No                         See [#dishwash_annualkwh]_  EnergyGuide label consumption/efficiency
+  ``AttachedToWaterHeatingSystem`` or ``AttachedToHotWaterDistribution``  idref                 See [#dishwash_waterhtr]_  See [#dishwash_waterhtr]_                              ID of attached water heater or distribution system
+  ``extension/UsageMultiplier``                                           double                >= 0                       No                         1.0                         Multiplier on energy & hot water usage
+  ``extension/WeekdayScheduleFractions``                                  array                                            No                         See [#dishwash_sch]_        24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``                                  array                                            No                         See [#dishwash_sch]_        24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``                                array                                            No                         See [#dishwash_sch]_        12 comma-separated monthly multipliers
+  ======================================================================  =======  ===========  =========================  =========================  ==========================  ==============================================
 
   .. [#dishwash_shared] For example, a dishwasher in a shared mechanical room of a MF building.
                         IsSharedAppliance can only be true if ResidentialFacilityType is "single-family attached" or "apartment unit".
@@ -5061,20 +5061,20 @@ HPXML Refrigerators
 Each refrigerator can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/Refrigerator``.
 If not entered, the simulation will not include a refrigerator.
 
-  =====================================================  =======  ======  ========================  ======================  ========================  ======================================
-  Element                                                Type     Units   Constraints               Required                Default                   Notes
-  =====================================================  =======  ======  ========================  ======================  ========================  ======================================
-  ``SystemIdentifier``                                   id                                         Yes                                               Unique identifier
-  ``Location``                                           string           See [#fridge_loc]_        No                      See [#fridge_loc]_        Location
-  ``RatedAnnualkWh``                                     double   kWh/yr  > 0                       No                      See [#fridge_annualkwh]_  Annual consumption
-  ``PrimaryIndicator``                                   boolean                                    See [#fridge_primary]_                            Primary refrigerator?
-  ``extension/UsageMultiplier``                          double           >= 0                      No                      1.0                       Multiplier on energy use
-  ``extension/WeekdayScheduleFractions``                 array            See [#fridge_sch]_        No                      See [#fridge_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                 array                                      No                      See [#fridge_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``               array                                      No                      See [#fridge_sch]_        12 comma-separated monthly multipliers
-  ``extension/ConstantScheduleCoefficients``             array                                      No                      See [#fridge_coef]_       24 comma-separated constant coefficients
-  ``extension/TemperatureScheduleCoefficients``          array                                      No                      See [#fridge_coef]_       24 comma-separated temperature coefficients
-  =====================================================  =======  ======  ========================  ======================  ========================  ======================================
+  =============================================  =======  ======  ==================  ======================  ========================  ======================================
+  Element                                        Type     Units   Constraints         Required                Default                   Notes
+  =============================================  =======  ======  ==================  ======================  ========================  ======================================
+  ``SystemIdentifier``                           id                                   Yes                                               Unique identifier
+  ``Location``                                   string           See [#fridge_loc]_  No                      See [#fridge_loc]_        Location
+  ``RatedAnnualkWh``                             double   kWh/yr  > 0                 No                      See [#fridge_annualkwh]_  Annual consumption
+  ``PrimaryIndicator``                           boolean                              See [#fridge_primary]_                            Primary refrigerator?
+  ``extension/UsageMultiplier``                  double           >= 0                No                      1.0                       Multiplier on energy use
+  ``extension/WeekdayScheduleFractions``         array            See [#fridge_sch]_  No                      See [#fridge_sch]_        24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``         array                                No                      See [#fridge_sch]_        24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``       array                                No                      See [#fridge_sch]_        12 comma-separated monthly multipliers
+  ``extension/ConstantScheduleCoefficients``     array                                No                      See [#fridge_coef]_       24 comma-separated constant coefficients
+  ``extension/TemperatureScheduleCoefficients``  array                                No                      See [#fridge_coef]_       24 comma-separated temperature coefficients
+  =============================================  =======  ======  ==================  ======================  ========================  ======================================
 
   .. [#fridge_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                    See :ref:`hpxml_locations` for descriptions.
@@ -5099,19 +5099,19 @@ HPXML Freezers
 Each standalone freezer can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/Freezer``.
 If not entered, the simulation will not include a standalone freezer.
 
-  =====================================================  ======  ======  =========================  ========  ===========================  ======================================
-  Element                                                Type    Units   Constraints                Required  Default                      Notes
-  =====================================================  ======  ======  =========================  ========  ===========================  ======================================
-  ``SystemIdentifier``                                   id                                         Yes                                    Unique identifier
-  ``Location``                                           string          See [#freezer_loc]_        No        See [#freezer_loc]_          Location
-  ``RatedAnnualkWh``                                     double  kWh/yr  > 0                        No        319.8 [#freezer_annualkwh]_  Annual consumption
-  ``extension/UsageMultiplier``                          double          >= 0                       No        1.0                          Multiplier on energy use
-  ``extension/WeekdayScheduleFractions``                 array           See [#freezer_sch]_        No        See [#freezer_sch]_          24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                 array                                      No        See [#freezer_sch]_          24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``               array                                      No        See [#freezer_sch]_          12 comma-separated monthly multipliers
-  ``extension/ConstantScheduleCoefficients``             array                                      No                                     24 comma-separated constant coefficients
-  ``extension/TemperatureScheduleCoefficients``          array                                      No                                     24 comma-separated temperature coefficients
-  =====================================================  ======  ======  =========================  ========  ===========================  ======================================
+  =============================================  ======  ======  ===================  ========  ===========================  ======================================
+  Element                                        Type    Units   Constraints          Required  Default                      Notes
+  =============================================  ======  ======  ===================  ========  ===========================  ======================================
+  ``SystemIdentifier``                           id                                   Yes                                    Unique identifier
+  ``Location``                                   string          See [#freezer_loc]_  No        See [#freezer_loc]_          Location
+  ``RatedAnnualkWh``                             double  kWh/yr  > 0                  No        319.8 [#freezer_annualkwh]_  Annual consumption
+  ``extension/UsageMultiplier``                  double          >= 0                 No        1.0                          Multiplier on energy use
+  ``extension/WeekdayScheduleFractions``         array           See [#freezer_sch]_  No        See [#freezer_sch]_          24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``         array                                No        See [#freezer_sch]_          24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``       array                                No        See [#freezer_sch]_          12 comma-separated monthly multipliers
+  ``extension/ConstantScheduleCoefficients``     array                                No                                     24 comma-separated constant coefficients
+  ``extension/TemperatureScheduleCoefficients``  array                                No                                     24 comma-separated temperature coefficients
+  =============================================  ======  ======  ===================  ========  ===========================  ======================================
 
   .. [#freezer_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                     See :ref:`hpxml_locations` for descriptions.
@@ -5133,17 +5133,17 @@ HPXML Dehumidifier
 Each dehumidifier can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/Dehumidifier``.
 If not entered, the simulation will not include a dehumidifier.
 
-  ==============================================  ==========  ==========  =============================  ========  =======  ========================================
-  Element                                         Type        Units       Constraints                    Required  Default  Notes
-  ==============================================  ==========  ==========  =============================  ========  =======  ========================================
-  ``SystemIdentifier``                            id                                                     Yes                Unique identifier
-  ``Type``                                        string                  See [#dehum_type]_             Yes                Type of dehumidifier
-  ``Location``                                    string                  See [#dehum_loc]_              Yes                Location of dehumidifier
-  ``Capacity``                                    double      pints/day   > 0                            Yes                Dehumidification capacity
-  ``IntegratedEnergyFactor`` or ``EnergyFactor``  double      liters/kWh  > 0                            Yes                Rated efficiency
-  ``DehumidistatSetpoint``                        double      frac        >= 0, <= 1 [#dehum_setpoint]_  Yes                Relative humidity setpoint
-  ``FractionDehumidificationLoadServed``          double      frac        >= 0, <= 1 [#dehum_fracload]_  Yes                Fraction of dehumidification load served
-  ==============================================  ==========  ==========  =============================  ========  =======  ========================================
+  ==============================================  ======  ==========  =============================  ========  =======  ========================================
+  Element                                         Type    Units       Constraints                    Required  Default  Notes
+  ==============================================  ======  ==========  =============================  ========  =======  ========================================
+  ``SystemIdentifier``                            id                                                 Yes                Unique identifier
+  ``Type``                                        string              See [#dehum_type]_             Yes                Type of dehumidifier
+  ``Location``                                    string              See [#dehum_loc]_              Yes                Location of dehumidifier
+  ``Capacity``                                    double  pints/day   > 0                            Yes                Dehumidification capacity
+  ``IntegratedEnergyFactor`` or ``EnergyFactor``  double  liters/kWh  > 0                            Yes                Rated efficiency
+  ``DehumidistatSetpoint``                        double  frac        >= 0, <= 1 [#dehum_setpoint]_  Yes                Relative humidity setpoint
+  ``FractionDehumidificationLoadServed``          double  frac        >= 0, <= 1 [#dehum_fracload]_  Yes                Fraction of dehumidification load served
+  ==============================================  ======  ==========  =============================  ========  =======  ========================================
 
   .. [#dehum_type] Type choices are "portable" or "whole-home".
   .. [#dehum_loc] Location only choice is "conditioned space".
@@ -5162,18 +5162,18 @@ HPXML Cooking Range/Oven
 A single cooking range can be entered as a ``/HPXML/Building/BuildingDetails/Appliances/CookingRange``.
 If not entered, the simulation will not include a cooking range/oven.
 
-  ========================================  =======  ======  ========================  ========  =========================  ======================================
-  Element                                   Type     Units   Constraints               Required  Default                    Notes
-  ========================================  =======  ======  ========================  ========  =========================  ======================================
-  ``SystemIdentifier``                      id                                         Yes                                  Unique identifier
-  ``Location``                              string           See [#cooking_loc]_       No        conditioned space          Location
-  ``FuelType``                              string           See [#cooking_fueltype]_  Yes                                  Fuel type
-  ``IsInduction``                           boolean                                    No        false                      Induction range?
-  ``extension/UsageMultiplier``             double           >= 0                      No        1.0                        Multiplier on energy use
-  ``extension/WeekdayScheduleFractions``    array                                      No        See [#cooking_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``    array                                      No        See [#cooking_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``  array                                      No        See [#cooking_sch]_        12 comma-separated monthly multipliers
-  ========================================  =======  ======  ========================  ========  =========================  ======================================
+  ========================================  =======  =====  ========================  ========  ===================  ======================================
+  Element                                   Type     Units  Constraints               Required  Default              Notes
+  ========================================  =======  =====  ========================  ========  ===================  ======================================
+  ``SystemIdentifier``                      id                                        Yes                            Unique identifier
+  ``Location``                              string          See [#cooking_loc]_       No        conditioned space    Location
+  ``FuelType``                              string          See [#cooking_fueltype]_  Yes                            Fuel type
+  ``IsInduction``                           boolean                                   No        false                Induction range?
+  ``extension/UsageMultiplier``             double          >= 0                      No        1.0                  Multiplier on energy use
+  ``extension/WeekdayScheduleFractions``    array                                     No        See [#cooking_sch]_  24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``    array                                     No        See [#cooking_sch]_  24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``  array                                     No        See [#cooking_sch]_  12 comma-separated monthly multipliers
+  ========================================  =======  =====  ========================  ========  ===================  ======================================
 
   .. [#cooking_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                     See :ref:`hpxml_locations` for descriptions.
@@ -5182,12 +5182,12 @@ If not entered, the simulation will not include a cooking range/oven.
 
 If a cooking range is specified, a single oven is also entered as a ``/HPXML/Building/BuildingDetails/Appliances/Oven``.
 
-  ====================  =======  ======  ===========  ========  =======  ================
-  Element               Type     Units   Constraints  Required  Default  Notes
-  ====================  =======  ======  ===========  ========  =======  ================
-  ``SystemIdentifier``  id                            Yes                Unique identifier
-  ``IsConvection``      boolean                       No        false    Convection oven?
-  ====================  =======  ======  ===========  ========  =======  ================
+  ====================  =======  =====  ===========  ========  =======  ================
+  Element               Type     Units  Constraints  Required  Default  Notes
+  ====================  =======  =====  ===========  ========  =======  ================
+  ``SystemIdentifier``  id                           Yes                Unique identifier
+  ``IsConvection``      boolean                      No        false    Convection oven?
+  ====================  =======  =====  ===========  ========  =======  ================
 
 Cooking range/oven energy use is calculated per `ANSI/RESNET/ICC 301-2025 Section 402.2.8.2.7 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.7>`_.
 If NumberofResidents provided, this will be adjusted using the equations from RECS in :ref:`building_occupancy`.
@@ -5210,22 +5210,22 @@ Lighting can be specified in one of two ways:
 
 With either lighting specification, additional information can be entered in ``/HPXML/Building/BuildingDetails/Lighting``.
 
-  ================================================  =======  ======  ===========  ========  =========================  ===============================================
-  Element                                           Type     Units   Constraints  Required  Default                    Notes
-  ================================================  =======  ======  ===========  ========  =========================  ===============================================
-  ``extension/InteriorUsageMultiplier``             double           >= 0         No        1.0                        Multiplier on interior lighting use
-  ``extension/GarageUsageMultiplier``               double           >= 0         No        1.0                        Multiplier on garage lighting use
-  ``extension/ExteriorUsageMultiplier``             double           >= 0         No        1.0                        Multiplier on exterior lighting use
-  ``extension/InteriorWeekdayScheduleFractions``    array                         No        See [#lighting_sch]_       24 comma-separated interior weekday fractions
-  ``extension/InteriorWeekendScheduleFractions``    array                         No        See [#lighting_sch]_       24 comma-separated interior weekend fractions
-  ``extension/InteriorMonthlyScheduleMultipliers``  array                         No        See [#lighting_sch]_       12 comma-separated interior monthly multipliers
-  ``extension/GarageWeekdayScheduleFractions``      array                         No        See [#lighting_sch]_       24 comma-separated garage weekday fractions
-  ``extension/GarageWeekendScheduleFractions``      array                         No        See [#lighting_sch]_       24 comma-separated garage weekend fractions
-  ``extension/GarageMonthlyScheduleMultipliers``    array                         No        See [#lighting_sch]_       12 comma-separated garage monthly multipliers
-  ``extension/ExteriorWeekdayScheduleFractions``    array                         No        See [#lighting_sch]_       24 comma-separated exterior weekday fractions
-  ``extension/ExteriorWeekendScheduleFractions``    array                         No        See [#lighting_sch]_       24 comma-separated exterior weekend fractions
-  ``extension/ExteriorMonthlyScheduleMultipliers``  array                         No        See [#lighting_sch]_       12 comma-separated exterior monthly multipliers
-  ================================================  =======  ======  ===========  ========  =========================  ===============================================
+  ================================================  ======  =====  ===========  ========  ====================  ===============================================
+  Element                                           Type    Units  Constraints  Required  Default               Notes
+  ================================================  ======  =====  ===========  ========  ====================  ===============================================
+  ``extension/InteriorUsageMultiplier``             double         >= 0         No        1.0                   Multiplier on interior lighting use
+  ``extension/GarageUsageMultiplier``               double         >= 0         No        1.0                   Multiplier on garage lighting use
+  ``extension/ExteriorUsageMultiplier``             double         >= 0         No        1.0                   Multiplier on exterior lighting use
+  ``extension/InteriorWeekdayScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated interior weekday fractions
+  ``extension/InteriorWeekendScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated interior weekend fractions
+  ``extension/InteriorMonthlyScheduleMultipliers``  array                       No        See [#lighting_sch]_  12 comma-separated interior monthly multipliers
+  ``extension/GarageWeekdayScheduleFractions``      array                       No        See [#lighting_sch]_  24 comma-separated garage weekday fractions
+  ``extension/GarageWeekendScheduleFractions``      array                       No        See [#lighting_sch]_  24 comma-separated garage weekend fractions
+  ``extension/GarageMonthlyScheduleMultipliers``    array                       No        See [#lighting_sch]_  12 comma-separated garage monthly multipliers
+  ``extension/ExteriorWeekdayScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated exterior weekday fractions
+  ``extension/ExteriorWeekendScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated exterior weekend fractions
+  ``extension/ExteriorMonthlyScheduleMultipliers``  array                       No        See [#lighting_sch]_  12 comma-separated exterior monthly multipliers
+  ================================================  ======  =====  ===========  ========  ====================  ===============================================
 
   .. [#lighting_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
@@ -5236,14 +5236,14 @@ Lighting Type Fractions
 
 If specifying lighting type fractions, three ``/HPXML/Building/BuildingDetails/Lighting/LightingGroup`` elements (one for each possible ``LightingType``) are entered for each lighting location:
 
-  =============================  =======  ======  =================================  ========  =======  ===========================================================================
-  Element                        Type     Units   Constraints                        Required  Default  Notes
-  =============================  =======  ======  =================================  ========  =======  ===========================================================================
-  ``SystemIdentifier``           id                                                  Yes                Unique identifier
-  ``LightingType``               element          See [#lightfrac_type]_             Yes                Lighting type
-  ``Location``                   string           See [#lightfrac_loc]_              Yes                Lighting location
-  ``FractionofUnitsInLocation``  double   frac    >= 0, <= 1 [#lightfrac_fraction]_  Yes                Fraction of light fixtures in the location with the specified lighting type
-  =============================  =======  ======  =================================  ========  =======  ===========================================================================
+  =============================  =======  =====  =================================  ========  =======  ===========================================================================
+  Element                        Type     Units  Constraints                        Required  Default  Notes
+  =============================  =======  =====  =================================  ========  =======  ===========================================================================
+  ``SystemIdentifier``           id                                                 Yes                Unique identifier
+  ``LightingType``               element         See [#lightfrac_type]_             Yes                Lighting type
+  ``Location``                   string          See [#lightfrac_loc]_              Yes                Lighting location
+  ``FractionofUnitsInLocation``  double   frac   >= 0, <= 1 [#lightfrac_fraction]_  Yes                Fraction of light fixtures in the location with the specified lighting type
+  =============================  =======  =====  =================================  ========  =======  ===========================================================================
 
   .. [#lightfrac_type] LightingType child element choices are ``LightEmittingDiode``, ``CompactFluorescent``, or ``FluorescentTube``.
   .. [#lightfrac_loc] Location choices are "interior", "garage", or "exterior".
@@ -5261,13 +5261,13 @@ Annual Energy Consumption
 
 If specifying annual energy consumption, a single ``/HPXML/Building/BuildingDetails/Lighting/LightingGroup`` element is entered for each lighting location:
 
-  ================================  =======  ======  ====================  ========  ========  ===========================================================================
-  Element                           Type     Units   Constraints           Required  Default   Notes
-  ================================  =======  ======  ====================  ========  ========  ===========================================================================
-  ``SystemIdentifier``              id                                     Yes                 Unique identifier
-  ``Location``                      string           See [#lightkwh_loc]_  Yes                 Lighting location
-  ``Load[Units="kWh/year"]/Value``  double   kWh/yr  >= 0                  Yes                 Lighting energy use
-  ================================  =======  ======  ====================  ========  ========  ===========================================================================
+  ================================  ======  ======  ====================  ========  =======  ===================
+  Element                           Type    Units   Constraints           Required  Default  Notes
+  ================================  ======  ======  ====================  ========  =======  ===================
+  ``SystemIdentifier``              id                                    Yes                Unique identifier
+  ``Location``                      string          See [#lightkwh_loc]_  Yes                Lighting location
+  ``Load[Units="kWh/year"]/Value``  double  kWh/yr  >= 0                  Yes                Lighting energy use
+  ================================  ======  ======  ====================  ========  =======  ===================
 
   .. [#lightkwh_loc] Location choices are "interior", "garage", or "exterior".
                      Garage lighting is ignored if the building has no garage specified elsewhere.
@@ -5277,17 +5277,17 @@ Exterior Holiday Lighting
 
 If exterior holiday lighting is specified, additional information is entered in ``/HPXML/Building/BuildingDetails/Lighting/extension/ExteriorHolidayLighting``.
 
-  ===============================  =======  =======  ===========  ========  =========================  ============================================
-  Element                          Type     Units    Constraints  Required  Default                    Notes
-  ===============================  =======  =======  ===========  ========  =========================  ============================================
-  ``Load[Units="kWh/day"]/Value``  double   kWh/day  >= 0         No        See [#holiday_load]_       Holiday lighting energy use per day
-  ``PeriodBeginMonth``             integer           >= 1, <= 12  No        11 (November)              Holiday lighting start date
-  ``PeriodBeginDayOfMonth``        integer           >= 1, <= 31  No        24                         Holiday lighting start date
-  ``PeriodEndMonth``               integer           >= 1, <= 12  No        1 (January)                Holiday lighting end date
-  ``PeriodEndDayOfMonth``          integer           >= 1, <= 31  No        6                          Holiday lighting end date
-  ``WeekdayScheduleFractions``     array                          No        See [#holiday_sch]_        24 comma-separated holiday weekday fractions
-  ``WeekendScheduleFractions``     array                          No        See [#holiday_sch]_        24 comma-separated holiday weekend fractions
-  ===============================  =======  =======  ===========  ========  =========================  ============================================
+  ===============================  =======  =======  ===========  ========  ====================  ============================================
+  Element                          Type     Units    Constraints  Required  Default               Notes
+  ===============================  =======  =======  ===========  ========  ====================  ============================================
+  ``Load[Units="kWh/day"]/Value``  double   kWh/day  >= 0         No        See [#holiday_load]_  Holiday lighting energy use per day
+  ``PeriodBeginMonth``             integer           >= 1, <= 12  No        11 (November)         Holiday lighting start date
+  ``PeriodBeginDayOfMonth``        integer           >= 1, <= 31  No        24                    Holiday lighting start date
+  ``PeriodEndMonth``               integer           >= 1, <= 12  No        1 (January)           Holiday lighting end date
+  ``PeriodEndDayOfMonth``          integer           >= 1, <= 31  No        6                     Holiday lighting end date
+  ``WeekdayScheduleFractions``     array                          No        See [#holiday_sch]_   24 comma-separated holiday weekday fractions
+  ``WeekendScheduleFractions``     array                          No        See [#holiday_sch]_   24 comma-separated holiday weekend fractions
+  ===============================  =======  =======  ===========  ========  ====================  ============================================
 
   .. [#holiday_load] If Value not provided, defaults to 1.1 for single-family detached and 0.55 for others.
   .. [#holiday_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
@@ -5298,16 +5298,16 @@ HPXML Ceiling Fans
 A single ceiling fan can be entered as a ``/HPXML/Building/BuildingDetails/Lighting/CeilingFan``; use ``Count`` to describe multiple similar ceiling fans.
 If not entered, the simulation will not include a ceiling fan.
 
-  =============================================================================  =======  ==========  ===========  ========  =========================  ==============================
-  Element                                                                        Type     Units       Constraints  Required  Default                    Notes
-  =============================================================================  =======  ==========  ===========  ========  =========================  ==============================
-  ``SystemIdentifier``                                                           id                                Yes                                  Unique identifier
-  ``Airflow[FanSpeed="medium"]/Efficiency`` and/or ``LabelEnergyUse``            double   cfm/W or W  > 0          No        See [#ceilfan_eff]_        Efficiency at medium speed or EnergyGuide label average energy use
-  ``Count``                                                                      integer              > 0          No        See [#ceilfan_count]_      Number of similar ceiling fans
-  ``extension/WeekdayScheduleFractions``                                         array                             No        See [#ceilfan_daysch]_     24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                                         array                             No        See [#ceilfan_daysch]_     24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                                       array                             No        See [#ceilfan_mnthsch]_    12 comma-separated monthly multipliers
-  =============================================================================  =======  ==========  ===========  ========  =========================  ==============================
+  ===================================================================  =======  ==========  ===========  ========  =======================  ==============================
+  Element                                                              Type     Units       Constraints  Required  Default                  Notes
+  ===================================================================  =======  ==========  ===========  ========  =======================  ==============================
+  ``SystemIdentifier``                                                 id                                Yes                                Unique identifier
+  ``Airflow[FanSpeed="medium"]/Efficiency`` and/or ``LabelEnergyUse``  double   cfm/W or W  > 0          No        See [#ceilfan_eff]_      Efficiency at medium speed or EnergyGuide label average energy use
+  ``Count``                                                            integer              > 0          No        See [#ceilfan_count]_    Number of similar ceiling fans
+  ``extension/WeekdayScheduleFractions``                               array                             No        See [#ceilfan_daysch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``                               array                             No        See [#ceilfan_daysch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``                             array                             No        See [#ceilfan_mnthsch]_  12 comma-separated monthly multipliers
+  ===================================================================  =======  ==========  ===========  ========  =======================  ==============================
 
   .. [#ceilfan_eff] If Efficiency and LabelEnergyUse not provided, LabelEnergyUse defaults to 42.6 W based on `ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.3.8.2.12>`_.
                     If both are provided, LabelEnergyUse will be used in the model.
@@ -5331,12 +5331,12 @@ HPXML Pools
 A single pool can be entered as a ``/HPXML/Building/BuildingDetails/Pools/Pool``.
 If not entered, the simulation will not include a pool.
 
-  ====================  =======  ======  =================  ========  ============  =================
-  Element               Type     Units   Constraints        Required  Default       Notes
-  ====================  =======  ======  =================  ========  ============  =================
-  ``SystemIdentifier``  id                                  Yes                     Unique identifier
-  ``Type``              string           See [#pool_type]_  Yes                     Pool type
-  ====================  =======  ======  =================  ========  ============  =================
+  ====================  ======  =====  =================  ========  =======  =================
+  Element               Type    Units  Constraints        Required  Default  Notes
+  ====================  ======  =====  =================  ========  =======  =================
+  ``SystemIdentifier``  id                                Yes                Unique identifier
+  ``Type``              string         See [#pool_type]_  Yes                Pool type
+  ====================  ======  =====  =================  ========  =======  =================
 
   .. [#pool_type] Type choices are "in ground", "on ground", "above ground", "other", "unknown", or "not present".
                   If "not present" is entered, the simulation will not include a pool.
@@ -5348,17 +5348,17 @@ Pool Pump
 If a pool is specified, a single pool pump can be entered as a ``Pool/Pumps/Pump``.
 If not entered, the simulation will not include a pool pump.
 
-  ========================================  =======  ======  =====================  ========  ==========================  ======================================
-  Element                                   Type     Units   Constraints            Required  Default                     Notes
-  ========================================  =======  ======  =====================  ========  ==========================  ======================================
-  ``SystemIdentifier``                      id                                      Yes                                   Unique identifier
-  ``Type``                                  string           See [#poolpump_type]_  Yes                                   Pool pump type
-  ``Load[Units="kWh/year"]/Value``          double   kWh/yr  >= 0                   No        See [#poolpump_load]_       Pool pump energy use
-  ``extension/UsageMultiplier``             double           >= 0                   No        1.0                         Multiplier on pool pump energy use
-  ``extension/WeekdayScheduleFractions``    array                                   No        See [#poolpump_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``    array                                   No        See [#poolpump_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``  array                                   No        See [#poolpump_sch]_        12 comma-separated monthly multipliers
-  ========================================  =======  ======  =====================  ========  ==========================  ======================================
+  ========================================  ======  ======  =====================  ========  =====================  ======================================
+  Element                                   Type    Units   Constraints            Required  Default                Notes
+  ========================================  ======  ======  =====================  ========  =====================  ======================================
+  ``SystemIdentifier``                      id                                     Yes                              Unique identifier
+  ``Type``                                  string          See [#poolpump_type]_  Yes                              Pool pump type
+  ``Load[Units="kWh/year"]/Value``          double  kWh/yr  >= 0                   No        See [#poolpump_load]_  Pool pump energy use
+  ``extension/UsageMultiplier``             double          >= 0                   No        1.0                    Multiplier on pool pump energy use
+  ``extension/WeekdayScheduleFractions``    array                                  No        See [#poolpump_sch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``    array                                  No        See [#poolpump_sch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``  array                                  No        See [#poolpump_sch]_   12 comma-separated monthly multipliers
+  ========================================  ======  ======  =====================  ========  =====================  ======================================
 
   .. [#poolpump_type] Type choices are "single speed", "multi speed", "variable speed", "variable flow", "other", "unknown", or "not present".
                       If "not present" is entered, the simulation will not include a pool pump.
@@ -5374,17 +5374,17 @@ Pool Heater
 If a pool is specified, a pool heater can be entered as a ``Pool/Heater``.
 If not entered, the simulation will not include a pool heater.
 
-  ======================================================  =======  ==================  ====================  ========  =========================  ======================================
-  Element                                                 Type     Units               Constraints           Required  Default                    Notes
-  ======================================================  =======  ==================  ====================  ========  =========================  ======================================
-  ``SystemIdentifier``                                    id                                                 Yes                                  Unique identifier
-  ``Type``                                                string                       See [#poolhtr_type]_  Yes                                  Pool heater type
-  ``Load[Units="kWh/year" or "therm/year"]/Value``        double   kWh/yr or therm/yr  >= 0                  No        See [#poolhtr_year]_       Pool heater energy use
-  ``extension/UsageMultiplier``                           double                       >= 0                  No        1.0                        Multiplier on pool heater energy use
-  ``extension/WeekdayScheduleFractions``                  array                                              No        See [#poolhtr_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                  array                                              No        See [#poolhtr_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                array                                              No        See [#poolhtr_sch]_        12 comma-separated monthly multipliers
-  ======================================================  =======  ==================  ====================  ========  =========================  ======================================
+  ================================================  ======  ==================  ====================  ========  ====================  ======================================
+  Element                                           Type    Units               Constraints           Required  Default               Notes
+  ================================================  ======  ==================  ====================  ========  ====================  ======================================
+  ``SystemIdentifier``                              id                                                Yes                             Unique identifier
+  ``Type``                                          string                      See [#poolhtr_type]_  Yes                             Pool heater type
+  ``Load[Units="kWh/year" or "therm/year"]/Value``  double  kWh/yr or therm/yr  >= 0                  No        See [#poolhtr_year]_  Pool heater energy use
+  ``extension/UsageMultiplier``                     double                      >= 0                  No        1.0                   Multiplier on pool heater energy use
+  ``extension/WeekdayScheduleFractions``            array                                             No        See [#poolhtr_sch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``            array                                             No        See [#poolhtr_sch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``          array                                             No        See [#poolhtr_sch]_   12 comma-separated monthly multipliers
+  ================================================  ======  ==================  ====================  ========  ====================  ======================================
 
   .. [#poolhtr_type] Type choices are "not present", "gas fired", "electric resistance", or "heat pump".
                      If "not present" is entered, the simulation will not include a pool heater.
@@ -5408,12 +5408,12 @@ HPXML Permanent Spas
 A single permanent spa can be entered as a ``/HPXML/Building/BuildingDetails/Spas/PermanentSpa``.
 If not entered, the simulation will not include a permanent spa.
 
-  ====================  =======  ======  ================  ========  ============  =================
-  Element               Type     Units   Constraints       Required  Default       Notes
-  ====================  =======  ======  ================  ========  ============  =================
-  ``SystemIdentifier``  id                                 Yes                     Unique identifier
-  ``Type``              string           See [#spa_type]_  Yes                     Permanent spa type
-  ====================  =======  ======  ================  ========  ============  =================
+  ====================  ======  =====  ================  ========  =======  =================
+  Element               Type    Units  Constraints       Required  Default  Notes
+  ====================  ======  =====  ================  ========  =======  =================
+  ``SystemIdentifier``  id                               Yes                Unique identifier
+  ``Type``              string         See [#spa_type]_  Yes                Permanent spa type
+  ====================  ======  =====  ================  ========  =======  =================
 
   .. [#spa_type] Type choices are "in ground", "on ground", "above ground", "other", "unknown", or "not present".
                  If "not present" is entered, the simulation will not include a permanent spa.
@@ -5425,17 +5425,17 @@ Permanent Spa Pump
 If a permanent spa is specified, a single permanent spa pump can be entered as a ``PermanentSpa/Pumps/Pump``.
 If not entered, the simulation will not include a permanent spa pump.
 
-  ========================================  =======  ======  ====================  ========  =========================  ======================================
-  Element                                   Type     Units   Constraints           Required  Default                    Notes
-  ========================================  =======  ======  ====================  ========  =========================  ======================================
-  ``SystemIdentifier``                      id                                     Yes                                  Unique identifier
-  ``Type``                                  string           See [#spapump_type]_  Yes                                  Permanent spa pump type
-  ``Load[Units="kWh/year"]/Value``          double   kWh/yr  >= 0                  No        See [#spapump_load]_       Permanent spa pump energy use
-  ``extension/UsageMultiplier``             double           >= 0                  No        1.0                        Multiplier on permanent spa pump energy use
-  ``extension/WeekdayScheduleFractions``    array                                  No        See [#spapump_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``    array                                  No        See [#spapump_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``  array                                  No        See [#spapump_sch]_        12 comma-separated monthly multipliers
-  ========================================  =======  ======  ====================  ========  =========================  ======================================
+  ========================================  ======  ======  ====================  ========  ====================  ======================================
+  Element                                   Type    Units   Constraints           Required  Default               Notes
+  ========================================  ======  ======  ====================  ========  ====================  ======================================
+  ``SystemIdentifier``                      id                                    Yes                             Unique identifier
+  ``Type``                                  string          See [#spapump_type]_  Yes                             Permanent spa pump type
+  ``Load[Units="kWh/year"]/Value``          double  kWh/yr  >= 0                  No        See [#spapump_load]_  Permanent spa pump energy use
+  ``extension/UsageMultiplier``             double          >= 0                  No        1.0                   Multiplier on permanent spa pump energy use
+  ``extension/WeekdayScheduleFractions``    array                                 No        See [#spapump_sch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``    array                                 No        See [#spapump_sch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``  array                                 No        See [#spapump_sch]_   12 comma-separated monthly multipliers
+  ========================================  ======  ======  ====================  ========  ====================  ======================================
 
   .. [#spapump_type] Type choices are "single speed", "multi speed", "variable speed", "variable flow", "other", "unknown", or "not present".
                      If "not present" is entered, the simulation will not include a permanent spa pump.
@@ -5451,17 +5451,17 @@ Permanent Spa Heater
 If a permanent spa is specified, a permanent spa heater can be entered as a ``PermanentSpa/Heater``.
 If not entered, the simulation will not include a permanent spa heater.
 
-  ======================================================  =======  ==================  ===================  ========  ========================  =======================================
-  Element                                                 Type     Units               Constraints          Required  Default                   Notes
-  ======================================================  =======  ==================  ===================  ========  ========================  =======================================
-  ``SystemIdentifier``                                    id                                                Yes                                 Unique identifier
-  ``Type``                                                string                       See [#spahtr_type]_  Yes                                 Permanent spa heater type
-  ``Load[Units="kWh/year" or "therm/year"]/Value``        double   kWh/yr or therm/yr  >= 0                 No        See [#spahtr_year]_       Permanent spa heater energy use
-  ``extension/UsageMultiplier``                           double                       >= 0                 No        1.0                       Multiplier on permanent spa heater energy use
-  ``extension/WeekdayScheduleFractions``                  array                                             No        See [#spahtr_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``                  array                                             No        See [#spahtr_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``                array                                             No        See [#spahtr_sch]_        12 comma-separated monthly multipliers
-  ======================================================  =======  ==================  ===================  ========  ========================  =======================================
+  ================================================  ======  ==================  ===================  ========  ===================  =======================================
+  Element                                           Type    Units               Constraints          Required  Default              Notes
+  ================================================  ======  ==================  ===================  ========  ===================  =======================================
+  ``SystemIdentifier``                              id                                               Yes                            Unique identifier
+  ``Type``                                          string                      See [#spahtr_type]_  Yes                            Permanent spa heater type
+  ``Load[Units="kWh/year" or "therm/year"]/Value``  double  kWh/yr or therm/yr  >= 0                 No        See [#spahtr_year]_  Permanent spa heater energy use
+  ``extension/UsageMultiplier``                     double                      >= 0                 No        1.0                  Multiplier on permanent spa heater energy use
+  ``extension/WeekdayScheduleFractions``            array                                            No        See [#spahtr_sch]_   24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``            array                                            No        See [#spahtr_sch]_   24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``          array                                            No        See [#spahtr_sch]_   12 comma-separated monthly multipliers
+  ================================================  ======  ==================  ===================  ========  ===================  =======================================
 
   .. [#spahtr_type] Type choices are "not present", "gas fired", "electric resistance", or "heat pump".
                     If "not present" is entered, the simulation will not include a permanent spa heater.
@@ -5496,19 +5496,19 @@ It is common to include television plug loads (PlugLoadType="TV other"), which r
 It is less common to include the other plug load types, as they are less frequently found in homes.
 If not entered, the simulation will not include that type of plug load.
 
-  ========================================  =======  ======  =================  ====================  ======================  =============================================================
-  Element                                   Type     Units   Constraints        Required              Default                 Notes
-  ========================================  =======  ======  =================  ====================  ======================  =============================================================
-  ``SystemIdentifier``                      id                                  Yes                                           Unique identifier
-  ``PlugLoadType``                          string           See [#plug_type]_  Yes                                           Type of plug load
-  ``Load[Units="kWh/year"]/Value``          double   kWh/yr  >= 0               No                    See [#plug_load]_       Annual electricity consumption
-  ``extension/FracSensible``                double           >= 0, <= 1         No                    See [#plug_fracsens]_   Fraction that is sensible heat gain to conditioned space
-  ``extension/FracLatent``                  double           >= 0, <= 1         See [#plug_fraclat]_  See [#plug_fraclat]_    Fraction that is latent heat gain to conditioned space
-  ``extension/UsageMultiplier``             double           >= 0               No                    1.0                     Multiplier on electricity use
-  ``extension/WeekdayScheduleFractions``    array                               No                    See [#plug_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``    array                               No                    See [#plug_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``  array                               No                    See [#plug_sch]_        12 comma-separated monthly multipliers
-  ========================================  =======  ======  =================  ====================  ======================  =============================================================
+  ========================================  ======  ======  =================  ====================  =====================  ========================================================
+  Element                                   Type    Units   Constraints        Required              Default                Notes
+  ========================================  ======  ======  =================  ====================  =====================  ========================================================
+  ``SystemIdentifier``                      id                                 Yes                                          Unique identifier
+  ``PlugLoadType``                          string          See [#plug_type]_  Yes                                          Type of plug load
+  ``Load[Units="kWh/year"]/Value``          double  kWh/yr  >= 0               No                    See [#plug_load]_      Annual electricity consumption
+  ``extension/FracSensible``                double          >= 0, <= 1         No                    See [#plug_fracsens]_  Fraction that is sensible heat gain to conditioned space
+  ``extension/FracLatent``                  double          >= 0, <= 1         See [#plug_fraclat]_  See [#plug_fraclat]_   Fraction that is latent heat gain to conditioned space
+  ``extension/UsageMultiplier``             double          >= 0               No                    1.0                    Multiplier on electricity use
+  ``extension/WeekdayScheduleFractions``    array                              No                    See [#plug_sch]_       24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``    array                              No                    See [#plug_sch]_       24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``  array                              No                    See [#plug_sch]_       12 comma-separated monthly multipliers
+  ========================================  ======  ======  =================  ====================  =====================  ========================================================
 
   .. [#plug_type] PlugLoadType choices are "other", "TV other", "well pump", or "electric vehicle charging".
   .. [#plug_load] If Value not provided, defaults as follows when NumberofResidents is not provided:
@@ -5580,20 +5580,20 @@ Each fuel load can be entered as a ``/HPXML/Building/BuildingDetails/MiscLoads/F
 It is less common to include fuel load types, as they are less frequently found in homes.
 If not entered, the simulation will not include that type of fuel load.
 
-  ========================================  =======  ========  =========================  ========================  ==========================  =============================================================
-  Element                                   Type     Units     Constraints                Required                  Default                     Notes
-  ========================================  =======  ========  =========================  ========================  ==========================  =============================================================
-  ``SystemIdentifier``                      id                                            Yes                                                   Unique identifier
-  ``FuelLoadType``                          string             See [#fuelload_type]_      Yes                                                   Type of fuel load
-  ``Load[Units="therm/year"]/Value``        double   therm/yr  >= 0                       No                        See [#fuelload_load]_       Annual fuel consumption
-  ``FuelType``                              string             See [#fuelload_fueltype]_  Yes                                                   Fuel type
-  ``extension/FracSensible``                double             >= 0, <= 1                 No                        See [#fuelload_fracsens]_   Fraction that is sensible heat gain to conditioned space
-  ``extension/FracLatent``                  double             >= 0, <= 1                 See [#fuelload_fraclat]_  See [#fuelload_fraclat]_    Fraction that is latent heat gain to conditioned space
-  ``extension/UsageMultiplier``             double             >= 0                       No                        1.0                         Multiplier on fuel use
-  ``extension/WeekdayScheduleFractions``    array                                         No                        See [#fuelload_sch]_        24 comma-separated weekday fractions
-  ``extension/WeekendScheduleFractions``    array                                         No                        See [#fuelload_sch]_        24 comma-separated weekend fractions
-  ``extension/MonthlyScheduleMultipliers``  array                                         No                        See [#fuelload_sch]_        12 comma-separated monthly multipliers
-  ========================================  =======  ========  =========================  ========================  ==========================  =============================================================
+  ========================================  ======  ========  =========================  ========================  =========================  ========================================================
+  Element                                   Type    Units     Constraints                Required                  Default                    Notes
+  ========================================  ======  ========  =========================  ========================  =========================  ========================================================
+  ``SystemIdentifier``                      id                                           Yes                                                  Unique identifier
+  ``FuelLoadType``                          string            See [#fuelload_type]_      Yes                                                  Type of fuel load
+  ``Load[Units="therm/year"]/Value``        double  therm/yr  >= 0                       No                        See [#fuelload_load]_      Annual fuel consumption
+  ``FuelType``                              string            See [#fuelload_fueltype]_  Yes                                                  Fuel type
+  ``extension/FracSensible``                double            >= 0, <= 1                 No                        See [#fuelload_fracsens]_  Fraction that is sensible heat gain to conditioned space
+  ``extension/FracLatent``                  double            >= 0, <= 1                 See [#fuelload_fraclat]_  See [#fuelload_fraclat]_   Fraction that is latent heat gain to conditioned space
+  ``extension/UsageMultiplier``             double            >= 0                       No                        1.0                        Multiplier on fuel use
+  ``extension/WeekdayScheduleFractions``    array                                        No                        See [#fuelload_sch]_       24 comma-separated weekday fractions
+  ``extension/WeekendScheduleFractions``    array                                        No                        See [#fuelload_sch]_       24 comma-separated weekend fractions
+  ``extension/MonthlyScheduleMultipliers``  array                                        No                        See [#fuelload_sch]_       12 comma-separated monthly multipliers
+  ========================================  ======  ========  =========================  ========================  =========================  ========================================================
 
   .. [#fuelload_type] FuelLoadType choices are "grill", "fireplace", or "lighting".
   .. [#fuelload_load] If Value not provided, calculated based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_:
