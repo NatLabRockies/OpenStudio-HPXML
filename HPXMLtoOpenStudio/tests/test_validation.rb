@@ -150,6 +150,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'heat-pump-multiple-backup-systems' => ['Expected at most one HeatPump/BackupSystem [context: /HPXML/Building/BuildingDetails, id: "MyBuilding"]'],
                             'hvac-detailed-performance-bad-odbs' => ['Expected PerformanceDataPoint/OutdoorTemperature to be 47, 17, 5, or <5',
                                                                      'Expected PerformanceDataPoint/OutdoorTemperature to be 82, 95, or >95'],
+                            'hvac-detailed-performance-bad-cops' => ['Expected nominal COP at 47F to be greater than 1.',
+                                                                     'Expected nominal COP at 95F to be greater than 1.'],
                             'hvac-detailed-performance-inconsistent-capacities' => ['Expected ../../HeatingCapacity to be equal to Capacity',
                                                                                     'Expected ../../HeatingCapacity17F to be equal to Capacity',
                                                                                     'Expected ../../CoolingCapacity to be equal to Capacity'],
@@ -611,6 +613,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
           capacity: 20000.0,
           efficiency_cop: 7.0
         )
+      when 'hvac-detailed-performance-bad-cops'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed-detailed-performance.xml')
+        nom_dp_47F = hpxml_bldg.heat_pumps[0].heating_detailed_performance_data.find { |dp| dp.capacity_description == HPXML::CapacityDescriptionNominal && dp.outdoor_temperature == 47.0 }
+        nom_dp_47F.efficiency_cop = 1.0
+        nom_dp_95F = hpxml_bldg.heat_pumps[0].cooling_detailed_performance_data.find { |dp| dp.capacity_description == HPXML::CapacityDescriptionNominal && dp.outdoor_temperature == 95.0 }
+        nom_dp_95F.efficiency_cop = 1.0
       when 'hvac-detailed-performance-inconsistent-capacities'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-var-speed-detailed-performance.xml')
         hpxml_bldg.heat_pumps[0].heating_capacity = 10000
