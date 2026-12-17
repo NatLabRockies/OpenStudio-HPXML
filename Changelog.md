@@ -17,6 +17,7 @@ __Bugfixes__
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
+- Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls; only under slab insulation was previously modeled.
 
 ## OpenStudio-HPXML v1.13.0
 

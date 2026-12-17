@@ -1764,6 +1764,8 @@ module Constructions
 
     else
       # Kiva foundation (for crawlspace/basement) exists
+
+      # Interior horizontal insulation
       if (int_horiz_r > 0) && (int_horiz_width > 0)
         int_horiz_mat = create_insulation_material_for_kiva(model, 'interior horizontal ins', int_horiz_r)
         foundation.setInteriorHorizontalInsulationMaterial(int_horiz_mat)
@@ -1771,6 +1773,39 @@ module Constructions
         foundation.setInteriorHorizontalInsulationWidth(UnitConversions.convert(int_horiz_width, 'ft', 'm'))
       end
 
+      # Kiva's interior/exterior vertical insulation inputs start at the top of the foundation wall, but the
+      # gap and perimeter insulation start at the top of the slab (i.e., the bottom of the foundation wall),
+      # so we use custom blocks instead.
+      wall_surface = foundation.surfaces.find { |s| s.surfaceType == EPlus::SurfaceTypeWall }
+      wall_zs = wall_surface.vertices.map { |v| v.z }
+      slab_z = (wall_zs.max - wall_zs.min).round(3) # EnergyPlus rounds the wall height to the nearest mm
+
+      # Interior vertical insulation (i.e., gap insulation between the slab edge and foundation wall)
+      if (int_vert_r > 0) && (concrete_thick_in > 0)
+        int_vert_mat = create_insulation_material_for_kiva(model, 'interior vertical ins', int_vert_r)
+        foundation.addCustomBlock(int_vert_mat,
+                                  UnitConversions.convert(concrete_thick_in, 'in', 'm'),
+                                  -int_vert_mat.thickness,
+                                  slab_z)
+      end
+
+      # Exterior vertical insulation (i.e., perimeter insulation along the exterior of the foundation wall)
+      if (ext_vert_r > 0) && (ext_vert_depth > 0)
+        ext_vert_mat = create_insulation_material_for_kiva(model, 'exterior vertical ins', ext_vert_r)
+        wall_thick = wall_surface.construction.get.to_LayeredConstruction.get.layers.map { |l| l.thickness }.sum
+        foundation.addCustomBlock(ext_vert_mat,
+                                  UnitConversions.convert(ext_vert_depth, 'ft', 'm'),
+                                  wall_thick,
+                                  slab_z)
+      end
+
+      # Exterior horizontal insulation
+      if (ext_horiz_r > 0) && (ext_horiz_width > 0)
+        ext_horiz_mat = create_insulation_material_for_kiva(model, 'exterior horizontal ins', ext_horiz_r)
+        foundation.setExteriorHorizontalInsulationMaterial(ext_horiz_mat)
+        foundation.setExteriorHorizontalInsulationDepth(UnitConversions.convert(ext_horiz_depth, 'ft', 'm'))
+        foundation.setExteriorHorizontalInsulationWidth(UnitConversions.convert(ext_horiz_width, 'ft', 'm'))
+      end
     end
 
     # Define materials

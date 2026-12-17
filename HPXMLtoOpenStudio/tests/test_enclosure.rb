@@ -557,6 +557,33 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.slabs[0].id }
       _check_surface(hpxml_bldg.slabs[0], os_surface, slab_values[:layer_names])
     end
+
+    # Basement slab (gap/perimeter insulation are custom blocks positioned at the top of the slab)
+    slabs_values = [{ perimeter_r: 0.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete'] },
+                    { perimeter_r: 0.0, under_r: 5.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete', 'interior horizontal ins', 'interior vertical ins'] },
+                    { perimeter_r: 0.0, under_r: 5.0, gap_r: 0.0, ext_horiz_r: 0.0, layer_names: ['concrete', 'interior horizontal ins'] },
+                    { perimeter_r: 10.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete', 'exterior vertical ins'] },
+                    { perimeter_r: 10.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 10.0, layer_names: ['concrete', 'exterior horizontal ins', 'exterior vertical ins'] },
+                    { perimeter_r: 10.0, under_r: 10.0, gap_r: 5.0, ext_horiz_r: 10.0, layer_names: ['concrete', 'interior horizontal ins', 'exterior horizontal ins', 'interior vertical ins', 'exterior vertical ins'] }]
+
+    hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+    slabs_values.each do |slab_values|
+      hpxml_bldg.slabs[0].perimeter_insulation_r_value = slab_values[:perimeter_r]
+      hpxml_bldg.slabs[0].perimeter_insulation_depth = 2.0
+      hpxml_bldg.slabs[0].under_slab_insulation_r_value = slab_values[:under_r]
+      hpxml_bldg.slabs[0].under_slab_insulation_width = 2.0
+      hpxml_bldg.slabs[0].gap_insulation_r_value = slab_values[:gap_r]
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_r_value = slab_values[:ext_horiz_r]
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_width = 2.0
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_depth_below_grade = 2.0
+
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      # Check properties
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.slabs[0].id }
+      _check_surface(hpxml_bldg.slabs[0], os_surface, slab_values[:layer_names])
+    end
   end
 
   def test_windows
@@ -854,11 +881,11 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       'base.xml' => 1,                                                # 1 basement foundation
       'base-foundation-slab.xml' => 1,                                # 1 slab-on-grade foundation
       'base-foundation-basement-garage.xml' => 2,                     # 1 basement foundation + 1 garage slab
-      'base-foundation-unconditioned-basement-above-grade.xml' => 1,  # 1 basement foundation
+      'base-foundation-unconditioned-basement-above-grade.xml' => 2,  # 1 basement foundation + additional no-wall exposed perimeter (due to windows)
       'base-foundation-ambient.xml' => 0,                             # 0 foundations
       'base-foundation-walkout-basement.xml' => 2,                    # 1 basement foundation with 1 effective below-grade depth + additional no-wall exposed perimeter
       'base-foundation-multiple.xml' => 2,                            # 1 basement foundation + 1 crawlspace foundation
-      'base-foundation-complex.xml' => 6,                             # 2 basement foundations, each with 1 effective below-grade depth + additional no-wall exposed perimeter
+      'base-foundation-complex.xml' => 4,                             # 2 basement slabs assigned to 2 effective below-grade depths + additional no-wall exposed perimeter
       'base-bldgtype-sfa-unit-2stories.xml' => 1,                     # 1 basement foundation
       'base-enclosure-2stories-garage.xml' => 2,                      # 1 basement foundation + 1 garage slab
     }
