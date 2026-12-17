@@ -4786,7 +4786,7 @@ module HVACSizing
       return 1.0 / foundation_wall.insulation_assembly_r_value
     end
 
-    assembly_r = Material.FoundationWallMaterial(foundation_wall.type, foundation_wall.thickness).rvalue
+    assembly_r = Material.FoundationWall(foundation_wall.type, foundation_wall.thickness).rvalue
     assembly_r += Material.AirFilmIndoorWall.rvalue + Material.AirFilmOutside.rvalue
     if not include_insulation_layers
       return 1.0 / assembly_r
@@ -4965,7 +4965,7 @@ module HVACSizing
   # @param window [HPXML::Window] The window of interest
   # @return [Double] Interior shading coefficient
   def self.get_window_interior_shading_coefficient(window)
-    return 1.0 if window.interior_shading_type == HPXML::InteriorShadingTypeNotPresent
+    return 1.0 if [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type)
 
     # Look up window type
     if window.glass_layers.nil? || window.glass_type.nil?

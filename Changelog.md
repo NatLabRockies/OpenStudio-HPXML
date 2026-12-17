@@ -1,3 +1,23 @@
+## OpenStudio-HPXML v1.14.0
+
+__Features__
+- Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
+- BuildResidentialHPXML measure: Added white siding options.
+- Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
+- Miscellaneous performance improvements.
+- Documentation improvements and corrections throughout the HPXML inputs page.
+
+__Bugfixes__
+- **Breaking change**: Additional error-checking:
+  - When using heating/cooling detailed performance datapoints for ACs/HPs, the nominal COPs at 47F and 95F must now be greater than 1.
+  - `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
+  - BuildResidentialHPXML measure now throws an error if the "None" duct option is used with a central HVAC system.
+- Improves combination boiler (indirect and tankless coil) water heating accuracy.
+- Fixes combination boiler hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
+- BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
+- Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
+- Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
+
 ## OpenStudio-HPXML v1.13.0
 
 __Features__
@@ -7,6 +27,7 @@ __Features__
 - **Breaking change**: Conditioned crawlspaces are no longer allowed; use unvented crawlspace instead.
 - **Breaking change**: For heat pump water heaters, ``HeatingCapacity`` is now *input* rather than *output* capacity, similar to other water heater types.
 - **Breaking change**: Deprecates the ``--ep-input-format`` argument from run_simulation.rb.
+- **Breaking change**: Temporarily disables the experimental ground-source heat pump model.
 - Water heater updates:
   - Allows modeling 120V HPWHs (including dedicated vs shared circuits) using `WaterHeatingSystem/HPWHVoltage`.
   - Allows modeling water heaters with a mixing valve using `HasMixingValve` and `MixingValveSetpoint`; assumes a mixing valve when water heater setpoint > 140F.
@@ -19,7 +40,11 @@ __Features__
 - Updates garage ventilation rate to be SLA=1/150 (same as a vented crawlspace).
 - Reverts E+ radiant exchange algorithm from CarrollMRT to ScriptF.
 - Adds min/max value warnings for clothes washer and dishwasher label inputs (e.g., `LabelElectricRate` and `LabelGasRate`).
+- Adds wall/roof roughness to EnergyPlus materials depending on wall siding type and roofing material type.
+- Allows HPs that, e.g., only provide heating (FractionCoolLoadServed = 0) to not require the efficiency of the other mode (i.e. SEER2 for air-source HPs). Similar for HPs that only provide cooling.
+- Updates infiltration described using `LeakinessDescription` to match Home Energy Score approach: the home is now considered professionally air sealed for the LBL regression if "tight" or "very tight".
 - HPXMLtoOpenStudio measure: Allow output files to be individually skipped from being written.
+- Miscellaneous performance improvements.
 
 __Bugfixes__
 - **Breaking change**: Prevent possible error if heat pump water heater in confined space with very small containment volume; minimum allowed volume now 32 ft3.
@@ -29,7 +54,7 @@ __Bugfixes__
 - Fixes air conditioner and heat pump fan power for variable-speed systems.
 - Fixes heat pump water heater modeled COP (derived from EF/UEF).
 - Fixes fan energy for variable-speed air conditioners and heat pumps; now uses continuous speed control (except when cycling on/off).
-- Fixes fan energy when only heat pump backup heating is running (i.e., heat pump locked out due to temperature); workaround for E+ bug.
+- Fixes fan energy and duct losses when only heat pump backup heating is running (i.e., heat pump locked out due to temperature); workaround for E+ bug.
 - Fixes possibility of MaxLoad heat pump sizing methodology producing autosized capacities that were too large.
 - Fixes ERV supply outlet enthalpy calculation used to calculate latent effectiveness.
 - Runs EnergyPlus without an intermediate shell when using run_simulation.rb or meta_measure.rb.
@@ -44,6 +69,8 @@ __Bugfixes__
 - Removes `Location` input for "instantaneous water heater" and "space-heating boiler with tankless coil" water heater types.
 - Fixes possibility of iteration limit error when providing detailed HVAC performance data.
 - Fixes requested EnergyPlus timeseries output variables/meters not displayed in DView if they don't have units (for csv, not csv_dview output format).
+- Fixes ground-source heat pump water flow rates when multiple attached to a shared geothermal loop.
+- Improves standard geothermal heat pump model accuracy by fixing catalog data processing, curve coefficient regeneration and implementing consistent cycling loss.
 
 ## OpenStudio-HPXML v1.12.0
 

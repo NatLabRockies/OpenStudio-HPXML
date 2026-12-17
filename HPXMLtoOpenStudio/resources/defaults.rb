@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-$weather_lookup_cache = {}
-
 # Collection of methods related to defaulting optional inputs in the HPXML
 # that were not provided.
 #
@@ -670,7 +668,7 @@ module Defaults
           hpxml_bldg.site.ground_conductivity = 0.3680 # Btu/hr-ft-F
           hpxml_bldg.site.ground_diffusivity = 0.0120 # ft^2/hr
         when HPXML::SiteSoilMoistureTypeMixed
-          hpxml_bldg.site.ground_conductivity = 1.0000 # Btu/hr-ft-F, ANSI/RESNET/ICC 301-2022 Addendum C
+          hpxml_bldg.site.ground_conductivity = 1.0000 # Btu/hr-ft-F, ANSI/RESNET/ICC 301-2025 Table C101.1(1)
           hpxml_bldg.site.ground_diffusivity = 0.0208 # ft^2/hr
         when HPXML::SiteSoilMoistureTypeWet
           hpxml_bldg.site.ground_conductivity = 1.6320 # Btu/hr-ft-F
@@ -751,7 +749,9 @@ module Defaults
     end
 
     if hpxml_bldg.dst_observed.nil?
-      if ['AZ', 'HI'].include? hpxml_bldg.state_code
+      dst_dates_provided = [hpxml_bldg.dst_begin_month, hpxml_bldg.dst_begin_day, hpxml_bldg.dst_end_month, hpxml_bldg.dst_end_day].any? { |v| !v.nil? }
+      # Assume no daylight savings in Arizona (AZ), Hawaii (HI), Puerto Rico (PR), US Virgin Islands (VI), Guam (GU), American Samoa (AS), and Northern Marianas Islands (MP)
+      if ['AZ', 'HI', 'PR', 'VI', 'GU', 'AS', 'MP'].include?(hpxml_bldg.state_code) && (not dst_dates_provided)
         hpxml_bldg.dst_observed = false
       else
         hpxml_bldg.dst_observed = true
@@ -1189,30 +1189,57 @@ module Defaults
           duct_loc_fracs[duct.duct_location] += duct.duct_fraction_area * supply_or_return_fraction * hvac_frac
         end
       end
-      sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
-      if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
-        fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
-      elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
-        # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
-        # This will ensure ductless systems have same result as ducts in conditioned space.
-        duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
-        duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
-      end
 
       # Foundation type fractions
       fnd_type_fracs = {}
-      hpxml_bldg.foundations.each do |foundation|
-        fnd_type_fracs[foundation.foundation_type] = 0.0 if fnd_type_fracs[foundation.foundation_type].nil?
-        area = (hpxml_bldg.floors + hpxml_bldg.slabs).select { |surface| surface.interior_adjacent_to == foundation.to_location }.map { |surface| surface.area }.sum
-        fnd_type_fracs[foundation.foundation_type] += area
+      [HPXML::FoundationTypeSlab,
+       HPXML::FoundationTypeAboveApartment,
+       HPXML::FoundationTypeBasementConditioned,
+       HPXML::FoundationTypeCrawlspaceUnvented,
+       HPXML::FoundationTypeBasementUnconditioned,
+       HPXML::FoundationTypeCrawlspaceVented,
+       HPXML::FoundationTypeBellyAndWing,
+       HPXML::FoundationTypeAmbient,
+       HPXML::FoundationTypeGarage].each do |foundation_type|
+        if foundation_type == HPXML::FoundationTypeAboveApartment
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOtherHousingUnit, HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeBellyAndWing
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationManufacturedHomeUnderBelly].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeAmbient
+          surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationOutside, HPXML::LocationOtherNonFreezingSpace].include?(floor.exterior_adjacent_to) && floor.is_floor }
+        elsif foundation_type == HPXML::FoundationTypeGarage
+          if hpxml_bldg.foundation_walls.any? { |fw| fw.interior_adjacent_to == HPXML::LocationGarage }
+            # A floor between garage and conditioned space could represent a below-grade garage under conditioned space
+            # or an above-grade garage under a bonus room. So we'll use the presence of foundation walls to infer when
+            # the garage is below-grade.
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
+          elsif fnd_type_fracs.empty?
+            # Handle a dwelling unit entirely above a above-grade garage
+            surfaces = hpxml_bldg.floors.select { |floor| floor.interior_adjacent_to == HPXML::LocationConditionedSpace && [HPXML::LocationGarage].include?(floor.exterior_adjacent_to) && floor.is_floor }
+          else
+            surfaces = []
+          end
+        else
+          # Get area from slab surfaces
+          surfaces = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::get_location_from_foundation_type(foundation_type) }
+        end
+        area = surfaces.map { |surface| surface.area }.sum
+        next if area <= 0
+
+        fnd_type_fracs[foundation_type] = 0.0 if fnd_type_fracs[foundation_type].nil?
+        fnd_type_fracs[foundation_type] += area
       end
+      fail 'Could not determine foundation type fractions for infiltration.' if fnd_type_fracs.empty?
+
       sum_fnd_area = fnd_type_fracs.values.sum(0.0)
       fnd_type_fracs.keys.each do |foundation_type|
         # Convert to fractions that sum to 1
         fnd_type_fracs[foundation_type] /= sum_fnd_area unless sum_fnd_area == 0.0
       end
 
-      ach50 = get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz, fnd_type_fracs, duct_loc_fracs, infil_measurement.leakiness_description)
+      is_sealed = [HPXML::LeakinessVeryTight, HPXML::LeakinessTight].include? infil_measurement.leakiness_description
+
+      ach50 = get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz, fnd_type_fracs, duct_loc_fracs, is_sealed)
       infil_measurement.house_pressure = 50
       infil_measurement.house_pressure_isdefaulted = true
       infil_measurement.unit_of_measure = HPXML::UnitsACH
@@ -1385,9 +1412,7 @@ module Defaults
         end
         wall.interior_finish_type_isdefaulted = true
       end
-      next unless wall.interior_finish_thickness.nil?
-
-      if wall.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if wall.interior_finish_thickness.nil? && (wall.interior_finish_type != HPXML::InteriorFinishNotPresent)
         wall.interior_finish_thickness = 0.5
         wall.interior_finish_thickness_isdefaulted = true
       end
@@ -1509,9 +1534,7 @@ module Defaults
         end
         floor.interior_finish_type_isdefaulted = true
       end
-      next unless floor.interior_finish_thickness.nil?
-
-      if floor.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if floor.interior_finish_thickness.nil? && (floor.interior_finish_type != HPXML::InteriorFinishNotPresent)
         floor.interior_finish_thickness = 0.5
         floor.interior_finish_thickness_isdefaulted = true
       end
@@ -1648,7 +1671,7 @@ module Defaults
         end
         window.interior_shading_type_isdefaulted = true
       end
-      if window.interior_shading_coverage_summer.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_summer.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_summer = 1.0
         else
@@ -1656,7 +1679,7 @@ module Defaults
         end
         window.interior_shading_coverage_summer_isdefaulted = true
       end
-      if window.interior_shading_coverage_winter.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_winter.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_winter = 1.0
         else
@@ -1696,7 +1719,7 @@ module Defaults
           window.exterior_shading_type = HPXML::ExteriorShadingTypeNotPresent
           window.exterior_shading_type_isdefaulted = true
         end
-        if window.exterior_shading_coverage_summer.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_summer.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_summer = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume fully shaded
@@ -1709,7 +1732,7 @@ module Defaults
           }[window.exterior_shading_type]
           window.exterior_shading_coverage_summer_isdefaulted = true
         end
-        if window.exterior_shading_coverage_winter.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_winter.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_winter = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume window area fully shaded
@@ -1964,7 +1987,7 @@ module Defaults
         next unless [HPXML::HVACTypeHeatPumpAirToAir,
                      HPXML::HVACTypeHeatPumpMiniSplit].include? hvac_system.heat_pump_type
       end
-      if hvac_system.cooling_efficiency_seer2.nil?
+      if hvac_system.cooling_efficiency_seer2.nil? && (not hvac_system.cooling_efficiency_seer.nil?)
         hvac_system.cooling_efficiency_seer2 = HVAC.calc_seer2_from_seer(hvac_system).round(2)
         hvac_system.cooling_efficiency_seer2_isdefaulted = true
         hvac_system.cooling_efficiency_seer = nil
@@ -1978,7 +2001,7 @@ module Defaults
     hpxml_bldg.heat_pumps.each do |heat_pump|
       next unless [HPXML::HVACTypeHeatPumpAirToAir,
                    HPXML::HVACTypeHeatPumpMiniSplit].include? heat_pump.heat_pump_type
-      next unless heat_pump.heating_efficiency_hspf2.nil?
+      next unless heat_pump.heating_efficiency_hspf2.nil? && (not heat_pump.heating_efficiency_hspf.nil?)
 
       heat_pump.heating_efficiency_hspf2 = HVAC.calc_hspf2_from_hspf(heat_pump).round(2)
       heat_pump.heating_efficiency_hspf2_isdefaulted = true
@@ -1988,11 +2011,61 @@ module Defaults
     # Convert EER to CEER
     (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).each do |hvac_system|
       next unless HVAC.is_room_dx_hvac_system(hvac_system)
-      next unless hvac_system.cooling_efficiency_ceer.nil?
+      next unless hvac_system.cooling_efficiency_ceer.nil? && (not hvac_system.cooling_efficiency_eer.nil?)
 
       hvac_system.cooling_efficiency_ceer = HVAC.calc_ceer_from_eer(hvac_system).round(2)
       hvac_system.cooling_efficiency_ceer_isdefaulted = true
       hvac_system.cooling_efficiency_eer = nil
+    end
+
+    # For HPs that *only* provide heating (or cooling), and where the efficiency
+    # for the other mode is omitted, guess at a reasonable efficiency value based
+    # on the provided efficiency of the other mode.
+    # Regressions derived from the options in BuildResidentialHPXML's
+    # hvac_heat_pump.tsv, which are based on the AHRI product listing.
+    hpxml_bldg.heat_pumps.each do |hp|
+      if [HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpMiniSplit].include? hp.heat_pump_type
+        # ASHP or MSHP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpMiniSplit && hp.distribution_system.nil? # Ductless MSHP
+          m, b = 0.323, 2.9624
+        else # Central system
+          m, b = 0.3041, 2.9434
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_seer2.nil?
+          hp.cooling_efficiency_seer2 = [((hp.heating_efficiency_hspf2 - b) / m).round(1), 7.6].max
+          hp.cooling_efficiency_seer2_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_hspf2.nil?
+          hp.heating_efficiency_hspf2 = [(hp.cooling_efficiency_seer2 * m + b).round(1), 5.1].max
+          hp.heating_efficiency_hspf2_isdefaulted = true
+        end
+      elsif [HPXML::HVACTypeHeatPumpPTHP, HPXML::HVACTypeHeatPumpRoom].include? hp.heat_pump_type
+        # PTHP or Room HP
+        if hp.heat_pump_type == HPXML::HVACTypeHeatPumpPTHP # PTHP
+          m, b = 0.2626, 0.4865
+        else # Room HP
+          m, b = 0.26, 0.5125
+        end
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_ceer.nil?
+          hp.cooling_efficiency_ceer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
+          hp.cooling_efficiency_ceer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_ceer * m + b).round(1), 2.0].max
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      elsif hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir
+        # GSHP
+        m, b = 0.052, 2.8238
+        if (hp.fraction_cool_load_served == 0) && hp.cooling_efficiency_eer.nil?
+          hp.cooling_efficiency_eer = [((hp.heating_efficiency_cop - b) / m).round(1), 6.0].max
+          hp.cooling_efficiency_eer_isdefaulted = true
+        end
+        if (hp.fraction_heat_load_served == 0) && hp.heating_efficiency_cop.nil?
+          hp.heating_efficiency_cop = [(hp.cooling_efficiency_eer * m + b).round(1), 2.0].max
+          hp.heating_efficiency_cop_isdefaulted = true
+        end
+      end
     end
 
     # Default HVAC autosizing factors
@@ -2277,6 +2350,7 @@ module Defaults
                    HPXML::HVACTypeFloorFurnace,
                    HPXML::HVACTypeFireplace,
                    HPXML::HVACTypeStove,
+                   HPXML::HVACTypeSpaceHeater,
                    HPXML::HVACTypeBoiler].include? heating_system.heating_system_type
 
       if heating_system.pilot_light.nil?
@@ -2495,6 +2569,7 @@ module Defaults
       if cooling_system.cooling_system_type == HPXML::HVACTypeChiller
 
         # Chiller w/ baseboard or fan coil or water loop heat pump
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.4.2
         cap = cooling_system.cooling_capacity
         chiller_input = UnitConversions.convert(cooling_system.cooling_efficiency_kw_per_ton * UnitConversions.convert(cap, 'Btu/hr', 'ton'), 'kW', 'W')
         if distribution_type == HPXML::HVACDistributionTypeHydronic
@@ -2509,12 +2584,12 @@ module Defaults
             aux_dweq = cooling_system.fan_coil_watts
           end
         end
-        # ANSI/RESNET/ICC 301-2022 Equation 4.4-2
         seer_eq = (cap - 3.41 * aux - 3.41 * aux_dweq * n_dweq) / (chiller_input + aux + aux_dweq * n_dweq)
 
       elsif cooling_system.cooling_system_type == HPXML::HVACTypeCoolingTower
 
         # Cooling tower w/ water loop heat pump
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.4.3
         if distribution_type == HPXML::HVACDistributionTypeHydronic
           if distribution_system.hydronic_type == HPXML::HydronicTypeWaterLoop
             wlhp = hpxml_bldg.heat_pumps.find { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpWaterLoopToAir }
@@ -2522,7 +2597,6 @@ module Defaults
             wlhp_input = wlhp_cap / wlhp.cooling_efficiency_eer
           end
         end
-        # ANSI/RESNET/ICC 301-2022 Equation 4.4-3
         seer_eq = (wlhp_cap - 3.41 * aux / n_dweq) / (wlhp_input + aux / n_dweq)
 
       else
@@ -2616,7 +2690,7 @@ module Defaults
       if heating_system.heating_system_type == HPXML::HVACTypeBoiler && hydronic_type.to_s == HPXML::HydronicTypeWaterLoop
 
         # Shared boiler w/ water loop heat pump
-        # Per ANSI/RESNET/ICC 301-2022 Section 4.4.7.2, model as:
+        # Per ANSI/RESNET/ICC 301-2025 Section 404.1.7.2.1, model as:
         # A) heat pump with constant efficiency and duct losses, fraction heat load served = 1/COP
         # B) boiler, fraction heat load served = 1-1/COP
         fraction_heat_load_served = heating_system.fraction_heat_load_served
@@ -3805,7 +3879,7 @@ module Defaults
       hpxml_bldg.permanent_spas.each do |permanent_spa|
         next if permanent_spa.type == HPXML::TypeNotPresent
 
-        if permanent_spa.pump_service_feeders.empty?
+        if (not permanent_spa.pump_type.nil?) && permanent_spa.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePermanentSpaPump,
                               type_isdefaulted: true,
@@ -3826,7 +3900,7 @@ module Defaults
       hpxml_bldg.pools.each do |pool|
         next if pool.type == HPXML::TypeNotPresent
 
-        if pool.pump_service_feeders.empty?
+        if (not pool.pump_type.nil?) && pool.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePoolPump,
                               type_isdefaulted: true,
@@ -3881,11 +3955,11 @@ module Defaults
 
         service_feeder.components.each do |component|
           if component.is_a?(HPXML::Pool) || component.is_a?(HPXML::PermanentSpa)
-            if component.pump_branch_circuits.empty?
+            if (not component.pump_type.nil?) && component.pump_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.pump_id])
             end
-            if component.heater_branch_circuits.empty?
+            if (not component.heater_type.nil?) && component.heater_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.heater_id])
             end
@@ -4699,7 +4773,7 @@ module Defaults
     hpxml_bldg.pools.each do |pool|
       next if pool.type == HPXML::TypeNotPresent
 
-      if pool.pump_type != HPXML::TypeNotPresent
+      if (not pool.pump_type.nil?) && (pool.pump_type != HPXML::TypeNotPresent)
         # Pump
         if pool.pump_kwh_per_year.nil?
           pool.pump_kwh_per_year = get_pool_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4724,7 +4798,7 @@ module Defaults
         end
       end
 
-      next unless pool.heater_type != HPXML::TypeNotPresent
+      next if pool.heater_type.nil? || (pool.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if pool.heater_load_value.nil?
@@ -4755,7 +4829,7 @@ module Defaults
     hpxml_bldg.permanent_spas.each do |spa|
       next if spa.type == HPXML::TypeNotPresent
 
-      if spa.pump_type != HPXML::TypeNotPresent
+      if (not spa.pump_type.nil?) && (spa.pump_type != HPXML::TypeNotPresent)
         # Pump
         if spa.pump_kwh_per_year.nil?
           spa.pump_kwh_per_year = get_permanent_spa_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4780,7 +4854,7 @@ module Defaults
         end
       end
 
-      next unless spa.heater_type != HPXML::TypeNotPresent
+      next if spa.heater_type.nil? || (spa.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if spa.heater_load_value.nil?
@@ -5201,7 +5275,7 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<Double, Double>] The interior summer and winter shading factors
   def self.get_window_interior_shading_factors(type, shgc, coverage_summer, coverage_winter, blinds_summer, blinds_winter, eri_version)
-    return 1.0, 1.0 if type == HPXML::InteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(type)
 
     if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022C')
       # C1/C2 coefficients derived from ASHRAE 2021 Handbook of Fundamentals Chapter 15 Table 14
@@ -5258,7 +5332,7 @@ module Defaults
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [Array<Double, Double>] The exterior summer and winter shading factors
   def self.get_window_exterior_shading_factors(window, hpxml_bldg)
-    return 1.0, 1.0 if window.exterior_shading_type == HPXML::ExteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type)
 
     if [HPXML::ExteriorShadingTypeExternalOverhangs,
         HPXML::ExteriorShadingTypeAwnings].include?(window.exterior_shading_type) && window.overhangs_depth.to_f > 0
@@ -5426,6 +5500,14 @@ module Defaults
   #
   # @return [Hash] { schedule_name => { element => values, ... }, ... }
   def self.get_schedules_csv_data()
+    @schedules_csv_data_cache ||= read_schedules_csv_data()
+    return Marshal.load(Marshal.dump(@schedules_csv_data_cache)) # copy so callers can't modify the cache
+  end
+
+  # Reads the CSV (called once; see get_schedules_csv_data).
+  #
+  # @return [Hash] Parsed data
+  def self.read_schedules_csv_data()
     default_schedules_csv = File.join(File.dirname(__FILE__), 'data', 'default_schedules.csv')
     if not File.exist?(default_schedules_csv)
       fail 'Could not find default_schedules.csv'
@@ -5445,6 +5527,14 @@ module Defaults
     return default_schedules_csv_data
   end
 
+  # Cache of weather station lookups (and zipcode_weather_stations.csv data), shared across calls.
+  #
+  # @return [Hash] Map of cache key => cached value
+  def self.weather_lookup_cache
+    @weather_lookup_cache ||= {}
+    return @weather_lookup_cache
+  end
+
   # Reads the data (or retrieves the cached data) from zipcode_weather_stations.csv.
   # Uses a global variable so the data is only read once.
   #
@@ -5452,12 +5542,12 @@ module Defaults
   def self.get_weather_station_csv_data
     zipcode_csv_filepath = File.join(File.dirname(__FILE__), 'data', 'zipcode_weather_stations.csv')
 
-    if $weather_lookup_cache[:csv_data].nil?
+    if weather_lookup_cache[:csv_data].nil?
       # Note: We don't use the CSV library here because it's slow for large files
-      $weather_lookup_cache[:csv_data] = File.readlines(zipcode_csv_filepath).map { |r| r.strip.split(',') }
+      weather_lookup_cache[:csv_data] = File.readlines(zipcode_csv_filepath).map { |r| r.strip.split(',') }
     end
 
-    return $weather_lookup_cache[:csv_data]
+    return weather_lookup_cache[:csv_data]
   end
 
   # Gets the default TMY3 EPW weather station for the specified zipcode. If the exact
@@ -5467,9 +5557,9 @@ module Defaults
   # @param raise_error [Boolean] True to raise an error if the zip code is not found
   # @return [Hash] Mapping with keys for every column name in zipcode_weather_stations.csv
   def self.lookup_weather_data_from_zipcode(zipcode, raise_error = true)
-    if not $weather_lookup_cache["zipcode_#{zipcode}"].nil?
+    if not weather_lookup_cache["zipcode_#{zipcode}"].nil?
       # Use cache
-      return $weather_lookup_cache["zipcode_#{zipcode}"]
+      return weather_lookup_cache["zipcode_#{zipcode}"]
     end
 
     begin
@@ -5506,7 +5596,7 @@ module Defaults
       end
       next unless distance == 0
 
-      $weather_lookup_cache["zipcode_#{zipcode}"] = weather_station
+      weather_lookup_cache["zipcode_#{zipcode}"] = weather_station
       return weather_station # Exact match
     end
 
@@ -5518,7 +5608,7 @@ module Defaults
       end
     end
 
-    $weather_lookup_cache["zipcode_#{zipcode}"] = weather_station
+    weather_lookup_cache["zipcode_#{zipcode}"] = weather_station
     return weather_station
   end
 
@@ -5527,9 +5617,9 @@ module Defaults
   # @param wmo [String] Weather station World Meteorological Organization (WMO) number
   # @return [Hash or nil] Mapping with keys for every column name in zipcode_weather_stations.csv if WMO is found, otherwise nil
   def self.lookup_weather_data_from_wmo(wmo)
-    if not $weather_lookup_cache["wmo_#{wmo}"].nil?
+    if not weather_lookup_cache["wmo_#{wmo}"].nil?
       # Use cache
-      return $weather_lookup_cache["wmo_#{wmo}"]
+      return weather_lookup_cache["wmo_#{wmo}"]
     end
 
     zip_csv_data = get_weather_station_csv_data()
@@ -5553,7 +5643,7 @@ module Defaults
       break
     end
 
-    $weather_lookup_cache["wmo_#{wmo}"] = weather_station
+    weather_lookup_cache["wmo_#{wmo}"] = weather_station
     return weather_station
   end
 
@@ -5663,7 +5753,7 @@ module Defaults
   # not run diagonally, plus 10 feet of piping for each floor level, plus 5 feet of piping for
   # unconditioned basements (if any).
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 PipeL
   #
   # @param has_uncond_bsmnt [Boolean] Whether the dwelling unit has an unconditioned basement
   # @param has_cond_bsmnt [Boolean] Whether the dwelling unit has a conditioned basement
@@ -5676,7 +5766,7 @@ module Defaults
       bsmnt = 1
     end
 
-    return (2.0 * (cfa / ncfl)**0.5 + 10.0 * ncfl + 5.0 * bsmnt).round(2) # PipeL in ANSI/RESNET/ICC 301
+    return (2.0 * (cfa / ncfl)**0.5 + 10.0 * ncfl + 5.0 * bsmnt).round(2)
   end
 
   # Gets the default loop piping length for a recirculation hot water distribution system.
@@ -5686,7 +5776,7 @@ module Defaults
   # plus 20 feet of piping for each floor level greater than one plus 10 feet of piping for
   # unconditioned basements.
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 refLoopL
   #
   # @param has_uncond_bsmnt [Boolean] Whether the dwelling unit has an unconditioned basement
   # @param has_cond_bsmnt [Boolean] Whether the dwelling unit has a conditioned basement
@@ -5695,7 +5785,7 @@ module Defaults
   # @return [Double] Piping length (ft)
   def self.get_recirc_loop_length(has_uncond_bsmnt, has_cond_bsmnt, cfa, ncfl)
     std_pipe_length = get_std_pipe_length(has_uncond_bsmnt, has_cond_bsmnt, cfa, ncfl)
-    return (2.0 * std_pipe_length - 20.0).round(2) # refLoopL in ANSI/RESNET/ICC 301
+    return (2.0 * std_pipe_length - 20.0).round(2)
   end
 
   # Gets the default branch piping length for a recirculation hot water distribution system.
@@ -5704,25 +5794,28 @@ module Defaults
   # to the farthest hot water fixture from the recirculation loop, measured longitudinally
   # from plans, assuming the branch hot water piping does not run diagonally.
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 pRatio
   #
   # @return [Double] Piping length (ft)
   def self.get_recirc_branch_length()
-    return 10.0 # See pRatio in ANSI/RESNET/ICC 301
+    return 10.0
   end
 
   # Gets the default pump power for a recirculation system.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Equation 4-54
+  #
   # @return [Double] Pump power (W)
   def self.get_recirc_pump_power()
-    return 50.0 # See pumpW in ANSI/RESNET/ICC 301
+    return 50.0
   end
 
   # Gets the default pump power for a shared recirculation system.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Equation 4-55
+  #
   # @return [Double] Pump power (W)
   def self.get_shared_recirc_pump_power()
-    # From ANSI/RESNET/ICC 301-2022 Eq. 4.2-43b
     pump_horsepower = 0.25
     motor_efficiency = 0.85
     pump_kw = pump_horsepower * 0.746 / motor_efficiency
@@ -5766,17 +5859,21 @@ module Defaults
   # Gets the default specific leakage area (SLA) for a vented attic.
   # SLA is the effective leakage area (ELA) divided by the floor area.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for the Reference Home attic
+  #
   # @return [Double] Specific leakage area (frac)
   def self.get_vented_attic_sla()
-    return (1.0 / 300.0).round(6) # ANSI/RESNET/ICC 301, Table 4.2.2(1) - Attics
+    return (1.0 / 300.0).round(6)
   end
 
   # Gets the default specific leakage area (SLA) for a vented crawlspace.
   # SLA is the effective leakage area (ELA) divided by the floor area.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for the Reference Home crawlspace
+  #
   # @return [Double] Specific leakage area (frac)
   def self.get_vented_crawl_sla()
-    return (1.0 / 150.0).round(6) # ANSI/RESNET/ICC 301, Table 4.2.2(1) - Crawlspaces
+    return (1.0 / 150.0).round(6)
   end
 
   # Gets the default whole-home mechanical ventilation fan flow rate required to
@@ -5785,13 +5882,14 @@ module Defaults
   # The required fan flow rate, combined with an infiltration credit, will equal
   # the ASHRAE 62.2 total air exchange rate requirement.
   #
+  # Source: ANSI/RESNET/ICC 301
+  #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param vent_fan [HPXML::VentilationFan] The HPXML ventilation fan of interest
   # @param weather [WeatherFile] Weather object containing EPW information
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Double] Fan flow rate (cfm)
   def self.get_mech_vent_flow_rate_for_vent_fan(hpxml_bldg, vent_fan, weather, eri_version)
-    # Calculates Qfan cfm requirement per ASHRAE 62.2 / ANSI/RESNET/ICC 301
     cfa = hpxml_bldg.building_construction.conditioned_floor_area
     nbeds = hpxml_bldg.building_construction.number_of_bedrooms
     infil_values = Airflow.get_values_from_air_infiltration_measurements(hpxml_bldg, weather)
@@ -5811,13 +5909,13 @@ module Defaults
 
   # Gets the default whole-home mechanical ventilation fan efficiency.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1a)
   #
   # @param vent_fan [HPXML::VentilationFan] The HPXML ventilation fan of interest
   # @return [Double] Fan efficiency (W/cfm)
   def self.get_mech_vent_fan_efficiency(vent_fan)
     if vent_fan.is_shared_system
-      return 1.00 # Table 4.2.2(1) Note (n)
+      return 1.00 # ANSI/RESNET/ICC 301-2025 Table 402.2(1) note m
     end
 
     case vent_fan.fan_type
@@ -5976,21 +6074,13 @@ module Defaults
   # @param iecc_cz [String] IECC climate zone
   # @param fnd_type_fracs [Hash] Map of foundation type => area fraction
   # @param duct_loc_fracs [Hash] Map of duct location => area fraction
-  # @param leakiness_description [String] Leakiness description to qualitatively describe the dwelling unit infiltration
-  # @param is_sealed [Boolean] True if the dwelling unit was professionally air sealed (intended to be used by Home Energy Score)
+  # @param is_sealed [Boolean] True if the dwelling unit was professionally air sealed
   # @return [Double] Calculated ACH50 value
   def self.get_infiltration_ach50(cfa, ncfl_ag, year_built, avg_ceiling_height, infil_volume, iecc_cz,
-                                  fnd_type_fracs, duct_loc_fracs, leakiness_description = nil, is_sealed = false)
+                                  fnd_type_fracs, duct_loc_fracs, is_sealed)
     # Constants
     c_floor_area = -0.002078
     c_height = 0.06375
-    # Multiplier summarized from Manual J 5A & 5B tables, average of all (values at certain leakiness description / average leakiness)
-    leakage_multiplier_map = { HPXML::LeakinessVeryTight => 0.355,
-                               HPXML::LeakinessTight => 0.686,
-                               HPXML::LeakinessAverage => 1.0,
-                               HPXML::LeakinessLeaky => 1.549,
-                               HPXML::LeakinessVeryLeaky => 2.085 }
-    leakage_multiplier = leakiness_description.nil? ? 1.0 : leakage_multiplier_map[leakiness_description]
     c_sealed = is_sealed ? -0.288 : 0.0
 
     # Vintage
@@ -6048,18 +6138,29 @@ module Defaults
         c_foundation -= 0.036992 * area_fraction
       when HPXML::FoundationTypeBasementConditioned, HPXML::FoundationTypeCrawlspaceUnvented
         c_foundation += 0.108713 * area_fraction
-      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
+      when HPXML::FoundationTypeBasementUnconditioned, HPXML::FoundationTypeCrawlspaceVented, HPXML::FoundationTypeGarage, HPXML::FoundationTypeBellyAndWing, HPXML::FoundationTypeAmbient
         c_foundation += 0.180352 * area_fraction
       else
         fail "Unexpected foundation type: #{foundation_type}"
       end
     end
 
+    # Ducts (weight by fraction)
+    sum_duct_hvac_frac = duct_loc_fracs.empty? ? 0.0 : duct_loc_fracs.values.sum
+    if sum_duct_hvac_frac > 1.0001 # Using 1.0001 to allow small tolerance on sum
+      fail "Unexpected sum of duct fractions: #{sum_duct_hvac_frac}."
+    elsif sum_duct_hvac_frac < 1.0 # i.e., there is at least one ductless system
+      # Add 1.0 - sum_duct_hvac_frac as ducts in conditioned space.
+      # This will ensure ductless systems have same result as ducts in conditioned space.
+      duct_loc_fracs[HPXML::LocationConditionedSpace] = 0.0 if duct_loc_fracs[HPXML::LocationConditionedSpace].nil?
+      duct_loc_fracs[HPXML::LocationConditionedSpace] += 1.0 - sum_duct_hvac_frac
+    end
+
     c_duct = 0.0
     duct_loc_fracs.each do |duct_location, area_fraction|
       if (HPXML::conditioned_locations + HPXML::multifamily_common_space_locations + [HPXML::LocationUnderSlab, HPXML::LocationExteriorWall, HPXML::LocationOutside, HPXML::LocationRoofDeck, HPXML::LocationManufacturedHomeBelly]).include? duct_location
         c_duct -= 0.12381 * area_fraction
-      elsif [HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
+      elsif [HPXML::LocationAtticVented, HPXML::LocationAtticUnvented, HPXML::LocationBasementUnconditioned, HPXML::LocationGarage, HPXML::LocationCrawlspaceUnvented].include? duct_location
         c_duct += 0.07126 * area_fraction
       elsif HPXML::vented_locations.include? duct_location
         c_duct += 0.18072 * area_fraction
@@ -6073,7 +6174,7 @@ module Defaults
 
     # Normalized leakage
     nl = Math.exp(floor_area_m2 * c_floor_area + height_m * c_height +
-                  c_sealed + c_vintage + c_iecc + c_foundation + c_duct) * leakage_multiplier
+                  c_sealed + c_vintage + c_iecc + c_foundation + c_duct)
 
     # Specific Leakage Area
     sla = nl / (1000.0 * ncfl_ag**0.3)
@@ -6091,13 +6192,14 @@ module Defaults
   # effects (i.e., interior/exterior air films, adjustments for presence of round ducts, and adjustments
   # when buried in loose-fill attic insulation)
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.2.5
+  #
   # @param r_nominal [Double] Duct nominal insulation R-value (hr-ft2-F/Btu)
   # @param side [String] Whether the duct is on the supply or return side (HPXML::DuctTypeXXX)
   # @param buried_level [String] How deeply the duct is buried in loose-fill insulation (HPXML::DuctBuriedInsulationXXX)
   # @param f_rect [Double] The fraction of duct length that is rectangular (not round)
   # @return [Double] Duct effective R-value (hr-ft2-F/Btu)
   def self.get_duct_effective_r_value(r_nominal, side, buried_level, f_rect)
-    # This methodology has been proposed for ANSI/RESNET/ICC 301-2025.
     if buried_level == HPXML::DuctBuriedInsulationNone
       if r_nominal <= 0
         # Uninsulated ducts are set to R-1.7 based on ASHRAE HOF and the above paper.
@@ -6151,11 +6253,12 @@ module Defaults
 
   # Gets the default location for a water heater based on the IECC climate zone (if available).
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Reference Home
+  #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param iecc_zone [String] IECC climate zone
   # @return [String] Water heater location (HPXML::LocationXXX)
   def self.get_water_heater_location(hpxml_bldg, iecc_zone)
-    # ANSI/RESNET/ICC 301-2022C
     case iecc_zone
     when '1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C'
       location_hierarchy = [HPXML::LocationGarage,
@@ -6201,9 +6304,9 @@ module Defaults
   def self.get_water_heater_performance_adjustment(water_heating_system)
     return unless water_heating_system.water_heater_type == HPXML::WaterHeaterTypeTankless
     if not water_heating_system.energy_factor.nil?
-      return 0.92 # Applies to EF, ANSI/RESNET/ICC 301-2022
+      return 0.92 # Applies to EF, ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s
     elsif not water_heating_system.uniform_energy_factor.nil?
-      return 0.94 # Applies to UEF, ANSI/RESNET/ICC 301-2022
+      return 0.94 # Applies to UEF, ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s
     end
   end
 
@@ -6607,7 +6710,7 @@ module Defaults
 
   # Gets the default fan power for a ceiling fan.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @return [Double] Fan power (W)
   def self.get_ceiling_fan_power()
@@ -6616,7 +6719,7 @@ module Defaults
 
   # Gets the default number of ceiling fans.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @param nbeds [Integer] Number of bedrooms in the dwelling unit
   # @return [Integer] Number of ceiling fans
@@ -6741,7 +6844,8 @@ module Defaults
         else
           aux_in = 0.0 # ANSI/RESNET/ICC 301-2019 Section 4.4.7.2
         end
-        # ANSI/RESNET/ICC 301-2019 Equation 4.4-5
+
+        # ANSI/RESNET/ICC 301-2025 Equation 4-66
         return (((sp_kw / n_dweq) + aux_in) * 2080.0).round(2) # kWh/yr
       elsif distribution_type == HPXML::HVACDistributionTypeHydronic
         # kWh/yr, per ANSI/RESNET/ICC 301-2019 Table 4.5.2(5)
@@ -6757,7 +6861,7 @@ module Defaults
       end
 
     else # In-unit boilers
-
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.7
       if [HPXML::FuelTypeNaturalGas,
           HPXML::FuelTypePropane,
           HPXML::FuelTypeElectricity,
@@ -6807,10 +6911,12 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<String, String>] 24 hourly comma-separated weekday and weekend setpoints
   def self.get_heating_setpoint(control_type, eri_version)
+    # ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Thermostat
     htg_wd_setpoints = '68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68'
     htg_we_setpoints = '68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68'
     if control_type == HPXML::HVACControlTypeProgrammable
       if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022')
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.1
         htg_wd_setpoints = '66, 66, 66, 66, 66, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 66'
         htg_we_setpoints = '66, 66, 66, 66, 66, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 66'
       else
@@ -6831,10 +6937,12 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<String, String>] 24 hourly comma-separated weekday and weekend setpoints
   def self.get_cooling_setpoint(control_type, eri_version)
+    # ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Thermostat
     clg_wd_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78'
     clg_we_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78'
     if control_type == HPXML::HVACControlTypeProgrammable
       if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022')
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.1
         clg_wd_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 80, 80, 80, 80, 80, 79, 78, 78, 78, 78, 78, 78, 78, 78, 78'
         clg_we_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 80, 80, 80, 80, 80, 79, 78, 78, 78, 78, 78, 78, 78, 78, 78'
       else
@@ -6849,7 +6957,7 @@ module Defaults
 
   # Gets the monthly ceiling fan operation schedule.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @param weather [WeatherFile] Weather object containing EPW information
   # @return [Array<Integer>] monthly array of 1s and 0s
@@ -6899,7 +7007,7 @@ module Defaults
         if component.heat_pump_fuel == HPXML::FuelTypeElectricity
           voltages << HPXML::ElectricPanelVoltage240
         end
-      elsif component.is_a?(HPXML::PVSystem)
+      elsif component.is_a?(HPXML::PVSystem) || component.is_a?(HPXML::Battery)
         voltages << HPXML::ElectricPanelVoltage240
       elsif component.is_a?(HPXML::WaterHeatingSystem)
         if component.fuel_type == HPXML::FuelTypeElectricity
@@ -6954,6 +7062,14 @@ module Defaults
   #
   # @return [Hash] { load_name => { voltage => power_rating, ... }, ... }
   def self.get_panels_csv_data()
+    @panels_csv_data_cache ||= read_panels_csv_data()
+    return Marshal.load(Marshal.dump(@panels_csv_data_cache)) # copy so callers can't modify the cache
+  end
+
+  # Reads the CSV (called once; see get_panels_csv_data).
+  #
+  # @return [Hash] Parsed data
+  def self.read_panels_csv_data()
     default_panels_csv = File.join(File.dirname(__FILE__), 'data', 'default_panels.csv')
     if not File.exist?(default_panels_csv)
       fail 'Could not find default_panels.csv'
@@ -7560,9 +7676,10 @@ module Defaults
 
   # Gets the default values associated with occupant internal gains.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.7
+  #
   # @return [Array<Double, Double, Double>] Heat gain (Btu/person/day), sensible/latent fractions
   def self.get_occupancy_values()
-    # ANSI/RESNET/ICC 301 - Table 4.2.2(3). Internal Gains for Reference Homes
     sens_gains = 3716.0 # Btu/person/day
     lat_gains = 2884.0 # Btu/person/day
     tot_gains = sens_gains + lat_gains # Btu/person/day
@@ -7583,7 +7700,7 @@ module Defaults
       # Operational calculation w/ zero occupants, zero out energy use
       annual_kwh = 0.0
     elsif n_occ.nil? # Asset calculation
-      # ANSI/RESNET/ICC 301
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1
       annual_kwh = 0.91 * cfa
     else # Operational calculation
       # RECS 2020
@@ -7615,7 +7732,7 @@ module Defaults
       # Operational calculation w/ zero occupants, zero out energy use
       annual_kwh = 0.0
     elsif n_occ.nil? # Asset calculation
-      # ANSI/RESNET/ICC 301
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1
       annual_kwh = 413.0 + 69.0 * nbeds
     else # Operational calculation
       # RECS 2020
@@ -7853,7 +7970,7 @@ module Defaults
 
     nbeds_eq = get_equivalent_nbeds(nbeds, n_occ, unit_type)
 
-    # ANSI/RESNET/ICC 301 - Table 4.2.2(3). Internal Gains for Reference Homes
+    # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.7
     sens_gains = (-1227.0 - 409.0 * nbeds_eq) * general_water_use_usage_multiplier # Btu/day
     lat_gains = (1245.0 + 415.0 * nbeds_eq) * general_water_use_usage_multiplier # Btu/day
     return sens_gains * 365.0, lat_gains * 365.0
@@ -7923,9 +8040,16 @@ module Defaults
   # Sets the degradation coefficient and Part Load Factor (PLF) curve for the HVAC system.
   #
   # @param hvac_system [HPXML::HeatingSystem or HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
+  # @param is_standard_ghp_model [Boolean] Whether the ground-to-air heat pump model type is "standard"
   # @return [nil]
-  def self.set_hvac_degradation_coefficient(hvac_system)
+  def self.set_hvac_degradation_coefficient(hvac_system, is_standard_ghp_model = false)
     hvac_ap = hvac_system.additional_properties
+
+    # When modeling a 2-stage or variable-speed ground-to-air heat pump using the "standard"
+    # model (which uses E+'s single speed coil), we adjust the curve so that cycling losses are
+    # zero above certain PLR values. For all other HVAC system types or if using the
+    # "experimental" ground-to-air heat pump model, no adjustment is made.
+    speed_model_adjustment_factor = 1.0
 
     # Degradation coefficient
     if HVAC.is_room_dx_hvac_system(hvac_system)
@@ -7933,15 +8057,21 @@ module Defaults
     else
       # Per RESNET HERS Addendum 82
       case hvac_system.compressor_type
-      when HPXML::HVACCompressorTypeSingleStage, HPXML::HVACCompressorTypeTwoStage
+      when HPXML::HVACCompressorTypeSingleStage
         hvac_ap.c_d = 0.08
+      when HPXML::HVACCompressorTypeTwoStage
+        hvac_ap.c_d = 0.08
+        # reaching first speed at 50%
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.5 : 1.0
       when HPXML::HVACCompressorTypeVariableSpeed
         hvac_ap.c_d = 0.40
+        # reaching first speed at 30%
+        speed_model_adjustment_factor = is_standard_ghp_model ? 0.3 : 1.0
       end
     end
 
     # PLF curve (linear part load model)
-    hvac_ap.plf_fplr_spec = [(1.0 - hvac_ap.c_d), hvac_ap.c_d, 0.0]
+    hvac_ap.plf_fplr_spec = [(1.0 - hvac_ap.c_d), hvac_ap.c_d / speed_model_adjustment_factor, 0.0]
   end
 
   # Sets the ground-to-air heat pump gross rated heating/cooling cops based on COP ratios from spec sheets.
@@ -7952,24 +8082,11 @@ module Defaults
   # @return [nil]
   def self.set_ground_to_air_heat_pump_cops(heat_pump, cop_ratios, mode)
     hp_ap = heat_pump.additional_properties
-    # Fan/pump adjustments calculations
-    # Fan power to overcome the static pressure adjustment
-    rated_fan_watts_per_cfm = 0.5 * heat_pump.fan_watts_per_cfm # Calculate rated fan power by assuming the power to overcome the ductwork is approximately 50% of the total fan power (ANSI/RESNET/ICC 301 says 0.2 W/cfm is the fan power associated with ductwork, but we don't know if that was a PSC or BPM fan)
-    power_f = rated_fan_watts_per_cfm * HVAC::RatedCFMPerTonDX / UnitConversions.convert(1.0, 'ton', 'Btu/hr') # W per Btu/hr of capacity
-    rated_pump_watts_per_ton = 30.0 # ANSI/RESNET/ICC 301, estimated pump power required to overcome the internal resistance of the ground-water heat exchanger under AHRI test conditions for a closed loop system
-    power_p = rated_pump_watts_per_ton / UnitConversions.convert(1.0, 'ton', 'Btu/hr') # result is in W per Btu/hr of capacity
+    _, gross_cop = HVAC.convert_ground_source_net_to_gross_capacity_cop(heat_pump, mode)
     if mode == :clg
-      eir_rated = UnitConversions.convert(((1 - UnitConversions.convert(power_f, 'Wh', 'Btu')) / heat_pump.cooling_efficiency_eer - power_f - power_p), 'Wh', 'Btu')
-      hp_ap.cool_rated_cops = []
-      for i in 0..(cop_ratios.size - 1)
-        hp_ap.cool_rated_cops << 1.0 / eir_rated * cop_ratios[i]
-      end
+      hp_ap.cool_rated_cops = cop_ratios.map { |ratio| gross_cop * ratio }
     elsif mode == :htg
-      eir_rated = (1 + UnitConversions.convert(power_f, 'Wh', 'Btu')) / heat_pump.heating_efficiency_cop - UnitConversions.convert(power_f + power_p, 'Wh', 'Btu')
-      hp_ap.heat_rated_cops = []
-      for i in 0..(cop_ratios.size - 1)
-        hp_ap.heat_rated_cops << 1.0 / eir_rated * cop_ratios[i]
-      end
+      hp_ap.heat_rated_cops = cop_ratios.map { |ratio| gross_cop * ratio }
     end
   end
 
@@ -8002,7 +8119,7 @@ module Defaults
 
     clg_ap = cooling_system.additional_properties
 
-    # Refrigerant charge fault coefficients per ANSI/RESNET 301-2022 Tables 4.2.2.4(1) and 4.2.2.4(5)
+    # Refrigerant charge fault coefficients per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(1) and 402.2.4.2.2(1)
     if cooling_system.charge_defect_ratio.to_f <= 0
       clg_ap.cool_qgr_values = [-9.46E-01, 4.93E-02, -1.18E-03, -1.15E+00]
       clg_ap.cool_p_values = [-3.13E-01, 1.15E-02, 2.66E-03, -1.16E-01]
@@ -8012,7 +8129,8 @@ module Defaults
     end
     clg_ap.cool_ff_chg_values = [26.67, 35.0]
 
-    # Coefficients for HVAC installation quality per RESNET HERS Addendum 82
+    # Coefficients for HVAC installation quality per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(3) and 402.2.4.2.2(3)
+    # Note that HERS Addendum 82 inconsistently has higher precision, so using those numbers for now.
     clg_ap.cool_cap_fflow_spec_iq = [0.718664047, 0.41797409, -0.136638137]
     clg_ap.cool_eir_fflow_spec_iq = [1.143487507, -0.13943972, -0.004047787]
 
@@ -8026,17 +8144,21 @@ module Defaults
         clg_ap.cool_capacity_ratios = [1.0]
 
         # E+ equation fit coil coefficients generated following approach in Tang's thesis:
-        # See Appendix B of  https://shareok.org/bitstream/handle/11244/10075/Tang_okstate_0664M_1318.pdf?sequence=1&isAllowed=y
-        # Coefficients generated by catalog data: https://files.climatemaster.com/Genesis-GS-Series-Product-Catalog.pdf, p180
+        # See Appendix B of https://openresearch.okstate.edu/server/api/core/bitstreams/75bae825-3f8e-4ad0-b08d-59d33b89eac3/content
+        # Coefficients generated by catalog data: https://www.climatemaster.com/download/18.274be999165850ccd5b5b73/1535543867815/lc377-climatemaster-commercial-tranquility-20-single-stage-ts-series-water-source-heat-pump-submittal-set.pdf
         # Data point taken as rated condition:
-        # EWT: 80F EAT:80/67F, AFR: 1200cfm, WFR: 4.5gpm
+        # ISO fit reference: 77F EWT, 80.6F DB / 66.2F WB, 1200 cfm, 9.0 gpm.
+        # Note: Product's ANSI/AHRI/ASHRAE ISO Standard 13256 table doesn't specify fluid flow rate;
+        # Took largest GPM because it gave higher COP/EER that's closer to ANSI/AHRI/ASHRAE ISO Standard 13256 rated values)
+        # See the Github Pull Request Descriptions for more details about data processing and curve generation: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2208
 
-        # Cooling Curves
-        clg_ap.cool_cap_curve_spec = [[-5.45013866666657, 7.42301402824225, -1.43760846638838, 0.249103937703341, 0.0378875477019811]]
-        clg_ap.cool_power_curve_spec = [[-4.21572180554818, 0.322682268675807, 4.56870615863483, 0.154605773589744, -0.167531037948482]]
-        clg_ap.cool_sh_curve_spec = [[0.56143829895505, 18.7079597251858, -19.1482655264078, -0.138154731772664, 0.4823357726442, -0.00164644360129174]]
+        clg_ap.cool_cap_curve_spec = [[-5.45673914743616, 7.21707804210836, -1.36290276406064, 0.238445366128931, 0.206922102348096]]
+        clg_ap.cool_power_curve_spec = [[-4.83113078450561, 0.375969164441876, 5.27721078991026, 0.180662914943918, -0.294225008430316]]
+        # Sensible fit uses the RESNET HERS SHR of 0.708 to define sensible capacity at rated condition.
+        clg_ap.cool_sh_curve_spec = [[1.01968124256748, 20.2826934383797, -21.33380993447, -0.0785466222458431, 0.44614776858809, 0.128346557441794]]
 
         cool_cop_ratios = [1.0]
+        set_hvac_degradation_coefficient(cooling_system, true)
 
       when HPXML::GroundToAirHeatPumpModelTypeExperimental
         case cooling_system.compressor_type
@@ -8102,6 +8224,7 @@ module Defaults
           # Catalog data from WaterFurnace 7 Series 700A11: https://www.waterfurnace.com/literature/7series/SDW7-0018W.pdf
           cool_cop_ratios = [1.059467645, 1.0]
         end
+        set_hvac_degradation_coefficient(cooling_system)
       end
 
       set_ground_to_air_heat_pump_cops(cooling_system, cool_cop_ratios, :clg)
@@ -8215,7 +8338,7 @@ module Defaults
 
     htg_ap = heating_system.additional_properties
 
-    # Refrigerant charge fault coefficients per ANSI/RESNET 301-2022 Tables 4.2.2.4(2) and 4.2.2.4(6)
+    # Refrigerant charge fault coefficients per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(2) and 402.2.4.2.2(2)
     # Note: We added a zero term to make cooling and heating calculations consistent
     if heating_system.charge_defect_ratio.to_f <= 0
       htg_ap.heat_qgr_values = [-3.39E-02, 0.0, 2.03E-02, -2.62E+00]
@@ -8226,7 +8349,8 @@ module Defaults
     end
     htg_ap.heat_ff_chg_values = [0.0, 8.33] # Add a zero term to combine cooling and heating calculation
 
-    # Coefficients for HVAC installation quality per RESNET HERS Addendum 82
+    # Coefficients for HVAC installation quality per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(4) and 402.2.4.2.2(4)
+    # Note that HERS Addendum 82 inconsistently has higher precision, so using those numbers for now.
     htg_ap.heat_cap_fflow_spec_iq = [0.694045465, 0.474207981, -0.168253446]
     htg_ap.heat_eir_fflow_spec_iq = [2.185418751, -1.942827919, 0.757409168]
 
@@ -8238,15 +8362,17 @@ module Defaults
       when HPXML::GroundToAirHeatPumpModelTypeStandard
         htg_ap.heat_capacity_ratios = [1.0]
         # E+ equation fit coil coefficients following approach from Tang's thesis:
-        # See Appendix B Figure B.3 of  https://shareok.org/bitstream/handle/11244/10075/Tang_okstate_0664M_1318.pdf?sequence=1&isAllowed=y
+        # See Appendix B Figure B.3 of https://openresearch.okstate.edu/server/api/core/bitstreams/75bae825-3f8e-4ad0-b08d-59d33b89eac3/content
         # Coefficients generated by catalog data: https://www.climatemaster.com/download/18.274be999165850ccd5b5b73/1535543867815/lc377-climatemaster-commercial-tranquility-20-single-stage-ts-series-water-source-heat-pump-submittal-set.pdf
         # Data point taken as rated condition:
-        # EWT: 60F EAT: 70F AFR: 1200 cfm, WFR: 4.5 gpm
+        # ISO fit reference: 32F EWT, 68F DB, 1200 cfm, 9.0 gpm.
+        # See the Github Pull Request Descriptions for more details about data processing and curve generation: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/2208
 
         # Heating Curves
-        htg_ap.heat_cap_curve_spec = [[-3.75031847962047, -2.18062040443483, 6.8363364819032, 0.188376814356582, 0.0869274802923634]]
-        htg_ap.heat_power_curve_spec = [[-8.4754723813072, 8.10952801956388, 1.38771494628738, -0.33766445915032, 0.0223085217874051]]
+        htg_ap.heat_cap_curve_spec = [[-5.34794058220367, -1.24202323429504, 7.55105898329455, 0.175627787447995, 0.173822064918784]]
+        htg_ap.heat_power_curve_spec = [[-5.74659301508528, 5.26098659767379, 1.64449089397701, -0.298121860837914, 0.0115137147086723]]
         heat_cop_ratios = [1.0]
+        set_hvac_degradation_coefficient(heating_system, true)
       when HPXML::GroundToAirHeatPumpModelTypeExperimental
         case heating_system.compressor_type
         when HPXML::HVACCompressorTypeSingleStage
@@ -8309,6 +8435,7 @@ module Defaults
           # Catalog data from WaterFurnace 7 Series 700A11: https://www.waterfurnace.com/literature/7series/SDW7-0018W.pdf
           heat_cop_ratios = [1.15012987, 1.0]
         end
+        set_hvac_degradation_coefficient(heating_system)
       end
 
       set_ground_to_air_heat_pump_cops(heating_system, heat_cop_ratios, :htg)

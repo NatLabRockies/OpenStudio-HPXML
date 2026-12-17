@@ -558,6 +558,33 @@ module HVAC
     return air_loop
   end
 
+  # Converts net ISO capacity (Btu/hr) and efficiency to gross coil capacity and COP.
+  # Capacity may be nil during sizing, when the gross COP is still needed.
+  #
+  # @param heat_pump [HPXML::HeatPump] The heat pump of interest
+  # @param mode [Symbol] Heating (:htg) or cooling (:clg)
+  # @param net_capacity [Double] Net capacity (Btu/hr), if available
+  # @return [Double, Double] Gross capacity (Btu/hr), if available, and gross COP (W/W)
+  def self.convert_ground_source_net_to_gross_capacity_cop(heat_pump, mode, net_capacity = nil)
+    # The rating fan allowance excludes the assumed 50% of fan power used for ductwork.
+    power_f = 0.5 * heat_pump.fan_watts_per_cfm * RatedCFMPerTonDX / UnitConversions.convert(1.0, 'ton', 'Btu/hr')
+    power_p = 30.0 / UnitConversions.convert(1.0, 'ton', 'Btu/hr') # ANSI/RESNET/ICC 301 rating pump power, W per Btu/hr of gross capacity.
+    fan_fraction = UnitConversions.convert(power_f, 'Wh', 'Btu')
+    case mode
+    when :clg
+      fail 'Ground-source rating fan heat must be less than gross cooling capacity.' if fan_fraction >= 1.0
+
+      gross_capacity = net_capacity / (1.0 - fan_fraction) unless net_capacity.nil?
+      eir = UnitConversions.convert(((1.0 - fan_fraction) / heat_pump.cooling_efficiency_eer - power_f - power_p), 'Wh', 'Btu')
+    when :htg
+      gross_capacity = net_capacity / (1.0 + fan_fraction) unless net_capacity.nil?
+      eir = (1.0 + fan_fraction) / heat_pump.heating_efficiency_cop - UnitConversions.convert(power_f + power_p, 'Wh', 'Btu')
+    else
+      fail "Unexpected ground-source heat pump mode: #{mode}."
+    end
+    return gross_capacity, 1.0 / eir
+  end
+
   # Adds the HPXML ground-source heat pump system to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
@@ -600,6 +627,15 @@ module HVAC
     geothermal_loop.loop_flow *= unit_multiplier
     geothermal_loop.num_bore_holes *= unit_multiplier
 
+    # Water flow for this heat pump's coils. When several heat pumps share the geothermal
+    # loop, each gets a share of the loop flow in proportion to its capacity.
+    hp_loop_flow = geothermal_loop.loop_flow
+    if geothermal_loop.heat_pumps.size > 1
+      total_capacity = geothermal_loop.heat_pumps.map { |hp| [hp.heating_capacity, hp.cooling_capacity].max }.sum
+      hp_loop_flow *= [heat_pump.heating_capacity, heat_pump.cooling_capacity].max / total_capacity
+    end
+    hp_loop_vfr = UnitConversions.convert(hp_loop_flow, 'gal/min', 'm^3/s')
+
     if [HPXML::GroundToAirHeatPumpModelTypeStandard].include? hpxml_header.ground_to_air_heat_pump_model_type
       # Cooling Coil
       clg_total_cap_curve = Model.add_curve_quad_linear(
@@ -617,19 +653,27 @@ module HVAC
         name: "#{obj_name} clg power curve",
         coeff: hp_ap.cool_power_curve_spec[0]
       )
+      plf_fplr_curve = Model.add_curve_quadratic(
+        model,
+        name: 'Cool-PLF-fPLR',
+        coeff: hp_ap.plf_fplr_spec,
+        min_x: 0, max_x: 1, min_y: 0.7, max_y: 1
+      )
       clg_coil = OpenStudio::Model::CoilCoolingWaterToAirHeatPumpEquationFit.new(model, clg_total_cap_curve, clg_sens_cap_curve, clg_power_curve)
       clg_coil.setName(obj_name + ' clg coil')
+      clg_coil.setPartLoadFractionCorrelationCurve(plf_fplr_curve)
       clg_coil.setRatedCoolingCoefficientofPerformance(hp_ap.cool_rated_cops[0])
       clg_coil.setNominalTimeforCondensateRemovaltoBegin(1000)
       clg_coil.setRatioofInitialMoistureEvaporationRateandSteadyStateLatentCapacity(1.5)
       clg_coil.setRatedAirFlowRate(clg_air_flow_rated)
-      clg_coil.setRatedWaterFlowRate(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s'))
-      clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(80, 'F', 'C'))
+      clg_coil.setRatedWaterFlowRate(hp_loop_vfr)
+      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
+      # clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(77, 'F', 'C'))
       clg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(80, 'F', 'C'))
       clg_coil.setRatedEnteringAirWetBulbTemperature(UnitConversions.convert(67, 'F', 'C'))
-      # TODO: Add net to gross conversion after RESNET PR: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1879
-      clg_coil.setRatedTotalCoolingCapacity(UnitConversions.convert(heat_pump.cooling_capacity, 'Btu/hr', 'W'))
-      clg_coil.setRatedSensibleCoolingCapacity(UnitConversions.convert(heat_pump.cooling_capacity * hp_ap.cool_rated_shr_gross, 'Btu/hr', 'W'))
+      clg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :clg, heat_pump.cooling_capacity)
+      clg_coil.setRatedTotalCoolingCapacity(UnitConversions.convert(clg_gross_capacity, 'Btu/hr', 'W'))
+      clg_coil.setRatedSensibleCoolingCapacity(UnitConversions.convert(clg_gross_capacity * hp_ap.cool_rated_shr_gross, 'Btu/hr', 'W'))
       # Heating Coil
       htg_cap_curve = Model.add_curve_quad_linear(
         model,
@@ -641,15 +685,23 @@ module HVAC
         name: "#{obj_name} htg power curve",
         coeff: hp_ap.heat_power_curve_spec[0]
       )
+      plf_fplr_curve = Model.add_curve_quadratic(
+        model,
+        name: 'Heat-PLF-fPLR',
+        coeff: hp_ap.plf_fplr_spec,
+        min_x: 0, max_x: 1, min_y: 0.7, max_y: 1
+      )
       htg_coil = OpenStudio::Model::CoilHeatingWaterToAirHeatPumpEquationFit.new(model, htg_cap_curve, htg_power_curve)
       htg_coil.setName(obj_name + ' htg coil')
+      htg_coil.setPartLoadFractionCorrelationCurve(plf_fplr_curve)
       htg_coil.setRatedHeatingCoefficientofPerformance(hp_ap.heat_rated_cops[0])
       htg_coil.setRatedAirFlowRate(htg_air_flow_rated)
-      htg_coil.setRatedWaterFlowRate(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s'))
-      htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(60, 'F', 'C'))
+      htg_coil.setRatedWaterFlowRate(hp_loop_vfr)
+      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
+      # htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(32, 'F', 'C'))
       htg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(70, 'F', 'C'))
-      # TODO: Add net to gross conversion after RESNET PR: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1879
-      htg_coil.setRatedHeatingCapacity(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W'))
+      htg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :htg, heat_pump.heating_capacity)
+      htg_coil.setRatedHeatingCapacity(UnitConversions.convert(htg_gross_capacity, 'Btu/hr', 'W'))
     elsif [HPXML::GroundToAirHeatPumpModelTypeExperimental].include? hpxml_header.ground_to_air_heat_pump_model_type
       num_speeds = hp_ap.cool_capacity_ratios.size
       if heat_pump.compressor_type == HPXML::HVACCompressorTypeVariableSpeed
@@ -674,7 +726,7 @@ module HVAC
       clg_coil.setInitialMoistureEvaporationRateDividedbySteadyStateACLatentCapacity(1.5)
       clg_coil.setNominalSpeedLevel(num_speeds)
       clg_coil.setRatedAirFlowRateAtSelectedNominalSpeedLevel(clg_air_flow_rated)
-      clg_coil.setRatedWaterFlowRateAtSelectedNominalSpeedLevel(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s'))
+      clg_coil.setRatedWaterFlowRateAtSelectedNominalSpeedLevel(hp_loop_vfr)
       # TODO: Add net to gross conversion after RESNET PR: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1879
       clg_coil.setGrossRatedTotalCoolingCapacityAtSelectedNominalSpeedLevel(UnitConversions.convert(heat_pump.cooling_capacity, 'Btu/hr', 'W'))
       for i in 0..(num_speeds - 1)
@@ -726,7 +778,7 @@ module HVAC
         speed.setReferenceUnitGrossRatedSensibleHeatRatio(hp_ap.cool_rated_shr_gross)
         speed.setReferenceUnitGrossRatedCoolingCOP(hp_ap.cool_rated_cops[i])
         speed.setReferenceUnitRatedAirFlowRate(UnitConversions.convert(UnitConversions.convert(heat_pump.cooling_capacity, 'Btu/hr', 'ton') * hp_ap.cool_capacity_ratios[i] * hp_ap.cool_rated_cfm_per_ton, 'cfm', 'm^3/s'))
-        speed.setReferenceUnitRatedWaterFlowRate(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s') * hp_ap.cool_capacity_ratios[i])
+        speed.setReferenceUnitRatedWaterFlowRate(hp_loop_vfr * hp_ap.cool_capacity_ratios[i])
         speed.setReferenceUnitWasteHeatFractionofInputPowerAtRatedConditions(0.0)
         clg_coil.addSpeed(speed)
       end
@@ -750,7 +802,7 @@ module HVAC
       htg_coil.setName(obj_name + ' htg coil')
       htg_coil.setNominalSpeedLevel(num_speeds)
       htg_coil.setRatedAirFlowRateAtSelectedNominalSpeedLevel(htg_air_flow_rated)
-      htg_coil.setRatedWaterFlowRateAtSelectedNominalSpeedLevel(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s'))
+      htg_coil.setRatedWaterFlowRateAtSelectedNominalSpeedLevel(hp_loop_vfr)
       # TODO: Add net to gross conversion after RESNET PR: https://github.com/NatLabRockies/OpenStudio-HPXML/pull/1879
       htg_coil.setRatedHeatingCapacityAtSelectedNominalSpeedLevel(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W'))
       for i in 0..(num_speeds - 1)
@@ -801,7 +853,7 @@ module HVAC
         speed.setReferenceUnitGrossRatedHeatingCapacity(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W') * hp_ap.heat_capacity_ratios[i])
         speed.setReferenceUnitGrossRatedHeatingCOP(hp_ap.heat_rated_cops[i])
         speed.setReferenceUnitRatedAirFlow(UnitConversions.convert(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'ton') * hp_ap.heat_capacity_ratios[i] * hp_ap.heat_rated_cfm_per_ton, 'cfm', 'm^3/s'))
-        speed.setReferenceUnitRatedWaterFlowRate(UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s') * hp_ap.heat_capacity_ratios[i])
+        speed.setReferenceUnitRatedWaterFlowRate(hp_loop_vfr * hp_ap.heat_capacity_ratios[i])
         speed.setReferenceUnitWasteHeatFractionofInputPowerAtRatedConditions(0.0)
         htg_coil.addSpeed(speed)
       end
@@ -910,7 +962,7 @@ module HVAC
         glycol_concentration: (gl_ap.frac_glycol * 100).to_i,
         min_temp: UnitConversions.convert(gl_ap.design_hw, 'F', 'C'),
         max_temp: 48.88889,
-        max_flow_rate: UnitConversions.convert(geothermal_loop.loop_flow, 'gal/min', 'm^3/s')
+        max_flow_rate: ground_heat_exch_vert.designFlowRate.get
       )
       plant_loop.additionalProperties.setFeature('HPXML_ID', geothermal_loop.id)
       plant_loop.addSupplyBranchForComponent(ground_heat_exch_vert)
@@ -958,7 +1010,7 @@ module HVAC
       add_fan_pump_disaggregation_ems_program(model, pump, htg_coil, clg_coil, htg_supp_coil, heat_pump)
       add_pump_power_ems_program(model, pump, air_loop_unitary, heat_pump)
       if (heat_pump.compressor_type == HPXML::HVACCompressorTypeVariableSpeed) && (hpxml_header.ground_to_air_heat_pump_model_type == HPXML::GroundToAirHeatPumpModelTypeExperimental)
-        add_ghp_pump_mass_flow_rate_ems_program(model, pump, control_zone, htg_coil, clg_coil)
+        add_ghp_pump_mass_flow_rate_ems_program(model, pump, control_zone, htg_coil, clg_coil, ground_heat_exch_vert.designFlowRate.get)
       end
 
       # Pipes
@@ -1377,7 +1429,7 @@ module HVAC
                                    hvac_unavailable_periods, hvac_remaining_load_fracs)
     conditioned_zone = spaces[HPXML::LocationConditionedSpace].thermalZone.get
 
-    if hpxml_header.apply_ashrae140_assumptions && (hpxml_bldg.total_fraction_heat_load_served + hpxml_bldg.total_fraction_heat_load_served == 0.0)
+    if hpxml_header.apply_ashrae140_assumptions && (hpxml_bldg.total_fraction_heat_load_served + hpxml_bldg.total_fraction_cool_load_served == 0.0)
       cooling_load_frac = 1.0
       heating_load_frac = 1.0
       if hpxml_header.apply_ashrae140_assumptions
@@ -1802,8 +1854,14 @@ module HVAC
 
     # Apply thermostat offset due to onoff control
     sign = (mode == :htg ? -1 : 1)
-    wd_setpoints = wd_setpoints.map { |i| i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } }
-    we_setpoints = we_setpoints.map { |i| i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } }
+    # Most days have identical setpoints, so only convert each unique day once
+    converted_days = {}
+    [wd_setpoints, we_setpoints].each do |setpoints|
+      setpoints.map! do |i|
+        converted_days[i] = i.map { |j| UnitConversions.convert(j + sign * offset_db / 2.0, 'F', 'C') } if converted_days[i].nil?
+        converted_days[i].dup
+      end
+    end
 
     return wd_setpoints, we_setpoints
   end
@@ -2018,7 +2076,7 @@ module HVAC
       pump_program.addLine('EndIf')
       # sum up to get the actual flow rate
       for i in 1..clg_coil.speeds.size
-        pump_program.addLine("Set clg_flow_rate = clg_flow_rate + cooling_fraction_time_#{i} * heating_pump_vfr_#{i}")
+        pump_program.addLine("Set clg_flow_rate = clg_flow_rate + cooling_fraction_time_#{i} * cooling_pump_vfr_#{i}")
       end
       pump_program.addLine('Set cooling_plr = clg_flow_rate / cooling_pump_vfr_max')
       pump_program.addLine('Set hvac_plr = @Max cooling_plr heating_plr')
@@ -2047,8 +2105,14 @@ module HVAC
   # @param control_zone [OpenStudio::Model::ThermalZone] Conditioned space thermal zone
   # @param htg_coil [OpenStudio::Model::CoilHeatingWaterToAirHeatPumpXXXEquationFit] Heating coil model object
   # @param clg_coil [OpenStudio::Model::CoilCoolingWaterToAirHeatPumpXXXEquationFit] Cooling coil model object
+  # @param loop_vfr [Double] Geothermal loop design flow rate (m^3/s)
   # @return [nil]
-  def self.add_ghp_pump_mass_flow_rate_ems_program(model, pump, control_zone, htg_coil, clg_coil)
+  def self.add_ghp_pump_mass_flow_rate_ems_program(model, pump, control_zone, htg_coil, clg_coil, loop_vfr)
+    # The pump serves the whole loop (which may be shared across GSHPs), while
+    # each coil's rated flow is its heat pump's share.
+    htg_flow_scale = loop_vfr / htg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel.get
+    clg_flow_scale = loop_vfr / clg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel.get
+
     # Sensors
     htg_load_sensor = Model.add_ems_sensor(
       model,
@@ -2080,9 +2144,9 @@ module HVAC
     pump_program.addLine("If #{htg_load_sensor.name} > 0.0 && #{clg_load_sensor.name} > 0.0") # Heating loads
     pump_program.addLine("  Set estimated_plr = (@ABS #{htg_load_sensor.name}) / #{htg_coil.ratedHeatingCapacityAtSelectedNominalSpeedLevel}") # Use nominal capacity for estimation
     pump_program.addLine('  Set estimated_plr = @Max estimated_plr 0.1') # Avoid small water flow rate, which causes E+ failures
-    pump_program.addLine("  Set max_vfr_htg = #{htg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel}")
+    pump_program.addLine("  Set max_vfr_htg = #{htg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel.get * htg_flow_scale}")
     pump_program.addLine('  Set estimated_vfr = estimated_plr * max_vfr_htg')
-    pump_program.addLine("  If estimated_vfr < #{htg_coil.speeds[0].referenceUnitRatedWaterFlowRate}") # Actuate the water flow rate below first stage
+    pump_program.addLine("  If estimated_vfr < #{htg_coil.speeds[0].referenceUnitRatedWaterFlowRate * htg_flow_scale}") # Actuate the water flow rate below first stage
     pump_program.addLine("    Set #{pump_mfr_act.name} = estimated_vfr * 1000.0")
     pump_program.addLine('  Else')
     pump_program.addLine("    Set #{pump_mfr_act.name} = NULL")
@@ -2090,9 +2154,9 @@ module HVAC
     pump_program.addLine("ElseIf #{htg_load_sensor.name} < 0.0 && #{clg_load_sensor.name} < 0.0") # Cooling loads
     pump_program.addLine("  Set estimated_plr = (@ABS #{clg_load_sensor.name}) / #{clg_coil.grossRatedTotalCoolingCapacityAtSelectedNominalSpeedLevel}") # Use nominal capacity for estimation
     pump_program.addLine('  Set estimated_plr = @Max estimated_plr 0.1') # Avoid small water flow rate, which causes E+ failures
-    pump_program.addLine("  Set max_vfr_clg = #{clg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel}")
+    pump_program.addLine("  Set max_vfr_clg = #{clg_coil.ratedWaterFlowRateAtSelectedNominalSpeedLevel.get * clg_flow_scale}")
     pump_program.addLine('  Set estimated_vfr = estimated_plr * max_vfr_clg')
-    pump_program.addLine("  If estimated_vfr < #{clg_coil.speeds[0].referenceUnitRatedWaterFlowRate}") # Actuate the water flow rate below first stage
+    pump_program.addLine("  If estimated_vfr < #{clg_coil.speeds[0].referenceUnitRatedWaterFlowRate * clg_flow_scale}") # Actuate the water flow rate below first stage
     pump_program.addLine("    Set #{pump_mfr_act.name} = estimated_vfr * 1000.0")
     pump_program.addLine('  Else')
     pump_program.addLine("    Set #{pump_mfr_act.name} = NULL")
@@ -4740,39 +4804,20 @@ module HVAC
       ff_chg_values = hvac_ap.heat_ff_chg_values
       suffix = 'htg'
     end
-    fault_program.addLine("Set a1_AF_Qgr_#{suffix} = #{cap_fflow_spec[0]}")
-    fault_program.addLine("Set a2_AF_Qgr_#{suffix} = #{cap_fflow_spec[1]}")
-    fault_program.addLine("Set a3_AF_Qgr_#{suffix} = #{cap_fflow_spec[2]}")
-    fault_program.addLine("Set a1_AF_EIR_#{suffix} = #{eir_fflow_spec[0]}")
-    fault_program.addLine("Set a2_AF_EIR_#{suffix} = #{eir_fflow_spec[1]}")
-    fault_program.addLine("Set a3_AF_EIR_#{suffix} = #{eir_fflow_spec[2]}")
+    # Constant terms are pre-computed here; only the indoor/outdoor temperatures (and, for equation fit
+    # coils, the curve input variables) vary.
+    f_ch = f_chg.round(3)
 
-    # charge fault coefficients
-    fault_program.addLine("Set a1_CH_Qgr_#{suffix} = #{qgr_values[0]}")
-    fault_program.addLine("Set a2_CH_Qgr_#{suffix} = #{qgr_values[1]}")
-    fault_program.addLine("Set a3_CH_Qgr_#{suffix} = #{qgr_values[2]}")
-    fault_program.addLine("Set a4_CH_Qgr_#{suffix} = #{qgr_values[3]}")
-
-    fault_program.addLine("Set a1_CH_P_#{suffix} = #{p_values[0]}")
-    fault_program.addLine("Set a2_CH_P_#{suffix} = #{p_values[1]}")
-    fault_program.addLine("Set a3_CH_P_#{suffix} = #{p_values[2]}")
-    fault_program.addLine("Set a4_CH_P_#{suffix} = #{p_values[3]}")
-
-    fault_program.addLine("Set q0_CH_#{suffix} = a1_CH_Qgr_#{suffix}")
-    fault_program.addLine("Set q1_CH_#{suffix} = a2_CH_Qgr_#{suffix}*#{t_in_sensor.name}")
-    fault_program.addLine("Set q2_CH_#{suffix} = a3_CH_Qgr_#{suffix}*#{t_out_sensor.name}")
-    fault_program.addLine("Set q3_CH_#{suffix} = a4_CH_Qgr_#{suffix}*F_CH")
-    fault_program.addLine("Set Y_CH_Q_#{suffix} = 1 + ((q0_CH_#{suffix}+(q1_CH_#{suffix})+(q2_CH_#{suffix})+(q3_CH_#{suffix}))*F_CH)")
-
-    fault_program.addLine("Set p1_CH_#{suffix} = a1_CH_P_#{suffix}")
-    fault_program.addLine("Set p2_CH_#{suffix} = a2_CH_P_#{suffix}*#{t_in_sensor.name}")
-    fault_program.addLine("Set p3_CH_#{suffix} = a3_CH_P_#{suffix}*#{t_out_sensor.name}")
-    fault_program.addLine("Set p4_CH_#{suffix} = a4_CH_P_#{suffix}*F_CH")
-    fault_program.addLine("Set Y_CH_COP_#{suffix} = Y_CH_Q_#{suffix}/(1 + (p1_CH_#{suffix}+(p2_CH_#{suffix})+(p3_CH_#{suffix})+(p4_CH_#{suffix}))*F_CH)")
+    # Y_CH_Q = 1 + ((a1_CH_Qgr + a2_CH_Qgr*Tin + a3_CH_Qgr*Tout + a4_CH_Qgr*F_CH)*F_CH)
+    fault_program.addLine("Set Y_CH_Q_#{suffix} = #{1.0 + (qgr_values[0] + qgr_values[3] * f_ch) * f_ch} + (#{qgr_values[1] * f_ch}*#{t_in_sensor.name}) + (#{qgr_values[2] * f_ch}*#{t_out_sensor.name})")
+    # Y_CH_COP = Y_CH_Q / (1 + (p1_CH + p2_CH*Tin + p3_CH*Tout + p4_CH*F_CH)*F_CH)
+    fault_program.addLine("Set Y_CH_COP_#{suffix} = Y_CH_Q_#{suffix}/(#{1.0 + (p_values[0] + p_values[3] * f_ch) * f_ch} + (#{p_values[1] * f_ch}*#{t_in_sensor.name}) + (#{p_values[2] * f_ch}*#{t_out_sensor.name}))")
 
     # air flow defect and charge defect combined to modify airflow curve output
     ff_ch = 1.0 / (1.0 + (qgr_values[0] + (qgr_values[1] * ff_chg_values[0]) + (qgr_values[2] * ff_chg_values[1]) + (qgr_values[3] * f_chg)) * f_chg)
-    fault_program.addLine("Set FF_CH = #{ff_ch.round(3)}")
+    ff_ch = ff_ch.round(3)
+    q_af_ch = MathTools.quadratic(ff_ch, cap_fflow_spec)
+    eir_af_ch = MathTools.quadratic(ff_ch, eir_fflow_spec)
 
     for speed in 0..(num_speeds - 1)
       cap_fff_curve = cap_fff_curves[speed]
@@ -4789,21 +4834,18 @@ module HVAC
         comp_type_and_control: EPlus::EMSActuatorCurveResult
       )
 
-      fault_program.addLine("Set FF_AF_#{suffix} = 1.0 + (#{airflow_rated_defect_ratio[speed].round(3)})")
-      fault_program.addLine("Set q_AF_CH_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_CH) + ((a3_AF_Qgr_#{suffix})*FF_CH*FF_CH)")
-      fault_program.addLine("Set eir_AF_CH_#{suffix} = (a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_CH) + ((a3_AF_EIR_#{suffix})*FF_CH*FF_CH)")
-      fault_program.addLine("Set p_CH_Q_#{suffix} = Y_CH_Q_#{suffix}/q_AF_CH_#{suffix}")
-      fault_program.addLine("Set p_CH_COP_#{suffix} = Y_CH_COP_#{suffix}*eir_AF_CH_#{suffix}")
-      fault_program.addLine("Set FF_AF_comb_#{suffix} = FF_CH * FF_AF_#{suffix}")
-      fault_program.addLine("Set p_AF_Q_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_AF_comb_#{suffix}) + ((a3_AF_Qgr_#{suffix})*FF_AF_comb_#{suffix}*FF_AF_comb_#{suffix})")
-      fault_program.addLine("Set p_AF_COP_#{suffix} = 1.0 / ((a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_AF_comb_#{suffix}) + ((a3_AF_EIR_#{suffix})*FF_AF_comb_#{suffix}*FF_AF_comb_#{suffix}))")
-      fault_program.addLine("Set FF_AF_nodef_#{suffix} = FF_AF_#{suffix} / (1 + (#{airflow_defect_ratio.round(3)}))")
-      fault_program.addLine("Set CAP_Cutler_Curve_Pre_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_AF_nodef_#{suffix}) + ((a3_AF_Qgr_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-      fault_program.addLine("Set EIR_Cutler_Curve_Pre_#{suffix} = (a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_AF_nodef_#{suffix}) + ((a3_AF_EIR_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-      fault_program.addLine("Set CAP_Cutler_Curve_After_#{suffix} = p_CH_Q_#{suffix} * p_AF_Q_#{suffix}")
-      fault_program.addLine("Set EIR_Cutler_Curve_After_#{suffix} = (1.0 / (p_CH_COP_#{suffix} * p_AF_COP_#{suffix}))")
-      fault_program.addLine("Set CAP_IQ_adj_#{suffix} = CAP_Cutler_Curve_After_#{suffix} / CAP_Cutler_Curve_Pre_#{suffix}")
-      fault_program.addLine("Set EIR_IQ_adj_#{suffix} = EIR_Cutler_Curve_After_#{suffix} / EIR_Cutler_Curve_Pre_#{suffix}")
+      ff_af = 1.0 + airflow_rated_defect_ratio[speed].round(3)
+      fault_program.addLine("Set FF_AF_#{suffix} = #{ff_af}")
+      ff_af_comb = ff_ch * ff_af
+      p_af_q = MathTools.quadratic(ff_af_comb, cap_fflow_spec)
+      p_af_cop = 1.0 / MathTools.quadratic(ff_af_comb, eir_fflow_spec)
+      ff_af_nodef = ff_af / (1 + airflow_defect_ratio.round(3))
+      cap_cutler_curve_pre = MathTools.quadratic(ff_af_nodef, cap_fflow_spec)
+      eir_cutler_curve_pre = MathTools.quadratic(ff_af_nodef, eir_fflow_spec)
+      # CAP_IQ_adj = (Y_CH_Q / q_AF_CH * p_AF_Q) / CAP_Cutler_Curve_Pre
+      fault_program.addLine("Set CAP_IQ_adj_#{suffix} = #{p_af_q / q_af_ch / cap_cutler_curve_pre} * Y_CH_Q_#{suffix}")
+      # EIR_IQ_adj = (1.0 / (Y_CH_COP * eir_AF_CH * p_AF_COP)) / EIR_Cutler_Curve_Pre
+      fault_program.addLine("Set EIR_IQ_adj_#{suffix} = #{1.0 / (eir_af_ch * p_af_cop * eir_cutler_curve_pre)} / Y_CH_COP_#{suffix}")
       # NOTE: heat pump (cooling) curves don't exhibit expected trends at extreme faults;
       if (not hvac_coil.is_a? OpenStudio::Model::CoilCoolingWaterToAirHeatPumpEquationFit) && (not hvac_coil.is_a? OpenStudio::Model::CoilHeatingWaterToAirHeatPumpEquationFit)
         if (hvac_coil.is_a? OpenStudio::Model::CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit) || (hvac_coil.is_a? OpenStudio::Model::CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit)
@@ -4813,29 +4855,11 @@ module HVAC
           cap_fff_specs_coeff = (mode == :clg) ? hvac_ap.cool_cap_fflow_spec : hvac_ap.heat_cap_fflow_spec
           eir_fff_specs_coeff = (mode == :clg) ? hvac_ap.cool_eir_fflow_spec : hvac_ap.heat_eir_fflow_spec
         end
-        fault_program.addLine("Set CAP_c1_#{suffix} = #{cap_fff_specs_coeff[0]}")
-        fault_program.addLine("Set CAP_c2_#{suffix} = #{cap_fff_specs_coeff[1]}")
-        fault_program.addLine("Set CAP_c3_#{suffix} = #{cap_fff_specs_coeff[2]}")
-        fault_program.addLine("Set EIR_c1_#{suffix} = #{eir_fff_specs_coeff[0]}")
-        fault_program.addLine("Set EIR_c2_#{suffix} = #{eir_fff_specs_coeff[1]}")
-        fault_program.addLine("Set EIR_c3_#{suffix} = #{eir_fff_specs_coeff[2]}")
-        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = (CAP_c1_#{suffix}) + ((CAP_c2_#{suffix})*FF_AF_nodef_#{suffix}) + ((CAP_c3_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-        fault_program.addLine("Set eir_curve_v_pre_#{suffix} = (EIR_c1_#{suffix}) + ((EIR_c2_#{suffix})*FF_AF_nodef_#{suffix}) + ((EIR_c3_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-        fault_program.addLine("Set #{cap_fff_act.name} = cap_curve_v_pre_#{suffix} * CAP_IQ_adj_#{suffix}")
-        fault_program.addLine("Set #{eir_pow_act.name} = eir_curve_v_pre_#{suffix} * EIR_IQ_adj_#{suffix}")
+        fault_program.addLine("Set #{cap_fff_act.name} = #{MathTools.quadratic(ff_af_nodef, cap_fff_specs_coeff)} * CAP_IQ_adj_#{suffix}")
+        fault_program.addLine("Set #{eir_pow_act.name} = #{MathTools.quadratic(ff_af_nodef, eir_fff_specs_coeff)} * EIR_IQ_adj_#{suffix}")
       else
-        fault_program.addLine("Set CAP_c1_#{suffix} = #{cap_fff_curve.coefficient1Constant}")
-        fault_program.addLine("Set CAP_c2_#{suffix} = #{cap_fff_curve.coefficient2w}")
-        fault_program.addLine("Set CAP_c3_#{suffix} = #{cap_fff_curve.coefficient3x}")
-        fault_program.addLine("Set CAP_c4_#{suffix} = #{cap_fff_curve.coefficient4y}")
-        fault_program.addLine("Set CAP_c5_#{suffix} = #{cap_fff_curve.coefficient5z}")
-        fault_program.addLine("Set Pow_c1_#{suffix} = #{eir_pow_fff_curve.coefficient1Constant}")
-        fault_program.addLine("Set Pow_c2_#{suffix} = #{eir_pow_fff_curve.coefficient2w}")
-        fault_program.addLine("Set Pow_c3_#{suffix} = #{eir_pow_fff_curve.coefficient3x}")
-        fault_program.addLine("Set Pow_c4_#{suffix} = #{eir_pow_fff_curve.coefficient4y}")
-        fault_program.addLine("Set Pow_c5_#{suffix} = #{eir_pow_fff_curve.coefficient5z}")
-        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = CAP_c1_#{suffix} + ((CAP_c2_#{suffix})*#{var1_sensor.name}) + (CAP_c3_#{suffix}*#{var2_sensor.name}) + (CAP_c4_#{suffix}*FF_AF_nodef_#{suffix}) + (CAP_c5_#{suffix}*#{var4_sensor.name})")
-        fault_program.addLine("Set pow_curve_v_pre_#{suffix} = Pow_c1_#{suffix} + ((Pow_c2_#{suffix})*#{var1_sensor.name}) + (Pow_c3_#{suffix}*#{var2_sensor.name}) + (Pow_c4_#{suffix}*FF_AF_nodef_#{suffix})+ (Pow_c5_#{suffix}*#{var4_sensor.name})")
+        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = #{cap_fff_curve.coefficient1Constant + cap_fff_curve.coefficient4y * ff_af_nodef} + (#{cap_fff_curve.coefficient2w}*#{var1_sensor.name}) + (#{cap_fff_curve.coefficient3x}*#{var2_sensor.name}) + (#{cap_fff_curve.coefficient5z}*#{var4_sensor.name})")
+        fault_program.addLine("Set pow_curve_v_pre_#{suffix} = #{eir_pow_fff_curve.coefficient1Constant + eir_pow_fff_curve.coefficient4y * ff_af_nodef} + (#{eir_pow_fff_curve.coefficient2w}*#{var1_sensor.name}) + (#{eir_pow_fff_curve.coefficient3x}*#{var2_sensor.name}) + (#{eir_pow_fff_curve.coefficient5z}*#{var4_sensor.name})")
         fault_program.addLine("Set #{cap_fff_act.name} = cap_curve_v_pre_#{suffix} * CAP_IQ_adj_#{suffix}")
         fault_program.addLine("Set #{eir_pow_act.name} = pow_curve_v_pre_#{suffix} * EIR_IQ_adj_#{suffix} * CAP_IQ_adj_#{suffix}") # equationfit power curve modifies power instead of cop/eir, should also multiply capacity adjustment
       end
@@ -5593,7 +5617,7 @@ module HVAC
 
   # Calculates rated SEER (older metric) from rated SEER2 (newer metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # Note that this is a regression based on products on the market, not a conversion.
   #
   # @param hvac_system [HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
@@ -5621,7 +5645,7 @@ module HVAC
 
   # Calculates rated SEER2 (newer metric) from rated SEER (older metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # Note that this is a regression based on products on the market, not a conversion.
   #
   # @param hvac_system [HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
@@ -5649,7 +5673,7 @@ module HVAC
 
   # Calculates rated EER (older metric) from rated EER2 (newer metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # Note that this is a regression based on products on the market, not a conversion.
   #
   # @param hvac_system [HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
@@ -5677,7 +5701,7 @@ module HVAC
 
   # Calculates rated EER2 (newer metric) from rated EER (older metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # Note that this is a regression based on products on the market, not a conversion.
   #
   # @param hvac_system [HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
@@ -5705,7 +5729,7 @@ module HVAC
 
   # Calculates rated HSPF (older metric) from rated HSPF2 (newer metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # This is based on a regression of products, not a translation.
   #
   # @param heat_pump [HPXML::HeatPump] The HPXML Heat Pump of interest
@@ -5728,7 +5752,7 @@ module HVAC
 
   # Calculates rated HSPF2 (newer metric) from rated HSPF (older metric).
   #
-  # Source: ANSI/RESNET/ICC 301 Table 4.4.4.1(1) SEER2/HSPF2 Conversion Factors
+  # Source: ANSI/RESNET/ICC 301-2025 Table 404.1.4.1
   # This is based on a regression of products, not a translation.
   #
   # @param heat_pump [HPXML::HeatPump] The HPXML Heat Pump of interest

@@ -1,5 +1,5 @@
 Option Name	Leakage Units	Leakage to Outside Value	Supply Insulation R-Value [F-ft2-hr/Btu]	Return Insulation R-Value [F-ft2-hr/Btu]	Supply Leakage Fraction [frac]
-None	Percent	0	0	0	
+None					
 "0% Leakage, Uninsulated"	Percent	0	0	0	
 "0% Leakage, R-4"	Percent	0	4	4	
 "0% Leakage, R-6"	Percent	0	6	6	
@@ -63,7 +63,6 @@ None	Percent	0	0	0
 "Detailed Example: 4 CFM25 per 100ft2 (75% Supply), R-4"	CFM25 per 100ft2	4	4	4	0.75
 "Detailed Example: 5 CFM50 per 100ft2 (75% Supply), R-4"	CFM50 per 100ft2	5	4	4	0.75
 "Detailed Example: 400 CFM50 (75% Supply), R-6"	CFM50	400	6	6	0.75
-"HERS DSE Tests: 250 CFM25, R-6"	CFM25	250	6	6	
 					
 # Leakage Units: The units for the duct leakage.					
 # Leakage to Outside Value: The leakage to outside value.					
