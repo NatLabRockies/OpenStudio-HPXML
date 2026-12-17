@@ -17,6 +17,7 @@ __Bugfixes__
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
+- Fixes dryer exhaust airflow normalized by full load hours after, not before, unavailable periods.
 
 ## OpenStudio-HPXML v1.13.0
 
