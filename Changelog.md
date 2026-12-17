@@ -16,6 +16,7 @@ __Bugfixes__
   - Improved modeling of walkout basements and foundation walls with windows/doors.
   - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
   - Fixes foundation height above grade being underestimated when foundation walls with different below-grade depths are collapsed.
+  - Improves the default `UnitHeightAboveGrade` and the vertical positioning of above-grade surfaces (e.g., walkout basements, garages).
 - Combination boilers:
   - Improves indirect and tankless coil water heating accuracy.
   - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.

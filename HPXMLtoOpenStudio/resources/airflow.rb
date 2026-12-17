@@ -2771,7 +2771,7 @@ module Airflow
       infil_program.addLine("Set s_m = #{site_ap.ashrae_terrain_thickness}")
       infil_program.addLine("Set s_s = #{site_ap.ashrae_site_terrain_thickness}")
       infil_program.addLine("Set z_m = #{UnitConversions.convert(site_ap.height, 'ft', 'm')}")
-      infil_program.addLine("Set z_s = #{UnitConversions.convert(infil_values[:height] + [hpxml_bldg.building_construction.unit_height_above_grade, 0].max, 'ft', 'm')}")
+      infil_program.addLine("Set z_s = #{UnitConversions.convert(infil_values[:height] + hpxml_bldg.building_construction.unit_floor_height_above_grade, 'ft', 'm')}")
       infil_program.addLine('Set f_t = (((s_m/z_m)^p_m)*((z_s/s_s)^p_s))')
       infil_program.addLine("Set Tdiff = #{t_in_sensor.name}-#{t_out_sensor.name}")
       infil_program.addLine('Set dT = @Abs Tdiff')
@@ -2806,12 +2806,10 @@ module Airflow
     end
 
     # Get distance above ground for the space
-    walls_top = hpxml_bldg.building_construction.additional_properties.walls_height_above_grade
-    foundation_top = hpxml_bldg.building_construction.additional_properties.foundation_height_above_grade
-    if [HPXML::LocationConditionedSpace, HPXML::LocationGarage].include? location
-      space_height_ag = foundation_top
-    elsif [HPXML::LocationAtticVented].include? location
-      space_height_ag = walls_top
+    if location == HPXML::LocationConditionedSpace
+      space_height_ag = hpxml_bldg.building_construction.unit_floor_height_above_grade # Same as the infiltration model
+    elsif location == HPXML::LocationAtticVented
+      space_height_ag = hpxml_bldg.additional_properties.walls_top_z
     else
       fail "Unexpected location: #{location}"
     end

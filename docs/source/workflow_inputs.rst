@@ -638,9 +638,19 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
   .. [#] YearBuilt is required when :ref:`infil_leakiness_description` is the only air leakage type specified.
   .. [#] ResidentialFacilityType choices are "single-family detached", "single-family attached", "apartment unit", or "manufactured home".
-  .. [#] If UnitHeightAboveGrade not provided, defaults to 2 ft if all HPXML Floors have ExteriorAdjacentTo with "outside"/"manufactured home underbelly" and there are no HPXML Slabs, the maximum foundation wall depth below grade (negative) if there's a conditioned basement, and otherwise 0 ft.
+  .. [#] If UnitHeightAboveGrade not provided, defaults to the height of the unit's lowest conditioned floor:
+
+         \- **Pier and beam or manufactured home** (all HPXML Floors have ExteriorAdjacentTo "outside"/"manufactured home underbelly" and there are no HPXML Slabs): 2 ft
+
+         \- **Conditioned basement**: the maximum foundation wall depth below grade (negative)
+
+         \- **Crawlspace or unconditioned basement**: the maximum foundation wall height above grade plus 0.75 ft (rim joist and sill plate), or 0 ft if within the infiltration volume
+
+         \- **Otherwise** (e.g., slab-on-grade): 0 ft
+
+         If there are multiple foundation types, the lowest value is used.
   .. [#] UnitHeightAboveGrade is useful to characterize the height of apartment units above ground level or homes on pier and beam foundations.
-         When greater than zero, it is used along with :ref:`air_infiltration` to calculate the wind speed for the infiltration model.
+         When greater than zero, it is used along with :ref:`air_infiltration` to calculate the wind speed for the infiltration and natural ventilation models.
   .. [#] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
          EnergyPlus simulation results will be multiplied by this value.
          For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.

@@ -930,25 +930,50 @@ module Defaults
       hpxml_bldg.building_construction.number_of_units_isdefaulted = true
     end
     if hpxml_bldg.building_construction.unit_height_above_grade.nil?
-      floors = hpxml_bldg.floors.select { |floor| floor.is_floor && floor.is_thermal_boundary }
-      exterior_floors = floors.select { |floor| floor.is_exterior }
-      if floors.size > 0 && floors.size == exterior_floors.size && hpxml_bldg.slabs.size == 0 && (!hpxml_header.nil? && !hpxml_header.apply_ashrae140_assumptions)
-        # All floors are exterior (adjacent to ambient/bellywing) and there are no slab floors
-        hpxml_bldg.building_construction.unit_height_above_grade = 2.0
-      elsif hpxml_bldg.has_location(HPXML::LocationBasementConditioned)
-        # Homes w/ conditioned basement will have a negative value
-        cond_bsmt_fnd_walls = hpxml_bldg.foundation_walls.select { |fw| fw.is_exterior && fw.interior_adjacent_to == HPXML::LocationBasementConditioned }
-        if cond_bsmt_fnd_walls.any?
-          max_depth_bg = cond_bsmt_fnd_walls.map { |fw| fw.depth_below_grade }.max
-          hpxml_bldg.building_construction.unit_height_above_grade = -1 * max_depth_bg
-        else
-          hpxml_bldg.building_construction.unit_height_above_grade = 0.0
-        end
-      else
-        hpxml_bldg.building_construction.unit_height_above_grade = 0.0
-      end
+      hpxml_bldg.building_construction.unit_height_above_grade = get_unit_height_above_grade(hpxml_header, hpxml_bldg)
       hpxml_bldg.building_construction.unit_height_above_grade_isdefaulted = true
     end
+  end
+
+  # Gets the default height of the unit's lowest conditioned floor above grade.
+  #
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @return [Double] Unit height above grade (ft)
+  def self.get_unit_height_above_grade(hpxml_header, hpxml_bldg)
+    floors = hpxml_bldg.floors.select { |floor| floor.is_floor && floor.is_thermal_boundary }
+    exterior_floors = floors.select { |floor| floor.is_exterior }
+    if floors.size > 0 && floors.size == exterior_floors.size && hpxml_bldg.slabs.size == 0 && (!hpxml_header.nil? && !hpxml_header.apply_ashrae140_assumptions)
+      # All floors are exterior (adjacent to ambient/bellywing) and there are no slab floors
+      return 2.0
+    end
+
+    if hpxml_bldg.has_location(HPXML::LocationBasementConditioned)
+      # Homes w/ conditioned basement will have a negative value
+      cond_bsmt_fnd_walls = hpxml_bldg.foundation_walls.select { |fw| fw.is_exterior && fw.interior_adjacent_to == HPXML::LocationBasementConditioned }
+      return 0.0 if cond_bsmt_fnd_walls.empty?
+
+      return -1 * cond_bsmt_fnd_walls.map { |fw| fw.depth_below_grade }.max
+    end
+
+    return 0.0 if hpxml_bldg.slabs.any? { |slab| slab.interior_adjacent_to == HPXML::LocationConditionedSpace }
+
+    # Lowest conditioned floor is above a foundation (e.g., crawlspace) that is outside the infiltration
+    # volume; use the top of the foundation walls plus the rim joist/sill plate.
+    foundation_tops = []
+    [HPXML::LocationBasementUnconditioned, HPXML::LocationCrawlspaceUnvented, HPXML::LocationCrawlspaceVented].each do |location|
+      next unless floors.any? { |floor| floor.exterior_adjacent_to == location }
+
+      next if hpxml_bldg.foundations.any? { |foundation| foundation.to_location == location && foundation.within_infiltration_volume }
+
+      fnd_walls = hpxml_bldg.foundation_walls.select { |fw| fw.is_exterior && fw.interior_adjacent_to == location && !fw.height.nil? && !fw.depth_below_grade.nil? }
+      next if fnd_walls.empty?
+
+      foundation_tops << fnd_walls.map { |fw| fw.above_grade_height }.max + Geometry::RimJoistHeight
+    end
+    return 0.0 if foundation_tops.empty?
+
+    return [foundation_tops.min, 0.0].max
   end
 
   # Assigns default values for omitted optional inputs in the HPXML::Zones and HPXML::Spaces objects
@@ -5945,7 +5970,6 @@ module Defaults
 
     # Get base infiltration height, excluding foundations and attics
     avg_ceiling_height = hpxml_bldg.building_construction.average_ceiling_height
-    ncfl = hpxml_bldg.building_construction.number_of_conditioned_floors
     ncfl_ag = hpxml_bldg.building_construction.number_of_conditioned_floors_above_grade
     cond_volume = hpxml_bldg.building_construction.conditioned_building_volume
     base_infil_height = avg_ceiling_height * ncfl_ag
@@ -5987,13 +6011,13 @@ module Defaults
       this_height = Geometry.calculate_zone_height(hpxml_bldg, foundation.to_location, above_grade: true)
 
       # Add assumed rim joist height
-      this_height += UnitConversions.convert(9, 'in', 'ft') # 2x8 (7.5") rim joist + 1.5" sill plate per ASHRAE 140
+      this_height += Geometry::RimJoistHeight
 
       foundation_height = [foundation_height, this_height].max
       foundation_volume += Geometry.calculate_zone_volume(hpxml_bldg, foundation.to_location)
     end
-    if hpxml_bldg.has_location(HPXML::LocationBasementConditioned) && (ncfl == ncfl_ag)
-      # Walkout basement, basement height already included in the base infiltration height
+    if hpxml_bldg.has_walkout_basement
+      # Basement height already included in the base infiltration height
       foundation_height = 0.0
     end
 
