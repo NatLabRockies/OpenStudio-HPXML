@@ -1394,13 +1394,12 @@ module Geometry
   def self.calculate_height_and_footprint_of_roofs(hpxml_bldg, location)
     roofs = hpxml_bldg.roofs.select { |r| r.interior_adjacent_to == location }
     roof_area = roofs.map { |r| r.area }.sum(0.0)
-    avg_pitch = roofs.map { |r| r.pitch }.sum(0.0) / roofs.size
-    roof_pitch_multiplier = ((avg_pitch / 12.0)**2 + 1)**0.5
-    roof_footprint_area = roof_area / roof_pitch_multiplier
+    avg_pitch = roofs.map { |r| r.pitch * r.area }.sum(0.0) / roof_area # Area-weighted
+    roof_footprint_area = roofs.map { |r| r.area / ((r.pitch / 12.0)**2 + 1)**0.5 }.sum(0.0) # Horizontal projection
     if avg_pitch > 0
       # Assume square hip roof
       length = roof_footprint_area**0.5
-      height = 0.5 * Math.sin(Math.atan(avg_pitch / 12.0)) * length
+      height = 0.5 * length * avg_pitch / 12.0
     else
       if [HPXML::LocationAtticUnvented,
           HPXML::LocationAtticVented].include? location
