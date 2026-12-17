@@ -245,7 +245,7 @@ module Constructions
   # @return [nil]
   def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg)
     height = foundation_wall.height
-    height_ag = height - foundation_wall.depth_below_grade
+    height_ag = foundation_wall.above_grade_height
 
     assembly_r = foundation_wall.insulation_assembly_r_value
     mat_int_finish = Material.InteriorFinish(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)

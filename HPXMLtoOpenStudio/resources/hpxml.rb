@@ -1819,6 +1819,18 @@ class HPXML < Object
       return false
     end
 
+    # Returns whether the building has a walkout basement, i.e., a conditioned basement that is
+    # included in NumberofConditionedFloorsAboveGrade.
+    #
+    # @return [Boolean] True if the building has a walkout basement
+    def has_walkout_basement
+      return false unless has_location(LocationBasementConditioned)
+
+      ncfl = @building_construction.number_of_conditioned_floors
+      ncfl_ag = @building_construction.number_of_conditioned_floors_above_grade
+      return ncfl == ncfl_ag
+    end
+
     # Returns whether the building has access to non-electric fuels
     # (e.g., natural gas, propane, etc.).
     #
@@ -1979,10 +1991,7 @@ class HPXML < Object
         floor_area = @slabs.select { |s| s.interior_adjacent_to == location }.map { |s| s.area }.sum
         next if floor_area <= 0
 
-        # Calculate weighted-average (by length) below-grade depth
-        avg_depth_bg = adj_fnd_walls.map { |fw| fw.depth_below_grade * (fw.area / fw.height) }.sum(0.0) / adj_fnd_walls.map { |fw| fw.area / fw.height }.sum
-
-        ag_cond_vol -= avg_depth_bg * floor_area
+        ag_cond_vol -= HPXML::get_average_depth_below_grade(adj_fnd_walls) * floor_area
       end
 
       return ag_cond_vol
@@ -2183,7 +2192,6 @@ class HPXML < Object
                          :attached_to_space_idref]
 
       # Look for pairs of surfaces that can be collapsed
-      like_foundation_walls = {}
       surf_types.each do |surf_type, surfaces|
         next unless surf_types_of_interest.nil? || surf_types_of_interest.include?(surf_type)
 
@@ -2214,16 +2222,17 @@ class HPXML < Object
           next if collapsed_surfaces.key?(surf)
 
           key = attrs_to_compare.map { |attribute| (v = surf.send(attribute)).is_a?(Numeric) ? v.to_f : v }
+          if surf_type == :foundation_walls
+            # All like foundation walls are collapsed into this one, so calculate the effective BG depth
+            # for the combined surface now, while each surface still has its original area
+            like_fnd_walls = surf_groups[key].select { |j| j >= i }.map { |j| original_surfaces[j] }
+            if like_fnd_walls.map { |fw| fw.depth_below_grade }.uniq.size > 1
+              surf.depth_below_grade = HPXML::get_average_depth_below_grade(like_fnd_walls)
+            end
+          end
           surf_groups[key].select { |j| j > i }.reverse_each do |j|
             surf2 = original_surfaces[j]
             next if collapsed_surfaces.key?(surf2)
-
-            if surf_type == :foundation_walls
-              if like_foundation_walls[surf].nil?
-                like_foundation_walls[surf] = [{ bgdepth: surf.depth_below_grade, area: surf.area, height: surf.height }]
-              end
-              like_foundation_walls[surf] << { bgdepth: surf2.depth_below_grade, area: surf2.area, height: surf2.height }
-            end
 
             # Update values
             if (not surf.area.nil?) && (not surf2.area.nil?)
@@ -2258,14 +2267,6 @@ class HPXML < Object
             collapsed_surfaces[surf2] = true
           end
         end
-      end
-
-      like_foundation_walls.each do |foundation_wall, properties|
-        next unless properties.map { |p| p[:bgdepth] }.uniq.size > 1
-
-        # Calculate weighted-average (by length) below-grade depth
-        lengths = properties.map { |p| p[:area] / p[:height] }
-        foundation_wall.depth_below_grade = properties.zip(lengths).map { |p, length| p[:bgdepth] * length }.sum(0.0) / lengths.sum
       end
     end
   end
@@ -2511,6 +2512,14 @@ class HPXML < Object
     def check_for_errors
       errors = []
       return errors
+    end
+
+    # Returns the height of the unit's lowest above-grade conditioned floor (i.e., UnitHeightAboveGrade,
+    # but zero for a unit whose lowest conditioned floor is below grade).
+    #
+    # @return [Double] Height above grade (ft)
+    def unit_floor_height_above_grade
+      return [@unit_height_above_grade, 0].max
     end
 
     # Adds this object to the provided Oga XML element.
@@ -4751,13 +4760,19 @@ class HPXML < Object
       return val
     end
 
+    # Calculates the height of the foundation wall above grade.
+    #
+    # @return [Double] Above-grade height (ft)
+    def above_grade_height
+      return @height - @depth_below_grade
+    end
+
     # Calculates the above-grade gross area.
     #
     # @return [Double] Above-grade gross area (ft2)
     def above_grade_area
       gross_area = @area.nil? ? @length * @height : @area
-      ag_frac = (@height - @depth_below_grade) / @height
-      return gross_area * ag_frac
+      return gross_area * above_grade_height / @height
     end
 
     # Calculates the below-grade area.
@@ -12394,6 +12409,15 @@ class HPXML < Object
   # @return [Array<String>] List of conditioned, below-grade locations (HPXML::LocationXXX)
   def self.conditioned_below_grade_locations
     return [HPXML::LocationBasementConditioned]
+  end
+
+  # Calculates the weighted-average (by length) depth below grade of the given foundation walls.
+  #
+  # @param foundation_walls [Array<HPXML::FoundationWall>] HPXML foundation walls of interest
+  # @return [Double] Average depth below grade (ft)
+  def self.get_average_depth_below_grade(foundation_walls)
+    lengths = foundation_walls.map { |fw| fw.area / fw.height }
+    return foundation_walls.zip(lengths).map { |fw, length| fw.depth_below_grade * length }.sum(0.0) / lengths.sum
   end
 
   # Returns whether the surface is adjacent to conditioned space.

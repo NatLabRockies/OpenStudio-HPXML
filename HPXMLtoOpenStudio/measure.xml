@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>d10402ff-8307-4543-9431-a4d31e1615d3</version_id>
-  <version_modified>2026-12-17T15:52:21Z</version_modified>
+  <version_id>51c27baa-0b3e-47d9-9675-4c1dfa52f0bc</version_id>
+  <version_modified>2026-12-17T22:35:27Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -211,13 +211,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>501D8834</checksum>
+      <checksum>C22ACF0F</checksum>
     </file>
     <file>
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>FC4B842F</checksum>
+      <checksum>09A39946</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -241,7 +241,7 @@
       <filename>constructions.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>52FB7A80</checksum>
+      <checksum>E38A25DB</checksum>
     </file>
     <file>
       <filename>data/Xing_okstate_0664D_13659_Table_A-3.csv</filename>
@@ -367,7 +367,7 @@
       <filename>defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>DA1B193B</checksum>
+      <checksum>3013B5B7</checksum>
     </file>
     <file>
       <filename>electric_panel.rb</filename>
@@ -391,7 +391,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>D1C76136</checksum>
+      <checksum>A7F45FE8</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -403,7 +403,7 @@
       <filename>hpxml.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>E49D4FB8</checksum>
+      <checksum>2EF8C552</checksum>
     </file>
     <file>
       <filename>hpxml_schema/HPXML.xsd</filename>
@@ -451,7 +451,7 @@
       <filename>hvac_sizing.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>22A59173</checksum>
+      <checksum>2E9F2B54</checksum>
     </file>
     <file>
       <filename>internal_gains.rb</filename>
@@ -751,7 +751,7 @@
       <filename>test_airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>98A92AB4</checksum>
+      <checksum>08F736DD</checksum>
     </file>
     <file>
       <filename>test_battery.rb</filename>
@@ -763,7 +763,7 @@
       <filename>test_defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>BA42EEAF</checksum>
+      <checksum>6A424489</checksum>
     </file>
     <file>
       <filename>test_electric_panel.rb</filename>
