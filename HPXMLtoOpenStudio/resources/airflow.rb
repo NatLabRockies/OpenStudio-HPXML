@@ -1796,11 +1796,13 @@ module Airflow
     if not schedules_file.nil?
       obj_sch_name = SchedulesFile::Columns[:ClothesDryer].name
       obj_sch = schedules_file.create_schedule_file(model, col_name: obj_sch_name)
-      full_load_hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: obj_sch_name)
-      if full_load_hrs == 0
-        cfm_mult = 0.0
-      else
-        cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
+      if not obj_sch.nil?
+        full_load_hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: obj_sch_name)
+        if full_load_hrs == 0
+          cfm_mult = 0.0
+        else
+          cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
+        end
       end
     end
     if obj_sch.nil?
