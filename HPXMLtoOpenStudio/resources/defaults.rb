@@ -6263,11 +6263,11 @@ module Defaults
       next if defaulted_ducts.empty?
 
       # Calculate baseline system airflow.
-      # Assumptions: 400 ft2/ton and 360 cfm/ton.
+      # Assumptions: 400 ft2/ton and 400 cfm/ton.
       cfa_served = hvac_distribution.conditioned_floor_area_served
       next if cfa_served.nil? || cfa_served <= 0
 
-      baseline_system_airflow = cfa_served / 400.0 * 360.0
+      baseline_system_airflow = cfa_served / 400 * 400
 
       # Calculate actual heating/cooling airflows for HVAC systems
       # attached to this distribution system.
