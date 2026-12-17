@@ -749,26 +749,13 @@ module Airflow
     supply_fan = supply_fan.to_FanSystemModel.get
     fan_props[:max_airflow_m3s] = supply_fan.designMaximumAirFlowRate.get
 
-    if supply_fan.to_FanSystemModel.is_initialized
-      fan_props[:rtf_sensor] = []
-      # TODO: Switch to the single RTF output variable when https://github.com/NatLabRockies/EnergyPlus/issues/11577 is available
-      num_speeds = supply_fan.numberofSpeeds
-      for i in 1..num_speeds
-        if num_speeds == 1
-          var_name = 'Fan Runtime Fraction'
-        else
-          var_name = "Fan Runtime Fraction Speed #{i}"
-        end
-        fan_props[:rtf_sensor] << Model.add_ems_sensor(
-          model,
-          name: "#{fan_props[:rtf_var].name} s",
-          output_var_or_meter_name: var_name,
-          key_name: supply_fan.name
-        )
-      end
-    else
-      fail "Unexpected fan: #{supply_fan.name}"
-    end
+    # Supply fan runtime fraction
+    fan_props[:rtf_sensor] = Model.add_ems_sensor(
+      model,
+      name: "#{fan_props[:rtf_var].name} s",
+      output_var_or_meter_name: 'Fan Runtime Fraction',
+      key_name: supply_fan.name
+    )
 
     fan_data[object] = fan_props
     return fan_props
@@ -1492,10 +1479,7 @@ module Airflow
       name: "#{object_name_idx} duct program"
     )
     duct_program.addLine("Set #{ah_mfr_var.name} = #{ah_mfr_sensor.name}")
-    duct_program.addLine("Set #{fan_props[:rtf_var].name} = 0")
-    fan_props[:rtf_sensor].each do |rtf_sensor|
-      duct_program.addLine("Set #{fan_props[:rtf_var].name} = #{fan_props[:rtf_var].name} + #{rtf_sensor.name}")
-    end
+    duct_program.addLine("Set #{fan_props[:rtf_var].name} = #{fan_props[:rtf_sensor].name}")
     duct_program.addLine("Set #{ah_vfr_var.name} = #{ah_vfr_sensor.name}")
     duct_program.addLine("Set #{ah_tout_var.name} = #{ah_tout_sensor.name}")
     duct_program.addLine("Set #{ah_wout_var.name} = #{ah_wout_sensor.name}")
@@ -1938,9 +1922,7 @@ module Airflow
       infil_program.addLine('Set fan_rtf_hvac = 0')
       object = cfis_data[:airloop][vent_mech.id]
       fan_props = get_fan_properties(model, object, fan_data)
-      fan_props[:rtf_sensor].each do |rtf_sensor|
-        infil_program.addLine("Set fan_rtf_hvac = fan_rtf_hvac + #{rtf_sensor.name}")
-      end
+      infil_program.addLine("Set fan_rtf_hvac = #{fan_props[:rtf_sensor].name}")
 
       # If a heat pump, work around an EnergyPlus bug where the fan RTF=1 even if
       # there's no supplemental coil or the supplemental coil is cycling. TODO: Remove
