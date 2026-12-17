@@ -329,18 +329,18 @@ If running :ref:`bldg_type_whole_mf_buildings`, values will reflect hours in whi
   ============================  =====
   Type                          Notes
   ============================  =====
-  Unmet Hours: Heating (hr)     Number of hours where the heating setpoint is not maintained. [#]_
+  Unmet Hours: Heating (hr)     Number of hours where the heating setpoint is not maintained. [#unmet_heating]_
   Unmet Hours: Cooling (hr)     Number of hours where the cooling setpoint is not maintained.
-  Unmet Hours: EV Driving (hr)  Number of hours where the EV driving demand is not met. [#]_
+  Unmet Hours: EV Driving (hr)  Number of hours where the EV driving demand is not met. [#unmet_evdriving]_
   ============================  =====
 
-  .. [#] The unmet heating and cooling numbers reflect the number of hours during the heating/cooling season when the conditioned space temperature deviates more than 0.5 deg-F from the heating/cooling setpoint.
-         OpenStudio-HPXML will issue a warning if there are more than 300 unmet hours for heating or cooling.
+  .. [#unmet_heating] The unmet heating and cooling numbers reflect the number of hours during the heating/cooling season when the conditioned space temperature deviates more than 0.5 deg-F from the heating/cooling setpoint.
+                      OpenStudio-HPXML will issue a warning if there are more than 300 unmet hours for heating or cooling.
 
-  .. [#] The unmet EV driving number represents the total time in which the electric vehicle discharge schedule exceeds zero while the EV battery's state of charge is at its minimum level.
-         Unmet EV driving hours indicate unrealized driving events and reduced EV charging energy.
-         Unmet hours will only occur when using the detailed electric vehicle model in :ref:`hpxml_vehicles`, not the simple EV charging in :ref:`plug_loads`.
-         OpenStudio-HPXML will issue a warning if there are unmet hours for EV driving.
+  .. [#unmet_evdriving] The unmet EV driving number represents the total time in which the electric vehicle discharge schedule exceeds zero while the EV battery's state of charge is at its minimum level.
+                        Unmet EV driving hours indicate unrealized driving events and reduced EV charging energy.
+                        Unmet hours will only occur when using the detailed electric vehicle model in :ref:`hpxml_vehicles`, not the simple EV charging in :ref:`plug_loads`.
+                        OpenStudio-HPXML will issue a warning if there are unmet hours for EV driving.
 
 Peak Building Electricity
 *************************
@@ -351,16 +351,16 @@ Values are calculated as the maximum energy use for any individual timestep divi
   ==================================  =============================================================
   Type                                Notes
   ==================================  =============================================================
-  Peak Electricity: Winter Total (W)  Winter maximum for total electricity consumption [#]_
-  Peak Electricity: Summer Total (W)  Summer maximum for total electricity consumption [#]_
+  Peak Electricity: Winter Total (W)  Winter maximum for total electricity consumption [#peakelec_winter]_
+  Peak Electricity: Summer Total (W)  Summer maximum for total electricity consumption [#peakelec_summer]_
   Peak Electricity: Annual Total (W)  Annual maximum for total electricity consumption
   Peak Electricity: Winter Net (W)    Winter maximum for total electricity consumption minus power produced by PV
   Peak Electricity: Summer Net (W)    Summer maximum for total electricity consumption minus power produced by PV
   Peak Electricity: Annual Net (W)    Annual maximum for total electricity consumption minus power produced by PV
   ==================================  =============================================================
 
-  .. [#] Winter is Dec/Jan/Feb (or Jun/Jul/Aug in the southern hemisphere).
-  .. [#] Summer is Jun/Jul/Aug (or Dec/Jan/Feb in the southern hemisphere).
+  .. [#peakelec_winter] Winter is Dec/Jan/Feb (or Jun/Jul/Aug in the southern hemisphere).
+  .. [#peakelec_summer] Summer is Jun/Jul/Aug (or Dec/Jan/Feb in the southern hemisphere).
 
 Peak Building Loads
 *******************
@@ -442,12 +442,12 @@ Resilience outputs are listed below.
   ===================================  ====================
   Type                                 Notes
   ===================================  ====================
-  Resilience: Battery (hr)             Average length of time the battery state of charge can meet the electric load [#]_
+  Resilience: Battery (hr)             Average length of time the battery state of charge can meet the electric load [#resil_battery]_
   ===================================  ====================
 
-  .. [#] Calculation is performed every timestep and then averaged, which assumes a power outage is equally likely to occur every hour of the year.
-         The entire electric load is treated as a "critical load" that would be supported during an outage.
-         Resilience hours are set to 0 for any timestep where the battery is not charged, even if there is sufficient PV to power the building.
+  .. [#resil_battery] Calculation is performed every timestep and then averaged, which assumes a power outage is equally likely to occur every hour of the year.
+                      The entire electric load is treated as a "critical load" that would be supported during an outage.
+                      Resilience hours are set to 0 for any timestep where the battery is not charged, even if there is sufficient PV to power the building.
 
 HVAC Capacities
 ***************
@@ -458,14 +458,14 @@ Capacities for individual HVAC systems can be found in the ``in.xml`` file.
   ====================================================  ====================
   Type                                                  Notes
   ====================================================  ====================
-  HVAC Capacity: Cooling (Btu/h)                        Total rated output cooling capacity [#]_
-  HVAC Capacity: Heating (Btu/h)                        Total rated output heating capacity [#]_
-  HVAC Capacity: Heat Pump Backup (Btu/h)               Total rated output heat pump backup capacity [#]_
+  HVAC Capacity: Cooling (Btu/h)                        Total rated output cooling capacity [#hvaccap_cooling]_
+  HVAC Capacity: Heating (Btu/h)                        Total rated output heating capacity [#hvaccap_heating]_
+  HVAC Capacity: Heat Pump Backup (Btu/h)               Total rated output heat pump backup capacity [#hvaccap_hpbackup]_
   ====================================================  ====================
 
-  .. [#] I.e., sum of all ``CoolingSystem/CoolingCapacity`` and ``HeatPump/CoolingCapacity``, whether user-specified or autosized.
-  .. [#] I.e., sum of all ``HeatingSystem/HeatingCapacity`` and ``HeatPump/HeatingCapacity``, whether user-specified or autosized.
-  .. [#] I.e., sum of all ``HeatPump/BackupHeatingCapacity`` (and ``HeatingSystem/HeatingCapacity`` for heating systems serving as heat pump backup), whether user-specified or autosized.
+  .. [#hvaccap_cooling] I.e., sum of all ``CoolingSystem/CoolingCapacity`` and ``HeatPump/CoolingCapacity``, whether user-specified or autosized.
+  .. [#hvaccap_heating] I.e., sum of all ``HeatingSystem/HeatingCapacity`` and ``HeatPump/HeatingCapacity``, whether user-specified or autosized.
+  .. [#hvaccap_hpbackup] I.e., sum of all ``HeatPump/BackupHeatingCapacity`` (and ``HeatingSystem/HeatingCapacity`` for heating systems serving as heat pump backup), whether user-specified or autosized.
 
 
 .. note::
@@ -651,32 +651,32 @@ If multiple timeseries frequencies are requested (e.g., hourly and daily), the t
 
 Depending on the outputs requested, the file may include:
 
-  ==================================  ===================  ==================================================================================================================================
-  Type                                Argument [#]_        Notes
-  ==================================  ===================  ==================================================================================================================================
-  Total Consumptions                  ``total``            Energy use for building total and net (i.e., subtracts any power produced by PV).
-  Fuel Consumptions                   ``fuels``            Energy use for each fuel type (in kBtu for fossil fuels and kWh for electricity).
-  End Use Consumptions                ``enduses``          Energy use for each end use type (in kBtu for fossil fuels and kWh for electricity).
-  System Use Consumptions             ``systemuses``       Energy use for each HVAC and water heating system (in kBtu).
-  Emissions                           ``emissions``        Emissions (e.g., CO2) for each scenario defined in the HPXML file.
-  Emission Fuels                      ``emissionfuels``    Emissions (e.g., CO2) disaggregated by fuel type for each scenario defined in the HPXML file.
-  Emission End Uses                   ``emissionenduses``  Emissions (e.g., CO2) disaggregated by end use for each scenario defined in the HPXML file.
-  Hot Water Uses                      ``hotwater``         Water use for each end use type (in gallons).
-  Total Loads                         ``loads``            Heating, cooling, and hot water loads (in kBtu).
-  Component Loads                     ``componentloads``   Heating and cooling loads (in kBtu) disaggregated by component (e.g., Walls, Windows, Infiltration, Ducts, etc.).
-  Unmet Hours                         ``unmethours``       Heating, cooling, and EV driving unmet hours.
-  Zone Temperatures                   ``temperatures``     Zone temperatures for each space (e.g., conditioned space [#]_, attic, garage, basement, crawlspace, etc.) plus heating/cooling setpoints [#]_ (in deg-F).
-  Zone Conditions                     ``conditions``       Zone conditions (humidity ratio and relative humidity and dewpoint, radiant, and operative temperatures).
-  Airflows                            ``airflows``         Airflow rates (in cfm) for infiltration, mechanical ventilation (including clothes dryer exhaust), natural ventilation, whole house fans.
-  Weather                             ``weather``          Weather file data including outdoor temperatures, relative humidity, wind speed, and solar.
-  Resilience                          ``resilience``       Resilience outputs (currently only average resilience hours for battery storage).
-  Dwelling Units                      ``dwellingunits``    Outputs for each dwelling unit for whole SFA/MF building simulations. Only applies when total and/or fuel consumptions are also requested.
-  EnergyPlus Output Variables/Meters                       Any user-specified EnergyPlus output variables/meters (e.g., 'Zone People Occupant Count', 'MainsWater:Facility').
-  ==================================  ===================  ==================================================================================================================================
+  ==================================  =============================  ==================================================================================================================================
+  Type                                Argument [#tseries_argument]_  Notes
+  ==================================  =============================  ==================================================================================================================================
+  Total Consumptions                  ``total``                      Energy use for building total and net (i.e., subtracts any power produced by PV).
+  Fuel Consumptions                   ``fuels``                      Energy use for each fuel type (in kBtu for fossil fuels and kWh for electricity).
+  End Use Consumptions                ``enduses``                    Energy use for each end use type (in kBtu for fossil fuels and kWh for electricity).
+  System Use Consumptions             ``systemuses``                 Energy use for each HVAC and water heating system (in kBtu).
+  Emissions                           ``emissions``                  Emissions (e.g., CO2) for each scenario defined in the HPXML file.
+  Emission Fuels                      ``emissionfuels``              Emissions (e.g., CO2) disaggregated by fuel type for each scenario defined in the HPXML file.
+  Emission End Uses                   ``emissionenduses``            Emissions (e.g., CO2) disaggregated by end use for each scenario defined in the HPXML file.
+  Hot Water Uses                      ``hotwater``                   Water use for each end use type (in gallons).
+  Total Loads                         ``loads``                      Heating, cooling, and hot water loads (in kBtu).
+  Component Loads                     ``componentloads``             Heating and cooling loads (in kBtu) disaggregated by component (e.g., Walls, Windows, Infiltration, Ducts, etc.).
+  Unmet Hours                         ``unmethours``                 Heating, cooling, and EV driving unmet hours.
+  Zone Temperatures                   ``temperatures``               Zone temperatures for each space (e.g., conditioned space [#tseries_zonetemp]_, attic, garage, basement, crawlspace, etc.) plus heating/cooling setpoints [#tseries_setpoints]_ (in deg-F).
+  Zone Conditions                     ``conditions``                 Zone conditions (humidity ratio and relative humidity and dewpoint, radiant, and operative temperatures).
+  Airflows                            ``airflows``                   Airflow rates (in cfm) for infiltration, mechanical ventilation (including clothes dryer exhaust), natural ventilation, whole house fans.
+  Weather                             ``weather``                    Weather file data including outdoor temperatures, relative humidity, wind speed, and solar.
+  Resilience                          ``resilience``                 Resilience outputs (currently only average resilience hours for battery storage).
+  Dwelling Units                      ``dwellingunits``              Outputs for each dwelling unit for whole SFA/MF building simulations. Only applies when total and/or fuel consumptions are also requested.
+  EnergyPlus Output Variables/Meters                                 Any user-specified EnergyPlus output variables/meters (e.g., 'Zone People Occupant Count', 'MainsWater:Facility').
+  ==================================  =============================  ==================================================================================================================================
 
-  .. [#] This is the argument provided to ``run_simulation.rb`` as described in the :ref:`basic_run` usage instructions.
-  .. [#] If the home is not fully conditioned (e.g., a room air conditioner that only meets 30% of the cooling load), the reported zone temperature for the conditioned space will reflect a fully conditioned home due to the way these systems are modeled in EnergyPlus.
-  .. [#] When an On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`) is used, heating and cooling setpoints reflect the *cut-in* temperature for HVAC operation, not the middle of the deadband.
+  .. [#tseries_argument] This is the argument provided to ``run_simulation.rb`` as described in the :ref:`basic_run` usage instructions.
+  .. [#tseries_zonetemp] If the home is not fully conditioned (e.g., a room air conditioner that only meets 30% of the cooling load), the reported zone temperature for the conditioned space will reflect a fully conditioned home due to the way these systems are modeled in EnergyPlus.
+  .. [#tseries_setpoints] When an On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`) is used, heating and cooling setpoints reflect the *cut-in* temperature for HVAC operation, not the middle of the deadband.
 
 Timeseries outputs can be one of the following frequencies: hourly, daily, monthly, or timestep (i.e., equal to the simulation timestep, which defaults to an hour but can be sub-hourly).
 
@@ -775,10 +775,10 @@ End use categories (e.g., Heating, Cooling, Hot Water) report occupied spaces fo
   Electric Panel Breaker Spaces: Other Count                                        Sum of other occupied spaces
   Electric Panel Breaker Spaces: Total Count                                        Total number of spaces on the panel
   Electric Panel Breaker Spaces: Occupied Count                                     Total number of occupied spaces on the panel
-  Electric Panel Breaker Spaces: Headroom Count                                     Total number of available (unoccupied) spaces on the panel [#]_
+  Electric Panel Breaker Spaces: Headroom Count                                     Total number of available (unoccupied) spaces on the panel [#breaker_headroom]_
   ================================================================================  ====================
 
-  .. [#] A positive value indicates panel availability whereas a negative value indicates panel constraint.
+  .. [#breaker_headroom] A positive value indicates panel availability whereas a negative value indicates panel constraint.
 
 Loads
 *****
@@ -805,11 +805,11 @@ Electric panel loads, as well as calculated total loads and capacities for each 
   Electric Panel Load: Max Current Rating (A)
   Electric Panel Load: <Type>: Total Load (W)                                       Calculated NEC total load
   Electric Panel Load: <Type>: Total Capacity (A)                                   Calculated NEC total capacity
-  Electric Panel Load: <Type>: Headroom Capacity (A)                                Available panel capacity [#]_
+  Electric Panel Load: <Type>: Headroom Capacity (A)                                Available panel capacity [#loads_headroom]_
   ================================================================================  ====================
 
-  .. [#] Headroom Capacity is the Max Current Rating minus the calculated NEC Total Capacity.
-         A positive value indicates panel availability whereas a negative value indicates panel constraint.
+  .. [#loads_headroom] Headroom Capacity is the Max Current Rating minus the calculated NEC Total Capacity.
+                       A positive value indicates panel availability whereas a negative value indicates panel constraint.
 
 .. _design_load_details:
 
@@ -826,51 +826,51 @@ Report: <BuildingID>: Summary
 
 For each HPXML Building, the following output types are reported.
 
-  ===========================  ===========  ================  ================  ================  ================
-  Type                         Orientation  Heating HTM [#]_  Cooling HTM [#]_  Heating CFM [#]_  Cooling CFM [#]_
-  ===========================  ===========  ================  ================  ================  ================
-  Windows: <WindowID>          X            X                 X
-  Skylights: <SkylightID>      X            X                 X
-  Doors: <DoorID>              X            X                 X
-  Above Grade Walls: <WallID>  X            X                 X
-  Below Grade Walls: <WallID>  X            X                 X
-  Ceilings: <CeilingID>                     X                 X
-  Floors: <FloorID>                         X                 X
-  Infiltration                                                                  X                 X
-  Ventilation                                                                   X                 X
-  ===========================  ===========  ================  ================  ================  ================
+  ===========================  ===========  ==============================  ==============================  ==============================  ================
+  Type                         Orientation  Heating HTM [#rptsumm_htghtm]_  Cooling HTM [#rptsumm_clghtm]_  Heating CFM [#rptsumm_htgcfm]_  Cooling CFM [#rptsumm_clgcfm]_
+  ===========================  ===========  ==============================  ==============================  ==============================  ================
+  Windows: <WindowID>          X            X                               X
+  Skylights: <SkylightID>      X            X                               X
+  Doors: <DoorID>              X            X                               X
+  Above Grade Walls: <WallID>  X            X                               X
+  Below Grade Walls: <WallID>  X            X                               X
+  Ceilings: <CeilingID>                     X                               X
+  Floors: <FloorID>                         X                               X
+  Infiltration                                                                                              X                               X
+  Ventilation                                                                                               X                               X
+  ===========================  ===========  ==============================  ==============================  ==============================  ================
 
-  .. [#] Heating HTM is the heating heat transfer multiplier (Btu/ft^2), which is multiplier by surface area to calculate the heating design load.
-  .. [#] Cooling HTM is the cooling heat transfer multiplier (Btu/ft^2), which is multiplier by surface area to calculate the sensible cooling design load.
-  .. [#] Heating CFM is the airflow rate (ft^3/min) during the heating season.
-  .. [#] Cooling CFM is the airflow rate (ft^3/min) during the cooling season.
+  .. [#rptsumm_htghtm] Heating HTM is the heating heat transfer multiplier (Btu/ft^2), which is multiplier by surface area to calculate the heating design load.
+  .. [#rptsumm_clghtm] Cooling HTM is the cooling heat transfer multiplier (Btu/ft^2), which is multiplier by surface area to calculate the sensible cooling design load.
+  .. [#rptsumm_htgcfm] Heating CFM is the airflow rate (ft^3/min) during the heating season.
+  .. [#rptsumm_clgcfm] Cooling CFM is the airflow rate (ft^3/min) during the cooling season.
 
 Report: <BuildingID>: Loads
 ***************************
 
 For each HPXML Building, the following output types are reported.
 
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
-  Type                         Area (ft^2)  Length (ft)  Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)  Cooling Latent (Btuh)
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
-  Windows: <WindowID>          X                                          X               X
-  Skylights: <SkylightID>      X                                          X               X
-  Doors: <DoorID>              X                                          X               X
-  Above Grade Walls: <WallID>  X                                          X               X
-  Below Grade Walls: <WallID>  X                                          X               X
-  Ceilings: <CeilingID>        X                                          X               X
-  Floors: <FloorID>            X            See [#]_                      X               X
-  Infiltration                                           X                X               X                        X
-  Internal Gains                                                                          X                        X
-  Ducts                                                                   X               X                        X
-  Ventilation                                                             X               X                        X
-  Piping                                                                  X
-  Blower Heat                                                                             X
-  AED Excursion                                                                           X
-  Total                                                                   X               X                        X
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
+  ===========================  ===========  =======================  ===============  ==============  =======================  =====================
+  Type                         Area (ft^2)  Length (ft)              Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)  Cooling Latent (Btuh)
+  ===========================  ===========  =======================  ===============  ==============  =======================  =====================
+  Windows: <WindowID>          X                                                      X               X
+  Skylights: <SkylightID>      X                                                      X               X
+  Doors: <DoorID>              X                                                      X               X
+  Above Grade Walls: <WallID>  X                                                      X               X
+  Below Grade Walls: <WallID>  X                                                      X               X
+  Ceilings: <CeilingID>        X                                                      X               X
+  Floors: <FloorID>            X            See [#rptloads_floors]_                   X               X
+  Infiltration                                                       X                X               X                        X
+  Internal Gains                                                                                      X                        X
+  Ducts                                                                               X               X                        X
+  Ventilation                                                                         X               X                        X
+  Piping                                                                              X
+  Blower Heat                                                                                         X
+  AED Excursion                                                                                       X
+  Total                                                                               X               X                        X
+  ===========================  ===========  =======================  ===============  ==============  =======================  =====================
 
-  .. [#] Length will be provided for a slab floor under conditioned space.
+  .. [#rptloads_floors] Length will be provided for a slab floor under conditioned space.
 
 Report: <BuildingID>: <ZoneID>: Loads
 *************************************
@@ -878,27 +878,27 @@ Report: <BuildingID>: <ZoneID>: Loads
 For each HPXML conditioned Zone (see :ref:`zones_spaces`), the following output types are reported.
 Only those surfaces attached to a space in the given zone will be included.
 
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
-  Type                         Area (ft^2)  Length (ft)  Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)  Cooling Latent (Btuh)
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
-  Windows: <WindowID>          X                                          X               X
-  Skylights: <SkylightID>      X                                          X               X
-  Doors: <DoorID>              X                                          X               X
-  Above Grade Walls: <WallID>  X                                          X               X
-  Below Grade Walls: <WallID>  X                                          X               X
-  Ceilings: <CeilingID>        X                                          X               X
-  Floors: <FloorID>            X            See [#]_                      X               X
-  Infiltration                                           X                X               X                        X
-  Internal Gains                                                                          X                        X
-  Ducts                                                                   X               X                        X
-  Ventilation                                                             X               X                        X
-  Piping                                                                  X
-  Blower Heat                                                                             X
-  AED Excursion                                                                           X
-  Total                                                                   X               X                        X
-  ===========================  ===========  ===========  ===============  ==============  =======================  =====================
+  ===========================  ===========  ======================  ===============  ==============  =======================  =====================
+  Type                         Area (ft^2)  Length (ft)             Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)  Cooling Latent (Btuh)
+  ===========================  ===========  ======================  ===============  ==============  =======================  =====================
+  Windows: <WindowID>          X                                                     X               X
+  Skylights: <SkylightID>      X                                                     X               X
+  Doors: <DoorID>              X                                                     X               X
+  Above Grade Walls: <WallID>  X                                                     X               X
+  Below Grade Walls: <WallID>  X                                                     X               X
+  Ceilings: <CeilingID>        X                                                     X               X
+  Floors: <FloorID>            X            See [#rptzone_floors]_                   X               X
+  Infiltration                                                      X                X               X                        X
+  Internal Gains                                                                                     X                        X
+  Ducts                                                                              X               X                        X
+  Ventilation                                                                        X               X                        X
+  Piping                                                                             X
+  Blower Heat                                                                                        X
+  AED Excursion                                                                                      X
+  Total                                                                              X               X                        X
+  ===========================  ===========  ======================  ===============  ==============  =======================  =====================
 
-  .. [#] Length will be provided for a slab floor under conditioned space.
+  .. [#rptzone_floors] Length will be provided for a slab floor under conditioned space.
 
 Report: <BuildingID>: <SpaceID>: Loads
 **************************************
@@ -906,23 +906,23 @@ Report: <BuildingID>: <SpaceID>: Loads
 For each HPXML Space in a conditioned zone (see :ref:`zones_spaces`), the following output types are reported.
 Only those surfaces attached to the given space will be included.
 
-  ===========================  ===========  ===========  ===============  ==============  =======================
-  Type                         Area (ft^2)  Length (ft)  Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)
-  ===========================  ===========  ===========  ===============  ==============  =======================
-  Windows: <WindowID>          X                                          X               X
-  Skylights: <SkylightID>      X                                          X               X
-  Doors: <DoorID>              X                                          X               X
-  Above Grade Walls: <WallID>  X                                          X               X
-  Ceilings: <CeilingID>        X                                          X               X
-  Floors: <FloorID>            X            See [#]_                      X               X
-  Infiltration                                           X                X               X
-  Internal Gains                                                                          X
-  Ducts                                                                   X               X
-  AED Excursion                                                                           X
-  Total                                                                   X               X
-  ===========================  ===========  ===========  ===============  ==============  =======================
+  ===========================  ===========  =======================  ===============  ==============  =======================
+  Type                         Area (ft^2)  Length (ft)              Wall Area Ratio  Heating (Btuh)  Cooling Sensible (Btuh)
+  ===========================  ===========  =======================  ===============  ==============  =======================
+  Windows: <WindowID>          X                                                      X               X
+  Skylights: <SkylightID>      X                                                      X               X
+  Doors: <DoorID>              X                                                      X               X
+  Above Grade Walls: <WallID>  X                                                      X               X
+  Ceilings: <CeilingID>        X                                                      X               X
+  Floors: <FloorID>            X            See [#rptspace_floors]_                   X               X
+  Infiltration                                                       X                X               X
+  Internal Gains                                                                                      X
+  Ducts                                                                               X               X
+  AED Excursion                                                                                       X
+  Total                                                                               X               X
+  ===========================  ===========  =======================  ===============  ==============  =======================
 
-  .. [#] Length will be provided for a slab floor under conditioned space.
+  .. [#rptspace_floors] Length will be provided for a slab floor under conditioned space.
 
 Report: <BuildingID>: AED Curve
 *******************************
