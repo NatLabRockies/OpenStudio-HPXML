@@ -31,12 +31,7 @@ module InternalGains
     end
     if people_sch.nil?
       people_unavailable_periods = Schedule.get_unavailable_periods(runner, people_col_name, hpxml_header.unavailable_periods)
-      weekday_sch = building_occupancy.weekday_fractions.split(',').map(&:to_f)
-      weekday_sch = weekday_sch.map { |v| v / weekday_sch.max }
-      weekend_sch = building_occupancy.weekend_fractions.split(',').map(&:to_f)
-      weekend_sch = weekend_sch.map { |v| v / weekend_sch.max }
-      monthly_sch = building_occupancy.monthly_multipliers
-      people_sch_obj = MonthWeekdayWeekendSchedule.new(model, Constants::ObjectTypeOccupants + ' schedule', weekday_sch, weekend_sch, building_occupancy.daily_multipliers, monthly_sch, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: people_unavailable_periods)
+      people_sch_obj = MonthWeekdayWeekendSchedule.new(model, Constants::ObjectTypeOccupants + ' schedule', building_occupancy.weekday_fractions, building_occupancy.weekend_fractions, building_occupancy.daily_multipliers, building_occupancy.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: people_unavailable_periods)
       activity_per_person = people_sch_obj.calc_design_level_from_daily_kwh(UnitConversions.convert(occ_tot_btu_per_day, 'Btu', 'kWh'))
       people_sch = people_sch_obj.schedule
     else

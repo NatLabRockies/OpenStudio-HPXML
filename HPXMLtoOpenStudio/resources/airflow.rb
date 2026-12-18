@@ -1800,10 +1800,7 @@ module Airflow
       full_load_hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: obj_sch_name)
     end
     if obj_sch.nil?
-      cd_weekday_sch = vented_dryer.weekday_fractions
-      cd_weekend_sch = vented_dryer.weekend_fractions
-      cd_monthly_sch = vented_dryer.monthly_multipliers
-      obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', cd_weekday_sch, cd_weekend_sch, vented_dryer.daily_multipliers, cd_monthly_sch, EPlus::ScheduleTypeLimitsFraction)
+      obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', vented_dryer.weekday_fractions, vented_dryer.weekend_fractions, vented_dryer.daily_multipliers, vented_dryer.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction)
       obj_sch = obj_sch.schedule
       obj_sch_name = obj_sch.name.to_s
       full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml_header.sim_calendar_year, obj_sch)
