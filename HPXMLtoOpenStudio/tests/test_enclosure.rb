@@ -1015,35 +1015,54 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
   end
 
   def test_foundation_slab_areas
-    # Check that the full area of each slab is modeled when an additional, more insulated slab is present
+    # Check that the full area of each slab is modeled when additional, more insulated slabs are present, that
+    # slabs w/ zero exposed perimeter (e.g., interior slabs) are attached to a foundation wall (i.e., not at grade),
+    # and that the exposed perimeter w/o a foundation wall (e.g., walkout) is not affected by these slabs.
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
 
-    tests = [['base.xml', 0.0], # Slab w/ zero exposed perimeter
-             ['base-foundation-walkout-basement.xml', 0.0], # Slab w/ zero exposed perimeter, walkout basement
-             ['base-foundation-walkout-basement.xml', 29.5]] # Slab that partially covers the walkout exposed perimeter
-    tests.each do |hpxml_name, slab2_exposed_perimeter|
+    tests = [['base.xml', [0.0], 0.0], # [HPXML, additional slab exposed perimeters, exposed perimeter w/o foundation wall]; slab w/ zero exposed perimeter
+             ['base.xml', [0.0, 0.0], 0.0], # Two slabs w/ zero exposed perimeter
+             ['base-foundation-walkout-basement.xml', [0.0], 30.0], # Slab w/ zero exposed perimeter, walkout basement
+             ['base-foundation-walkout-basement.xml', [29.5], 30.0]] # Slab that partially covers the walkout exposed perimeter
+    tests.each do |hpxml_name, new_slab_exposed_perimeters, no_wall_exposed_perimeter|
       hpxml, hpxml_bldg = _create_hpxml(hpxml_name)
-      hpxml_bldg.slabs[0].area -= 200.0
-      hpxml_bldg.slabs[0].exposed_perimeter -= slab2_exposed_perimeter
-      hpxml_bldg.slabs << hpxml_bldg.slabs[0].dup
-      slab2 = hpxml_bldg.slabs[1]
-      slab2.id = 'Slab2'
-      slab2.perimeter_insulation_id = 'Slab2PerimeterInsulation'
-      slab2.under_slab_insulation_id = 'Slab2UnderSlabInsulation'
-      slab2.exterior_horizontal_insulation_id = 'Slab2ExteriorHorizontalInsulation'
-      slab2.area = 200.0
-      slab2.exposed_perimeter = slab2_exposed_perimeter
-      slab2.under_slab_insulation_r_value = 10.0
-      slab2.under_slab_insulation_width = 2.0
+      new_slab_exposed_perimeters.each_with_index do |exposed_perimeter, i|
+        hpxml_bldg.slabs[0].area -= 200.0
+        hpxml_bldg.slabs[0].exposed_perimeter -= exposed_perimeter
+        hpxml_bldg.slabs << hpxml_bldg.slabs[0].dup
+        slab = hpxml_bldg.slabs[-1]
+        slab.id = "Slab#{i + 2}"
+        slab.perimeter_insulation_id = "Slab#{i + 2}PerimeterInsulation"
+        slab.under_slab_insulation_id = "Slab#{i + 2}UnderSlabInsulation"
+        slab.exterior_horizontal_insulation_id = "Slab#{i + 2}ExteriorHorizontalInsulation"
+        slab.area = 200.0
+        slab.exposed_perimeter = exposed_perimeter
+        slab.under_slab_insulation_r_value = 10.0 + i # Different R-values prevent the slabs from being collapsed
+        slab.under_slab_insulation_width = 2.0
+      end
+      interior_slab_ids = hpxml_bldg.slabs.select { |slab| slab.exposed_perimeter == 0 }.map { |slab| slab.id }
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      has_fwall = lambda { |osm_slab| osm_fwalls.any? { |w| w.adjacentFoundation.get == osm_slab.adjacentFoundation.get } }
 
       hpxml_bldg.slabs.each do |slab|
         osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation && (s.name.to_s == slab.id || s.name.to_s.start_with?("#{slab.id} ")) }
         osm_area = UnitConversions.convert(osm_slabs.map { |s| s.grossArea }.sum, 'm^2', 'ft^2')
         assert_in_epsilon(slab.area, osm_area, 0.001)
+
+        next unless interior_slab_ids.include? slab.id
+
+        osm_slabs.each do |osm_slab|
+          assert(has_fwall.call(osm_slab))
+        end
       end
+
+      osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_no_wall_exposed_perimeter = osm_slabs.reject { |s| has_fwall.call(s) }.map { |s| s.surfacePropertyExposedFoundationPerimeter.get.totalExposedPerimeter.get }.sum
+      assert_in_delta(no_wall_exposed_perimeter, UnitConversions.convert(osm_no_wall_exposed_perimeter, 'm', 'ft'), 0.01)
     end
   end
 

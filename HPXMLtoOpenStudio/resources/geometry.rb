@@ -273,6 +273,15 @@ module Geometry
         next unless slab.interior_adjacent_to == foundation_type
 
         slabs << slab
+      end
+
+      # Slabs w/ little or no exposed perimeter (e.g., interior slabs) are given a minimum exposed perimeter to
+      # prevent Kiva errors. Since this is not actual exposed perimeter, these slabs are excluded when determining
+      # the exposed perimeter w/o a foundation wall (e.g., walkout basement) and are instead attached to the deepest
+      # foundation wall (unless all the slabs are interior slabs).
+      interior_slabs = slabs.select { |slab| slab.exposed_perimeter < 1.0 }
+      interior_slabs = [] if interior_slabs.size == slabs.size
+      slabs.each do |slab|
         slab.exposed_perimeter = [slab.exposed_perimeter, 1.0].max # minimum value to prevent error if no exposed slab
       end
 
@@ -280,7 +289,8 @@ module Geometry
       # FoundationWalls. We line up the exposed perimeter end to end twice: once by FoundationWall, from
       # shallowest to deepest (starting with any exposed perimeter w/o a FoundationWall, e.g., walkout
       # basement), and once by Slab, from most to least insulated (slabs closest to grade are the most likely
-      # to be insulated since they experience the most heat transfer). Each overlap between a FoundationWall
+      # to be insulated since they experience the most heat transfer) followed by any interior slabs (which
+      # are therefore attached to the deepest FoundationWall). Each overlap between a FoundationWall
       # and a Slab becomes one Kiva foundation, so there are at most #Slabs + #FoundationWalls Kiva foundations.
       # For example:
       #
@@ -291,7 +301,7 @@ module Geometry
       #
       #   1: Slab1 w/o FndWall (40 ft)   2: Slab1 w/ FndWall1 (20 ft)
       #   3: Slab2 w/ FndWall1 (30 ft)   4: Slab2 w/ FndWall2 (70 ft)
-      total_exposed_perimeter = slabs.map { |s| s.exposed_perimeter }.sum
+      total_exposed_perimeter = (slabs - interior_slabs).map { |s| s.exposed_perimeter }.sum
       ext_fnd_walls = slabs[0].connected_foundation_walls.select { |fw| fw.net_area >= 1.0 && fw.is_exterior }
       ext_fnd_walls = ext_fnd_walls.sort_by.with_index { |fw, i| [fw.depth_below_grade, i] }
 
@@ -303,14 +313,15 @@ module Geometry
       walls = ext_fnd_walls.map { |fw| [fw, fw.area / fw.height * fnd_wall_scale] }
       no_wall_length = total_exposed_perimeter - walls.map { |_fw, length| length }.sum
       if (not walls.empty?) && (no_wall_length <= 1.0)
-        # Negligible exposed perimeter w/o a foundation wall (e.g., due to rounding or a slab w/ zero exposed
-        # perimeter), so stretch the foundation walls to cover it rather than modeling a sliver w/o a wall.
+        # Negligible exposed perimeter w/o a foundation wall (e.g., due to rounding), so stretch the
+        # foundation walls to cover it rather than modeling a sliver w/o a wall.
         walls.each { |w| w[1] *= total_exposed_perimeter / (total_exposed_perimeter - no_wall_length) }
         no_wall_length = 0.0
       end
       walls.unshift([nil, no_wall_length]) if no_wall_length > 0 # No foundation wall
+      walls[-1][1] += interior_slabs.map { |s| s.exposed_perimeter }.sum # Deepest foundation wall (or no foundation wall if none)
 
-      slabs = slabs.sort_by.with_index { |s, i| [-(s.perimeter_insulation_r_value + s.under_slab_insulation_r_value + s.gap_insulation_r_value + s.exterior_horizontal_insulation_r_value), i] }
+      slabs = (slabs - interior_slabs).sort_by.with_index { |s, i| [-(s.perimeter_insulation_r_value + s.under_slab_insulation_r_value + s.gap_insulation_r_value + s.exterior_horizontal_insulation_r_value), i] } + interior_slabs
       slabs = slabs.map { |s| [s, s.exposed_perimeter] }
 
       until walls.empty? || slabs.empty?
