@@ -242,10 +242,11 @@ module Constructions
   # @param foundation_wall [HPXML::FoundationWall] The HPXML surface that defines the construction
   # @param surface [OpenStudio::Model::Surface] The surface to apply the construction to
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param height [Double] Modeled height of the foundation wall, which may be less than the HPXML height to account for windows/doors (ft)
   # @return [nil]
-  def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg)
-    height = foundation_wall.height
+  def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, height)
     height_ag = height - foundation_wall.depth_below_grade
+    top_offset = foundation_wall.height - height # Distance the top of the wall was lowered to account for windows/doors
 
     assembly_r = foundation_wall.insulation_assembly_r_value
     mat_int_finish = Material.InteriorFinish(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
@@ -272,11 +273,13 @@ module Constructions
         match = true
       end
     else
-      ext_rigid_offset = foundation_wall.insulation_exterior_distance_to_top
-      ext_rigid_height = foundation_wall.insulation_exterior_distance_to_bottom - ext_rigid_offset
+      # Insulation distances are relative to the top of the HPXML foundation wall, so we adjust them for
+      # the modeled top of the wall; this preserves the location of the insulation relative to grade.
+      ext_rigid_offset = [foundation_wall.insulation_exterior_distance_to_top - top_offset, 0.0].max
+      ext_rigid_height = [foundation_wall.insulation_exterior_distance_to_bottom - top_offset, 0.0].max - ext_rigid_offset
       ext_rigid_r = foundation_wall.insulation_exterior_r_value
-      int_rigid_offset = foundation_wall.insulation_interior_distance_to_top
-      int_rigid_height = foundation_wall.insulation_interior_distance_to_bottom - int_rigid_offset
+      int_rigid_offset = [foundation_wall.insulation_interior_distance_to_top - top_offset, 0.0].max
+      int_rigid_height = [foundation_wall.insulation_interior_distance_to_bottom - top_offset, 0.0].max - int_rigid_offset
       int_rigid_r = foundation_wall.insulation_interior_r_value
     end
 

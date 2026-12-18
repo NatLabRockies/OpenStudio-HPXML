@@ -881,7 +881,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       'base.xml' => 1,                                                # 1 basement foundation
       'base-foundation-slab.xml' => 1,                                # 1 slab-on-grade foundation
       'base-foundation-basement-garage.xml' => 2,                     # 1 basement foundation + 1 garage slab
-      'base-foundation-unconditioned-basement-above-grade.xml' => 2,  # 1 basement foundation + additional no-wall exposed perimeter (due to windows)
+      'base-foundation-unconditioned-basement-above-grade.xml' => 1,  # 1 basement foundation
       'base-foundation-ambient.xml' => 0,                             # 0 foundations
       'base-foundation-walkout-basement.xml' => 2,                    # 1 basement foundation with 1 effective below-grade depth + additional no-wall exposed perimeter
       'base-foundation-multiple.xml' => 2,                            # 1 basement foundation + 1 crawlspace foundation
@@ -976,8 +976,14 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       ext_fwall_int_adj_tos.each do |int_adj_to, fwalls|
         osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation && s.space.get.name.to_s.start_with?(int_adj_to) }
 
-        osm_heights = osm_fwalls.map { |s| Geometry.get_surface_height(s) }.uniq.sort
-        hpxml_heights = fwalls.map { |fw| fw.height }.uniq.sort
+        osm_heights = osm_fwalls.map { |s| Geometry.get_surface_height(s).round(4) }.uniq.sort
+        if hpxml_name == 'base-foundation-walkout-basement.xml'
+          # All foundation walls similar: single foundation wall w/ top of wall lowered to account for window
+          hpxml_heights = [7.8333]
+        else
+          # Top of wall lowered to account for any windows/doors
+          hpxml_heights = fwalls.map { |fw| (fw.height - (fw.area - fw.net_area) / (fw.area / fw.height)).round(4) }.uniq.sort
+        end
         assert_equal(hpxml_heights, osm_heights)
 
         osm_bgdepths = osm_fwalls.map { |s| -1 * Geometry.get_surface_z_values(surfaceArray: [s]).min }.uniq.sort
