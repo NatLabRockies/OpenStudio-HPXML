@@ -1621,7 +1621,7 @@ module HVAC
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
-  # @return [nil]
+  # @return [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
   def self.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
     if hpxml_bldg.building_occupancy.number_of_residents == 0
       # Operational calculation w/ zero occupants, zero out energy use
@@ -1647,14 +1647,13 @@ module HVAC
     ceiling_fan_sch = nil
     ceiling_fan_col_name = SchedulesFile::Columns[:CeilingFan].name
     if not schedules_file.nil?
-      # Only scale annual kWh here if the schedule file is used; otherwise it's scaled below by the monthly multipliers
+      # Only scale annual kWh here if the schedule file is used; otherwise it's scaled by the monthly multipliers in MonthWeekdayWeekendSchedule
       ceiling_fan_annual_kwh = annual_kwh * Defaults.get_ceiling_fan_months(weather).map(&:to_f).sum(0.0) / 12.0
       ceiling_fan_design_level = schedules_file.calc_design_level_from_annual_kwh(col_name: ceiling_fan_col_name, annual_kwh: ceiling_fan_annual_kwh)
       ceiling_fan_sch = schedules_file.create_schedule_file(model, col_name: ceiling_fan_col_name)
     end
     if ceiling_fan_sch.nil?
       ceiling_fan_unavailable_periods = Schedule.get_unavailable_periods(runner, ceiling_fan_col_name, hpxml_header.unavailable_periods)
-      annual_kwh *= ceiling_fan.monthly_multipliers.split(',').map(&:to_f).sum(0.0) / 12.0
       ceiling_fan_sch_obj = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', ceiling_fan.weekday_fractions, ceiling_fan.weekend_fractions, ceiling_fan.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: ceiling_fan_unavailable_periods)
       ceiling_fan_design_level = ceiling_fan_sch_obj.calc_design_level_from_daily_kwh(annual_kwh / 365.0)
       ceiling_fan_sch = ceiling_fan_sch_obj.schedule
@@ -1675,19 +1674,23 @@ module HVAC
       frac_lost: 0,
       schedule: ceiling_fan_sch
     )
+
+    return if ceiling_fan_design_level == 0
+
+    return ceiling_fan_sch
   end
 
   # Adds an HPXML HVAC Control to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param weather [WeatherFile] Weather object containing EPW information
   # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
+  # @param ceiling_fan_sch [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
   # @return [Hash] Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise
-  def self.apply_setpoints(runner, model, weather, spaces, hpxml_bldg, hpxml_header, schedules_file)
+  def self.apply_setpoints(runner, model, spaces, hpxml_bldg, hpxml_header, schedules_file, ceiling_fan_sch)
     return {} if hpxml_bldg.hvac_controls.size == 0
 
     hvac_control = hpxml_bldg.hvac_controls[0]
@@ -1713,13 +1716,16 @@ module HVAC
 
     # permit mixing detailed schedules with simple schedules
     if heating_sch.nil?
-      htg_wd_setpoints, htg_we_setpoints = get_hvac_setpoints(:htg, hpxml_bldg, hvac_control, year, onoff_thermostat_ddb, weather)
+      htg_wd_setpoints, htg_we_setpoints = get_hvac_setpoints(:htg, hvac_control, year, onoff_thermostat_ddb)
     else
       runner.registerWarning("Both '#{SchedulesFile::Columns[:HeatingSetpoint].name}' schedule file and heating setpoint temperature provided; the latter will be ignored.") if !hvac_control.heating_setpoint_temp.nil?
     end
 
     if cooling_sch.nil?
-      clg_wd_setpoints, clg_we_setpoints = get_hvac_setpoints(:clg, hpxml_bldg, hvac_control, year, onoff_thermostat_ddb, weather)
+      if (not ceiling_fan_sch.nil?) && (not hvac_control.ceiling_fan_cooling_setpoint_temp_offset.nil?)
+        ceiling_fan_hourly_operation = Schedule.get_hourly_nonzero_values(model, ceiling_fan_sch, schedules_file)
+      end
+      clg_wd_setpoints, clg_we_setpoints = get_hvac_setpoints(:clg, hvac_control, year, onoff_thermostat_ddb, ceiling_fan_hourly_operation)
     else
       runner.registerWarning("Both '#{SchedulesFile::Columns[:CoolingSetpoint].name}' schedule file and cooling setpoint temperature provided; the latter will be ignored.") if !hvac_control.cooling_setpoint_temp.nil?
     end
@@ -1797,13 +1803,12 @@ module HVAC
   # Returns heating or cooling setpoint arrays for weekdays and weekends.
   #
   # @param mode [Symbol] Heating (:htg) or cooling (:clg)
-  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hvac_control [HPXML::HVACControl] The HPXML HVAC control of interest
   # @param year [Integer] the calendar year
   # @param offset_db [Double] On-off thermostat deadband (F)
-  # @param weather [WeatherFile] Weather object containing EPW information
+  # @param ceiling_fan_hourly_operation [Array<Array<Boolean>> or nil] 365-element array of 24-element arrays, true when the ceiling fan has non-zero energy use
   # @return [Array<Array<Double>>, Array<Array<Double>>] 365-element heating setpoints arrays for weekdays and weekends, with 24-hour setpoint values for each day (C)
-  def self.get_hvac_setpoints(mode, hpxml_bldg, hvac_control, year, offset_db, weather)
+  def self.get_hvac_setpoints(mode, hvac_control, year, offset_db, ceiling_fan_hourly_operation = nil)
     if mode == :htg
       wd_setpoints = hvac_control.weekday_heating_setpoints
       we_setpoints = hvac_control.weekend_heating_setpoints
@@ -1840,16 +1845,14 @@ module HVAC
       we_setpoints = [we_setpoints.split(',').map { |i| Float(i) }] * num_days
     end
 
-    # Apply cooling setpoint offset due to ceiling fan?
-    has_ceiling_fan = (hpxml_bldg.ceiling_fans.size > 0)
-    clg_ceiling_fan_offset = hvac_control.ceiling_fan_cooling_setpoint_temp_offset
-    if mode == :clg && has_ceiling_fan && (not clg_ceiling_fan_offset.nil?) && hpxml_bldg.building_occupancy.number_of_residents != 0 # If operational calculation w/ zero occupants, exclude ceiling fan setpoint adjustment
-      months = Defaults.get_ceiling_fan_months(weather)
-      Calendar.months_to_days(year, months).each_with_index do |operation, d|
-        next if operation != 1
+    # Apply cooling setpoint offset during hours the ceiling fan has non-zero energy use?
+    if mode == :clg && (not ceiling_fan_hourly_operation.nil?)
+      clg_ceiling_fan_offset = hvac_control.ceiling_fan_cooling_setpoint_temp_offset
+      ceiling_fan_hourly_operation.each_with_index do |hourly_operation, d|
+        next if hourly_operation.none?
 
-        wd_setpoints[d] = [wd_setpoints[d], Array.new(24, clg_ceiling_fan_offset)].transpose.map { |i| i.sum }
-        we_setpoints[d] = [we_setpoints[d], Array.new(24, clg_ceiling_fan_offset)].transpose.map { |i| i.sum }
+        wd_setpoints[d] = wd_setpoints[d].zip(hourly_operation).map { |sp, is_on| is_on ? sp + clg_ceiling_fan_offset : sp }
+        we_setpoints[d] = we_setpoints[d].zip(hourly_operation).map { |sp, is_on| is_on ? sp + clg_ceiling_fan_offset : sp }
       end
     end
 

@@ -350,7 +350,11 @@ class MonthWeekdayWeekendSchedule
     if normalize_values
       @weekday_hourly_values = normalize_sum_to_one(@weekday_hourly_values)
       @weekend_hourly_values = normalize_sum_to_one(@weekend_hourly_values)
-      @monthly_values = normalize_avg_to_one(@monthly_values)
+      # Monthly values that don't average to 1 will scale the annual energy use. Monthly values that average to
+      # within 0.1% of 1 (e.g., due to rounding) are normalized so that they only affect the timing of energy use.
+      if (@monthly_values.sum / @monthly_values.size - 1.0).abs <= 0.001
+        @monthly_values = normalize_avg_to_one(@monthly_values)
+      end
       @maxval = calc_max_val()
       @schadjust = calc_sch_adjust()
     else
@@ -542,6 +546,28 @@ end
 
 # Collection of helper methods related to schedules.
 module Schedule
+  # Determine whether the schedule has a non-zero value during each hour of the year.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param schedule [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile] the OpenStudio Schedule object
+  # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
+  # @return [Array<Array<Boolean>>] 365-element (or 366 for a leap year) array of 24-element arrays, true when the schedule is non-zero during the hour
+  def self.get_hourly_nonzero_values(model, schedule, schedules_file)
+    year = model.getYearDescription.assumedYear
+    if schedule.to_ScheduleFile.is_initialized
+      # Detailed schedule values (with unavailable periods applied); non-zero if any timestep during the hour is non-zero
+      values = schedules_file.tmp_schedules[schedule.name.to_s]
+      steps_in_hour = values.size / Calendar.num_hours_in_year(year)
+      return values.each_slice(steps_in_hour).map { |hour_values| hour_values.any? { |v| v > 0 } }.each_slice(24).to_a
+    end
+
+    year_start_date = OpenStudio::Date::fromDayOfYear(1, year)
+    year_end_date = OpenStudio::Date::fromDayOfYear(Calendar.num_days_in_year(year), year)
+    return schedule.to_ScheduleRuleset.get.getDaySchedules(year_start_date, year_end_date).to_a.map do |day_schedule|
+      (0..23).map { |h| day_schedule.getValue(OpenStudio::Time.new(0, h + 1, 0, 0)) > 0 }
+    end
+  end
+
   # Get the total number of full load hours for this schedule.
   #
   # @param modelYear [Integer] the calendar year

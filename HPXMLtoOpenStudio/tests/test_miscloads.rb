@@ -114,6 +114,23 @@ class HPXMLtoOpenStudioMiscLoadsTest < Minitest::Test
     end
   end
 
+  def test_monthly_multipliers
+    # Monthly multipliers that don't average to 1 scale the annual energy use
+    args_hash = {}
+    args_hash['hpxml_path'] = @tmp_hpxml_path
+    hpxml, hpxml_bldg = _create_hpxml('base.xml')
+    hpxml_bldg.plug_loads.each do |plug_load|
+      plug_load.monthly_multipliers = ([0.5] * 12).join(', ')
+    end
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
+
+    kwh_yr, _therm_yr = get_kwh_therm_per_year(model, Constants::ObjectTypeMiscPlugLoads)
+    assert_in_delta(2457 * 0.5, kwh_yr, 1.0)
+    kwh_yr, _therm_yr = get_kwh_therm_per_year(model, Constants::ObjectTypeMiscTelevision)
+    assert_in_delta(620 * 0.5, kwh_yr, 1.0)
+  end
+
   def test_large_uncommon_loads
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-misc-loads-large-uncommon.xml'))

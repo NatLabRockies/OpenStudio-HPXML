@@ -1,6 +1,8 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Schedule enhancements:
+  - `MonthlyScheduleMultipliers` are no longer normalized and can be used to scale annual energy/hot water use if the values don't average to 1.
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
 - BuildResidentialHPXML measure: Added white siding options.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
@@ -18,6 +20,7 @@ __Bugfixes__
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
+- Fixes ceiling fan cooling setpoint offset now takes user-specified schedule inputs into account and only applies during hours when the ceiling fan is operating.
 
 ## OpenStudio-HPXML v1.13.0
 

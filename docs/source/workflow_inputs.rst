@@ -676,6 +676,8 @@ Simple Schedule Inputs
 
 Simple schedule inputs are available as weekday/weekend fractions and monthly multipliers for a variety of building characteristics.
 For example, see the ``WeekdayScheduleFractions``, ``WeekendScheduleFractions``, and ``MonthlyScheduleMultipliers`` inputs for :ref:`building_occupancy`.
+Weekday/weekend fractions only define *when* energy (or hot water) is used during the day.
+Monthly multipliers are applied to the average daily use; if they do not average to 1, the annual energy (or hot water) use will be scaled accordingly (e.g., multipliers of 0.5 for every month result in half the annual use).
 
 .. _schedules_detailed:
 
@@ -3416,6 +3418,7 @@ If any HVAC systems are specified, a single thermostat is entered as a ``/HPXML/
   .. [#hvacctl_htgseason] If HeatingSeason not provided, defaults to year-round.
   .. [#hvacctl_clgseason] If CoolingSeason not provided, defaults to year-round.
   .. [#hvacctl_ceilfan] CeilingFanSetpointTempCoolingSeasonOffset should only be used if there are sufficient ceiling fans present to warrant a reduced cooling setpoint.
+                        The offset is only applied during hours when the ceiling fan is operating.
 
 HPXML HVAC Seasons
 ~~~~~~~~~~~~~~~~~~
@@ -5314,7 +5317,7 @@ Ceiling fan energy use is calculated per `ANSI/RESNET/ICC 301-2025 Section 402.3
 
 .. note::
 
-  A reduced cooling setpoint can be specified for months when ceiling fans are operating.
+  A reduced cooling setpoint can be specified for hours when ceiling fans are operating.
   See :ref:`hvac_control` for more information.
 
 HPXML Pools & Permanent Spas
