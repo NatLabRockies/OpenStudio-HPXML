@@ -18,6 +18,7 @@ __Bugfixes__
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
+- Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 
 ## OpenStudio-HPXML v1.13.0
 
