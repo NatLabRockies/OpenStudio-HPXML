@@ -363,14 +363,6 @@ class MonthWeekdayWeekendSchedule
 
   attr_accessor(:schedule)
 
-  # Calculate the design level from a daily amount.
-  #
-  # @param daily_value [Double] daily amount (e.g., cfm-hrs/day)
-  # @return [Double] design level used to represent the maximum (e.g., cfm)
-  def calc_design_level_from_daily_value(daily_value)
-    return daily_value * @maxval * @schadjust
-  end
-
   # Calculate the design level from daily kWh.
   #
   # @param daily_kwh [Double] daily energy use (kWh)
