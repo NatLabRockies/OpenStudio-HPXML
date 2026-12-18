@@ -195,8 +195,8 @@ end
 class MonthWeekdayWeekendSchedule
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param sch_name [String] name that is assigned to the OpenStudio Schedule object
-  # @param weekday_hourly_values [String or Array<Double>] a comma-separated string of 24 numbers or a 24-element array of numbers
-  # @param weekend_hourly_values [String or Array<Double>] a comma-separated string of 24 numbers or a 24-element array of numbers
+  # @param weekday_hourly_values [String or Array<Double>] a comma-separated string of 24 numbers or a 24-element array of numbers, starting with 12-1 AM
+  # @param weekend_hourly_values [String or Array<Double>] a comma-separated string of 24 numbers or a 24-element array of numbers, starting with 12-1 AM
   # @param daily_values [String or Array<Double>] a comma-separated string of 7 numbers or a 7-element array of numbers, starting with Sunday
   # @param monthly_values [String or Array<Double>] a comma-separated string of 12 numbers or a 12-element array of numbers, starting with January
   # @param schedule_type_limits_name [String] data type for the values contained in the schedule
