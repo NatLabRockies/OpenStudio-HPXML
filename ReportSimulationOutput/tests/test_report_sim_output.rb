@@ -881,6 +881,28 @@ class ReportSimulationOutputTest < Minitest::Test
     _check_for_positive_timeseries_values(timeseries_csv, positive_cols)
   end
 
+  def test_timeseries_hourly_enduses_refrigerator_in_cold_garage
+    # Refrigerator in a garage in a cold climate, where the ambient temperature can drop below
+    # the point at which the hourly schedule coefficients (a + b * T) become negative
+    hpxml_path = File.join(File.dirname(__FILE__), '../../workflow/sample_files/base-enclosure-garage.xml')
+    hpxml = HPXML.new(hpxml_path: hpxml_path)
+    hpxml_bldg = hpxml.buildings[0]
+    hpxml_bldg.climate_and_risk_zones.weather_station_epw_filepath = 'USA_MN_Duluth.Intl.AP.727450_TMY3.epw'
+    assert_equal(HPXML::LocationGarage, hpxml_bldg.refrigerators[0].location)
+    XMLHelper.write_file(hpxml.to_doc(), @tmp_hpxml_path)
+
+    args_hash = { 'hpxml_path' => @tmp_hpxml_path,
+                  'timeseries_frequency' => 'hourly',
+                  'include_timeseries_end_use_consumptions' => true }
+    annual_csv, timeseries_csv = _test_measure(args_hash)
+    assert(File.exist?(annual_csv))
+    assert(File.exist?(timeseries_csv))
+    timeseries_rows = CSV.read(timeseries_csv)
+    assert_equal(8760, timeseries_rows.size - 2)
+    _check_for_nonzero_avg_timeseries_value(timeseries_csv, ["End Use: #{FT::Elec}: #{EUT::Refrigerator}"])
+    _check_for_positive_timeseries_values(timeseries_csv, ["End Use: #{FT::Elec}: #{EUT::Refrigerator}"])
+  end
+
   def test_timeseries_hourly_system_uses
     args_hash = { 'hpxml_path' => File.join(File.dirname(__FILE__), '../../workflow/sample_files/base.xml'),
                   'timeseries_frequency' => 'hourly',
