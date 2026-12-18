@@ -1047,6 +1047,44 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     end
   end
 
+  def test_foundation_wall_windows
+    # Check that windows on a foundation wall reduce its above-grade height and then, if the windows exceed the
+    # above-grade wall area, its below-grade depth; the wall length (and slab exposed perimeter) is always preserved.
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+
+    tests = [[7.0, 75.0, 7.5, 7.0], # [DepthBelowGrade, window area, modeled height, modeled depth below grade]; window within above-grade portion
+             [7.0, 300.0, 6.0, 6.0], # Window exceeds above-grade portion
+             [8.0, 15.0, 7.9, 7.9]] # Window in a fully below-grade wall (e.g., window well)
+    tests.each do |depth_below_grade, window_area, modeled_height, modeled_depth_below_grade|
+      hpxml, hpxml_bldg = _create_hpxml('base.xml')
+      hpxml_bldg.foundation_walls[0].depth_below_grade = depth_below_grade
+      hpxml_bldg.windows[0].area = window_area
+      hpxml_bldg.windows[0].attached_to_wall_idref = hpxml_bldg.foundation_walls[0].id
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+      fnd_wall = hpxml_bldg.foundation_walls[0]
+
+      # Single Kiva foundation (i.e., no exposed perimeter w/o a foundation wall)
+      assert_equal(1, model.getFoundationKivas.size)
+
+      osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_fwalls.each do |s|
+        z_values = Geometry.get_surface_z_values(surfaceArray: [s])
+        assert_in_delta(modeled_height, z_values.max - z_values.min, 0.01)
+        assert_in_delta(-modeled_depth_below_grade, z_values.min, 0.01)
+        assert_in_delta(modeled_height - modeled_depth_below_grade, UnitConversions.convert(s.adjacentFoundation.get.wallHeightAboveGrade, 'm', 'ft'), 0.01)
+      end
+      assert_in_delta(fnd_wall.area / fnd_wall.height, osm_fwalls.map { |s| Geometry.get_surface_length(s) }.sum, 0.01)
+      assert_in_delta(fnd_wall.net_area, UnitConversions.convert(osm_fwalls.map { |s| s.grossArea }.sum, 'm^2', 'ft^2'), 0.1)
+
+      osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_slabs.each do |s|
+        assert_in_delta(-modeled_depth_below_grade, Geometry.get_surface_z_values(surfaceArray: [s]).min, 0.01)
+      end
+    end
+  end
+
   def test_kiva_initial_temperatures
     initial_temps = { 'base.xml' => 68.0, # foundation adjacent to conditioned space, IECC zone 5
                       'base-foundation-slab.xml' => 68.0, # foundation adjacent to conditioned space, IECC zone 5

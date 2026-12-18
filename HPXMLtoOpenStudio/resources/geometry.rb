@@ -297,11 +297,10 @@ module Geometry
 
       # Both the foundation wall and slab must have same exposed length to prevent Kiva errors, so the
       # total foundation wall length cannot exceed the total slab exposed perimeter. Each foundation wall
-      # is modeled with a height reduced to account for any windows/doors (see get_foundation_wall_modeled_height)
-      # and a length equal to the net area divided by that height; the remaining length is modeled as exposed
-      # perimeter w/o a wall.
+      # is modeled at its full length with its height reduced to account for any windows/doors (see
+      # get_foundation_wall_modeled_dimensions); the remaining length is modeled as exposed perimeter w/o a wall.
       fnd_wall_scale = [total_exposed_perimeter / ext_fnd_walls.map { |fw| fw.area / fw.height }.sum, 1.0].min unless ext_fnd_walls.empty?
-      walls = ext_fnd_walls.map { |fw| [fw, fw.net_area / get_foundation_wall_modeled_height(fw) * fnd_wall_scale] }
+      walls = ext_fnd_walls.map { |fw| [fw, fw.area / fw.height * fnd_wall_scale] }
       no_wall_length = total_exposed_perimeter - walls.map { |_fw, length| length }.sum
       if (not walls.empty?) && (no_wall_length <= 1.0)
         # Negligible exposed perimeter w/o a foundation wall (e.g., due to rounding or a slab w/ zero exposed
@@ -326,7 +325,8 @@ module Geometry
         if not fnd_wall.nil?
           # Slab w/ foundation wall
           kiva_foundation = apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, fnd_wall, exposed_length, default_azimuths)
-          apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * fnd_wall.depth_below_grade, exposed_length, kiva_foundation, default_azimuths, schedules_file)
+          _fnd_wall_height, fnd_wall_depth_below_grade = get_foundation_wall_modeled_dimensions(fnd_wall)
+          apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * fnd_wall_depth_below_grade, exposed_length, kiva_foundation, default_azimuths, schedules_file)
         elsif ext_fnd_walls.empty?
           # Slab w/o foundation walls (e.g., slab-on-grade)
           apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * slab.depth_below_grade.to_f, exposed_length, nil, default_azimuths, schedules_file)
@@ -397,8 +397,8 @@ module Geometry
   # @param default_azimuths [Array<Double>] Default azimuths for the four sides of the home, used for surfaces without an orientation
   # @return [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object
   def self.apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, foundation_wall, exposed_length, default_azimuths)
-    height = get_foundation_wall_modeled_height(foundation_wall)
-    z_origin = -1 * foundation_wall.depth_below_grade
+    height, depth_below_grade = get_foundation_wall_modeled_dimensions(foundation_wall)
+    z_origin = -1 * depth_below_grade
     if foundation_wall.azimuth.nil?
       azimuth = default_azimuths[0] # Arbitrary; solar incidence in Kiva is applied as an orientation average (to the above grade portion of the wall)
     else
@@ -418,23 +418,27 @@ module Geometry
     set_surface_interior(model, spaces, surface, foundation_wall, hpxml_bldg)
     set_surface_exterior(model, spaces, surface, foundation_wall, hpxml_bldg, hpxml_header)
 
-    Constructions.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, height)
+    Constructions.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, height, depth_below_grade)
 
     return surface.adjacentFoundation.get
   end
 
-  # Returns the modeled height of an exterior HPXML Foundation Wall. Any windows/doors are assumed to be located in
-  # the above-grade portion of the wall, so the top of the wall is lowered to account for them; this preserves the
-  # wall length and below-grade portion of the wall (as well as the depth of the adjacent slab). If the windows/doors
-  # exceed the above-grade wall area, the top of the wall is lowered to grade and the wall length is also reduced.
+  # Returns the modeled height and depth below grade of an exterior HPXML Foundation Wall. The wall is modeled at its
+  # full length (preserving the adjacent slab exposed perimeter) with its height reduced to account for any windows/doors.
+  # Windows/doors are assumed to be located in the above-grade portion of the wall, so the top of the wall is lowered;
+  # this preserves the below-grade portion of the wall and the depth of the adjacent slab. If the windows/doors exceed
+  # the above-grade wall area (e.g., a window in a window well), the top of the wall is lowered to grade and the
+  # remainder is accounted for by reducing the depth below grade (i.e., raising the bottom of the wall and the slab).
   #
   # @param foundation_wall [HPXML::FoundationWall] The HPXML foundation wall of interest
-  # @return [Double] Modeled height of the foundation wall (ft)
-  def self.get_foundation_wall_modeled_height(foundation_wall)
+  # @return [Array<Double, Double>] Modeled height (ft) and depth below grade (ft) of the foundation wall
+  def self.get_foundation_wall_modeled_dimensions(foundation_wall)
     length = foundation_wall.area / foundation_wall.height
     height_ag = foundation_wall.height - foundation_wall.depth_below_grade
     subsurfaces_height = (foundation_wall.area - foundation_wall.net_area) / length
-    return foundation_wall.height - [subsurfaces_height, height_ag].min
+    height = foundation_wall.height - subsurfaces_height
+    depth_below_grade = foundation_wall.depth_below_grade - [subsurfaces_height - height_ag, 0.0].max
+    return height, depth_below_grade
   end
 
   # Adds an HPXML Slab to the OpenStudio model.
