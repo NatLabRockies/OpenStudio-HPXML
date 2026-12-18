@@ -128,6 +128,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                              'There must be at least one floor adjacent to "attic - unvented". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="attic - unvented" or ExteriorAdjacentTo="attic - unvented"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-exterior-wall' => ['There must be at least one exterior wall adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-floor-slab' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-missing-floor-slab2' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]',
+                                                                            'There must be at least one ceiling adjacent to "basement - unconditioned". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - unconditioned" or ExteriorAdjacentTo="basement - unconditioned"]], id: "MyBuilding"]'],
                             'frac-sensible-latent-fuel-load-values' => ['Expected extension/FracSensible to be greater than or equal to 0 [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]',
                                                                         'Expected extension/FracLatent to be greater than or equal to 0 [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]'],
                             'frac-sensible-latent-fuel-load-presence' => ['Expected extension/FracLatent [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]'],
@@ -515,6 +517,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'enclosure-conditioned-missing-floor-slab'
         hpxml, hpxml_bldg = _create_hpxml('base-foundation-slab.xml')
         hpxml_bldg.slabs[0].delete
+      when 'enclosure-conditioned-missing-floor-slab2'
+        hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+        hpxml_bldg.floors.find { |f| f.exterior_adjacent_to == HPXML::LocationBasementUnconditioned }.delete
       when 'frac-sensible-latent-fuel-load-values'
         hpxml, hpxml_bldg = _create_hpxml('base-misc-loads-large-uncommon.xml')
         hpxml_bldg.fuel_loads[0].frac_sensible = -0.1
@@ -1222,6 +1227,30 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       XMLHelper.write_file(hpxml_doc, @tmp_hpxml_path)
       _test_schema_and_schematron_validation(@tmp_hpxml_path, hpxml_doc, expected_errors: expected_errors, test_name: error_case)
     end
+  end
+
+  # Test that, when there are conditioned zones, only surfaces adjacent to conditioned space require
+  # AttachedToSpace (e.g., not surfaces of an unconditioned basement)
+  def test_schematron_zones_unconditioned_basement
+    hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+    hpxml_bldg.zones.add(id: 'ConditionedZone',
+                         zone_type: HPXML::ZoneTypeConditioned)
+    cond_zone = hpxml_bldg.zones[-1]
+    cond_zone.spaces.add(id: 'ConditionedSpace',
+                         floor_area: hpxml_bldg.building_construction.conditioned_floor_area)
+    hpxml_bldg.hvac_systems.each do |hvac_system|
+      hvac_system.attached_to_zone_idref = cond_zone.id
+    end
+    hpxml_bldg.surfaces.each do |surface|
+      next unless HPXML::conditioned_locations_this_unit.include? surface.interior_adjacent_to
+
+      surface.attached_to_space_idref = cond_zone.spaces[-1].id
+    end
+    assert(hpxml_bldg.surfaces.any? { |surface| surface.interior_adjacent_to == HPXML::LocationBasementUnconditioned })
+
+    hpxml_doc = hpxml.to_doc()
+    XMLHelper.write_file(hpxml_doc, @tmp_hpxml_path)
+    _test_schema_and_schematron_validation(@tmp_hpxml_path, hpxml_doc, expected_errors: [])
   end
 
   # Test warnings are correctly triggered during the XSD schema or Schematron validation
