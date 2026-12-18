@@ -1014,6 +1014,39 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     end
   end
 
+  def test_foundation_slab_areas
+    # Check that the full area of each slab is modeled when an additional, more insulated slab is present
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+
+    tests = [['base.xml', 0.0], # Slab w/ zero exposed perimeter
+             ['base-foundation-walkout-basement.xml', 0.0], # Slab w/ zero exposed perimeter, walkout basement
+             ['base-foundation-walkout-basement.xml', 29.5]] # Slab that partially covers the walkout exposed perimeter
+    tests.each do |hpxml_name, slab2_exposed_perimeter|
+      hpxml, hpxml_bldg = _create_hpxml(hpxml_name)
+      hpxml_bldg.slabs[0].area -= 200.0
+      hpxml_bldg.slabs[0].exposed_perimeter -= slab2_exposed_perimeter
+      hpxml_bldg.slabs << hpxml_bldg.slabs[0].dup
+      slab2 = hpxml_bldg.slabs[1]
+      slab2.id = 'Slab2'
+      slab2.perimeter_insulation_id = 'Slab2PerimeterInsulation'
+      slab2.under_slab_insulation_id = 'Slab2UnderSlabInsulation'
+      slab2.exterior_horizontal_insulation_id = 'Slab2ExteriorHorizontalInsulation'
+      slab2.area = 200.0
+      slab2.exposed_perimeter = slab2_exposed_perimeter
+      slab2.under_slab_insulation_r_value = 10.0
+      slab2.under_slab_insulation_width = 2.0
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      hpxml_bldg.slabs.each do |slab|
+        osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation && (s.name.to_s == slab.id || s.name.to_s.start_with?("#{slab.id} ")) }
+        osm_area = UnitConversions.convert(osm_slabs.map { |s| s.grossArea }.sum, 'm^2', 'ft^2')
+        assert_in_epsilon(slab.area, osm_area, 0.001)
+      end
+    end
+  end
+
   def test_kiva_initial_temperatures
     initial_temps = { 'base.xml' => 68.0, # foundation adjacent to conditioned space, IECC zone 5
                       'base-foundation-slab.xml' => 68.0, # foundation adjacent to conditioned space, IECC zone 5

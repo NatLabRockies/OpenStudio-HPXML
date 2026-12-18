@@ -302,7 +302,14 @@ module Geometry
       # perimeter w/o a wall.
       fnd_wall_scale = [total_exposed_perimeter / ext_fnd_walls.map { |fw| fw.area / fw.height }.sum, 1.0].min unless ext_fnd_walls.empty?
       walls = ext_fnd_walls.map { |fw| [fw, fw.net_area / get_foundation_wall_modeled_height(fw) * fnd_wall_scale] }
-      walls.unshift([nil, [total_exposed_perimeter - walls.map { |_fw, length| length }.sum, 0.0].max]) # No foundation wall
+      no_wall_length = total_exposed_perimeter - walls.map { |_fw, length| length }.sum
+      if (not walls.empty?) && (no_wall_length <= 1.0)
+        # Negligible exposed perimeter w/o a foundation wall (e.g., due to rounding or a slab w/ zero exposed
+        # perimeter), so stretch the foundation walls to cover it rather than modeling a sliver w/o a wall.
+        walls.each { |w| w[1] *= total_exposed_perimeter / (total_exposed_perimeter - no_wall_length) }
+        no_wall_length = 0.0
+      end
+      walls.unshift([nil, no_wall_length]) if no_wall_length > 0 # No foundation wall
 
       slabs = slabs.sort_by.with_index { |s, i| [-(s.perimeter_insulation_r_value + s.under_slab_insulation_r_value + s.gap_insulation_r_value + s.exterior_horizontal_insulation_r_value), i] }
       slabs = slabs.map { |s| [s, s.exposed_perimeter] }
@@ -323,7 +330,7 @@ module Geometry
         elsif ext_fnd_walls.empty?
           # Slab w/o foundation walls (e.g., slab-on-grade)
           apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * slab.depth_below_grade.to_f, exposed_length, nil, default_azimuths, schedules_file)
-        elsif exposed_length > 1 # Skip if a small length (e.g., due to rounding)
+        else
           # The slab's exposed perimeter exceeds the sum of attached exterior foundation wall lengths.
           # This may legitimately occur for a walkout basement, where a portion of the slab has no
           # adjacent foundation wall.
