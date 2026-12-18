@@ -22,6 +22,7 @@ __Bugfixes__
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
 - Fixes ceiling fan cooling setpoint offset now takes user-specified schedule inputs into account and only applies during hours when the ceiling fan is operating.
+- Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 
 ## OpenStudio-HPXML v1.13.0
 
