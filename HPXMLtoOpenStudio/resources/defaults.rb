@@ -868,6 +868,10 @@ module Defaults
       hpxml_bldg.building_occupancy.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['WeekendScheduleFractions']
       hpxml_bldg.building_occupancy.weekend_fractions_isdefaulted = true
     end
+    if hpxml_bldg.building_occupancy.daily_multipliers.nil? && !schedules_file_includes_occupants
+      hpxml_bldg.building_occupancy.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['DailyScheduleMultipliers']
+      hpxml_bldg.building_occupancy.daily_multipliers_isdefaulted = true
+    end
     if hpxml_bldg.building_occupancy.monthly_multipliers.nil? && !schedules_file_includes_occupants
       hpxml_bldg.building_occupancy.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['MonthlyScheduleMultipliers']
       hpxml_bldg.building_occupancy.monthly_multipliers_isdefaulted = true
@@ -884,6 +888,10 @@ module Defaults
     if hpxml_bldg.building_occupancy.general_water_use_weekend_fractions.nil? && !schedules_file_includes_water
       hpxml_bldg.building_occupancy.general_water_use_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseWeekendScheduleFractions']
       hpxml_bldg.building_occupancy.general_water_use_weekend_fractions_isdefaulted = true
+    end
+    if hpxml_bldg.building_occupancy.general_water_use_daily_multipliers.nil? && !schedules_file_includes_water
+      hpxml_bldg.building_occupancy.general_water_use_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseDailyScheduleMultipliers']
+      hpxml_bldg.building_occupancy.general_water_use_daily_multipliers_isdefaulted = true
     end
     if hpxml_bldg.building_occupancy.general_water_use_monthly_multipliers.nil? && !schedules_file_includes_water
       hpxml_bldg.building_occupancy.general_water_use_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseMonthlyScheduleMultipliers']
@@ -3619,6 +3627,10 @@ module Defaults
           hot_water_distribution.recirculation_pump_weekend_fractions_isdefaulted = true
         end
       end
+      if hot_water_distribution.recirculation_pump_daily_multipliers.nil? && !schedules_file_includes_recirculation_pump
+        hot_water_distribution.recirculation_pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpDailyScheduleMultipliers']
+        hot_water_distribution.recirculation_pump_daily_multipliers_isdefaulted = true
+      end
       if hot_water_distribution.recirculation_pump_monthly_multipliers.nil? && !schedules_file_includes_recirculation_pump
         hot_water_distribution.recirculation_pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpMonthlyScheduleMultipliers']
         hot_water_distribution.recirculation_pump_monthly_multipliers_isdefaulted = true
@@ -3655,6 +3667,10 @@ module Defaults
     if hpxml_bldg.water_heating.water_fixtures_weekend_fractions.nil? && !schedules_file_includes_fixtures
       hpxml_bldg.water_heating.water_fixtures_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesWeekendScheduleFractions']
       hpxml_bldg.water_heating.water_fixtures_weekend_fractions_isdefaulted = true
+    end
+    if hpxml_bldg.water_heating.water_fixtures_daily_multipliers.nil? && !schedules_file_includes_fixtures
+      hpxml_bldg.water_heating.water_fixtures_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesDailyScheduleMultipliers']
+      hpxml_bldg.water_heating.water_fixtures_daily_multipliers_isdefaulted = true
     end
     if hpxml_bldg.water_heating.water_fixtures_monthly_multipliers.nil? && !schedules_file_includes_fixtures
       hpxml_bldg.water_heating.water_fixtures_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesMonthlyScheduleMultipliers']
@@ -4214,6 +4230,10 @@ module Defaults
         vehicle.ev_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['WeekendScheduleFractions']
         vehicle.ev_weekend_fractions_isdefaulted = true
       end
+      if vehicle.ev_daily_multipliers.nil? && !schedules_file_includes_ev
+        vehicle.ev_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['DailyScheduleMultipliers']
+        vehicle.ev_daily_multipliers_isdefaulted = true
+      end
       if vehicle.ev_monthly_multipliers.nil? && !schedules_file_includes_ev
         vehicle.ev_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['MonthlyScheduleMultipliers']
         vehicle.ev_monthly_multipliers_isdefaulted = true
@@ -4367,6 +4387,10 @@ module Defaults
         clothes_washer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['WeekendScheduleFractions']
         clothes_washer.weekend_fractions_isdefaulted = true
       end
+      if clothes_washer.daily_multipliers.nil? && !schedules_file_includes_cw
+        clothes_washer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['DailyScheduleMultipliers']
+        clothes_washer.daily_multipliers_isdefaulted = true
+      end
       if clothes_washer.monthly_multipliers.nil? && !schedules_file_includes_cw
         clothes_washer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['MonthlyScheduleMultipliers']
         clothes_washer.monthly_multipliers_isdefaulted = true
@@ -4418,6 +4442,10 @@ module Defaults
         clothes_dryer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['WeekendScheduleFractions']
         clothes_dryer.weekend_fractions_isdefaulted = true
       end
+      if clothes_dryer.daily_multipliers.nil? && !schedules_file_includes_cd
+        clothes_dryer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['DailyScheduleMultipliers']
+        clothes_dryer.daily_multipliers_isdefaulted = true
+      end
       if clothes_dryer.monthly_multipliers.nil? && !schedules_file_includes_cd
         clothes_dryer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['MonthlyScheduleMultipliers']
         clothes_dryer.monthly_multipliers_isdefaulted = true
@@ -4463,6 +4491,10 @@ module Defaults
         dishwasher.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['WeekendScheduleFractions']
         dishwasher.weekend_fractions_isdefaulted = true
       end
+      if dishwasher.daily_multipliers.nil? && !schedules_file_includes_dw
+        dishwasher.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['DailyScheduleMultipliers']
+        dishwasher.daily_multipliers_isdefaulted = true
+      end
       if dishwasher.monthly_multipliers.nil? && !schedules_file_includes_dw
         dishwasher.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['MonthlyScheduleMultipliers']
         dishwasher.monthly_multipliers_isdefaulted = true
@@ -4475,7 +4507,7 @@ module Defaults
       hpxml_bldg.refrigerators[0].primary_indicator_isdefaulted = true
     end
     hpxml_bldg.refrigerators.each do |refrigerator|
-      schedules_includes_fractions_multipliers = (!refrigerator.weekday_fractions.nil? || !refrigerator.weekend_fractions.nil? || !refrigerator.monthly_multipliers.nil?)
+      schedules_includes_fractions_multipliers = (!refrigerator.weekday_fractions.nil? || !refrigerator.weekend_fractions.nil? || !refrigerator.daily_multipliers.nil? || !refrigerator.monthly_multipliers.nil?)
       if not refrigerator.primary_indicator # extra refrigerator
         if refrigerator.location.nil?
           refrigerator.location = get_freezer_or_extra_fridge_location(hpxml_bldg)
@@ -4496,6 +4528,10 @@ module Defaults
             if refrigerator.weekend_fractions.nil?
               refrigerator.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['WeekendScheduleFractions']
               refrigerator.weekend_fractions_isdefaulted = true
+            end
+            if refrigerator.daily_multipliers.nil?
+              refrigerator.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['DailyScheduleMultipliers']
+              refrigerator.daily_multipliers_isdefaulted = true
             end
             if refrigerator.monthly_multipliers.nil?
               refrigerator.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['MonthlyScheduleMultipliers']
@@ -4532,6 +4568,10 @@ module Defaults
             if refrigerator.weekend_fractions.nil?
               refrigerator.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['WeekendScheduleFractions']
               refrigerator.weekend_fractions_isdefaulted = true
+            end
+            if refrigerator.daily_multipliers.nil?
+              refrigerator.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['DailyScheduleMultipliers']
+              refrigerator.daily_multipliers_isdefaulted = true
             end
             if refrigerator.monthly_multipliers.nil?
               refrigerator.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['MonthlyScheduleMultipliers']
@@ -4582,6 +4622,10 @@ module Defaults
         freezer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['WeekendScheduleFractions']
         freezer.weekend_fractions_isdefaulted = true
       end
+      if freezer.daily_multipliers.nil? && !schedules_file_includes_freezer
+        freezer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['DailyScheduleMultipliers']
+        freezer.daily_multipliers_isdefaulted = true
+      end
       if freezer.monthly_multipliers.nil? && !schedules_file_includes_freezer
         freezer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['MonthlyScheduleMultipliers']
         freezer.monthly_multipliers_isdefaulted = true
@@ -4612,6 +4656,10 @@ module Defaults
       if cooking_range.weekend_fractions.nil? && !schedules_file_includes_range
         cooking_range.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['WeekendScheduleFractions']
         cooking_range.weekend_fractions_isdefaulted = true
+      end
+      if cooking_range.daily_multipliers.nil? && !schedules_file_includes_range
+        cooking_range.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['DailyScheduleMultipliers']
+        cooking_range.daily_multipliers_isdefaulted = true
       end
       if cooking_range.monthly_multipliers.nil? && !schedules_file_includes_range
         cooking_range.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['MonthlyScheduleMultipliers']
@@ -4659,6 +4707,10 @@ module Defaults
       hpxml_bldg.lighting.interior_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorWeekendScheduleFractions']
       hpxml_bldg.lighting.interior_weekend_fractions_isdefaulted = true
     end
+    if hpxml_bldg.lighting.interior_daily_multipliers.nil? && !schedules_file_includes_lighting_interior
+      hpxml_bldg.lighting.interior_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorDailyScheduleMultipliers']
+      hpxml_bldg.lighting.interior_daily_multipliers_isdefaulted = true
+    end
     if hpxml_bldg.lighting.interior_monthly_multipliers.nil? && !schedules_file_includes_lighting_interior
       hpxml_bldg.lighting.interior_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorMonthlyScheduleMultipliers']
       hpxml_bldg.lighting.interior_monthly_multipliers_isdefaulted = true
@@ -4673,6 +4725,10 @@ module Defaults
         hpxml_bldg.lighting.garage_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageWeekendScheduleFractions']
         hpxml_bldg.lighting.garage_weekend_fractions_isdefaulted = true
       end
+      if hpxml_bldg.lighting.garage_daily_multipliers.nil? && !schedules_file_includes_lighting_garage
+        hpxml_bldg.lighting.garage_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageDailyScheduleMultipliers']
+        hpxml_bldg.lighting.garage_daily_multipliers_isdefaulted = true
+      end
       if hpxml_bldg.lighting.garage_monthly_multipliers.nil? && !schedules_file_includes_lighting_garage
         hpxml_bldg.lighting.garage_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageMonthlyScheduleMultipliers']
         hpxml_bldg.lighting.garage_monthly_multipliers_isdefaulted = true
@@ -4686,6 +4742,10 @@ module Defaults
     if hpxml_bldg.lighting.exterior_weekend_fractions.nil? && !schedules_file_includes_lighting_exterior
       hpxml_bldg.lighting.exterior_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorWeekendScheduleFractions']
       hpxml_bldg.lighting.exterior_weekend_fractions_isdefaulted = true
+    end
+    if hpxml_bldg.lighting.exterior_daily_multipliers.nil? && !schedules_file_includes_lighting_exterior
+      hpxml_bldg.lighting.exterior_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorDailyScheduleMultipliers']
+      hpxml_bldg.lighting.exterior_daily_multipliers_isdefaulted = true
     end
     if hpxml_bldg.lighting.exterior_monthly_multipliers.nil? && !schedules_file_includes_lighting_exterior
       hpxml_bldg.lighting.exterior_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorMonthlyScheduleMultipliers']
@@ -4754,6 +4814,10 @@ module Defaults
       ceiling_fan.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:CeilingFan].name]['WeekendScheduleFractions']
       ceiling_fan.weekend_fractions_isdefaulted = true
     end
+    if ceiling_fan.daily_multipliers.nil? && !schedules_file_includes_ceiling_fan
+      ceiling_fan.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CeilingFan].name]['DailyScheduleMultipliers']
+      ceiling_fan.daily_multipliers_isdefaulted = true
+    end
     if ceiling_fan.monthly_multipliers.nil? && !schedules_file_includes_ceiling_fan
       ceiling_fan.monthly_multipliers = get_ceiling_fan_months(weather).join(', ')
       ceiling_fan.monthly_multipliers_isdefaulted = true
@@ -4792,6 +4856,10 @@ module Defaults
           pool.pump_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['WeekendScheduleFractions']
           pool.pump_weekend_fractions_isdefaulted = true
         end
+        if pool.pump_daily_multipliers.nil? && !schedules_file_includes_pool_pump
+          pool.pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['DailyScheduleMultipliers']
+          pool.pump_daily_multipliers_isdefaulted = true
+        end
         if pool.pump_monthly_multipliers.nil? && !schedules_file_includes_pool_pump
           pool.pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['MonthlyScheduleMultipliers']
           pool.pump_monthly_multipliers_isdefaulted = true
@@ -4819,6 +4887,10 @@ module Defaults
       if pool.heater_weekend_fractions.nil? && !schedules_file_includes_pool_heater
         pool.heater_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['WeekendScheduleFractions']
         pool.heater_weekend_fractions_isdefaulted = true
+      end
+      if pool.heater_daily_multipliers.nil? && !schedules_file_includes_pool_heater
+        pool.heater_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['DailyScheduleMultipliers']
+        pool.heater_daily_multipliers_isdefaulted = true
       end
       if pool.heater_monthly_multipliers.nil? && !schedules_file_includes_pool_heater
         pool.heater_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['MonthlyScheduleMultipliers']
@@ -4848,6 +4920,10 @@ module Defaults
           spa.pump_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['WeekendScheduleFractions']
           spa.pump_weekend_fractions_isdefaulted = true
         end
+        if spa.pump_daily_multipliers.nil? && !schedules_file_includes_permanent_spa_pump
+          spa.pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['DailyScheduleMultipliers']
+          spa.pump_daily_multipliers_isdefaulted = true
+        end
         if spa.pump_monthly_multipliers.nil? && !schedules_file_includes_permanent_spa_pump
           spa.pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['MonthlyScheduleMultipliers']
           spa.pump_monthly_multipliers_isdefaulted = true
@@ -4875,6 +4951,10 @@ module Defaults
       if spa.heater_weekend_fractions.nil? && !schedules_file_includes_permanent_spa_heater
         spa.heater_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['WeekendScheduleFractions']
         spa.heater_weekend_fractions_isdefaulted = true
+      end
+      if spa.heater_daily_multipliers.nil? && !schedules_file_includes_permanent_spa_heater
+        spa.heater_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['DailyScheduleMultipliers']
+        spa.heater_daily_multipliers_isdefaulted = true
       end
       if spa.heater_monthly_multipliers.nil? && !schedules_file_includes_permanent_spa_heater
         spa.heater_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['MonthlyScheduleMultipliers']
@@ -4918,6 +4998,10 @@ module Defaults
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
         end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_other
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
+        end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_other
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['MonthlyScheduleMultipliers']
           plug_load.monthly_multipliers_isdefaulted = true
@@ -4943,6 +5027,10 @@ module Defaults
         if plug_load.weekend_fractions.nil? && !schedules_file_includes_plug_loads_tv
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
+        end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_tv
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
         end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_tv
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['MonthlyScheduleMultipliers']
@@ -4971,6 +5059,10 @@ module Defaults
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
         end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_vehicle
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
+        end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_vehicle
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['MonthlyScheduleMultipliers']
           plug_load.monthly_multipliers_isdefaulted = true
@@ -4997,6 +5089,10 @@ module Defaults
         if plug_load.weekend_fractions.nil? && !schedules_file_includes_plug_loads_well_pump
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
+        end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_well_pump
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
         end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_well_pump
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['MonthlyScheduleMultipliers']
@@ -5044,6 +5140,10 @@ module Defaults
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
         end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_grill
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
+        end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_grill
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['MonthlyScheduleMultipliers']
           fuel_load.monthly_multipliers_isdefaulted = true
@@ -5070,6 +5170,10 @@ module Defaults
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
         end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_lighting
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
+        end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_lighting
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['MonthlyScheduleMultipliers']
           fuel_load.monthly_multipliers_isdefaulted = true
@@ -5095,6 +5199,10 @@ module Defaults
         if fuel_load.weekend_fractions.nil? && !schedules_file_includes_fuel_loads_fireplace
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
+        end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_fireplace
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
         end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_fireplace
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['MonthlyScheduleMultipliers']

@@ -586,10 +586,12 @@ Building occupancy is entered in ``/HPXML/Building/BuildingDetails/BuildingSumma
   ``NumberofResidents``                                    double         >= 0         No        See [#occ_residents]_  Number of occupants
   ``extension/WeekdayScheduleFractions``                   array                       No        See [#occ_sch]_        24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``                   array                       No        See [#occ_sch]_        24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``                   array                       No        See [#occ_sch]_        7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``                 array                       No        See [#occ_sch]_        12 comma-separated monthly multipliers
   ``extension/GeneralWaterUseUsageMultiplier``             double         >= 0         No        1.0                    Multiplier on general water use internal gains [#occ_gwusage]_
   ``extension/GeneralWaterUseWeekdayScheduleFractions``    array                       No        See [#occ_sch]_        24 comma-separated weekday fractions
   ``extension/GeneralWaterUseWeekendScheduleFractions``    array                       No        See [#occ_sch]_        24 comma-separated weekend fractions
+  ``extension/GeneralWaterUseDailyScheduleMultipliers``    array                       No        See [#occ_sch]_        7 comma-separated daily multipliers, starting with Sunday
   ``extension/GeneralWaterUseMonthlyScheduleMultipliers``  array                       No        See [#occ_sch]_        12 comma-separated monthly multipliers
   =======================================================  ======  =====  ===========  ========  =====================  ========================
 
@@ -674,10 +676,14 @@ It is allowed to use simple, detailed, and defaulted values in the same HPXML fi
 Simple Schedule Inputs
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Simple schedule inputs are available as weekday/weekend fractions and monthly multipliers for a variety of building characteristics.
-For example, see the ``WeekdayScheduleFractions``, ``WeekendScheduleFractions``, and ``MonthlyScheduleMultipliers`` inputs for :ref:`building_occupancy`.
-Weekday/weekend fractions only define *when* energy (or hot water) is used during the day.
-Monthly multipliers are applied to the average daily use; if they do not average to 1, the annual energy (or hot water) use will be scaled accordingly (e.g., multipliers of 0.5 for every month result in half the annual use).
+Simple schedule inputs are available as weekday/weekend fractions and daily/monthly multipliers for a variety of building characteristics.
+For example, see the ``WeekdayScheduleFractions``, ``WeekendScheduleFractions``, ``DailyScheduleMultipliers``, and ``MonthlyScheduleMultipliers`` inputs for :ref:`building_occupancy`.
+
+- Weekday/weekend fractions are 24 comma-separated values, starting with the hour ending at 1 AM. They only define *when* energy (or hot water) is used during the day.
+- Daily multipliers are 7 comma-separated values, starting with Sunday (i.e., Sun, Mon, Tue, Wed, Thu, Fri, Sat).
+- Monthly multipliers are 12 comma-separated values, starting with January.
+
+Daily and monthly multipliers are applied to the average daily use; if they do not average to 1, the annual energy (or hot water) use will be scaled accordingly (e.g., multipliers of 0.5 for every month result in half the annual use).
 
 .. _schedules_detailed:
 
@@ -4323,6 +4329,7 @@ An in-unit recirculation hot water distribution system is entered as a ``/HPXML/
   ``DrainWaterHeatRecovery``                                  element                                         No        <none>                   Presence of :ref:`drain water heat recovery device <water_heater_dwhr>`
   ``extension/RecirculationPumpWeekdayScheduleFractions``     array                                           No        See [#recirc_sch]_       24 comma-separated recirculation pump weekday fractions
   ``extension/RecirculationPumpWeekendScheduleFractions``     array                                           No        See [#recirc_sch]_       24 comma-separated recirculation pump weekend fractions
+  ``extension/RecirculationPumpDailyScheduleMultipliers``     array                                           No        See [#recirc_sch]_       7 comma-separated recirculation pump daily multipliers, starting with Sunday
   ``extension/RecirculationPumpMonthlyScheduleMultipliers``   array                                           No        See [#recirc_sch]_       12 comma-separated recirculation pump monthly multipliers
   ==========================================================  =======  ============  =======================  ========  =======================  =====================================
 
@@ -4364,6 +4371,7 @@ A shared recirculation hot water distribution system (serving multiple dwelling 
   ``extension/SharedRecirculation/ControlType``              string                 See [#shrecirc_ctrltype]_  Yes                                                    Shared recirculation control type
   ``extension/RecirculationPumpWeekdayScheduleFractions``    array                                             No                         See [#shrecirc_sch]_        24 comma-separated recirculation pump weekday fractions
   ``extension/RecirculationPumpWeekendScheduleFractions``    array                                             No                         See [#shrecirc_sch]_        24 comma-separated recirculation pump weekend fractions
+  ``extension/RecirculationPumpDailyScheduleMultipliers``    array                                             No                         See [#shrecirc_sch]_        7 comma-separated recirculation pump daily multipliers, starting with Sunday
   ``extension/RecirculationPumpMonthlyScheduleMultipliers``  array                                             No                         See [#shrecirc_sch]_        12 comma-separated recirculation pump monthly multipliers
   =========================================================  =======  ============  =========================  =========================  ==========================  =====================
 
@@ -4442,6 +4450,7 @@ Additional information can be entered in ``/HPXML/Building/BuildingDetails/Syste
   ``extension/WaterFixturesUsageMultiplier``             double         >= 0         No        1.0                  Multiplier on hot water usage
   ``extension/WaterFixturesWeekdayScheduleFractions``    array                       No        See [#fixture_sch]_  24 comma-separated weekday fractions
   ``extension/WaterFixturesWeekendScheduleFractions``    array                       No        See [#fixture_sch]_  24 comma-separated weekend fractions
+  ``extension/WaterFixturesDailyScheduleMultipliers``    array                       No        See [#fixture_sch]_  7 comma-separated daily multipliers, starting with Sunday
   ``extension/WaterFixturesMonthlyScheduleMultipliers``  array                       No        See [#fixture_sch]_  12 comma-separated monthly multipliers
   =====================================================  ======  =====  ===========  ========  ===================  ======================================
 
@@ -4834,6 +4843,7 @@ If not entered, the simulation will not include a detailed electric vehicle mode
   ``VehicleType/BatteryElectricVehicle/extension/UsageMultiplier``                            double             >= 0                        No        1.0                    Multiplier on energy use
   ``VehicleType/BatteryElectricVehicle/extension/WeekdayScheduleFractions``                   array                                          No        See [#ev_sch]_         24 comma-separated weekday fractions
   ``VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions``                   array                                          No        See [#ev_sch]_         24 comma-separated weekend fractions
+  ``VehicleType/BatteryElectricVehicle/extension/DailyScheduleMultipliers``                   array                                          No        See [#ev_sch]_         7 comma-separated daily multipliers, starting with Sunday
   ``VehicleType/BatteryElectricVehicle/extension/MonthlyScheduleMultipliers``                 array                                          No        See [#ev_sch]_         12 comma-separated monthly multipliers
   ``MilesDrivenPerYear``                                                                      double  miles      >= 0                        No        See [#ev_miles]_       Number of miles driven per year
   ``HoursDrivenPerWeek``                                                                      double  hours      >= 0                        No        See [#ev_hours]_       Number of hours driven per week
@@ -4922,6 +4932,7 @@ If a clothes washer is entered, a ``/HPXML/Building/BuildingDetails/Systems/Wate
   ``extension/UsageMultiplier``                                           double                >= 0                     No                       1.0                  Multiplier on energy & hot water usage
   ``extension/WeekdayScheduleFractions``                                  array                                          No                       See [#washer_sch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``                                  array                                          No                       See [#washer_sch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``                                  array                                          No                       See [#washer_sch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``                                array                                          No                       See [#washer_sch]_   12 comma-separated monthly multipliers
   ======================================================================  =======  ===========  =======================  =======================  ===================  ==============================================
 
@@ -4981,6 +4992,7 @@ A clothes dryer can only be entered if a clothes washer is also entered (see `HP
   ``extension/UsageMultiplier``                 double           >= 0                    No        1.0                     Multiplier on energy use
   ``extension/WeekdayScheduleFractions``        array                                    No        See [#dryer_sch]_       24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``        array                                    No        See [#dryer_sch]_       24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``        array                                    No        See [#dryer_sch]_       7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``      array                                    No        See [#dryer_sch]_       12 comma-separated monthly multipliers
   ============================================  =======  ======  ======================  ========  ======================  ==============================================
 
@@ -5019,6 +5031,7 @@ If not entered, the simulation will not include a dishwasher.
   ``extension/UsageMultiplier``                                           double                >= 0                       No                         1.0                         Multiplier on energy & hot water usage
   ``extension/WeekdayScheduleFractions``                                  array                                            No                         See [#dishwash_sch]_        24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``                                  array                                            No                         See [#dishwash_sch]_        24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``                                  array                                            No                         See [#dishwash_sch]_        7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``                                array                                            No                         See [#dishwash_sch]_        12 comma-separated monthly multipliers
   ======================================================================  =======  ===========  =========================  =========================  ==========================  ==============================================
 
@@ -5070,6 +5083,7 @@ If not entered, the simulation will not include a refrigerator.
   ``extension/UsageMultiplier``                  double           >= 0                No                      1.0                       Multiplier on energy use
   ``extension/WeekdayScheduleFractions``         array            See [#fridge_sch]_  No                      See [#fridge_sch]_        24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``         array                                No                      See [#fridge_sch]_        24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``         array                                No                      See [#fridge_sch]_        7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``       array                                No                      See [#fridge_sch]_        12 comma-separated monthly multipliers
   ``extension/ConstantScheduleCoefficients``     array                                No                      See [#fridge_coef]_       24 comma-separated constant coefficients
   ``extension/TemperatureScheduleCoefficients``  array                                No                      See [#fridge_coef]_       24 comma-separated temperature coefficients
@@ -5083,8 +5097,8 @@ If not entered, the simulation will not include a refrigerator.
                          RatedAnnualkWh = 637.0 + 18.0 * NumberofBedrooms.
                          If RatedAnnualkWh not provided and is a *secondary* refrigerator, defaults to 243.6.
   .. [#fridge_primary] If multiple refrigerators are specified, there must be exactly one refrigerator described with PrimaryIndicator=true.
-  .. [#fridge_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
-                   If schedule fraction inputs not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used, but only if at least one schedule fraction input (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) is provided; otherwise schedule coefficients are used by default.
+  .. [#fridge_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
+                   If schedule fraction inputs not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used, but only if at least one schedule fraction input (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) is provided; otherwise schedule coefficients are used by default.
   .. [#fridge_coef] If schedule coefficients not provided (and :ref:`schedules_detailed` or schedule fractions not used), then :ref:`schedules_default` are used.
                     Schedule coefficients are the default when no schedule inputs are provided.
 
@@ -5107,6 +5121,7 @@ If not entered, the simulation will not include a standalone freezer.
   ``extension/UsageMultiplier``                  double          >= 0                 No        1.0                          Multiplier on energy use
   ``extension/WeekdayScheduleFractions``         array           See [#freezer_sch]_  No        See [#freezer_sch]_          24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``         array                                No        See [#freezer_sch]_          24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``         array                                No        See [#freezer_sch]_          7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``       array                                No        See [#freezer_sch]_          12 comma-separated monthly multipliers
   ``extension/ConstantScheduleCoefficients``     array                                No                                     24 comma-separated constant coefficients
   ``extension/TemperatureScheduleCoefficients``  array                                No                                     24 comma-separated temperature coefficients
@@ -5116,7 +5131,7 @@ If not entered, the simulation will not include a standalone freezer.
                     See :ref:`hpxml_locations` for descriptions.
                     If not provided, defaults to "garage" if present, otherwise "basement - unconditioned" if present, otherwise "basement - conditioned" if present, otherwise "conditioned space".
   .. [#freezer_annualkwh] RatedAnnualkWh default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
-  .. [#freezer_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
+  .. [#freezer_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
                     If schedule coefficient inputs are used, both ConstantScheduleCoefficients and TemperatureScheduleCoefficients must be provided.
                     If schedule fraction inputs not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
 
@@ -5170,6 +5185,7 @@ If not entered, the simulation will not include a cooking range/oven.
   ``extension/UsageMultiplier``             double          >= 0                      No        1.0                  Multiplier on energy use
   ``extension/WeekdayScheduleFractions``    array                                     No        See [#cooking_sch]_  24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``    array                                     No        See [#cooking_sch]_  24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``    array                                     No        See [#cooking_sch]_  7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``  array                                     No        See [#cooking_sch]_  12 comma-separated monthly multipliers
   ========================================  =======  =====  ========================  ========  ===================  ======================================
 
@@ -5216,12 +5232,15 @@ With either lighting specification, additional information can be entered in ``/
   ``extension/ExteriorUsageMultiplier``             double         >= 0         No        1.0                   Multiplier on exterior lighting use
   ``extension/InteriorWeekdayScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated interior weekday fractions
   ``extension/InteriorWeekendScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated interior weekend fractions
+  ``extension/InteriorDailyScheduleMultipliers``    array                       No        See [#lighting_sch]_  7 comma-separated interior daily multipliers, starting with Sunday
   ``extension/InteriorMonthlyScheduleMultipliers``  array                       No        See [#lighting_sch]_  12 comma-separated interior monthly multipliers
   ``extension/GarageWeekdayScheduleFractions``      array                       No        See [#lighting_sch]_  24 comma-separated garage weekday fractions
   ``extension/GarageWeekendScheduleFractions``      array                       No        See [#lighting_sch]_  24 comma-separated garage weekend fractions
+  ``extension/GarageDailyScheduleMultipliers``      array                       No        See [#lighting_sch]_  7 comma-separated garage daily multipliers, starting with Sunday
   ``extension/GarageMonthlyScheduleMultipliers``    array                       No        See [#lighting_sch]_  12 comma-separated garage monthly multipliers
   ``extension/ExteriorWeekdayScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated exterior weekday fractions
   ``extension/ExteriorWeekendScheduleFractions``    array                       No        See [#lighting_sch]_  24 comma-separated exterior weekend fractions
+  ``extension/ExteriorDailyScheduleMultipliers``    array                       No        See [#lighting_sch]_  7 comma-separated exterior daily multipliers, starting with Sunday
   ``extension/ExteriorMonthlyScheduleMultipliers``  array                       No        See [#lighting_sch]_  12 comma-separated exterior monthly multipliers
   ================================================  ======  =====  ===========  ========  ====================  ===============================================
 
@@ -5304,6 +5323,7 @@ If not entered, the simulation will not include a ceiling fan.
   ``Count``                                                            integer              > 0          No        See [#ceilfan_count]_    Number of similar ceiling fans
   ``extension/WeekdayScheduleFractions``                               array                             No        See [#ceilfan_daysch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``                               array                             No        See [#ceilfan_daysch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``                               array                             No        See [#ceilfan_daysch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``                             array                             No        See [#ceilfan_mnthsch]_  12 comma-separated monthly multipliers
   ===================================================================  =======  ==========  ===========  ========  =======================  ==============================
 
@@ -5355,6 +5375,7 @@ If not entered, the simulation will not include a pool pump.
   ``extension/UsageMultiplier``             double          >= 0                   No        1.0                    Multiplier on pool pump energy use
   ``extension/WeekdayScheduleFractions``    array                                  No        See [#poolpump_sch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``    array                                  No        See [#poolpump_sch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``    array                                  No        See [#poolpump_sch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``  array                                  No        See [#poolpump_sch]_   12 comma-separated monthly multipliers
   ========================================  ======  ======  =====================  ========  =====================  ======================================
 
@@ -5381,6 +5402,7 @@ If not entered, the simulation will not include a pool heater.
   ``extension/UsageMultiplier``                     double                      >= 0                  No        1.0                   Multiplier on pool heater energy use
   ``extension/WeekdayScheduleFractions``            array                                             No        See [#poolhtr_sch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``            array                                             No        See [#poolhtr_sch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``            array                                             No        See [#poolhtr_sch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``          array                                             No        See [#poolhtr_sch]_   12 comma-separated monthly multipliers
   ================================================  ======  ==================  ====================  ========  ====================  ======================================
 
@@ -5432,6 +5454,7 @@ If not entered, the simulation will not include a permanent spa pump.
   ``extension/UsageMultiplier``             double          >= 0                  No        1.0                   Multiplier on permanent spa pump energy use
   ``extension/WeekdayScheduleFractions``    array                                 No        See [#spapump_sch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``    array                                 No        See [#spapump_sch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``    array                                 No        See [#spapump_sch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``  array                                 No        See [#spapump_sch]_   12 comma-separated monthly multipliers
   ========================================  ======  ======  ====================  ========  ====================  ======================================
 
@@ -5458,6 +5481,7 @@ If not entered, the simulation will not include a permanent spa heater.
   ``extension/UsageMultiplier``                     double                      >= 0                 No        1.0                  Multiplier on permanent spa heater energy use
   ``extension/WeekdayScheduleFractions``            array                                            No        See [#spahtr_sch]_   24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``            array                                            No        See [#spahtr_sch]_   24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``            array                                            No        See [#spahtr_sch]_   7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``          array                                            No        See [#spahtr_sch]_   12 comma-separated monthly multipliers
   ================================================  ======  ==================  ===================  ========  ===================  =======================================
 
@@ -5505,6 +5529,7 @@ If not entered, the simulation will not include that type of plug load.
   ``extension/UsageMultiplier``             double          >= 0               No                    1.0                    Multiplier on electricity use
   ``extension/WeekdayScheduleFractions``    array                              No                    See [#plug_sch]_       24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``    array                              No                    See [#plug_sch]_       24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``    array                              No                    See [#plug_sch]_       7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``  array                              No                    See [#plug_sch]_       12 comma-separated monthly multipliers
   ========================================  ======  ======  =================  ====================  =====================  ========================================================
 
@@ -5590,6 +5615,7 @@ If not entered, the simulation will not include that type of fuel load.
   ``extension/UsageMultiplier``             double            >= 0                       No                        1.0                        Multiplier on fuel use
   ``extension/WeekdayScheduleFractions``    array                                        No                        See [#fuelload_sch]_       24 comma-separated weekday fractions
   ``extension/WeekendScheduleFractions``    array                                        No                        See [#fuelload_sch]_       24 comma-separated weekend fractions
+  ``extension/DailyScheduleMultipliers``    array                                        No                        See [#fuelload_sch]_       7 comma-separated daily multipliers, starting with Sunday
   ``extension/MonthlyScheduleMultipliers``  array                                        No                        See [#fuelload_sch]_       12 comma-separated monthly multipliers
   ========================================  ======  ========  =========================  ========================  =========================  ========================================================
 

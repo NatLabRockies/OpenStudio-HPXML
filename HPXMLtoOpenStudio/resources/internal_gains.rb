@@ -32,16 +32,17 @@ module InternalGains
     if people_sch.nil?
       people_unavailable_periods = Schedule.get_unavailable_periods(runner, people_col_name, hpxml_header.unavailable_periods)
       weekday_sch = building_occupancy.weekday_fractions.split(',').map(&:to_f)
-      weekday_sch = weekday_sch.map { |v| v / weekday_sch.max }.join(',')
+      weekday_sch = weekday_sch.map { |v| v / weekday_sch.max }
       weekend_sch = building_occupancy.weekend_fractions.split(',').map(&:to_f)
-      weekend_sch = weekend_sch.map { |v| v / weekend_sch.max }.join(',')
+      weekend_sch = weekend_sch.map { |v| v / weekend_sch.max }
       monthly_sch = building_occupancy.monthly_multipliers
-      people_sch_obj = MonthWeekdayWeekendSchedule.new(model, Constants::ObjectTypeOccupants + ' schedule', weekday_sch, weekend_sch, monthly_sch, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: people_unavailable_periods)
+      people_sch_obj = MonthWeekdayWeekendSchedule.new(model, Constants::ObjectTypeOccupants + ' schedule', weekday_sch, weekend_sch, building_occupancy.daily_multipliers, monthly_sch, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: people_unavailable_periods)
       activity_per_person = people_sch_obj.calc_design_level_from_daily_kwh(UnitConversions.convert(occ_tot_btu_per_day, 'Btu', 'kWh'))
       people_sch = people_sch_obj.schedule
     else
       runner.registerWarning("Both '#{people_col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !building_occupancy.weekday_fractions.nil?
       runner.registerWarning("Both '#{people_col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !building_occupancy.weekend_fractions.nil?
+      runner.registerWarning("Both '#{people_col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !building_occupancy.daily_multipliers.nil?
       runner.registerWarning("Both '#{people_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !building_occupancy.monthly_multipliers.nil?
     end
 
@@ -99,13 +100,14 @@ module InternalGains
       end
       if water_schedule.nil?
         water_unavailable_periods = Schedule.get_unavailable_periods(runner, water_col_name, hpxml_header.unavailable_periods)
-        water_schedule_obj = MonthWeekdayWeekendSchedule.new(model, water_obj_name + ' schedule', building_occupancy.general_water_use_weekday_fractions, building_occupancy.general_water_use_weekend_fractions, building_occupancy.general_water_use_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: water_unavailable_periods)
+        water_schedule_obj = MonthWeekdayWeekendSchedule.new(model, water_obj_name + ' schedule', building_occupancy.general_water_use_weekday_fractions, building_occupancy.general_water_use_weekend_fractions, building_occupancy.general_water_use_daily_multipliers, building_occupancy.general_water_use_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: water_unavailable_periods)
         water_design_level_sens = water_schedule_obj.calc_design_level_from_daily_kwh(UnitConversions.convert(water_sens_btu, 'Btu', 'kWh') / 365.0)
         water_design_level_lat = water_schedule_obj.calc_design_level_from_daily_kwh(UnitConversions.convert(water_lat_btu, 'Btu', 'kWh') / 365.0)
         water_schedule = water_schedule_obj.schedule
       else
         runner.registerWarning("Both '#{water_col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !building_occupancy.general_water_use_weekday_fractions.nil?
         runner.registerWarning("Both '#{water_col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !building_occupancy.general_water_use_weekend_fractions.nil?
+        runner.registerWarning("Both '#{water_col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !building_occupancy.general_water_use_daily_multipliers.nil?
         runner.registerWarning("Both '#{water_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !building_occupancy.general_water_use_monthly_multipliers.nil?
       end
 

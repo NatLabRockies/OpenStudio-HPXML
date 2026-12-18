@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): a80f562f1df64d0c70c46e0f620baf4f601998b3b3f75e7e1476290636511b04 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 97535b8ba35ab4adb90063adce59728f3b27d36f22a3661c2dd4d19e36b52ed8 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -205,11 +205,13 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:BuildingOccupancy">
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GeneralWaterUseUsageMultiplier) &lt;= 1">Expected at most one extension/GeneralWaterUseUsageMultiplier</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:GeneralWaterUseUsageMultiplier) &gt;= 0 or not(h:extension/h:GeneralWaterUseUsageMultiplier)">Expected extension/GeneralWaterUseUsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GeneralWaterUseWeekdayScheduleFractions) &lt;= 1">Expected at most one extension/GeneralWaterUseWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GeneralWaterUseWeekendScheduleFractions) &lt;= 1">Expected at most one extension/GeneralWaterUseWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:GeneralWaterUseDailyScheduleMultipliers) &lt;= 1">Expected at most one extension/GeneralWaterUseDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GeneralWaterUseMonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/GeneralWaterUseMonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:BuildingSummary/h:BuildingConstruction">
@@ -535,6 +537,7 @@
       <sch:assert role="ERROR" test="count(h:ControlType) = 1">Expected ControlType</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpWeekdayScheduleFractions) &lt;= 1">Expected at most one ../../extension/RecirculationPumpWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpWeekendScheduleFractions) &lt;= 1">Expected at most one ../../extension/RecirculationPumpWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpDailyScheduleMultipliers) &lt;= 1">Expected at most one ../../extension/RecirculationPumpDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpMonthlyScheduleMultipliers) &lt;= 1">Expected at most one ../../extension/RecirculationPumpMonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:WaterHeating/h:HotWaterDistribution/h:extension/h:SharedRecirculation">
@@ -547,6 +550,7 @@
       <sch:assert role="ERROR" test="h:ControlType[text()=&quot;manual demand control&quot; or text()=&quot;presence sensor demand control&quot; or text()=&quot;temperature&quot; or text()=&quot;timer&quot; or text()=&quot;no control&quot;]">Expected ControlType to be 'manual demand control' or 'presence sensor demand control' or 'temperature' or 'timer' or 'no control'</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpWeekdayScheduleFractions) &lt;= 1">Expected at most one ../../extension/RecirculationPumpWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpWeekendScheduleFractions) &lt;= 1">Expected at most one ../../extension/RecirculationPumpWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpDailyScheduleMultipliers) &lt;= 1">Expected at most one ../../extension/RecirculationPumpDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:extension/h:RecirculationPumpMonthlyScheduleMultipliers) &lt;= 1">Expected at most one ../../extension/RecirculationPumpMonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:WaterHeating/h:HotWaterDistribution/h:DrainWaterHeatRecovery">
@@ -563,6 +567,7 @@
       <sch:assert role="ERROR" test="number(../h:extension/h:WaterFixturesUsageMultiplier) &gt;= 0 or not(../h:extension/h:WaterFixturesUsageMultiplier)">Expected ../extension/WaterFixturesUsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(../h:extension/h:WaterFixturesWeekdayScheduleFractions) &lt;= 1">Expected at most one ../extension/WaterFixturesWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(../h:extension/h:WaterFixturesWeekendScheduleFractions) &lt;= 1">Expected at most one ../extension/WaterFixturesWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:extension/h:WaterFixturesDailyScheduleMultipliers) &lt;= 1">Expected at most one ../extension/WaterFixturesDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(../h:extension/h:WaterFixturesMonthlyScheduleMultipliers) &lt;= 1">Expected at most one ../extension/WaterFixturesMonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:SolarThermal/h:SolarThermalSystem">
@@ -615,6 +620,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="../../h:FuelEconomyCombined[h:Units=&quot;kWh/mile&quot; or h:Units=&quot;mile/kWh&quot; or h:Units=&quot;mpge&quot;] or not(../../h:FuelEconomyCombined)">Expected ../../FuelEconomyCombined/Units to be 'kWh/mile' or 'mile/kWh' or 'mpge'</sch:assert>
       <!-- Warnings -->
@@ -640,6 +646,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:ClothesDryer">
@@ -651,6 +658,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
       <!-- Moved/deprecated extension/IsVented and extension/VentedFlowRate inputs; see https://github.com/NatLabRockies/OpenStudio-HPXML/pull/751 -->
       <sch:assert role="ERROR" test="count(h:extension/h:IsVented) = 0">extension/IsVented has been replaced by Vented</sch:assert>
@@ -663,6 +671,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:Refrigerator">
@@ -671,10 +680,11 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ConstantScheduleCoefficients) &lt;= 1">Expected at most one extension/ConstantScheduleCoefficients</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:TemperatureScheduleCoefficients) &lt;= 1">Expected at most one extension/TemperatureScheduleCoefficients</sch:assert>
-      <sch:assert role="ERROR" test="count(h:extension[h:WeekdayScheduleFractions | h:WeekendScheduleFractions | h:MonthlyScheduleMultipliers]) + count(h:extension[h:ConstantScheduleCoefficients | h:TemperatureScheduleCoefficients]) &lt;= 1">Expected not both schedule fractions/multipliers and schedule coefficients</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension[h:WeekdayScheduleFractions | h:WeekendScheduleFractions | h:DailyScheduleMultipliers | h:MonthlyScheduleMultipliers]) + count(h:extension[h:ConstantScheduleCoefficients | h:TemperatureScheduleCoefficients]) &lt;= 1">Expected not both schedule fractions/multipliers and schedule coefficients</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:Freezer">
       <sch:assert role="ERROR" test="h:Location[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;] or not(h:Location)">Expected Location to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
@@ -682,10 +692,11 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ConstantScheduleCoefficients) &lt;= 1">Expected at most one extension/ConstantScheduleCoefficients</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:TemperatureScheduleCoefficients) &lt;= 1">Expected at most one extension/TemperatureScheduleCoefficients</sch:assert>
-      <sch:assert role="ERROR" test="count(h:extension[h:WeekdayScheduleFractions | h:WeekendScheduleFractions | h:MonthlyScheduleMultipliers]) + count(h:extension[h:ConstantScheduleCoefficients | h:TemperatureScheduleCoefficients]) &lt;= 1">Expected not both schedule fractions/multipliers and schedule coefficients</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension[h:WeekdayScheduleFractions | h:WeekendScheduleFractions | h:DailyScheduleMultipliers | h:MonthlyScheduleMultipliers]) + count(h:extension[h:ConstantScheduleCoefficients | h:TemperatureScheduleCoefficients]) &lt;= 1">Expected not both schedule fractions/multipliers and schedule coefficients</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:Dehumidifier">
       <sch:assert role="ERROR" test="count(h:Type) = 1">Expected Type</sch:assert>
@@ -707,6 +718,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:Oven">
@@ -721,12 +733,15 @@
       <sch:assert role="ERROR" test="number(h:extension/h:ExteriorUsageMultiplier) &gt;= 0 or not(h:extension/h:ExteriorUsageMultiplier)">Expected extension/ExteriorUsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:InteriorWeekdayScheduleFractions) &lt;= 1">Expected at most one extension/InteriorWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:InteriorWeekendScheduleFractions) &lt;= 1">Expected at most one extension/InteriorWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:InteriorDailyScheduleMultipliers) &lt;= 1">Expected at most one extension/InteriorDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:InteriorMonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/InteriorMonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GarageWeekdayScheduleFractions) &lt;= 1">Expected at most one extension/GarageWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GarageWeekendScheduleFractions) &lt;= 1">Expected at most one extension/GarageWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:GarageDailyScheduleMultipliers) &lt;= 1">Expected at most one extension/GarageDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:GarageMonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/GarageMonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ExteriorWeekdayScheduleFractions) &lt;= 1">Expected at most one extension/ExteriorWeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ExteriorWeekendScheduleFractions) &lt;= 1">Expected at most one extension/ExteriorWeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:ExteriorDailyScheduleMultipliers) &lt;= 1">Expected at most one extension/ExteriorDailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ExteriorMonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/ExteriorMonthlyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ExteriorHolidayLighting) &lt;= 1">Expected at most one extension/ExteriorHolidayLighting</sch:assert>
       <!-- Sum Checks -->
@@ -749,6 +764,7 @@
       <sch:assert role="ERROR" test="count(h:Airflow[h:FanSpeed=&quot;medium&quot;]/h:Efficiency) &lt;= 1">Expected at most one Airflow[FanSpeed="medium"]/Efficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Pools/h:Pool">
@@ -761,6 +777,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Pools/h:Pool/h:Heater">
@@ -769,6 +786,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Spas/h:PermanentSpa">
@@ -780,6 +798,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:MiscLoads/h:FuelLoad[h:FuelLoadType=&quot;grill&quot; or h:FuelLoadType=&quot;lighting&quot; or h:FuelLoadType=&quot;fireplace&quot;]">
@@ -788,6 +807,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure[*/*[h:InteriorAdjacentTo=&quot;conditioned space&quot;]]">
@@ -1060,6 +1080,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Spas/h:PermanentSpa/h:Heater">
@@ -1068,6 +1089,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:UsageMultiplier) &gt;= 0 or not(h:extension/h:UsageMultiplier)">Expected extension/UsageMultiplier to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekdayScheduleFractions) &lt;= 1">Expected at most one extension/WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:WeekendScheduleFractions) &lt;= 1">Expected at most one extension/WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:DailyScheduleMultipliers) &lt;= 1">Expected at most one extension/DailyScheduleMultipliers</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one extension/MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:MiscLoads/h:PlugLoad[h:extension/h:FracSensible | h:extension/h:FracLatent]">
