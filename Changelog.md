@@ -2,8 +2,8 @@
 
 __Features__
 - Simple schedule enhancements:
-  - Adds `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
-  - Adds flexibility for `MonthlyScheduleMultipliers`; it is no longer normalized and can be used to scale annual energy/hot water use if the values don't average to 1.
+  - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
+  - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
 - BuildResidentialHPXML measure: Added white siding options.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
