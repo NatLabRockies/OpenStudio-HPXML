@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>d1c03e8d-4cfb-4a49-9eb9-90806a9956cf</version_id>
-  <version_modified>2026-12-18T22:56:47Z</version_modified>
+  <version_id>60786f11-c09f-469b-921f-e60357dbfa65</version_id>
+  <version_modified>2026-12-19T16:28:54Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -211,7 +211,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>855A941D</checksum>
+      <checksum>5AE2CEA7</checksum>
     </file>
     <file>
       <filename>airflow.rb</filename>
@@ -241,7 +241,7 @@
       <filename>constructions.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>9A28101C</checksum>
+      <checksum>B981DD87</checksum>
     </file>
     <file>
       <filename>data/Xing_okstate_0664D_13659_Table_A-3.csv</filename>
@@ -391,7 +391,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>F863A934</checksum>
+      <checksum>C105A109</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -775,7 +775,7 @@
       <filename>test_enclosure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>81043ED8</checksum>
+      <checksum>634422F4</checksum>
     </file>
     <file>
       <filename>test_generator.rb</filename>
