@@ -5041,6 +5041,8 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.lighting.holiday_period_end_day = 31
     hpxml_bldg.lighting.holiday_weekday_fractions = ConstantDaySchedule
     hpxml_bldg.lighting.holiday_weekend_fractions = ConstantDaySchedule
+    hpxml_bldg.lighting.holiday_daily_multipliers = ConstantWeekSchedule
+    hpxml_bldg.lighting.holiday_monthly_multipliers = ConstantMonthSchedule
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_lighting_values(default_hpxml_bldg, 2.0, 2.0, 2.0,
@@ -5062,7 +5064,9 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     hol_end_month: 12,
                                     hol_end_day: 31,
                                     hol_wk_sch: ConstantDaySchedule,
-                                    hol_wknd_sch: ConstantDaySchedule })
+                                    hol_wknd_sch: ConstantDaySchedule,
+                                    hol_day_mult: ConstantWeekSchedule,
+                                    hol_month_mult: ConstantMonthSchedule })
 
     # Test defaults
     hpxml_bldg.lighting.interior_usage_multiplier = nil
@@ -5104,6 +5108,8 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.lighting.holiday_period_end_day = nil
     hpxml_bldg.lighting.holiday_weekday_fractions = nil
     hpxml_bldg.lighting.holiday_weekend_fractions = nil
+    hpxml_bldg.lighting.holiday_daily_multipliers = nil
+    hpxml_bldg.lighting.holiday_monthly_multipliers = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     default_hl_sched = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]
@@ -5122,7 +5128,9 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     hol_end_month: 1,
                                     hol_end_day: 6,
                                     hol_wk_sch: default_hl_sched['WeekdayScheduleFractions'],
-                                    hol_wknd_sch: default_hl_sched['WeekendScheduleFractions'] })
+                                    hol_wknd_sch: default_hl_sched['WeekendScheduleFractions'],
+                                    hol_day_mult: default_hl_sched['DailyScheduleMultipliers'],
+                                    hol_month_mult: default_hl_sched['MonthlyScheduleMultipliers'] })
     # Test defaults w/ garage
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-garage.xml')
     hpxml_bldg.lighting.interior_usage_multiplier = nil
@@ -7410,6 +7418,16 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
       assert_equal(schedules[:hol_wknd_sch], hpxml_bldg.lighting.holiday_weekend_fractions)
     else
       assert_nil(hpxml_bldg.lighting.holiday_weekend_fractions)
+    end
+    if not schedules[:hol_day_mult].nil?
+      assert_equal(schedules[:hol_day_mult], hpxml_bldg.lighting.holiday_daily_multipliers)
+    else
+      assert_nil(hpxml_bldg.lighting.holiday_daily_multipliers)
+    end
+    if not schedules[:hol_month_mult].nil?
+      assert_equal(schedules[:hol_month_mult], hpxml_bldg.lighting.holiday_monthly_multipliers)
+    else
+      assert_nil(hpxml_bldg.lighting.holiday_monthly_multipliers)
     end
   end
 

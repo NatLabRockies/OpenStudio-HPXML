@@ -67,8 +67,9 @@ class HourlyByDaySchedule
   def initialize(model, sch_name, weekday_day_by_hour_values, weekend_day_by_hour_values,
                  schedule_type_limits_name = nil, normalize_values = true, unavailable_periods: nil)
     num_days = Calendar.num_days_in_year(model.getYearDescription.assumedYear)
-    @weekday_day_by_hour_values = validate_values(weekday_day_by_hour_values, num_days, 24)
-    @weekend_day_by_hour_values = validate_values(weekend_day_by_hour_values, num_days, 24)
+    allow_negative = (schedule_type_limits_name == EPlus::ScheduleTypeLimitsTemperature)
+    @weekday_day_by_hour_values = validate_values(weekday_day_by_hour_values, num_days, 24, "#{sch_name} weekday", allow_negative)
+    @weekend_day_by_hour_values = validate_values(weekend_day_by_hour_values, num_days, 24, "#{sch_name} weekend", allow_negative)
     if normalize_values
       @maxval = calc_max_val()
     else
@@ -86,30 +87,15 @@ class HourlyByDaySchedule
   # @param vals [Array<Array<Double>>] a num_outer_values-element array of num_inner_values-element arrays of numbers
   # @param num_outer_values [Integer] expected number of values in the outer array
   # @param num_inner_values [Integer] expected number of values in the inner arrays
+  # @param sch_name [String] name used in error messages
+  # @param allow_negative [Boolean] whether negative values are allowed (e.g., for temperatures in deg-C)
   # @return [Array<Array<Double>>] a num_outer_values-element array of num_inner_values-element arrays of numbers
-  def validate_values(vals, num_outer_values, num_inner_values)
-    err_msg = "A #{num_outer_values}-element array with #{num_inner_values}-element arrays of numbers must be entered for the schedule."
-    if not vals.is_a?(Array)
-      fail err_msg
+  def validate_values(vals, num_outer_values, num_inner_values, sch_name, allow_negative)
+    if (not vals.is_a?(Array)) || (vals.length != num_outer_values)
+      fail "A #{num_outer_values}-element array of arrays must be entered for the #{sch_name} schedule."
     end
 
-    begin
-      if vals.length != num_outer_values
-        fail err_msg
-      end
-
-      vals.each do |val|
-        if not val.is_a?(Array)
-          fail err_msg
-        end
-        if val.length != num_inner_values
-          fail err_msg
-        end
-      end
-    rescue
-      fail err_msg
-    end
-    return vals
+    return vals.map { |day_vals| Schedule.validate_values(day_vals, num_inner_values, sch_name, allow_negative: allow_negative) }
   end
 
   # Get the max weekday/weekend schedule value.
@@ -351,8 +337,6 @@ class MonthWeekdayWeekendSchedule
       limits: schedule_type_limits_name
     )
 
-    prev_day_vals, prev_rules = nil, []
-
     periods = []
     if begin_month <= end_month # contiguous period
       periods << [begin_month - 1, end_month - 1]
@@ -362,6 +346,8 @@ class MonthWeekdayWeekendSchedule
     end
 
     periods.each do |period|
+      # Reset for each period so that a rule is never extended across the gap between non-contiguous periods
+      prev_day_vals, prev_rules = nil, []
       for m in period[0]..period[1]
         date_s = OpenStudio::Date::fromDayOfYear(day_startm[m], year)
         date_e = OpenStudio::Date::fromDayOfYear(day_endm[m], year)
@@ -723,9 +709,10 @@ module Schedule
   # @param values [Array<Double> or Array<String> or String] a num_values-element array of numbers or a comma-separated string of numbers
   # @param num_values [Integer] expected number of values in the outer array
   # @param sch_name [String] name that is assigned to the OpenStudio Schedule object
+  # @param allow_negative [Boolean] whether negative values are allowed
   # @return [Array<Double>] a num_values-element array of numbers
-  def self.validate_values(values, num_values, sch_name)
-    err_msg = "A comma-separated string of #{num_values} numbers must be entered for the #{sch_name} schedule."
+  def self.validate_values(values, num_values, sch_name, allow_negative: false)
+    err_msg = "A comma-separated string of #{num_values} #{allow_negative ? '' : 'non-negative '}numbers must be entered for the #{sch_name} schedule."
 
     # Check whether string is a valid float.
     #
@@ -764,6 +751,10 @@ module Schedule
     else
       fail err_msg
     end
+    if (not allow_negative) && floats.any? { |v| v < 0 }
+      fail err_msg
+    end
+
     return floats
   end
 

@@ -11427,7 +11427,9 @@ class HPXML < Object
              :holiday_period_end_month,     # [Integer] ExteriorHolidayLighting/PeriodEndMonth
              :holiday_period_end_day,       # [Integer] ExteriorHolidayLighting/PeriodEndDayOfMonth
              :holiday_weekday_fractions,    # [String] ExteriorHolidayLighting/WeekdayScheduleFractions
-             :holiday_weekend_fractions]    # [String] ExteriorHolidayLighting/WeekendScheduleFractions
+             :holiday_weekend_fractions,    # [String] ExteriorHolidayLighting/WeekendScheduleFractions
+             :holiday_daily_multipliers,    # [String] ExteriorHolidayLighting/DailyScheduleMultipliers
+             :holiday_monthly_multipliers]  # [String] ExteriorHolidayLighting/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
     # Additional error-checking beyond what's checked in Schema/Schematron validators.
@@ -11475,6 +11477,8 @@ class HPXML < Object
         XMLHelper.add_element(exterior_holiday_lighting, 'PeriodEndDayOfMonth', @holiday_period_end_day, :integer, @holiday_period_end_day_isdefaulted) unless @holiday_period_end_day.nil?
         XMLHelper.add_element(exterior_holiday_lighting, 'WeekdayScheduleFractions', @holiday_weekday_fractions, :string, @holiday_weekday_fractions_isdefaulted) unless @holiday_weekday_fractions.nil?
         XMLHelper.add_element(exterior_holiday_lighting, 'WeekendScheduleFractions', @holiday_weekend_fractions, :string, @holiday_weekend_fractions_isdefaulted) unless @holiday_weekend_fractions.nil?
+        XMLHelper.add_element(exterior_holiday_lighting, 'DailyScheduleMultipliers', @holiday_daily_multipliers, :string, @holiday_daily_multipliers_isdefaulted) unless @holiday_daily_multipliers.nil?
+        XMLHelper.add_element(exterior_holiday_lighting, 'MonthlyScheduleMultipliers', @holiday_monthly_multipliers, :string, @holiday_monthly_multipliers_isdefaulted) unless @holiday_monthly_multipliers.nil?
       end
     end
 
@@ -11512,6 +11516,8 @@ class HPXML < Object
         @holiday_period_end_day = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/PeriodEndDayOfMonth', :integer)
         @holiday_weekday_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/WeekdayScheduleFractions', :string)
         @holiday_weekend_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/WeekendScheduleFractions', :string)
+        @holiday_daily_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/DailyScheduleMultipliers', :string)
+        @holiday_monthly_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/MonthlyScheduleMultipliers', :string)
       else
         @holiday_exists = false
       end

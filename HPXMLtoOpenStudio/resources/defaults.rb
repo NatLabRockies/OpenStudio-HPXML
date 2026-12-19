@@ -4782,6 +4782,14 @@ module Defaults
         hpxml_bldg.lighting.holiday_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['WeekendScheduleFractions']
         hpxml_bldg.lighting.holiday_weekend_fractions_isdefaulted = true
       end
+      if hpxml_bldg.lighting.holiday_daily_multipliers.nil? && !schedules_file_includes_lighting_holiday_exterior
+        hpxml_bldg.lighting.holiday_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['DailyScheduleMultipliers']
+        hpxml_bldg.lighting.holiday_daily_multipliers_isdefaulted = true
+      end
+      if hpxml_bldg.lighting.holiday_monthly_multipliers.nil? && !schedules_file_includes_lighting_holiday_exterior
+        hpxml_bldg.lighting.holiday_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['MonthlyScheduleMultipliers']
+        hpxml_bldg.lighting.holiday_monthly_multipliers_isdefaulted = true
+      end
     end
   end
 

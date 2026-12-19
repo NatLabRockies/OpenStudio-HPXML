@@ -2776,6 +2776,8 @@
       <sch:assert role='ERROR' test='number(h:Load[h:Units="kWh/day"]/h:Value) &gt;= 0 or not(h:Load[h:Units="kWh/day"]/h:Value)'>Expected Load[Units="kWh/day"]/Value to be greater than or equal to 0</sch:assert>
       <sch:assert role='ERROR' test='count(h:WeekdayScheduleFractions) &lt;= 1'>Expected at most one WeekdayScheduleFractions</sch:assert>
       <sch:assert role='ERROR' test='count(h:WeekendScheduleFractions) &lt;= 1'>Expected at most one WeekendScheduleFractions</sch:assert>
+      <sch:assert role='ERROR' test='count(h:DailyScheduleMultipliers) &lt;= 1'>Expected at most one DailyScheduleMultipliers</sch:assert>
+      <sch:assert role='ERROR' test='count(h:MonthlyScheduleMultipliers) &lt;= 1'>Expected at most one MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
   </sch:pattern>
 

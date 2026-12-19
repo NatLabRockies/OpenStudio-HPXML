@@ -5304,10 +5304,13 @@ If exterior holiday lighting is specified, additional information is entered in 
   ``PeriodEndDayOfMonth``          integer           >= 1, <= 31  No        6                     Holiday lighting end date
   ``WeekdayScheduleFractions``     array                          No        See [#holiday_sch]_   24 comma-separated holiday weekday fractions, starting with 12-1 AM
   ``WeekendScheduleFractions``     array                          No        See [#holiday_sch]_   24 comma-separated holiday weekend fractions, starting with 12-1 AM
+  ``DailyScheduleMultipliers``     array                          No        See [#holiday_sch]_   7 comma-separated holiday daily multipliers, starting with Sunday
+  ``MonthlyScheduleMultipliers``   array                          No        See [#holiday_sch]_   12 comma-separated holiday monthly multipliers, starting with January [#holiday_monthly]_
   ===============================  =======  =======  ===========  ========  ====================  ============================================
 
   .. [#holiday_load] If Value not provided, defaults to 1.1 for single-family detached and 0.55 for others.
   .. [#holiday_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
+  .. [#holiday_monthly] Monthly multipliers only apply between the holiday lighting period begin/end dates; e.g., with the default period, only the November, December, and January values are used.
 
 HPXML Ceiling Fans
 ******************

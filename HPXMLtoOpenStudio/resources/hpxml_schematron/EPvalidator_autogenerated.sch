@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 97535b8ba35ab4adb90063adce59728f3b27d36f22a3661c2dd4d19e36b52ed8 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 583f4ed4cd73090b468bda74eb886abaffe3bd29fe003452f96fbbc0787012f3 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -759,6 +759,8 @@
       <sch:assert role="ERROR" test="number(h:Load[h:Units=&quot;kWh/day&quot;]/h:Value) &gt;= 0 or not(h:Load[h:Units=&quot;kWh/day&quot;]/h:Value)">Expected Load[Units="kWh/day"]/Value to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="count(h:WeekdayScheduleFractions) &lt;= 1">Expected at most one WeekdayScheduleFractions</sch:assert>
       <sch:assert role="ERROR" test="count(h:WeekendScheduleFractions) &lt;= 1">Expected at most one WeekendScheduleFractions</sch:assert>
+      <sch:assert role="ERROR" test="count(h:DailyScheduleMultipliers) &lt;= 1">Expected at most one DailyScheduleMultipliers</sch:assert>
+      <sch:assert role="ERROR" test="count(h:MonthlyScheduleMultipliers) &lt;= 1">Expected at most one MonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Lighting/h:CeilingFan">
       <sch:assert role="ERROR" test="count(h:Airflow[h:FanSpeed=&quot;medium&quot;]/h:Efficiency) &lt;= 1">Expected at most one Airflow[FanSpeed="medium"]/Efficiency</sch:assert>
