@@ -265,16 +265,7 @@ module Geometry
   def self.apply_foundation_walls_slabs(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
     default_azimuths = Defaults.get_azimuths(hpxml_bldg)
 
-    foundation_types = hpxml_bldg.slabs.map { |s| s.interior_adjacent_to }.uniq
-    foundation_types.each do |foundation_type|
-      # Get attached slabs/foundation walls
-      slabs = []
-      hpxml_bldg.slabs.each do |slab|
-        next unless slab.interior_adjacent_to == foundation_type
-
-        slabs << slab
-      end
-
+    hpxml_bldg.slabs.group_by { |slab| slab.interior_adjacent_to }.each do |foundation_type, slabs|
       # Slabs w/ little or no exposed perimeter (e.g., interior slabs) are given a minimum exposed perimeter to
       # prevent Kiva errors. Since this is not actual exposed perimeter, these slabs are excluded when determining
       # the exposed perimeter w/o a foundation wall (e.g., walkout basement) and are instead attached to the deepest
@@ -305,19 +296,15 @@ module Geometry
       ext_fnd_walls = slabs[0].connected_foundation_walls.select { |fw| fw.net_area >= 1.0 && fw.is_exterior }
       ext_fnd_walls = ext_fnd_walls.sort_by.with_index { |fw, i| [fw.depth_below_grade, i] }
 
-      # Both the foundation wall and slab must have same exposed length to prevent Kiva errors, so the
-      # total foundation wall length cannot exceed the total slab exposed perimeter. Each foundation wall
-      # is modeled at its full length with its height reduced to account for any windows/doors (see
-      # get_foundation_wall_modeled_dimensions); the remaining length is modeled as exposed perimeter w/o a wall.
-      fnd_wall_scale = [total_exposed_perimeter / ext_fnd_walls.map { |fw| fw.area / fw.height }.sum, 1.0].min unless ext_fnd_walls.empty?
-      walls = ext_fnd_walls.map { |fw| [fw, fw.area / fw.height * fnd_wall_scale] }
-      no_wall_length = total_exposed_perimeter - walls.map { |_fw, length| length }.sum
-      if (not walls.empty?) && (no_wall_length <= 1.0)
-        # Negligible exposed perimeter w/o a foundation wall (e.g., due to rounding), so stretch the
-        # foundation walls to cover it rather than modeling a sliver w/o a wall.
-        walls.each { |w| w[1] *= total_exposed_perimeter / (total_exposed_perimeter - no_wall_length) }
-        no_wall_length = 0.0
-      end
+      # Both the foundation wall and slab must have same exposed length to prevent Kiva errors. Each foundation
+      # wall is modeled at its full length with its height reduced to account for any windows/doors (see
+      # get_foundation_wall_modeled_dimensions); any remaining length is modeled as exposed perimeter w/o a wall.
+      # If the foundation walls are longer than the total slab exposed perimeter, or shorter by a negligible
+      # amount (e.g., due to rounding), they are scaled to match it.
+      fnd_walls_length = ext_fnd_walls.map { |fw| fw.area / fw.height }.sum
+      no_wall_length = total_exposed_perimeter - fnd_walls_length
+      no_wall_length = 0.0 if (not ext_fnd_walls.empty?) && (no_wall_length <= 1.0)
+      walls = ext_fnd_walls.map { |fw| [fw, fw.area / fw.height * (total_exposed_perimeter - no_wall_length) / fnd_walls_length] }
       walls.unshift([nil, no_wall_length]) if no_wall_length > 0 # No foundation wall
       walls[-1][1] += interior_slabs.map { |s| s.exposed_perimeter }.sum # Deepest foundation wall (or no foundation wall if none)
 
@@ -339,20 +326,15 @@ module Geometry
         end
         slabs.shift if slabs[0][1] < 0.1
 
-        if not fnd_wall.nil?
-          # Slab w/ foundation wall
-          kiva_foundation = apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, fnd_wall, exposed_length, default_azimuths)
-          _fnd_wall_height, fnd_wall_depth_below_grade = get_foundation_wall_modeled_dimensions(fnd_wall)
-          apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * fnd_wall_depth_below_grade, exposed_length, kiva_foundation, default_azimuths, schedules_file)
-        elsif ext_fnd_walls.empty?
-          # Slab w/o foundation walls (e.g., slab-on-grade)
-          apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, -1 * slab.depth_below_grade.to_f, exposed_length, nil, default_azimuths, schedules_file)
+        if fnd_wall.nil?
+          # Slab w/o foundation wall (e.g., slab-on-grade, or the walkout portion of a basement)
+          kiva_foundation = nil
+          z_origin = -1 * slab.depth_below_grade.to_f # Only defined for slabs w/o connected foundation walls
         else
-          # The slab's exposed perimeter exceeds the sum of attached exterior foundation wall lengths.
-          # This may legitimately occur for a walkout basement, where a portion of the slab has no
-          # adjacent foundation wall.
-          apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, 0, exposed_length, nil, default_azimuths, schedules_file)
+          kiva_foundation = apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, fnd_wall, exposed_length, default_azimuths)
+          z_origin = -1 * get_foundation_wall_modeled_dimensions(fnd_wall)[1]
         end
+        apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, z_origin, exposed_length, kiva_foundation, default_azimuths, schedules_file)
       end
 
       # Interzonal foundation wall surfaces
@@ -450,11 +432,8 @@ module Geometry
   # @param foundation_wall [HPXML::FoundationWall] The HPXML foundation wall of interest
   # @return [Array<Double, Double>] Modeled height (ft) and depth below grade (ft) of the foundation wall
   def self.get_foundation_wall_modeled_dimensions(foundation_wall)
-    length = foundation_wall.area / foundation_wall.height
-    height_ag = foundation_wall.height - foundation_wall.depth_below_grade
-    subsurfaces_height = (foundation_wall.area - foundation_wall.net_area) / length
-    height = foundation_wall.height - subsurfaces_height
-    depth_below_grade = foundation_wall.depth_below_grade - [subsurfaces_height - height_ag, 0.0].max
+    height = foundation_wall.height * foundation_wall.net_area / foundation_wall.area
+    depth_below_grade = [foundation_wall.depth_below_grade, height].min
     return height, depth_below_grade
   end
 
