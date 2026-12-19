@@ -519,6 +519,26 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml.header.sim_calendar_year, exhaust_sch)
     assert_in_epsilon(104, full_load_hrs, 0.01) # 2007 weekend days
     assert_in_epsilon(vented_dryer.vented_flow_rate * num_days * vented_dryer.usage_multiplier / full_load_hrs, dryer_cfm, 0.01)
+
+    # Daily/monthly multipliers that don't average to 1 scale the annual exhaust (like they scale dryer energy);
+    # multipliers that average to 1 only affect the timing
+    [[Array.new(7, 0.5), Array.new(12, 1), 0.5],
+     [Array.new(7, 1), Array.new(12, 0.5), 0.5],
+     [[2, 0.6, 0.6, 0.6, 0.6, 0.6, 2], Array.new(12, 1), 1.0]].each do |daily_mults, monthly_mults, annual_mult|
+      hpxml, hpxml_bldg = _create_hpxml('base.xml')
+      hpxml_bldg.clothes_dryers[0].daily_multipliers = daily_mults.join(', ')
+      hpxml_bldg.clothes_dryers[0].monthly_multipliers = monthly_mults.join(', ')
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      program_values = get_ems_values(model.getEnergyManagementSystemPrograms, "#{Constants::ObjectTypeInfiltration} program")
+      dryer_cfm = UnitConversions.convert(program_values['Qdryer'].sum, 'm^3/s', 'cfm')
+      vented_dryer = hpxml_bldg.clothes_dryers[0]
+      exhaust_sch = model.getScheduleRulesets.find { |s| s.name.to_s == "#{Constants::ObjectTypeClothesDryer} exhaust 0 schedule" }
+      full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml.header.sim_calendar_year, exhaust_sch)
+      annual_exhaust_hrs = dryer_cfm * full_load_hrs / vented_dryer.vented_flow_rate
+      assert_in_epsilon(num_days * vented_dryer.usage_multiplier * annual_mult, annual_exhaust_hrs, 0.01)
+    end
   end
 
   def test_multiple_mechvent

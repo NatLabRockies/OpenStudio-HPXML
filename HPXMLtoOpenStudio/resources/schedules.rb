@@ -244,6 +244,16 @@ class MonthWeekdayWeekendSchedule
     return UnitConversions.convert(water_gpm, 'gal/min', 'm^3/s')
   end
 
+  # Calculate the factor by which the daily/monthly multipliers scale annual use, assuming the schedule
+  # applies to the entire year. Returns 1.0 when the multipliers only affect the timing of use.
+  #
+  # @param year [Integer] the calendar year
+  # @return [Double] the annual usage multiplier
+  def calc_annual_usage_multiplier(year)
+    days = (Date.new(year, 1, 1)..Date.new(year, 12, 31))
+    return days.sum { |d| @daily_values[d.wday] * @monthly_values[d.month - 1] } / days.count
+  end
+
   private
 
   # Divide each value in the array by the sum of all values in the array.

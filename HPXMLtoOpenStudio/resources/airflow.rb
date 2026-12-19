@@ -1794,6 +1794,7 @@ module Airflow
     # Full load hours are calculated before unavailable periods are applied so that vacancies and power outages
     # reduce the annual exhaust rather than inflate the flow rate
     obj_sch = nil
+    usage_multiplier = vented_dryer.usage_multiplier
     if not schedules_file.nil?
       obj_sch_name = SchedulesFile::Columns[:ClothesDryer].name
       obj_sch = schedules_file.create_schedule_file(model, col_name: obj_sch_name)
@@ -1801,6 +1802,8 @@ module Airflow
     end
     if obj_sch.nil?
       obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', vented_dryer.weekday_fractions, vented_dryer.weekend_fractions, vented_dryer.daily_multipliers, vented_dryer.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction)
+      # Daily/monthly multipliers that don't average to 1 scale the dryer use (and therefore the exhaust)
+      usage_multiplier *= obj_sch.calc_annual_usage_multiplier(hpxml_header.sim_calendar_year)
       obj_sch = obj_sch.schedule
       obj_sch_name = obj_sch.name.to_s
       full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml_header.sim_calendar_year, obj_sch)
@@ -1816,8 +1819,8 @@ module Airflow
 
     return obj_sch_sensor, 0 if full_load_hrs == 0
 
-    # Assume standard dryer exhaust runs 1 hr/day per BA HSP
-    cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
+    # Assume standard dryer exhaust runs 1 hr/day per BA HSP, scaled by usage
+    cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * usage_multiplier / full_load_hrs
 
     return obj_sch_sensor, cfm_mult
   end
