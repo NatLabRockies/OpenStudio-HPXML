@@ -92,11 +92,23 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
       model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
       if hpxml_name == 'base-lighting-holiday.xml'
-        # Check exterior holiday lighting
-        assert_in_delta(58.3, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0)
+        # Check exterior holiday lighting (1.1 kWh/day for Nov 24 - Jan 6, i.e., 44 days)
+        assert_in_delta(1.1 * 44, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0)
       else
         assert_equal(false, hpxml_bldg.lighting.holiday_exists)
       end
+    end
+
+    # Check holiday monthly multipliers, which only apply during the holiday period
+    { '1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1' => 1.1 * 44, # Feb is outside the holiday period
+      '1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2' => 1.1 * (7 + 31 * 2 + 6) }.each do |monthly_mults, expected_kwh|
+      args_hash = {}
+      args_hash['hpxml_path'] = @tmp_hpxml_path
+      hpxml, hpxml_bldg = _create_hpxml('base-lighting-holiday.xml')
+      hpxml_bldg.lighting.holiday_monthly_multipliers = monthly_mults
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
+      assert_in_delta(expected_kwh, get_kwh_per_year(model, Constants::ObjectTypeLightingExteriorHoliday), 1.0)
     end
   end
 
