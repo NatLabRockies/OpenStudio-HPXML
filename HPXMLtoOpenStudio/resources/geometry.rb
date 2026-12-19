@@ -328,10 +328,16 @@ module Geometry
         fnd_wall, wall_length = walls[0]
         slab, slab_length = slabs[0]
         exposed_length = [wall_length, slab_length].min
+        # Avoid short (< 0.1 ft) pieces, which Kiva cannot model with a foundation wall. Slab lengths are
+        # preserved; any short remainder (positive or negative) is given to the next foundation wall.
+        exposed_length = slab_length if slab_length - exposed_length < 0.1
         walls[0][1] -= exposed_length
         slabs[0][1] -= exposed_length
-        walls.shift if walls[0][1] <= 0.01
-        slabs.shift if slabs[0][1] <= 0.01
+        if walls[0][1] < 0.1
+          remainder = walls.shift[1]
+          walls[0][1] += remainder unless walls.empty?
+        end
+        slabs.shift if slabs[0][1] < 0.1
 
         if not fnd_wall.nil?
           # Slab w/ foundation wall
