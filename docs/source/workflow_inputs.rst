@@ -5088,6 +5088,7 @@ If not entered, the simulation will not include a refrigerator.
 .. note::
 
   Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used (the default), in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Hourly energy is limited to a minimum of zero, since the equation can produce negative values at cold ambient temperatures (below about 33°F).
 
 HPXML Freezers
 **************
@@ -5120,6 +5121,7 @@ If not entered, the simulation will not include a standalone freezer.
 .. note::
 
   Freezer energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used, in which case hourly energy for freezers is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Hourly energy is limited to a minimum of zero, since the equation can produce negative values at cold ambient temperatures (below about 33°F).
 
 .. _hpxml_dehumidifier:
 
