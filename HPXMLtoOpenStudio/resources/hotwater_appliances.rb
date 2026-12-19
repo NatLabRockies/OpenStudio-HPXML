@@ -1025,7 +1025,7 @@ module HotWaterAndAppliances
       end
       line += " && (#{availability_sensor.name} == 1)" if not availability_sensor.nil?
       schedule_program.addLine(line)
-      schedule_program.addLine("  Set #{schedule_actuator.name} = @Max((#{a}+#{b}*Tin), 0)") # Prevent negative energy at cold ambient temperatures
+      schedule_program.addLine("  Set #{schedule_actuator.name} = @Max (#{a}+#{b}*Tin) 0") # Prevent negative energy at cold ambient temperatures
     end
     schedule_program.addLine('EndIf')
 
