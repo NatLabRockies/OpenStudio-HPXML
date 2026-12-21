@@ -925,7 +925,7 @@ class ScheduleGenerator
         # Table C101.3(1) of ANSI/RESNET/ICC 301-2025
         weekday: Schedule.validate_values(default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['WeekdayScheduleFractions'], 24, 'weekday'),
         weekend: Schedule.validate_values(default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['WeekendScheduleFractions'], 24, 'weekend'),
-        # Figure 24 of the 2010 BAHSP
+        # Figure 24 of the 2014 BAHSP
         monthly: Schedule.validate_values(schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['PlugLoadsOtherMonthlyMultipliers'], 12, 'monthly')
       },
       plug_loads_tv: {
