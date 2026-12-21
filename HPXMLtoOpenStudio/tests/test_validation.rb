@@ -99,6 +99,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'dhw-hpwh-operating-mode-120v' => ["Expected HPWHOperatingMode to be 'heat pump only'"],
                             'dhw-invalid-ef-tank' => ['Expected EnergyFactor to be less than 1 [context: /HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem[WaterHeaterType="storage water heater"], id: "WaterHeatingSystem1"]'],
                             'dhw-invalid-uef-tank-heat-pump' => ['Expected UniformEnergyFactor to be greater than or equal to 1.45 [context: /HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem[WaterHeaterType="heat pump water heater"], id: "WaterHeatingSystem1"]'],
+                            'dhw-indirect-related-hvac-not-boiler' => ['Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler'],
+                            'dhw-tankless-coil-related-hvac-not-boiler' => ['Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler'],
                             'dhw-mixing-valve-consistency' => ['Expected no MixingValveSetpoint when HasMixingValve=false'],
                             'dhw-mixing-valve-setpoint-high' => ['Expected MixingValveSetpoint to be less than or equal to HotWaterTemperature'],
                             'dhw-mixing-valve-setpoint-low' => ['Expected MixingValveSetpoint to be greater than or equal to 105 deg-F'],
@@ -126,6 +128,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                              'There must be at least one floor adjacent to "attic - unvented". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="attic - unvented" or ExteriorAdjacentTo="attic - unvented"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-exterior-wall' => ['There must be at least one exterior wall adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-floor-slab' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-missing-floor-slab2' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]',
+                                                                            'There must be at least one ceiling adjacent to "basement - unconditioned". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - unconditioned" or ExteriorAdjacentTo="basement - unconditioned"]], id: "MyBuilding"]'],
                             'frac-sensible-latent-fuel-load-values' => ['Expected extension/FracSensible to be greater than or equal to 0 [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]',
                                                                         'Expected extension/FracLatent to be greater than or equal to 0 [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]'],
                             'frac-sensible-latent-fuel-load-presence' => ['Expected extension/FracLatent [context: /HPXML/Building/BuildingDetails/MiscLoads/FuelLoad[extension/FracSensible | extension/FracLatent], id: "FuelLoad1"]'],
@@ -148,6 +152,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'heat-pump-multiple-backup-systems' => ['Expected at most one HeatPump/BackupSystem [context: /HPXML/Building/BuildingDetails, id: "MyBuilding"]'],
                             'hvac-detailed-performance-bad-odbs' => ['Expected PerformanceDataPoint/OutdoorTemperature to be 47, 17, 5, or <5',
                                                                      'Expected PerformanceDataPoint/OutdoorTemperature to be 82, 95, or >95'],
+                            'hvac-detailed-performance-bad-cops' => ['Expected nominal COP at 47F to be greater than 1.',
+                                                                     'Expected nominal COP at 95F to be greater than 1.'],
                             'hvac-detailed-performance-inconsistent-capacities' => ['Expected ../../HeatingCapacity to be equal to Capacity',
                                                                                     'Expected ../../HeatingCapacity17F to be equal to Capacity',
                                                                                     'Expected ../../CoolingCapacity to be equal to Capacity'],
@@ -401,6 +407,18 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'dhw-invalid-uef-tank-heat-pump'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-tank-heat-pump.xml')
         hpxml_bldg.water_heating_systems[0].uniform_energy_factor = 1.4
+      when 'dhw-indirect-related-hvac-not-boiler', 'dhw-tankless-coil-related-hvac-not-boiler'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-multiple.xml')
+        water_heating_system = hpxml_bldg.water_heating_systems[0]
+        if error_case == 'dhw-indirect-related-hvac-not-boiler'
+          water_heating_system.water_heater_type = HPXML::WaterHeaterTypeCombiStorage
+        else
+          water_heating_system.water_heater_type = HPXML::WaterHeaterTypeCombiTankless
+          water_heating_system.tank_volume = nil
+        end
+        water_heating_system.fuel_type = nil
+        water_heating_system.uniform_energy_factor = nil
+        water_heating_system.related_hvac_idref = hpxml_bldg.heating_systems.find { |h| h.heating_system_type == HPXML::HVACTypeFurnace }.id
       when 'dhw-mixing-valve-consistency'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.water_heating_systems[0].has_mixing_valve = false
@@ -499,6 +517,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'enclosure-conditioned-missing-floor-slab'
         hpxml, hpxml_bldg = _create_hpxml('base-foundation-slab.xml')
         hpxml_bldg.slabs[0].delete
+      when 'enclosure-conditioned-missing-floor-slab2'
+        hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+        hpxml_bldg.floors.find { |f| f.exterior_adjacent_to == HPXML::LocationBasementUnconditioned }.delete
       when 'frac-sensible-latent-fuel-load-values'
         hpxml, hpxml_bldg = _create_hpxml('base-misc-loads-large-uncommon.xml')
         hpxml_bldg.fuel_loads[0].frac_sensible = -0.1
@@ -597,6 +618,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
           capacity: 20000.0,
           efficiency_cop: 7.0
         )
+      when 'hvac-detailed-performance-bad-cops'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed-detailed-performance.xml')
+        nom_dp_47F = hpxml_bldg.heat_pumps[0].heating_detailed_performance_data.find { |dp| dp.capacity_description == HPXML::CapacityDescriptionNominal && dp.outdoor_temperature == 47.0 }
+        nom_dp_47F.efficiency_cop = 1.0
+        nom_dp_95F = hpxml_bldg.heat_pumps[0].cooling_detailed_performance_data.find { |dp| dp.capacity_description == HPXML::CapacityDescriptionNominal && dp.outdoor_temperature == 95.0 }
+        nom_dp_95F.efficiency_cop = 1.0
       when 'hvac-detailed-performance-inconsistent-capacities'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-var-speed-detailed-performance.xml')
         hpxml_bldg.heat_pumps[0].heating_capacity = 10000
@@ -1200,6 +1227,30 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       XMLHelper.write_file(hpxml_doc, @tmp_hpxml_path)
       _test_schema_and_schematron_validation(@tmp_hpxml_path, hpxml_doc, expected_errors: expected_errors, test_name: error_case)
     end
+  end
+
+  # Test that, when there are conditioned zones, only surfaces adjacent to conditioned space require
+  # AttachedToSpace (e.g., not surfaces of an unconditioned basement)
+  def test_schematron_zones_unconditioned_basement
+    hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+    hpxml_bldg.zones.add(id: 'ConditionedZone',
+                         zone_type: HPXML::ZoneTypeConditioned)
+    cond_zone = hpxml_bldg.zones[-1]
+    cond_zone.spaces.add(id: 'ConditionedSpace',
+                         floor_area: hpxml_bldg.building_construction.conditioned_floor_area)
+    hpxml_bldg.hvac_systems.each do |hvac_system|
+      hvac_system.attached_to_zone_idref = cond_zone.id
+    end
+    hpxml_bldg.surfaces.each do |surface|
+      next unless HPXML::conditioned_locations_this_unit.include? surface.interior_adjacent_to
+
+      surface.attached_to_space_idref = cond_zone.spaces[-1].id
+    end
+    assert(hpxml_bldg.surfaces.any? { |surface| surface.interior_adjacent_to == HPXML::LocationBasementUnconditioned })
+
+    hpxml_doc = hpxml.to_doc()
+    XMLHelper.write_file(hpxml_doc, @tmp_hpxml_path)
+    _test_schema_and_schematron_validation(@tmp_hpxml_path, hpxml_doc, expected_errors: [])
   end
 
   # Test warnings are correctly triggered during the XSD schema or Schematron validation
@@ -2269,78 +2320,102 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                               'power-outage' => ['It is not possible to eliminate all DHW energy use (e.g. water heater parasitics) in EnergyPlus during an unavailable period.'],
                               'schedule-file-and-weekday-weekend-multipliers' => ["Both 'occupants' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'occupants' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'occupants' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'occupants' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'clothes_washer' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'clothes_washer' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'clothes_washer' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'clothes_washer' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'clothes_dryer' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'clothes_dryer' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'clothes_dryer' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'clothes_dryer' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'dishwasher' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'dishwasher' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'dishwasher' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'dishwasher' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'refrigerator' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'refrigerator' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'refrigerator' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'refrigerator' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'extra_refrigerator' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'extra_refrigerator' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'extra_refrigerator' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'extra_refrigerator' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'freezer' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'freezer' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'freezer' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'freezer' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'cooking_range' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'cooking_range' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'cooking_range' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'cooking_range' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_fixtures' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_fixtures' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'hot_water_fixtures' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_fixtures' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'general_water_use' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'general_water_use' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'general_water_use' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'general_water_use' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_recirculation_pump' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_recirculation_pump' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'hot_water_recirculation_pump' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'hot_water_recirculation_pump' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_tv' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_tv' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'plug_loads_tv' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_tv' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_other' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_other' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'plug_loads_other' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_other' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_well_pump' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_well_pump' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'plug_loads_well_pump' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'plug_loads_well_pump' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_grill' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_grill' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'fuel_loads_grill' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_grill' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_lighting' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_lighting' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'fuel_loads_lighting' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_lighting' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_fireplace' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_fireplace' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'fuel_loads_fireplace' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'fuel_loads_fireplace' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'lighting_interior' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'lighting_interior' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'lighting_interior' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'lighting_interior' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'lighting_exterior' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'lighting_exterior' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'lighting_exterior' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'lighting_exterior' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'pool_pump' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'pool_pump' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'pool_pump' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'pool_pump' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'pool_heater' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'pool_heater' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'pool_heater' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'pool_heater' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_pump' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_pump' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'permanent_spa_pump' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_pump' schedule file and monthly multipliers provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_heater' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_heater' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                                  "Both 'permanent_spa_heater' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_heater' schedule file and monthly multipliers provided; the latter will be ignored."],
                               'schedule-file-and-holiday-lighting' => ["Both 'lighting_exterior_holiday' schedule file and weekday fractions provided; the latter will be ignored.",
                                                                        "Both 'lighting_exterior_holiday' schedule file and weekend fractions provided; the latter will be ignored.",
                                                                        "Both 'lighting_exterior_holiday' schedule file and period provided; the latter will be ignored."],
                               'schedule-file-and-weekday-weekend-multipliers-ev' => ["Both schedule file and weekday fractions provided for 'electric_vehicle'; weekday fractions will be ignored.",
                                                                                      "Both schedule file and weekend fractions provided for 'electric_vehicle'; weekend fractions will be ignored.",
+                                                                                     "Both schedule file and daily multipliers provided for 'electric_vehicle'; daily multipliers will be ignored.",
                                                                                      "Both schedule file and monthly multipliers provided for 'electric_vehicle'; monthly multipliers will be ignored.",],
                               'schedule-file-and-refrigerators-freezer-coefficients' => ["Both 'refrigerator' schedule file and constant coefficients provided; the latter will be ignored.",
                                                                                          "Both 'refrigerator' schedule file and temperature coefficients provided; the latter will be ignored.",
@@ -2494,6 +2569,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.hot_water_distributions[0].recirculation_control_type = HPXML::DHWRecircControlTypeNone
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_weekday_fractions = @default_schedules_csv_data["#{SchedulesFile::Columns[:HotWaterRecirculationPump].name}_no_control"]['RecirculationPumpWeekdayScheduleFractions']
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_weekend_fractions = @default_schedules_csv_data["#{SchedulesFile::Columns[:HotWaterRecirculationPump].name}_no_control"]['RecirculationPumpWeekendScheduleFractions']
+        hpxml_bldg.hot_water_distributions[0].recirculation_pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpDailyScheduleMultipliers']
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpMonthlyScheduleMultipliers']
       when 'schedule-file-and-holiday-lighting'
         hpxml, hpxml_bldg = _create_hpxml('base-lighting-holiday.xml')
@@ -2504,6 +2580,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.vehicles[0].nominal_capacity_kwh = 500
         hpxml_bldg.vehicles[0].ev_weekday_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['WeekdayScheduleFractions']
         hpxml_bldg.vehicles[0].ev_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['WeekendScheduleFractions']
+        hpxml_bldg.vehicles[0].ev_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['DailyScheduleMultipliers']
         hpxml_bldg.vehicles[0].ev_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['MonthlyScheduleMultipliers']
       when 'schedule-file-and-refrigerators-freezer-coefficients'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
