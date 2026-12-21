@@ -893,14 +893,34 @@ class ReportSimulationOutputTest < Minitest::Test
 
     args_hash = { 'hpxml_path' => @tmp_hpxml_path,
                   'timeseries_frequency' => 'hourly',
-                  'include_timeseries_end_use_consumptions' => true }
+                  'include_timeseries_end_use_consumptions' => true,
+                  'include_timeseries_zone_temperatures' => true }
     annual_csv, timeseries_csv = _test_measure(args_hash)
     assert(File.exist?(annual_csv))
     assert(File.exist?(timeseries_csv))
-    timeseries_rows = CSV.read(timeseries_csv)
-    assert_equal(8760, timeseries_rows.size - 2)
-    _check_for_nonzero_avg_timeseries_value(timeseries_csv, ["End Use: #{FT::Elec}: #{EUT::Refrigerator}"])
-    _check_for_positive_timeseries_values(timeseries_csv, ["End Use: #{FT::Elec}: #{EUT::Refrigerator}"])
+    fridge_col = "End Use: #{FT::Elec}: #{EUT::Refrigerator}"
+    garage_col = 'Temperature: Garage'
+    values = _get_timeseries_values(timeseries_csv, [fridge_col, garage_col])
+    assert_equal(8760, values[fridge_col].size)
+
+    # Check each hour against the expected (RatedAnnualkWh / 8760) * max(a + b * T, 0), where T is the garage
+    # temperature (F) the EMS program sees, i.e., from the previous hour. The first hour is skipped because its
+    # temperature comes from the end of the warmup period.
+    default_sched = Defaults.get_schedules_csv_data()[SchedulesFile::Columns[:Refrigerator].name]
+    constant_coeffs = default_sched['ConstantScheduleCoefficients'].split(',').map(&:to_f)
+    temperature_coeffs = default_sched['TemperatureScheduleCoefficients'].split(',').map(&:to_f)
+    kwh_per_hr = hpxml_bldg.refrigerators[0].rated_annual_kwh / 8760.0
+    n_floored_hrs = 0
+    (1...8760).each do |i|
+      coeff_result = constant_coeffs[i % 24] + temperature_coeffs[i % 24] * values[garage_col][i - 1]
+      if coeff_result < 0
+        assert_equal(0.0, values[fridge_col][i]) # Floored at zero
+        n_floored_hrs += 1
+      else
+        assert_in_delta(kwh_per_hr * coeff_result, values[fridge_col][i], 0.001) # Unchanged (outputs are rounded to 0.001 kWh)
+      end
+    end
+    assert_operator(n_floored_hrs, :>, 0) # Ensure the test exercises the floor
   end
 
   def test_timeseries_hourly_system_uses
