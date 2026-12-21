@@ -2410,6 +2410,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                                   "Both 'permanent_spa_heater' schedule file and weekend fractions provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_heater' schedule file and daily multipliers provided; the latter will be ignored.",
                                                                                   "Both 'permanent_spa_heater' schedule file and monthly multipliers provided; the latter will be ignored."],
+                              'schedule-file-and-holiday-lighting' => ["Both 'lighting_exterior_holiday' schedule file and weekday fractions provided; the latter will be ignored.",
+                                                                       "Both 'lighting_exterior_holiday' schedule file and weekend fractions provided; the latter will be ignored.",
+                                                                       "Both 'lighting_exterior_holiday' schedule file and period provided; the latter will be ignored."],
                               'schedule-file-and-weekday-weekend-multipliers-ev' => ["Both schedule file and weekday fractions provided for 'electric_vehicle'; weekday fractions will be ignored.",
                                                                                      "Both schedule file and weekend fractions provided for 'electric_vehicle'; weekend fractions will be ignored.",
                                                                                      "Both schedule file and daily multipliers provided for 'electric_vehicle'; daily multipliers will be ignored.",
@@ -2568,6 +2571,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_weekend_fractions = @default_schedules_csv_data["#{SchedulesFile::Columns[:HotWaterRecirculationPump].name}_no_control"]['RecirculationPumpWeekendScheduleFractions']
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpDailyScheduleMultipliers']
         hpxml_bldg.hot_water_distributions[0].recirculation_pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpMonthlyScheduleMultipliers']
+      when 'schedule-file-and-holiday-lighting'
+        hpxml, hpxml_bldg = _create_hpxml('base-lighting-holiday.xml')
+        hpxml_bldg.header.schedules_filepaths << File.join(File.dirname(__FILE__), '../resources/schedule_files/occupancy-non-stochastic.csv')
       when 'schedule-file-and-weekday-weekend-multipliers-ev'
         hpxml, hpxml_bldg = _create_hpxml('base-vehicle-ev-charger.xml')
         hpxml_bldg.header.schedules_filepaths << File.join(File.dirname(__FILE__), '../resources/schedule_files/vehicle-ev.csv')

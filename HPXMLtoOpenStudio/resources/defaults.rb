@@ -4754,26 +4754,29 @@ module Defaults
     if hpxml_bldg.lighting.holiday_exists
       if hpxml_bldg.lighting.holiday_kwh_per_day.nil?
         # From LA100 repo (2017)
-        if hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
+        if hpxml_bldg.building_occupancy.number_of_residents == 0
+          # Operational calculation w/ zero occupants, zero out energy use (see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2160)
+          hpxml_bldg.lighting.holiday_kwh_per_day = 0.0
+        elsif hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
           hpxml_bldg.lighting.holiday_kwh_per_day = 1.1
         else # Multifamily and others
           hpxml_bldg.lighting.holiday_kwh_per_day = 0.55
         end
         hpxml_bldg.lighting.holiday_kwh_per_day_isdefaulted = true
       end
-      if hpxml_bldg.lighting.holiday_period_begin_month.nil?
+      schedules_file_includes_lighting_holiday_exterior = (schedules_file.nil? ? false : schedules_file.includes_col_name(SchedulesFile::Columns[:LightingExteriorHoliday].name))
+      if hpxml_bldg.lighting.holiday_period_begin_month.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_period_begin_month = 11
         hpxml_bldg.lighting.holiday_period_begin_month_isdefaulted = true
         hpxml_bldg.lighting.holiday_period_begin_day = 24
         hpxml_bldg.lighting.holiday_period_begin_day_isdefaulted = true
       end
-      if hpxml_bldg.lighting.holiday_period_end_day.nil?
+      if hpxml_bldg.lighting.holiday_period_end_day.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_period_end_month = 1
         hpxml_bldg.lighting.holiday_period_end_month_isdefaulted = true
         hpxml_bldg.lighting.holiday_period_end_day = 6
         hpxml_bldg.lighting.holiday_period_end_day_isdefaulted = true
       end
-      schedules_file_includes_lighting_holiday_exterior = (schedules_file.nil? ? false : schedules_file.includes_col_name(SchedulesFile::Columns[:LightingExteriorHoliday].name))
       if hpxml_bldg.lighting.holiday_weekday_fractions.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_weekday_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['WeekdayScheduleFractions']
         hpxml_bldg.lighting.holiday_weekday_fractions_isdefaulted = true

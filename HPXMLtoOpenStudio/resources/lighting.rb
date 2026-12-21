@@ -184,7 +184,7 @@ module Lighting
     end
 
     # Add exterior holiday lighting
-    if not lighting.holiday_kwh_per_day.nil?
+    if (not lighting.holiday_kwh_per_day.nil?) && (lighting.holiday_kwh_per_day > 0)
 
       # Create schedule
       holiday_sch = nil
@@ -192,7 +192,11 @@ module Lighting
       holiday_obj_name = Constants::ObjectTypeLightingExteriorHoliday
       holiday_kwh_per_day = lighting.holiday_kwh_per_day
       if not schedules_file.nil?
-        design_level = schedules_file.calc_design_level_from_daily_kwh(col_name: holiday_col_name, daily_kwh: holiday_kwh_per_day)
+        # The daily kWh only applies to the days the schedule is on, not every day of the year
+        num_holiday_days = schedules_file.num_days_with_nonzero_values(col_name: holiday_col_name)
+        if not num_holiday_days.nil?
+          design_level = schedules_file.calc_design_level_from_annual_kwh(col_name: holiday_col_name, annual_kwh: holiday_kwh_per_day * num_holiday_days)
+        end
         holiday_sch = schedules_file.create_schedule_file(model, col_name: holiday_col_name)
       end
       if holiday_sch.nil?
@@ -205,6 +209,7 @@ module Lighting
         runner.registerWarning("Both '#{holiday_col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !lighting.holiday_weekend_fractions.nil?
         runner.registerWarning("Both '#{holiday_col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !lighting.holiday_daily_multipliers.nil?
         runner.registerWarning("Both '#{holiday_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !lighting.holiday_monthly_multipliers.nil?
+        runner.registerWarning("Both '#{holiday_col_name}' schedule file and period provided; the latter will be ignored.") if !lighting.holiday_period_begin_month.nil? || !lighting.holiday_period_end_month.nil?
       end
 
       # Note: We use ElectricEquipment instead of ExteriorLights so we can

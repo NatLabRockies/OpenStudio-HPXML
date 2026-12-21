@@ -3018,6 +3018,10 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
       hpxml_bldg.lighting.holiday_period_end_day = 6
       hpxml_bldg.lighting.holiday_weekday_fractions = '0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.008, 0.098, 0.168, 0.194, 0.284, 0.192, 0.037, 0.019'
       hpxml_bldg.lighting.holiday_weekend_fractions = '0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.008, 0.098, 0.168, 0.194, 0.284, 0.192, 0.037, 0.019'
+    elsif ['base-lighting-holiday-detailed-schedules.xml'].include? hpxml_file
+      # Holiday period and fractions come from the lighting_exterior_holiday schedule file column
+      hpxml_bldg.lighting.holiday_exists = true
+      hpxml_bldg.lighting.holiday_kwh_per_day = 1.1
     elsif ['base-schedules-simple.xml',
            'base-schedules-simple-vacancy.xml',
            'base-schedules-simple-power-outage.xml',

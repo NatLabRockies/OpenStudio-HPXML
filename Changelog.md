@@ -31,6 +31,7 @@ __Bugfixes__
   - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
+- Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
 
 ## OpenStudio-HPXML v1.13.0
 
