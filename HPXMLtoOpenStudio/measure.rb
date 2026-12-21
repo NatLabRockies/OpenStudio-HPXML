@@ -337,10 +337,11 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     SimControls.apply(model, hpxml.header)
     Location.apply(model, weather, hpxml_bldg, hpxml.header)
 
-    # Conditioned space and setpoints
+    # Conditioned space, ceiling fans, and setpoints
     spaces = {} # Map of HPXML locations => OpenStudio Space objects
     Geometry.create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg)
-    hvac_season_days = HVAC.apply_setpoints(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file)
+    ceiling_fan_sch = HVAC.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file) # Before setpoints, for ceiling fan setpoint offset
+    hvac_season_days = HVAC.apply_setpoints(runner, model, spaces, hpxml_bldg, hpxml.header, schedules_file, ceiling_fan_sch)
     create_global_ems_sensors(model, spaces, hpxml_bldg)
 
     # Geometry & Enclosure
@@ -360,7 +361,6 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     # HVAC
     airloop_map = HVAC.apply_hvac_systems(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file, hvac_season_days)
     HVAC.apply_dehumidifiers(runner, model, spaces, hpxml_bldg, hpxml.header)
-    HVAC.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file)
 
     # Hot Water & Appliances
     Waterheater.apply_dhw_appliances(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file)

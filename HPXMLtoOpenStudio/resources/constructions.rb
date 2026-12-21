@@ -242,16 +242,18 @@ module Constructions
   # @param foundation_wall [HPXML::FoundationWall] The HPXML surface that defines the construction
   # @param surface [OpenStudio::Model::Surface] The surface to apply the construction to
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param modeled_height [Double] Modeled height of the foundation wall, which may be less than the HPXML height to account for windows/doors (ft)
+  # @param modeled_depth_below_grade [Double] Modeled depth below grade of the foundation wall, which may be less than the HPXML depth to account for windows/doors (ft)
   # @return [nil]
-  def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg)
-    height = foundation_wall.height
-    height_ag = foundation_wall.above_grade_height
+  def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+    modeled_height_ag = modeled_height - modeled_depth_below_grade
+    top_offset = foundation_wall.above_grade_height - modeled_height_ag # Distance the top of the wall was lowered to account for windows/doors
 
     assembly_r = foundation_wall.insulation_assembly_r_value
     mat_int_finish = Material.InteriorFinish(foundation_wall.interior_finish_type, foundation_wall.interior_finish_thickness)
     mat_wall = Material.FoundationWall(foundation_wall.type, foundation_wall.thickness)
     if not assembly_r.nil?
-      ext_rigid_height = height
+      ext_rigid_height = modeled_height
       ext_rigid_offset = 0.0
       interior_film = Material.AirFilmIndoorWall
 
@@ -272,11 +274,14 @@ module Constructions
         match = true
       end
     else
-      ext_rigid_offset = foundation_wall.insulation_exterior_distance_to_top
-      ext_rigid_height = foundation_wall.insulation_exterior_distance_to_bottom - ext_rigid_offset
+      # Insulation distances are relative to the top of the HPXML foundation wall, so we adjust them for
+      # the modeled top of the wall (preserving the location of the insulation relative to grade) and limit
+      # them to the modeled height of the wall.
+      ext_rigid_offset = (foundation_wall.insulation_exterior_distance_to_top - top_offset).clamp(0.0, modeled_height)
+      ext_rigid_height = (foundation_wall.insulation_exterior_distance_to_bottom - top_offset).clamp(0.0, modeled_height) - ext_rigid_offset
       ext_rigid_r = foundation_wall.insulation_exterior_r_value
-      int_rigid_offset = foundation_wall.insulation_interior_distance_to_top
-      int_rigid_height = foundation_wall.insulation_interior_distance_to_bottom - int_rigid_offset
+      int_rigid_offset = (foundation_wall.insulation_interior_distance_to_top - top_offset).clamp(0.0, modeled_height)
+      int_rigid_height = (foundation_wall.insulation_interior_distance_to_bottom - top_offset).clamp(0.0, modeled_height) - int_rigid_offset
       int_rigid_r = foundation_wall.insulation_interior_r_value
     end
 
@@ -284,7 +289,7 @@ module Constructions
 
     apply_kiva_foundation_wall(model, [surface], "#{foundation_wall.id} construction",
                                ext_rigid_offset, int_rigid_offset, ext_rigid_height, int_rigid_height,
-                               ext_rigid_r, int_rigid_r, mat_int_finish, mat_wall, height_ag,
+                               ext_rigid_r, int_rigid_r, mat_int_finish, mat_wall, modeled_height_ag,
                                soil_k_in)
 
     if not assembly_r.nil?
@@ -1723,18 +1728,24 @@ module Constructions
 
     return if surface.nil?
 
-    if foundation.nil?
+    slab_only = foundation.nil?
+    if slab_only
       # Create Kiva foundation for slab
       foundation = OpenStudio::Model::FoundationKiva.new(model)
+      foundation.setWallHeightAboveGrade(UnitConversions.convert(concrete_thick_in, 'in', 'm'))
+      foundation.setWallDepthBelowSlab(UnitConversions.convert(8.0, 'in', 'm'))
+      apply_kiva_settings(model, soil_k_in)
+    end
 
-      # Interior horizontal insulation
-      if (int_horiz_r > 0) && (int_horiz_width > 0)
-        int_horiz_mat = create_insulation_material_for_kiva(model, 'interior horizontal ins', int_horiz_r)
-        foundation.setInteriorHorizontalInsulationMaterial(int_horiz_mat)
-        foundation.setInteriorHorizontalInsulationDepth(0)
-        foundation.setInteriorHorizontalInsulationWidth(UnitConversions.convert(int_horiz_width, 'ft', 'm'))
-      end
+    # Interior horizontal insulation
+    if (int_horiz_r > 0) && (int_horiz_width > 0)
+      int_horiz_mat = create_insulation_material_for_kiva(model, 'interior horizontal ins', int_horiz_r)
+      foundation.setInteriorHorizontalInsulationMaterial(int_horiz_mat)
+      foundation.setInteriorHorizontalInsulationDepth(0)
+      foundation.setInteriorHorizontalInsulationWidth(UnitConversions.convert(int_horiz_width, 'ft', 'm'))
+    end
 
+    if slab_only
       # Interior vertical insulation
       if (int_vert_r > 0) && (concrete_thick_in > 0)
         int_vert_mat = create_insulation_material_for_kiva(model, 'interior vertical ins', int_vert_r)
@@ -1748,31 +1759,7 @@ module Constructions
         foundation.setExteriorVerticalInsulationMaterial(ext_vert_mat)
         foundation.setExteriorVerticalInsulationDepth(UnitConversions.convert(ext_vert_depth, 'ft', 'm'))
       end
-
-      # Exterior horizontal insulation
-      if (ext_horiz_r > 0) && (ext_horiz_width > 0)
-        ext_horiz_mat = create_insulation_material_for_kiva(model, 'exterior horizontal ins', ext_horiz_r)
-        foundation.setExteriorHorizontalInsulationMaterial(ext_horiz_mat)
-        foundation.setExteriorHorizontalInsulationDepth(UnitConversions.convert(ext_horiz_depth, 'ft', 'm'))
-        foundation.setExteriorHorizontalInsulationWidth(UnitConversions.convert(ext_horiz_width, 'ft', 'm'))
-      end
-
-      foundation.setWallHeightAboveGrade(UnitConversions.convert(concrete_thick_in, 'in', 'm'))
-      foundation.setWallDepthBelowSlab(UnitConversions.convert(8.0, 'in', 'm'))
-
-      apply_kiva_settings(model, soil_k_in)
-
     else
-      # Kiva foundation (for crawlspace/basement) exists
-
-      # Interior horizontal insulation
-      if (int_horiz_r > 0) && (int_horiz_width > 0)
-        int_horiz_mat = create_insulation_material_for_kiva(model, 'interior horizontal ins', int_horiz_r)
-        foundation.setInteriorHorizontalInsulationMaterial(int_horiz_mat)
-        foundation.setInteriorHorizontalInsulationDepth(0)
-        foundation.setInteriorHorizontalInsulationWidth(UnitConversions.convert(int_horiz_width, 'ft', 'm'))
-      end
-
       # Kiva's interior/exterior vertical insulation inputs start at the top of the foundation wall, but the
       # gap and perimeter insulation start at the top of the slab (i.e., the bottom of the foundation wall),
       # so we use custom blocks instead.
@@ -1798,14 +1785,14 @@ module Constructions
                                   wall_thick,
                                   slab_z)
       end
+    end
 
-      # Exterior horizontal insulation
-      if (ext_horiz_r > 0) && (ext_horiz_width > 0)
-        ext_horiz_mat = create_insulation_material_for_kiva(model, 'exterior horizontal ins', ext_horiz_r)
-        foundation.setExteriorHorizontalInsulationMaterial(ext_horiz_mat)
-        foundation.setExteriorHorizontalInsulationDepth(UnitConversions.convert(ext_horiz_depth, 'ft', 'm'))
-        foundation.setExteriorHorizontalInsulationWidth(UnitConversions.convert(ext_horiz_width, 'ft', 'm'))
-      end
+    # Exterior horizontal insulation
+    if (ext_horiz_r > 0) && (ext_horiz_width > 0)
+      ext_horiz_mat = create_insulation_material_for_kiva(model, 'exterior horizontal ins', ext_horiz_r)
+      foundation.setExteriorHorizontalInsulationMaterial(ext_horiz_mat)
+      foundation.setExteriorHorizontalInsulationDepth(UnitConversions.convert(ext_horiz_depth, 'ft', 'm'))
+      foundation.setExteriorHorizontalInsulationWidth(UnitConversions.convert(ext_horiz_width, 'ft', 'm'))
     end
 
     # Define materials

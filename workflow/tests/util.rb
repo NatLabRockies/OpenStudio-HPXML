@@ -643,7 +643,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
         hpxml_value *= wall.exposed_fraction
       else
         # interzonal foundation walls: only above-grade portion modeled
-        hpxml_value *= (wall.height - wall.depth_below_grade) / wall.height
+        hpxml_value *= wall.above_grade_height / wall.height
       end
     end
     if wall.is_exterior
