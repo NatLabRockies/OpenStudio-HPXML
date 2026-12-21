@@ -31,10 +31,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
-    roofs_values.each_with_index do |roof_values, j|
+    roofs_values.each do |roof_values|
       hpxml_bldg.roofs[0].insulation_assembly_r_value = roof_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.roofs[0].id}:" }
@@ -47,10 +47,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['asphalt or fiberglass shingles + osb', 'roof rigid ins', 'roof stud and cavity', 'gypsum board'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-atticroof-cathedral.xml')
-    roofs_values.each_with_index do |roof_values, j|
+    roofs_values.each do |roof_values|
       hpxml_bldg.roofs[0].insulation_assembly_r_value = roof_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.roofs[0].id}:" }
@@ -91,10 +91,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-rooftypes.xml')
     for i in 0..hpxml_bldg.roofs.size - 1
-      roofs_values[i].each_with_index do |roof_values, j|
+      roofs_values[i].each do |roof_values|
         hpxml_bldg.roofs[i].insulation_assembly_r_value = roof_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
         # Check properties
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.roofs[i].id}:" }
@@ -121,7 +121,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       hpxml_bldg.roofs[0].insulation_assembly_r_value = roof_values[:assembly_r]
       hpxml_bldg.walls[1].insulation_assembly_r_value = gablewall_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check roof properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.roofs[0].id}:" }
@@ -141,10 +141,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                        { assembly_r: 20.0, layer_names: ['radiant barrier', 'ceiling loosefill ins', 'ceiling stud and cavity', 'gypsum board'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-atticroof-radiant-barrier-ceiling.xml')
-    ceilings_values.each_with_index do |ceiling_values, j|
+    ceilings_values.each do |ceiling_values|
       hpxml_bldg.floors[0].insulation_assembly_r_value = ceiling_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check ceiling properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.floors[0].id }
@@ -297,10 +297,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['wood siding', 'rim joist rigid ins', 'osb', 'rim joist stud and cavity'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
-    rimjs_values.each_with_index do |rimj_values, j|
+    rimjs_values.each do |rimj_values|
       hpxml_bldg.rim_joists[0].insulation_assembly_r_value = rimj_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.rim_joists[0].id}:" }
@@ -357,10 +357,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-walltypes.xml')
     for i in 0..hpxml_bldg.rim_joists.size - 1
-      rimjs_values[i].each_with_index do |rimj_values, j|
+      rimjs_values[i].each do |rimj_values|
         hpxml_bldg.rim_joists[i].insulation_assembly_r_value = rimj_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
         # Check properties
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.rim_joists[i].id}:" }
@@ -379,10 +379,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['wood siding', 'wall rigid ins', 'osb', 'wall stud and cavity', 'gypsum board'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
-    walls_values.each_with_index do |wall_values, j|
+    walls_values.each do |wall_values|
       hpxml_bldg.walls[0].insulation_assembly_r_value = wall_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.walls[0].id}:" }
@@ -439,10 +439,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-walltypes.xml')
     for i in 0..hpxml_bldg.walls.size - 2
-      walls_values[i].each_with_index do |wall_values, j|
+      walls_values[i].each do |wall_values|
         hpxml_bldg.walls[i].insulation_assembly_r_value = wall_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
         # Check properties
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.walls[i].id}:" }
@@ -461,10 +461,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['concrete', 'exterior vertical ins'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement-assembly-r.xml')
-    walls_values.each_with_index do |wall_values, j|
+    walls_values.each do |wall_values|
       hpxml_bldg.foundation_walls[0].insulation_assembly_r_value = wall_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
@@ -482,11 +482,11 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { type: HPXML::FoundationWallTypeWood, layer_names: ['wood'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement-assembly-r.xml')
-    walls_values.each_with_index do |wall_values, j|
+    walls_values.each do |wall_values|
       hpxml_bldg.foundation_walls[0].insulation_assembly_r_value = 0.1 # Ensure just a single layer
       hpxml_bldg.foundation_walls[0].type = wall_values[:type]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
@@ -503,7 +503,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { interior_r: 20.0, exterior_r: 20.0, layer_names: ['concrete', 'interior vertical ins', 'exterior vertical ins'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement-wall-insulation.xml')
-    walls_values.each_with_index do |wall_values, j|
+    walls_values.each do |wall_values|
       hpxml_bldg.foundation_walls[0].insulation_interior_r_value = wall_values[:interior_r]
       hpxml_bldg.foundation_walls[0].insulation_interior_distance_to_top = 0.0
       hpxml_bldg.foundation_walls[0].insulation_interior_distance_to_bottom = 8.0
@@ -511,7 +511,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       hpxml_bldg.foundation_walls[0].insulation_exterior_distance_to_top = 0.0
       hpxml_bldg.foundation_walls[0].insulation_exterior_distance_to_bottom = 8.0
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
@@ -529,10 +529,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                        { assembly_r: 20.0, layer_names: ['ceiling loosefill ins', 'ceiling stud and cavity', 'gypsum board'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-vented-crawlspace.xml')
-    ceilings_values.each_with_index do |ceiling_values, j|
+    ceilings_values.each do |ceiling_values|
       hpxml_bldg.floors[1].insulation_assembly_r_value = ceiling_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.floors[1].id }
@@ -557,10 +557,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-ceilingtypes.xml')
     for i in 0..hpxml_bldg.floors.size - 1
-      ceilings_values[i].each_with_index do |ceiling_values, j|
+      ceilings_values[i].each do |ceiling_values|
         hpxml_bldg.floors[i].insulation_assembly_r_value = ceiling_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
         # Check properties
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.floors[i].id}" }
@@ -579,10 +579,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                      { assembly_r: 20.0, layer_names: ['floor stud and cavity', 'floor rigid ins', 'osb', 'floor covering'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-vented-crawlspace.xml')
-    floors_values.each_with_index do |floor_values, j|
+    floors_values.each do |floor_values|
       hpxml_bldg.floors[0].insulation_assembly_r_value = floor_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.floors[0].id }
@@ -607,10 +607,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
 
     hpxml, hpxml_bldg = _create_hpxml('base-enclosure-floortypes.xml')
     for i in 0..hpxml_bldg.floors.size - 2
-      floors_values[i].each_with_index do |floor_values, j|
+      floors_values[i].each do |floor_values|
         hpxml_bldg.floors[i].insulation_assembly_r_value = floor_values[:assembly_r]
         XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-        model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: i + j > 0) # Only validate in.xml once for speed
+        model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
         # Check properties
         os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.floors[i].id}" }
@@ -666,7 +666,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { perimeter_r: 20.0, under_r: 20.0, gap_r: 20.0, under_span: false, ext_horiz_r: 20.0, layer_names: ['concrete', 'floor covering', 'interior horizontal ins', 'exterior horizontal ins', 'interior vertical ins', 'exterior vertical ins'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base-foundation-slab.xml')
-    slabs_values.each_with_index do |slab_values, j|
+    slabs_values.each do |slab_values|
       hpxml_bldg.slabs[0].perimeter_insulation_r_value = slab_values[:perimeter_r]
       hpxml_bldg.slabs[0].perimeter_insulation_depth = 2.0
 
@@ -686,7 +686,34 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       hpxml_bldg.slabs[0].exterior_horizontal_insulation_depth_below_grade = 2.0
 
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      # Check properties
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.slabs[0].id }
+      _check_surface(hpxml_bldg.slabs[0], os_surface, slab_values[:layer_names])
+    end
+
+    # Basement slab (gap/perimeter insulation are custom blocks positioned at the top of the slab)
+    slabs_values = [{ perimeter_r: 0.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete'] },
+                    { perimeter_r: 0.0, under_r: 5.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete', 'interior horizontal ins', 'interior vertical ins'] },
+                    { perimeter_r: 0.0, under_r: 5.0, gap_r: 0.0, ext_horiz_r: 0.0, layer_names: ['concrete', 'interior horizontal ins'] },
+                    { perimeter_r: 10.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 0.0, layer_names: ['concrete', 'exterior vertical ins'] },
+                    { perimeter_r: 10.0, under_r: 0.0, gap_r: nil, ext_horiz_r: 10.0, layer_names: ['concrete', 'exterior horizontal ins', 'exterior vertical ins'] },
+                    { perimeter_r: 10.0, under_r: 10.0, gap_r: 5.0, ext_horiz_r: 10.0, layer_names: ['concrete', 'interior horizontal ins', 'exterior horizontal ins', 'interior vertical ins', 'exterior vertical ins'] }]
+
+    hpxml, hpxml_bldg = _create_hpxml('base-foundation-unconditioned-basement.xml')
+    slabs_values.each do |slab_values|
+      hpxml_bldg.slabs[0].perimeter_insulation_r_value = slab_values[:perimeter_r]
+      hpxml_bldg.slabs[0].perimeter_insulation_depth = 2.0
+      hpxml_bldg.slabs[0].under_slab_insulation_r_value = slab_values[:under_r]
+      hpxml_bldg.slabs[0].under_slab_insulation_width = 2.0
+      hpxml_bldg.slabs[0].gap_insulation_r_value = slab_values[:gap_r]
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_r_value = slab_values[:ext_horiz_r]
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_width = 2.0
+      hpxml_bldg.slabs[0].exterior_horizontal_insulation_depth_below_grade = 2.0
+
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.slabs[0].id }
@@ -792,6 +819,44 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
         end
       end
     end
+
+    # Check window shading seasons
+    [nil, [11, 1, 3, 31]].each do |season_override| # Summer season wraps around the end of the calendar year
+      args_hash = {}
+      args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+      hpxml, hpxml_bldg = _create_hpxml('base-enclosure-windows-shading-seasons.xml')
+      if not season_override.nil?
+        hpxml_bldg.header.shading_summer_begin_month, hpxml_bldg.header.shading_summer_begin_day,
+        hpxml_bldg.header.shading_summer_end_month, hpxml_bldg.header.shading_summer_end_day = season_override
+      end
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      year = model.yearDescription.get.assumedYear
+      hdr = hpxml_bldg.header
+      summer_begin_date = OpenStudio::Date.new(OpenStudio::MonthOfYear.new(hdr.shading_summer_begin_month), hdr.shading_summer_begin_day, year)
+      summer_end_date = OpenStudio::Date.new(OpenStudio::MonthOfYear.new(hdr.shading_summer_end_month), hdr.shading_summer_end_day, year)
+      one_day = OpenStudio::Time.new(1, 0, 0, 0)
+      summer_dates = [summer_begin_date, summer_end_date]
+      winter_dates = [summer_begin_date - one_day, summer_end_date + one_day]
+
+      hpxml_bldg.windows.each do |window|
+        sf_summer = window.interior_shading_factor_summer * window.exterior_shading_factor_summer
+        sf_winter = window.interior_shading_factor_winter * window.exterior_shading_factor_winter
+        refute_equal(sf_summer, sf_winter) # Otherwise the shading season has no effect
+
+        os_subsurface = model.getSubSurfaces.find { |ss| ss.name.to_s == window.id }
+        os_ism = model.getSurfacePropertyIncidentSolarMultipliers.find { |ism| ism.subSurface == os_subsurface }
+        refute_nil(os_ism)
+        os_sch = os_ism.incidentSolarMultiplierSchedule.get.to_ScheduleRuleset.get
+        summer_dates.each do |date|
+          assert_equal([sf_summer], os_sch.getDaySchedules(date, date)[0].values.uniq, "Expected summer shading on #{date}")
+        end
+        winter_dates.each do |date|
+          assert_equal([sf_winter], os_sch.getDaySchedules(date, date)[0].values.uniq, "Expected winter shading on #{date}")
+        end
+      end
+    end
   end
 
   def test_skylights
@@ -856,6 +921,44 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
         end
       end
     end
+
+    # Check skylight shading seasons
+    [nil, [11, 1, 3, 31]].each do |season_override| # Summer season wraps around the end of the calendar year
+      args_hash = {}
+      args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+      hpxml, hpxml_bldg = _create_hpxml('base-enclosure-skylights-shading.xml') # Uses the default summer season
+      if not season_override.nil?
+        hpxml_bldg.header.shading_summer_begin_month, hpxml_bldg.header.shading_summer_begin_day,
+        hpxml_bldg.header.shading_summer_end_month, hpxml_bldg.header.shading_summer_end_day = season_override
+      end
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      year = model.yearDescription.get.assumedYear
+      hdr = hpxml_bldg.header
+      summer_begin_date = OpenStudio::Date.new(OpenStudio::MonthOfYear.new(hdr.shading_summer_begin_month), hdr.shading_summer_begin_day, year)
+      summer_end_date = OpenStudio::Date.new(OpenStudio::MonthOfYear.new(hdr.shading_summer_end_month), hdr.shading_summer_end_day, year)
+      one_day = OpenStudio::Time.new(1, 0, 0, 0)
+      summer_dates = [summer_begin_date, summer_end_date]
+      winter_dates = [summer_begin_date - one_day, summer_end_date + one_day]
+
+      hpxml_bldg.skylights.each do |skylight|
+        sf_summer = skylight.interior_shading_factor_summer * skylight.exterior_shading_factor_summer
+        sf_winter = skylight.interior_shading_factor_winter * skylight.exterior_shading_factor_winter
+        refute_equal(sf_summer, sf_winter) # Otherwise the shading season has no effect
+
+        os_subsurface = model.getSubSurfaces.find { |ss| ss.name.to_s == skylight.id }
+        os_ism = model.getSurfacePropertyIncidentSolarMultipliers.find { |ism| ism.subSurface == os_subsurface }
+        refute_nil(os_ism)
+        os_sch = os_ism.incidentSolarMultiplierSchedule.get.to_ScheduleRuleset.get
+        summer_dates.each do |date|
+          assert_equal([sf_summer], os_sch.getDaySchedules(date, date)[0].values.uniq, "Expected summer shading on #{date}")
+        end
+        winter_dates.each do |date|
+          assert_equal([sf_winter], os_sch.getDaySchedules(date, date)[0].values.uniq, "Expected winter shading on #{date}")
+        end
+      end
+    end
   end
 
   def test_doors
@@ -868,10 +971,10 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
                     { assembly_r: 20.0, layer_names: ['door material'] }]
 
     hpxml, hpxml_bldg = _create_hpxml('base.xml')
-    doors_values.each_with_index do |door_values, j|
+    doors_values.each do |door_values|
       hpxml_bldg.doors[0].r_value = door_values[:assembly_r]
       XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
-      model, hpxml, hpxml_bldg = _test_measure(args_hash, skip_in_xml_validation: j > 0) # Only validate in.xml once for speed
+      model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
       os_surface = model.getSubSurfaces.find { |s| s.name.to_s == hpxml_bldg.doors[0].id }
@@ -917,7 +1020,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       'base-foundation-ambient.xml' => 0,                             # 0 foundations
       'base-foundation-walkout-basement.xml' => 2,                    # 1 basement foundation with 1 effective below-grade depth + additional no-wall exposed perimeter
       'base-foundation-multiple.xml' => 2,                            # 1 basement foundation + 1 crawlspace foundation
-      'base-foundation-complex.xml' => 6,                             # 2 basement foundations, each with 1 effective below-grade depth + additional no-wall exposed perimeter
+      'base-foundation-complex.xml' => 4,                             # 2 basement slabs assigned to 2 effective below-grade depths + additional no-wall exposed perimeter
       'base-bldgtype-sfa-unit-2stories.xml' => 1,                     # 1 basement foundation
       'base-enclosure-2stories-garage.xml' => 2,                      # 1 basement foundation + 1 garage slab
     }
@@ -1008,8 +1111,14 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       ext_fwall_int_adj_tos.each do |int_adj_to, fwalls|
         osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation && s.space.get.name.to_s.start_with?(int_adj_to) }
 
-        osm_heights = osm_fwalls.map { |s| Geometry.get_surface_height(s) }.uniq.sort
-        hpxml_heights = fwalls.map { |fw| fw.height }.uniq.sort
+        osm_heights = osm_fwalls.map { |s| Geometry.get_surface_height(s).round(4) }.uniq.sort
+        if hpxml_name == 'base-foundation-walkout-basement.xml'
+          # All foundation walls similar: single foundation wall w/ top of wall lowered to account for window
+          hpxml_heights = [7.8333]
+        else
+          # Top of wall lowered to account for any windows/doors
+          hpxml_heights = fwalls.map { |fw| (fw.height - (fw.area - fw.net_area) / (fw.area / fw.height)).round(4) }.uniq.sort
+        end
         assert_equal(hpxml_heights, osm_heights)
 
         osm_bgdepths = osm_fwalls.map { |s| -1 * Geometry.get_surface_z_values(surfaceArray: [s]).min }.uniq.sort
@@ -1036,6 +1145,96 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
         osm_bgdepths = osm_fwalls.map { |s| -1 * Geometry.get_surface_z_values(surfaceArray: [s]).min }.uniq.sort
         hpxml_bgdepths = fwalls.map { |fw| fw.height - fw.depth_below_grade }.uniq.sort
         assert_equal(hpxml_bgdepths, osm_bgdepths)
+      end
+    end
+  end
+
+  def test_foundation_slab_areas
+    # Check that the full area of each slab is modeled when additional, more insulated slabs are present, that
+    # slabs w/ zero exposed perimeter (e.g., interior slabs) are attached to a foundation wall (i.e., not at grade),
+    # and that the exposed perimeter w/o a foundation wall (e.g., walkout) is not affected by these slabs.
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+
+    tests = [['base.xml', [0.0], 0.0], # [HPXML, additional slab exposed perimeters, exposed perimeter w/o foundation wall]; slab w/ zero exposed perimeter
+             ['base.xml', [0.0, 0.0], 0.0], # Two slabs w/ zero exposed perimeter
+             ['base-foundation-walkout-basement.xml', [0.0], 30.0], # Slab w/ zero exposed perimeter, walkout basement
+             ['base-foundation-walkout-basement.xml', [29.5], 30.0]] # Slab that partially covers the walkout exposed perimeter
+    tests.each do |hpxml_name, new_slab_exposed_perimeters, no_wall_exposed_perimeter|
+      hpxml, hpxml_bldg = _create_hpxml(hpxml_name)
+      new_slab_exposed_perimeters.each_with_index do |exposed_perimeter, i|
+        hpxml_bldg.slabs[0].area -= 200.0
+        hpxml_bldg.slabs[0].exposed_perimeter -= exposed_perimeter
+        hpxml_bldg.slabs << hpxml_bldg.slabs[0].dup
+        slab = hpxml_bldg.slabs[-1]
+        slab.id = "Slab#{i + 2}"
+        slab.perimeter_insulation_id = "Slab#{i + 2}PerimeterInsulation"
+        slab.under_slab_insulation_id = "Slab#{i + 2}UnderSlabInsulation"
+        slab.exterior_horizontal_insulation_id = "Slab#{i + 2}ExteriorHorizontalInsulation"
+        slab.area = 200.0
+        slab.exposed_perimeter = exposed_perimeter
+        slab.under_slab_insulation_r_value = 10.0 + i # Different R-values prevent the slabs from being collapsed
+        slab.under_slab_insulation_width = 2.0
+      end
+      interior_slab_ids = hpxml_bldg.slabs.select { |slab| slab.exposed_perimeter == 0 }.map { |slab| slab.id }
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+
+      osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      has_fwall = lambda { |osm_slab| osm_fwalls.any? { |w| w.adjacentFoundation.get == osm_slab.adjacentFoundation.get } }
+
+      hpxml_bldg.slabs.each do |slab|
+        osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation && (s.name.to_s == slab.id || s.name.to_s.start_with?("#{slab.id} ")) }
+        osm_area = UnitConversions.convert(osm_slabs.map { |s| s.grossArea }.sum, 'm^2', 'ft^2')
+        assert_in_epsilon(slab.area, osm_area, 0.001)
+
+        next unless interior_slab_ids.include? slab.id
+
+        osm_slabs.each do |osm_slab|
+          assert(has_fwall.call(osm_slab))
+        end
+      end
+
+      osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_no_wall_exposed_perimeter = osm_slabs.reject { |s| has_fwall.call(s) }.map { |s| s.surfacePropertyExposedFoundationPerimeter.get.totalExposedPerimeter.get }.sum
+      assert_in_delta(no_wall_exposed_perimeter, UnitConversions.convert(osm_no_wall_exposed_perimeter, 'm', 'ft'), 0.01)
+    end
+  end
+
+  def test_foundation_wall_windows
+    # Check that windows on a foundation wall reduce its above-grade height and then, if the windows exceed the
+    # above-grade wall area, its below-grade depth; the wall length (and slab exposed perimeter) is always preserved.
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)
+
+    tests = [[7.0, 75.0, 7.5, 7.0], # [DepthBelowGrade, window area, modeled height, modeled depth below grade]; window within above-grade portion
+             [7.0, 300.0, 6.0, 6.0], # Window exceeds above-grade portion
+             [8.0, 15.0, 7.9, 7.9]] # Window in a fully below-grade wall (e.g., window well)
+    tests.each do |depth_below_grade, window_area, modeled_height, modeled_depth_below_grade|
+      hpxml, hpxml_bldg = _create_hpxml('base.xml')
+      hpxml_bldg.foundation_walls[0].depth_below_grade = depth_below_grade
+      hpxml_bldg.windows[0].area = window_area
+      hpxml_bldg.windows[0].attached_to_wall_idref = hpxml_bldg.foundation_walls[0].id
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+      fnd_wall = hpxml_bldg.foundation_walls[0]
+
+      # Single Kiva foundation (i.e., no exposed perimeter w/o a foundation wall)
+      assert_equal(1, model.getFoundationKivas.size)
+
+      osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_fwalls.each do |s|
+        z_values = Geometry.get_surface_z_values(surfaceArray: [s])
+        assert_in_delta(modeled_height, z_values.max - z_values.min, 0.01)
+        assert_in_delta(-modeled_depth_below_grade, z_values.min, 0.01)
+        assert_in_delta(modeled_height - modeled_depth_below_grade, UnitConversions.convert(s.adjacentFoundation.get.wallHeightAboveGrade, 'm', 'ft'), 0.01)
+      end
+      assert_in_delta(fnd_wall.area / fnd_wall.height, osm_fwalls.map { |s| Geometry.get_surface_length(s) }.sum, 0.01)
+      assert_in_delta(fnd_wall.net_area, UnitConversions.convert(osm_fwalls.map { |s| s.grossArea }.sum, 'm^2', 'ft^2'), 0.1)
+
+      osm_slabs = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeFloor && s.outsideBoundaryCondition == EPlus::BoundaryConditionFoundation }
+      osm_slabs.each do |s|
+        assert_in_delta(-modeled_depth_below_grade, Geometry.get_surface_z_values(surfaceArray: [s]).min, 0.01)
       end
     end
   end
@@ -1453,7 +1652,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     assert_equal(expected_layer_names.size, num_layers)
   end
 
-  def _test_measure(args_hash, skip_in_xml_validation: false)
+  def _test_measure(args_hash)
     # create an instance of the measure
     measure = HPXMLToOpenStudio.new
 
@@ -1485,16 +1684,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
     assert_equal('Success', result.value.valueName)
 
     hpxml_defaults_path = File.join(File.dirname(__FILE__), 'in.xml')
-    if (args_hash['hpxml_path'] == @tmp_hpxml_path) && (not skip_in_xml_validation)
-      # Since there is a penalty to performing schema/schematron validation, we only do it for custom models
-      # Sample files already have their in.xml's checked in the workflow tests
-      schema_validator = @schema_validator
-      schematron_validator = @schematron_validator
-    else
-      schema_validator = nil
-      schematron_validator = nil
-    end
-    hpxml = HPXML.new(hpxml_path: hpxml_defaults_path, schema_validator: schema_validator, schematron_validator: schematron_validator)
+    hpxml = HPXML.new(hpxml_path: hpxml_defaults_path, schema_validator: @schema_validator, schematron_validator: @schematron_validator)
     if not hpxml.errors.empty?
       puts 'ERRORS:'
       hpxml.errors.each do |error|
