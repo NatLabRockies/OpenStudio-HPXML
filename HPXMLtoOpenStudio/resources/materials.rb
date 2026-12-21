@@ -51,6 +51,8 @@ class Material
     @tAbs = tAbs
     @sAbs = sAbs
     @roughness = roughness
+    @tAbsInside = nil # Inside face thermal absorptance override; nil uses tAbs
+    @sAbsInside = nil # Inside face solar absorptance override; nil uses sAbs
 
     # Calculate R-value
     if not rvalue.nil?
@@ -79,7 +81,7 @@ class Material
     return new(name: new_name, thick_in: thick_in, k_in: thick_in / rvalue, rho: rho, cp: cp, roughness: roughness)
   end
 
-  attr_accessor :name, :thick, :thick_in, :k, :k_in, :rho, :cp, :rvalue, :tAbs, :sAbs, :roughness
+  attr_accessor :name, :thick, :thick_in, :k, :k_in, :rho, :cp, :rvalue, :tAbs, :sAbs, :roughness, :tAbsInside, :sAbsInside
 
   # Creates a material associated with a closed air cavity (e.g.,
   # inside an uninsulated wood stud wall).
