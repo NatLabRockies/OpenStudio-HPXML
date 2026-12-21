@@ -1621,7 +1621,7 @@ module HVAC
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
-  # @return [nil]
+  # @return [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
   def self.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
     if hpxml_bldg.building_occupancy.number_of_residents == 0
       # Operational calculation w/ zero occupants, zero out energy use
@@ -1647,19 +1647,20 @@ module HVAC
     ceiling_fan_sch = nil
     ceiling_fan_col_name = SchedulesFile::Columns[:CeilingFan].name
     if not schedules_file.nil?
-      annual_kwh *= Defaults.get_ceiling_fan_months(weather).map(&:to_f).sum(0.0) / 12.0
-      ceiling_fan_design_level = schedules_file.calc_design_level_from_annual_kwh(col_name: ceiling_fan_col_name, annual_kwh: annual_kwh)
+      # Only scale annual kWh here if the schedule file is used; otherwise it's scaled by the monthly multipliers in MonthWeekdayWeekendSchedule
+      ceiling_fan_annual_kwh = annual_kwh * Defaults.get_ceiling_fan_months(weather).map(&:to_f).sum(0.0) / 12.0
+      ceiling_fan_design_level = schedules_file.calc_design_level_from_annual_kwh(col_name: ceiling_fan_col_name, annual_kwh: ceiling_fan_annual_kwh)
       ceiling_fan_sch = schedules_file.create_schedule_file(model, col_name: ceiling_fan_col_name)
     end
     if ceiling_fan_sch.nil?
       ceiling_fan_unavailable_periods = Schedule.get_unavailable_periods(runner, ceiling_fan_col_name, hpxml_header.unavailable_periods)
-      annual_kwh *= ceiling_fan.monthly_multipliers.split(',').map(&:to_f).sum(0.0) / 12.0
-      ceiling_fan_sch_obj = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', ceiling_fan.weekday_fractions, ceiling_fan.weekend_fractions, ceiling_fan.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: ceiling_fan_unavailable_periods)
+      ceiling_fan_sch_obj = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', ceiling_fan.weekday_fractions, ceiling_fan.weekend_fractions, ceiling_fan.daily_multipliers, ceiling_fan.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: ceiling_fan_unavailable_periods)
       ceiling_fan_design_level = ceiling_fan_sch_obj.calc_design_level_from_daily_kwh(annual_kwh / 365.0)
       ceiling_fan_sch = ceiling_fan_sch_obj.schedule
     else
       runner.registerWarning("Both '#{ceiling_fan_col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !ceiling_fan.weekday_fractions.nil?
       runner.registerWarning("Both '#{ceiling_fan_col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !ceiling_fan.weekend_fractions.nil?
+      runner.registerWarning("Both '#{ceiling_fan_col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !ceiling_fan.daily_multipliers.nil?
       runner.registerWarning("Both '#{ceiling_fan_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !ceiling_fan.monthly_multipliers.nil?
     end
 
@@ -1674,19 +1675,23 @@ module HVAC
       frac_lost: 0,
       schedule: ceiling_fan_sch
     )
+
+    return if ceiling_fan_design_level == 0
+
+    return ceiling_fan_sch
   end
 
   # Adds an HPXML HVAC Control to the OpenStudio model.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param weather [WeatherFile] Weather object containing EPW information
   # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
+  # @param ceiling_fan_sch [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
   # @return [Hash] Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise
-  def self.apply_setpoints(runner, model, weather, spaces, hpxml_bldg, hpxml_header, schedules_file)
+  def self.apply_setpoints(runner, model, spaces, hpxml_bldg, hpxml_header, schedules_file, ceiling_fan_sch)
     return {} if hpxml_bldg.hvac_controls.size == 0
 
     hvac_control = hpxml_bldg.hvac_controls[0]
@@ -1712,13 +1717,16 @@ module HVAC
 
     # permit mixing detailed schedules with simple schedules
     if heating_sch.nil?
-      htg_wd_setpoints, htg_we_setpoints = get_hvac_setpoints(:htg, hpxml_bldg, hvac_control, year, onoff_thermostat_ddb, weather)
+      htg_wd_setpoints, htg_we_setpoints = get_hvac_setpoints(:htg, hvac_control, year, onoff_thermostat_ddb)
     else
       runner.registerWarning("Both '#{SchedulesFile::Columns[:HeatingSetpoint].name}' schedule file and heating setpoint temperature provided; the latter will be ignored.") if !hvac_control.heating_setpoint_temp.nil?
     end
 
     if cooling_sch.nil?
-      clg_wd_setpoints, clg_we_setpoints = get_hvac_setpoints(:clg, hpxml_bldg, hvac_control, year, onoff_thermostat_ddb, weather)
+      if (not ceiling_fan_sch.nil?) && (not hvac_control.ceiling_fan_cooling_setpoint_temp_offset.nil?)
+        ceiling_fan_hourly_operation = Schedule.get_hourly_nonzero_values(model, ceiling_fan_sch, schedules_file)
+      end
+      clg_wd_setpoints, clg_we_setpoints = get_hvac_setpoints(:clg, hvac_control, year, onoff_thermostat_ddb, ceiling_fan_hourly_operation)
     else
       runner.registerWarning("Both '#{SchedulesFile::Columns[:CoolingSetpoint].name}' schedule file and cooling setpoint temperature provided; the latter will be ignored.") if !hvac_control.cooling_setpoint_temp.nil?
     end
@@ -1773,12 +1781,12 @@ module HVAC
     end
 
     if heating_sch.nil?
-      heating_setpoint = HourlyByDaySchedule.new(model, 'heating setpoint', htg_wd_setpoints, htg_we_setpoints, nil, false)
+      heating_setpoint = HourlyByDaySchedule.new(model, 'heating setpoint', htg_wd_setpoints, htg_we_setpoints, EPlus::ScheduleTypeLimitsTemperature, false)
       heating_sch = heating_setpoint.schedule
     end
 
     if cooling_sch.nil?
-      cooling_setpoint = HourlyByDaySchedule.new(model, 'cooling setpoint', clg_wd_setpoints, clg_we_setpoints, nil, false)
+      cooling_setpoint = HourlyByDaySchedule.new(model, 'cooling setpoint', clg_wd_setpoints, clg_we_setpoints, EPlus::ScheduleTypeLimitsTemperature, false)
       cooling_sch = cooling_setpoint.schedule
     end
 
@@ -1796,13 +1804,12 @@ module HVAC
   # Returns heating or cooling setpoint arrays for weekdays and weekends.
   #
   # @param mode [Symbol] Heating (:htg) or cooling (:clg)
-  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hvac_control [HPXML::HVACControl] The HPXML HVAC control of interest
   # @param year [Integer] the calendar year
   # @param offset_db [Double] On-off thermostat deadband (F)
-  # @param weather [WeatherFile] Weather object containing EPW information
+  # @param ceiling_fan_hourly_operation [Array<Array<Boolean>> or nil] 365-element array of 24-element arrays, true when the ceiling fan has non-zero energy use
   # @return [Array<Array<Double>>, Array<Array<Double>>] 365-element heating setpoints arrays for weekdays and weekends, with 24-hour setpoint values for each day (C)
-  def self.get_hvac_setpoints(mode, hpxml_bldg, hvac_control, year, offset_db, weather)
+  def self.get_hvac_setpoints(mode, hvac_control, year, offset_db, ceiling_fan_hourly_operation = nil)
     if mode == :htg
       wd_setpoints = hvac_control.weekday_heating_setpoints
       we_setpoints = hvac_control.weekend_heating_setpoints
@@ -1839,16 +1846,14 @@ module HVAC
       we_setpoints = [we_setpoints.split(',').map { |i| Float(i) }] * num_days
     end
 
-    # Apply cooling setpoint offset due to ceiling fan?
-    has_ceiling_fan = (hpxml_bldg.ceiling_fans.size > 0)
-    clg_ceiling_fan_offset = hvac_control.ceiling_fan_cooling_setpoint_temp_offset
-    if mode == :clg && has_ceiling_fan && (not clg_ceiling_fan_offset.nil?) && hpxml_bldg.building_occupancy.number_of_residents != 0 # If operational calculation w/ zero occupants, exclude ceiling fan setpoint adjustment
-      months = Defaults.get_ceiling_fan_months(weather)
-      Calendar.months_to_days(year, months).each_with_index do |operation, d|
-        next if operation != 1
+    # Apply cooling setpoint offset during hours the ceiling fan has non-zero energy use?
+    if mode == :clg && (not ceiling_fan_hourly_operation.nil?)
+      clg_ceiling_fan_offset = hvac_control.ceiling_fan_cooling_setpoint_temp_offset
+      ceiling_fan_hourly_operation.each_with_index do |hourly_operation, d|
+        next if hourly_operation.none?
 
-        wd_setpoints[d] = [wd_setpoints[d], Array.new(24, clg_ceiling_fan_offset)].transpose.map { |i| i.sum }
-        we_setpoints[d] = [we_setpoints[d], Array.new(24, clg_ceiling_fan_offset)].transpose.map { |i| i.sum }
+        wd_setpoints[d] = wd_setpoints[d].zip(hourly_operation).map { |sp, is_on| is_on ? sp + clg_ceiling_fan_offset : sp }
+        we_setpoints[d] = we_setpoints[d].zip(hourly_operation).map { |sp, is_on| is_on ? sp + clg_ceiling_fan_offset : sp }
       end
     end
 
@@ -4962,39 +4967,20 @@ module HVAC
       ff_chg_values = hvac_ap.heat_ff_chg_values
       suffix = 'htg'
     end
-    fault_program.addLine("Set a1_AF_Qgr_#{suffix} = #{cap_fflow_spec[0]}")
-    fault_program.addLine("Set a2_AF_Qgr_#{suffix} = #{cap_fflow_spec[1]}")
-    fault_program.addLine("Set a3_AF_Qgr_#{suffix} = #{cap_fflow_spec[2]}")
-    fault_program.addLine("Set a1_AF_EIR_#{suffix} = #{eir_fflow_spec[0]}")
-    fault_program.addLine("Set a2_AF_EIR_#{suffix} = #{eir_fflow_spec[1]}")
-    fault_program.addLine("Set a3_AF_EIR_#{suffix} = #{eir_fflow_spec[2]}")
+    # Constant terms are pre-computed here; only the indoor/outdoor temperatures (and, for equation fit
+    # coils, the curve input variables) vary.
+    f_ch = f_chg.round(3)
 
-    # charge fault coefficients
-    fault_program.addLine("Set a1_CH_Qgr_#{suffix} = #{qgr_values[0]}")
-    fault_program.addLine("Set a2_CH_Qgr_#{suffix} = #{qgr_values[1]}")
-    fault_program.addLine("Set a3_CH_Qgr_#{suffix} = #{qgr_values[2]}")
-    fault_program.addLine("Set a4_CH_Qgr_#{suffix} = #{qgr_values[3]}")
-
-    fault_program.addLine("Set a1_CH_P_#{suffix} = #{p_values[0]}")
-    fault_program.addLine("Set a2_CH_P_#{suffix} = #{p_values[1]}")
-    fault_program.addLine("Set a3_CH_P_#{suffix} = #{p_values[2]}")
-    fault_program.addLine("Set a4_CH_P_#{suffix} = #{p_values[3]}")
-
-    fault_program.addLine("Set q0_CH_#{suffix} = a1_CH_Qgr_#{suffix}")
-    fault_program.addLine("Set q1_CH_#{suffix} = a2_CH_Qgr_#{suffix}*#{t_in_sensor.name}")
-    fault_program.addLine("Set q2_CH_#{suffix} = a3_CH_Qgr_#{suffix}*#{t_out_sensor.name}")
-    fault_program.addLine("Set q3_CH_#{suffix} = a4_CH_Qgr_#{suffix}*F_CH")
-    fault_program.addLine("Set Y_CH_Q_#{suffix} = 1 + ((q0_CH_#{suffix}+(q1_CH_#{suffix})+(q2_CH_#{suffix})+(q3_CH_#{suffix}))*F_CH)")
-
-    fault_program.addLine("Set p1_CH_#{suffix} = a1_CH_P_#{suffix}")
-    fault_program.addLine("Set p2_CH_#{suffix} = a2_CH_P_#{suffix}*#{t_in_sensor.name}")
-    fault_program.addLine("Set p3_CH_#{suffix} = a3_CH_P_#{suffix}*#{t_out_sensor.name}")
-    fault_program.addLine("Set p4_CH_#{suffix} = a4_CH_P_#{suffix}*F_CH")
-    fault_program.addLine("Set Y_CH_COP_#{suffix} = Y_CH_Q_#{suffix}/(1 + (p1_CH_#{suffix}+(p2_CH_#{suffix})+(p3_CH_#{suffix})+(p4_CH_#{suffix}))*F_CH)")
+    # Y_CH_Q = 1 + ((a1_CH_Qgr + a2_CH_Qgr*Tin + a3_CH_Qgr*Tout + a4_CH_Qgr*F_CH)*F_CH)
+    fault_program.addLine("Set Y_CH_Q_#{suffix} = #{1.0 + (qgr_values[0] + qgr_values[3] * f_ch) * f_ch} + (#{qgr_values[1] * f_ch}*#{t_in_sensor.name}) + (#{qgr_values[2] * f_ch}*#{t_out_sensor.name})")
+    # Y_CH_COP = Y_CH_Q / (1 + (p1_CH + p2_CH*Tin + p3_CH*Tout + p4_CH*F_CH)*F_CH)
+    fault_program.addLine("Set Y_CH_COP_#{suffix} = Y_CH_Q_#{suffix}/(#{1.0 + (p_values[0] + p_values[3] * f_ch) * f_ch} + (#{p_values[1] * f_ch}*#{t_in_sensor.name}) + (#{p_values[2] * f_ch}*#{t_out_sensor.name}))")
 
     # air flow defect and charge defect combined to modify airflow curve output
     ff_ch = 1.0 / (1.0 + (qgr_values[0] + (qgr_values[1] * ff_chg_values[0]) + (qgr_values[2] * ff_chg_values[1]) + (qgr_values[3] * f_chg)) * f_chg)
-    fault_program.addLine("Set FF_CH = #{ff_ch.round(3)}")
+    ff_ch = ff_ch.round(3)
+    q_af_ch = MathTools.quadratic(ff_ch, cap_fflow_spec)
+    eir_af_ch = MathTools.quadratic(ff_ch, eir_fflow_spec)
 
     for speed in 0..(num_speeds - 1)
       cap_fff_curve = cap_fff_curves[speed]
@@ -5011,21 +4997,18 @@ module HVAC
         comp_type_and_control: EPlus::EMSActuatorCurveResult
       )
 
-      fault_program.addLine("Set FF_AF_#{suffix} = 1.0 + (#{airflow_rated_defect_ratio[speed].round(3)})")
-      fault_program.addLine("Set q_AF_CH_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_CH) + ((a3_AF_Qgr_#{suffix})*FF_CH*FF_CH)")
-      fault_program.addLine("Set eir_AF_CH_#{suffix} = (a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_CH) + ((a3_AF_EIR_#{suffix})*FF_CH*FF_CH)")
-      fault_program.addLine("Set p_CH_Q_#{suffix} = Y_CH_Q_#{suffix}/q_AF_CH_#{suffix}")
-      fault_program.addLine("Set p_CH_COP_#{suffix} = Y_CH_COP_#{suffix}*eir_AF_CH_#{suffix}")
-      fault_program.addLine("Set FF_AF_comb_#{suffix} = FF_CH * FF_AF_#{suffix}")
-      fault_program.addLine("Set p_AF_Q_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_AF_comb_#{suffix}) + ((a3_AF_Qgr_#{suffix})*FF_AF_comb_#{suffix}*FF_AF_comb_#{suffix})")
-      fault_program.addLine("Set p_AF_COP_#{suffix} = 1.0 / ((a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_AF_comb_#{suffix}) + ((a3_AF_EIR_#{suffix})*FF_AF_comb_#{suffix}*FF_AF_comb_#{suffix}))")
-      fault_program.addLine("Set FF_AF_nodef_#{suffix} = FF_AF_#{suffix} / (1 + (#{airflow_defect_ratio.round(3)}))")
-      fault_program.addLine("Set CAP_Cutler_Curve_Pre_#{suffix} = (a1_AF_Qgr_#{suffix}) + ((a2_AF_Qgr_#{suffix})*FF_AF_nodef_#{suffix}) + ((a3_AF_Qgr_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-      fault_program.addLine("Set EIR_Cutler_Curve_Pre_#{suffix} = (a1_AF_EIR_#{suffix}) + ((a2_AF_EIR_#{suffix})*FF_AF_nodef_#{suffix}) + ((a3_AF_EIR_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-      fault_program.addLine("Set CAP_Cutler_Curve_After_#{suffix} = p_CH_Q_#{suffix} * p_AF_Q_#{suffix}")
-      fault_program.addLine("Set EIR_Cutler_Curve_After_#{suffix} = (1.0 / (p_CH_COP_#{suffix} * p_AF_COP_#{suffix}))")
-      fault_program.addLine("Set CAP_IQ_adj_#{suffix} = CAP_Cutler_Curve_After_#{suffix} / CAP_Cutler_Curve_Pre_#{suffix}")
-      fault_program.addLine("Set EIR_IQ_adj_#{suffix} = EIR_Cutler_Curve_After_#{suffix} / EIR_Cutler_Curve_Pre_#{suffix}")
+      ff_af = 1.0 + airflow_rated_defect_ratio[speed].round(3)
+      fault_program.addLine("Set FF_AF_#{suffix} = #{ff_af}")
+      ff_af_comb = ff_ch * ff_af
+      p_af_q = MathTools.quadratic(ff_af_comb, cap_fflow_spec)
+      p_af_cop = 1.0 / MathTools.quadratic(ff_af_comb, eir_fflow_spec)
+      ff_af_nodef = ff_af / (1 + airflow_defect_ratio.round(3))
+      cap_cutler_curve_pre = MathTools.quadratic(ff_af_nodef, cap_fflow_spec)
+      eir_cutler_curve_pre = MathTools.quadratic(ff_af_nodef, eir_fflow_spec)
+      # CAP_IQ_adj = (Y_CH_Q / q_AF_CH * p_AF_Q) / CAP_Cutler_Curve_Pre
+      fault_program.addLine("Set CAP_IQ_adj_#{suffix} = #{p_af_q / q_af_ch / cap_cutler_curve_pre} * Y_CH_Q_#{suffix}")
+      # EIR_IQ_adj = (1.0 / (Y_CH_COP * eir_AF_CH * p_AF_COP)) / EIR_Cutler_Curve_Pre
+      fault_program.addLine("Set EIR_IQ_adj_#{suffix} = #{1.0 / (eir_af_ch * p_af_cop * eir_cutler_curve_pre)} / Y_CH_COP_#{suffix}")
       # NOTE: heat pump (cooling) curves don't exhibit expected trends at extreme faults;
       if (not hvac_coil.is_a? OpenStudio::Model::CoilCoolingWaterToAirHeatPumpEquationFit) && (not hvac_coil.is_a? OpenStudio::Model::CoilHeatingWaterToAirHeatPumpEquationFit)
         if (hvac_coil.is_a? OpenStudio::Model::CoilCoolingWaterToAirHeatPumpVariableSpeedEquationFit) || (hvac_coil.is_a? OpenStudio::Model::CoilHeatingWaterToAirHeatPumpVariableSpeedEquationFit)
@@ -5035,29 +5018,11 @@ module HVAC
           cap_fff_specs_coeff = (mode == :clg) ? hvac_ap.cool_cap_fflow_spec : hvac_ap.heat_cap_fflow_spec
           eir_fff_specs_coeff = (mode == :clg) ? hvac_ap.cool_eir_fflow_spec : hvac_ap.heat_eir_fflow_spec
         end
-        fault_program.addLine("Set CAP_c1_#{suffix} = #{cap_fff_specs_coeff[0]}")
-        fault_program.addLine("Set CAP_c2_#{suffix} = #{cap_fff_specs_coeff[1]}")
-        fault_program.addLine("Set CAP_c3_#{suffix} = #{cap_fff_specs_coeff[2]}")
-        fault_program.addLine("Set EIR_c1_#{suffix} = #{eir_fff_specs_coeff[0]}")
-        fault_program.addLine("Set EIR_c2_#{suffix} = #{eir_fff_specs_coeff[1]}")
-        fault_program.addLine("Set EIR_c3_#{suffix} = #{eir_fff_specs_coeff[2]}")
-        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = (CAP_c1_#{suffix}) + ((CAP_c2_#{suffix})*FF_AF_nodef_#{suffix}) + ((CAP_c3_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-        fault_program.addLine("Set eir_curve_v_pre_#{suffix} = (EIR_c1_#{suffix}) + ((EIR_c2_#{suffix})*FF_AF_nodef_#{suffix}) + ((EIR_c3_#{suffix})*FF_AF_nodef_#{suffix}*FF_AF_nodef_#{suffix})")
-        fault_program.addLine("Set #{cap_fff_act.name} = cap_curve_v_pre_#{suffix} * CAP_IQ_adj_#{suffix}")
-        fault_program.addLine("Set #{eir_pow_act.name} = eir_curve_v_pre_#{suffix} * EIR_IQ_adj_#{suffix}")
+        fault_program.addLine("Set #{cap_fff_act.name} = #{MathTools.quadratic(ff_af_nodef, cap_fff_specs_coeff)} * CAP_IQ_adj_#{suffix}")
+        fault_program.addLine("Set #{eir_pow_act.name} = #{MathTools.quadratic(ff_af_nodef, eir_fff_specs_coeff)} * EIR_IQ_adj_#{suffix}")
       else
-        fault_program.addLine("Set CAP_c1_#{suffix} = #{cap_fff_curve.coefficient1Constant}")
-        fault_program.addLine("Set CAP_c2_#{suffix} = #{cap_fff_curve.coefficient2w}")
-        fault_program.addLine("Set CAP_c3_#{suffix} = #{cap_fff_curve.coefficient3x}")
-        fault_program.addLine("Set CAP_c4_#{suffix} = #{cap_fff_curve.coefficient4y}")
-        fault_program.addLine("Set CAP_c5_#{suffix} = #{cap_fff_curve.coefficient5z}")
-        fault_program.addLine("Set Pow_c1_#{suffix} = #{eir_pow_fff_curve.coefficient1Constant}")
-        fault_program.addLine("Set Pow_c2_#{suffix} = #{eir_pow_fff_curve.coefficient2w}")
-        fault_program.addLine("Set Pow_c3_#{suffix} = #{eir_pow_fff_curve.coefficient3x}")
-        fault_program.addLine("Set Pow_c4_#{suffix} = #{eir_pow_fff_curve.coefficient4y}")
-        fault_program.addLine("Set Pow_c5_#{suffix} = #{eir_pow_fff_curve.coefficient5z}")
-        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = CAP_c1_#{suffix} + ((CAP_c2_#{suffix})*#{var1_sensor.name}) + (CAP_c3_#{suffix}*#{var2_sensor.name}) + (CAP_c4_#{suffix}*FF_AF_nodef_#{suffix}) + (CAP_c5_#{suffix}*#{var4_sensor.name})")
-        fault_program.addLine("Set pow_curve_v_pre_#{suffix} = Pow_c1_#{suffix} + ((Pow_c2_#{suffix})*#{var1_sensor.name}) + (Pow_c3_#{suffix}*#{var2_sensor.name}) + (Pow_c4_#{suffix}*FF_AF_nodef_#{suffix})+ (Pow_c5_#{suffix}*#{var4_sensor.name})")
+        fault_program.addLine("Set cap_curve_v_pre_#{suffix} = #{cap_fff_curve.coefficient1Constant + cap_fff_curve.coefficient4y * ff_af_nodef} + (#{cap_fff_curve.coefficient2w}*#{var1_sensor.name}) + (#{cap_fff_curve.coefficient3x}*#{var2_sensor.name}) + (#{cap_fff_curve.coefficient5z}*#{var4_sensor.name})")
+        fault_program.addLine("Set pow_curve_v_pre_#{suffix} = #{eir_pow_fff_curve.coefficient1Constant + eir_pow_fff_curve.coefficient4y * ff_af_nodef} + (#{eir_pow_fff_curve.coefficient2w}*#{var1_sensor.name}) + (#{eir_pow_fff_curve.coefficient3x}*#{var2_sensor.name}) + (#{eir_pow_fff_curve.coefficient5z}*#{var4_sensor.name})")
         fault_program.addLine("Set #{cap_fff_act.name} = cap_curve_v_pre_#{suffix} * CAP_IQ_adj_#{suffix}")
         fault_program.addLine("Set #{eir_pow_act.name} = pow_curve_v_pre_#{suffix} * EIR_IQ_adj_#{suffix} * CAP_IQ_adj_#{suffix}") # equationfit power curve modifies power instead of cop/eir, should also multiply capacity adjustment
       end

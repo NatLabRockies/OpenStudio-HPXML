@@ -1495,6 +1495,8 @@ module Waterheater
   # @return [nil]
   def self.add_ec_adj_ems_program(model, hpxml_bldg, water_heater, water_heating_system, unit_multiplier)
     ec_adj = get_dist_energy_consumption_adjustment(hpxml_bldg, water_heating_system)
+    return if (ec_adj - 1.0).abs < Constants::Small # No adjustment
+
     sys_id = water_heating_system.id
 
     # Get output vars/meters associated with the water heater object
