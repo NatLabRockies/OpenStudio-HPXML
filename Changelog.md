@@ -1,6 +1,9 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Simple schedule enhancements:
+  - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
+  - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
 - BuildResidentialHPXML measure: Added white siding options.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
@@ -12,13 +15,21 @@ __Bugfixes__
   - When using heating/cooling detailed performance datapoints for ACs/HPs, the nominal COPs at 47F and 95F must now be greater than 1.
   - `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
   - BuildResidentialHPXML measure now throws an error if the "None" duct option is used with a central HVAC system.
-- Improves combination boiler (indirect and tankless coil) water heating accuracy.
-- Fixes combination boiler hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
+- Foundations:
+  - Improved modeling of walkout basements and foundation walls with windows/doors.
+  - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
+  - Fixes foundation height above grade being underestimated when foundation walls with different below-grade depths are collapsed.
+- Combination boilers:
+  - Improves indirect and tankless coil water heating accuracy.
+  - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
-- Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
-- Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
-- Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
+- Scheduling bugfixes:
+  - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
+  - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
+  - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
+  - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
+- Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
 - Fixes possible negative refrigerator/freezer energy use in cold ambient conditions (e.g., garage in a cold climate) when using schedule coefficients.
 
 ## OpenStudio-HPXML v1.13.0
