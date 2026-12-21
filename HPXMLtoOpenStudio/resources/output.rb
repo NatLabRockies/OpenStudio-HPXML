@@ -69,23 +69,27 @@ module Outputs
       conditioned_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }
       conditioned_zone_name = conditioned_zone.name.to_s
 
-      # EMS sensors
-      htg_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: "#{conditioned_zone_name} htg unmet s",
-        output_var_or_meter_name: 'Zone Heating Setpoint Not Met Time',
-        key_name: conditioned_zone_name
-      )
-
-      clg_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: "#{conditioned_zone_name} clg unmet s",
-        output_var_or_meter_name: 'Zone Cooling Setpoint Not Met Time',
-        key_name: conditioned_zone_name
-      )
-
       total_heat_load_serveds[unit] = hpxml_bldg.total_fraction_heat_load_served
       total_cool_load_serveds[unit] = hpxml_bldg.total_fraction_cool_load_served
+
+      # EMS sensors
+      if total_heat_load_serveds[unit] > 0
+        htg_sensors[unit] = Model.add_ems_sensor(
+          model,
+          name: "#{conditioned_zone_name} htg unmet s",
+          output_var_or_meter_name: 'Zone Heating Setpoint Not Met Time',
+          key_name: conditioned_zone_name
+        )
+      end
+
+      if total_cool_load_serveds[unit] > 0
+        clg_sensors[unit] = Model.add_ems_sensor(
+          model,
+          name: "#{conditioned_zone_name} clg unmet s",
+          output_var_or_meter_name: 'Zone Cooling Setpoint Not Met Time',
+          key_name: conditioned_zone_name
+        )
+      end
 
       hvac_control = hpxml_bldg.hvac_controls[0]
       next if hvac_control.nil?
@@ -1558,35 +1562,39 @@ module Outputs
   def self.create_custom_unit_meters(model, hpxml)
     return if hpxml.buildings.size == 1
 
-    FT_to_EPlus_fuel_map.values.each do |fuel_type|
-      key_vars = []
-      model.getModelObjects.sort.each do |object|
-        next if object.to_AdditionalProperties.is_initialized
+    # Get the outputs for each object once (rather than once per fuel type)
+    key_vars_by_fuel = {}
+    FT_to_EPlus_fuel_map.values.each { |fuel_type| key_vars_by_fuel[fuel_type] = [] }
+    model.getModelObjects.sort.each do |object|
+      next if object.to_AdditionalProperties.is_initialized
 
-        vars_by_key = get_object_outputs_by_key(object, EUT)
-        vars_by_key.each do |key, output_vars|
-          ft, eut = key
+      vars_by_key = get_object_outputs_by_key(object, EUT)
+      vars_by_key.each do |key, output_vars|
+        ft, eut = key
+        fuel_type = FT_to_EPlus_fuel_map[ft]
+        next if fuel_type.nil?
 
-          next if FT_to_EPlus_fuel_map[ft] != fuel_type
+        # The electricity meter should only include generation, so we exclude any outputs associated with production.
+        if fuel_type == EPlus::FuelTypeElectricity
+          next if [EUT::PV, EUT::Generator, EUT::Vehicle, EUT::Battery].include?(eut) &&
+                  !output_vars.any? { |x| x.include?(Constants::ObjectTypeBatteryLossesAdjustment) || x.include?(Constants::ObjectTypeMiscElectricVehicleCharging) }
+        end
 
-          # The electricity meter should only include generation, so we exclude any outputs associated with production.
-          if fuel_type == EPlus::FuelTypeElectricity
-            next if [EUT::PV, EUT::Generator, EUT::Vehicle, EUT::Battery].include?(eut) &&
-                    !output_vars.any? { |x| x.include?(Constants::ObjectTypeBatteryLossesAdjustment) || x.include?(Constants::ObjectTypeMiscElectricVehicleCharging) }
+        output_vars.each do |output_var|
+          if object.to_EnergyManagementSystemOutputVariable.is_initialized
+            varkey = 'EMS'
+          else
+            varkey = object.name.to_s.upcase
+            varkey = '' if output_var.include?(':') # Avoid the "Output Variable or Meter Name="x:y:z" referenced multiple times warning by just not including key names for meters
           end
 
-          output_vars.each do |output_var|
-            if object.to_EnergyManagementSystemOutputVariable.is_initialized
-              varkey = 'EMS'
-            else
-              varkey = object.name.to_s.upcase
-              varkey = '' if output_var.include?(':') # Avoid the "Output Variable or Meter Name="x:y:z" referenced multiple times warning by just not including key names for meters
-            end
-
-            key_vars << [varkey, output_var]
-          end
+          key_vars_by_fuel[fuel_type] << [varkey, output_var]
         end
       end
+    end
+
+    FT_to_EPlus_fuel_map.values.each do |fuel_type|
+      key_vars = key_vars_by_fuel[fuel_type]
 
       next if key_vars.empty?
 
@@ -1617,6 +1625,7 @@ module Outputs
     vars = {}
     model.getModelObjects.sort.each do |object|
       next if object.to_AdditionalProperties.is_initialized
+      next unless object.hasAdditionalProperties # Avoid creating AdditionalProperties objects
 
       obj_id = object.additionalProperties.getFeatureAsString('HPXML_ID')
       next unless obj_id.is_initialized
@@ -1641,8 +1650,17 @@ module Outputs
   # @param class_type [Module] The output class type
   # @return [Hash] Map of output key => array of EnergyPlus output variable/meter names
   def self.get_object_outputs_by_key(object, class_type)
-    object_type = object.additionalProperties.getFeatureAsString('ObjectType')
-    object_type = object_type.get if object_type.is_initialized
+    # Quickly skip object types previously found to never have outputs for this class type.
+    # Note: This requires the top-level if/elsif conditions below to only check the object type.
+    @types_without_outputs ||= {}
+    types_key = [class_type, object.iddObjectType.value]
+    return {} if @types_without_outputs[types_key]
+
+    object_type = nil
+    if object.hasAdditionalProperties # Avoid creating AdditionalProperties objects
+      object_type = object.additionalProperties.getFeatureAsString('ObjectType')
+      object_type = object_type.get if object_type.is_initialized
+    end
 
     # Map of EPlus => FT fuel
     to_ft = FT_to_EPlus_fuel_map.invert
@@ -1682,20 +1700,11 @@ module Outputs
         end
 
       elsif object.to_BoilerHotWater.is_initialized
-        is_combi_boiler = false
-        if object.additionalProperties.getFeatureAsBoolean('IsCombiBoiler').is_initialized
-          is_combi_boiler = object.additionalProperties.getFeatureAsBoolean('IsCombiBoiler').get
-        end
-        if not is_combi_boiler # Exclude combi boiler, whose heating & dhw energy is handled separately via EMS
-          fuel = object.to_BoilerHotWater.get.fuelType
-          if object.additionalProperties.getFeatureAsBoolean('IsHeatPumpBackup').is_initialized && object.additionalProperties.getFeatureAsBoolean('IsHeatPumpBackup').get
-            return { [to_ft[fuel], EUT::HeatingHeatPumpBackup] => ["Boiler #{fuel} Energy", "Boiler Ancillary #{fuel} Energy"] }
-          else
-            return { [to_ft[fuel], EUT::Heating] => ["Boiler #{fuel} Energy", "Boiler Ancillary #{fuel} Energy"] }
-          end
+        fuel = object.to_BoilerHotWater.get.fuelType
+        if object.additionalProperties.getFeatureAsBoolean('IsHeatPumpBackup').is_initialized && object.additionalProperties.getFeatureAsBoolean('IsHeatPumpBackup').get
+          return { [to_ft[fuel], EUT::HeatingHeatPumpBackup] => ["Boiler #{fuel} Energy", "Boiler Ancillary #{fuel} Energy"] }
         else
-          fuel = object.to_BoilerHotWater.get.fuelType
-          return { [to_ft[fuel], EUT::HotWater] => ["Boiler #{fuel} Energy", "Boiler Ancillary #{fuel} Energy"] }
+          return { [to_ft[fuel], EUT::Heating] => ["Boiler #{fuel} Energy", "Boiler Ancillary #{fuel} Energy"] }
         end
 
       elsif object.to_CoilCoolingDXSingleSpeed.is_initialized || object.to_CoilCoolingDXMultiSpeed.is_initialized
@@ -1859,6 +1868,8 @@ module Outputs
           return { ems: [object.name.to_s] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == HWT
@@ -1872,6 +1883,8 @@ module Outputs
                           Constants::ObjectTypeDishwasher => HWT::Dishwasher }[object.to_WaterUseEquipment.get.waterUseEquipmentDefinition.endUseSubcategory]
         return { hot_water_use => ['Water Use Equipment Hot Water Volume'] }
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == LT
@@ -1887,13 +1900,9 @@ module Outputs
           object_type = object.to_WaterHeaterStratified.get.additionalProperties.getFeatureAsString('ObjectType')
         end
         object_type = object_type.get if object_type.is_initialized
-        is_combi_boiler = false
-        if object.additionalProperties.getFeatureAsBoolean('IsCombiBoiler').is_initialized
-          is_combi_boiler = object.additionalProperties.getFeatureAsBoolean('IsCombiBoiler').get
-        end
         if capacity == 0 && object_type == Constants::ObjectTypeSolarHotWater
           return { LT::HotWaterSolarThermal => ['Water Heater Use Side Heat Transfer Energy'] }
-        elsif capacity > 0 || is_combi_boiler # Active water heater only (e.g., exclude desuperheater and solar thermal storage tanks)
+        elsif capacity > 0 # Active water heater only (e.g., exclude desuperheater and solar thermal storage tanks)
           return { LT::HotWaterTankLosses => ['Water Heater Heat Loss Energy'] }
         end
 
@@ -1921,6 +1930,8 @@ module Outputs
           return { LT::HeatingHeatPumpBackup => [object.name.to_s] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
 
     elsif class_type == RT
@@ -1932,6 +1943,8 @@ module Outputs
           return { RT::Battery => ['Electric Storage Charge Fraction'] }
         end
 
+      else
+        @types_without_outputs[types_key] = true
       end
     end
 
