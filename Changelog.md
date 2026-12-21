@@ -12,12 +12,18 @@ __Bugfixes__
   - When using heating/cooling detailed performance datapoints for ACs/HPs, the nominal COPs at 47F and 95F must now be greater than 1.
   - `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
   - BuildResidentialHPXML measure now throws an error if the "None" duct option is used with a central HVAC system.
-- Improves combination boiler (indirect and tankless coil) water heating accuracy.
-- Fixes combination boiler hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
+- Foundations:
+  - Improved modeling of walkout basements and foundation walls with windows/doors.
+  - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
+  - Fixes foundation height above grade being underestimated when foundation walls with different below-grade depths are collapsed.
+- Combination boilers:
+  - Improves indirect and tankless coil water heating accuracy.
+  - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
 - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
+- Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 
 ## OpenStudio-HPXML v1.13.0
 
