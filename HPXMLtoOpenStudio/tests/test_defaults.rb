@@ -5095,7 +5095,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     int_day_mult: default_il_sched['InteriorDailyScheduleMultipliers'],
                                     int_month_mult: default_il_sched['InteriorMonthlyScheduleMultipliers'],
                                     ext_wk_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
-                                    ext_wknd_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
+                                    ext_wknd_sch: default_el_sched['ExteriorWeekendScheduleFractions'],
                                     ext_day_mult: default_el_sched['ExteriorDailyScheduleMultipliers'],
                                     ext_month_mult: default_el_sched['ExteriorMonthlyScheduleMultipliers'] })
 
@@ -5119,7 +5119,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     int_day_mult: default_il_sched['InteriorDailyScheduleMultipliers'],
                                     int_month_mult: default_il_sched['InteriorMonthlyScheduleMultipliers'],
                                     ext_wk_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
-                                    ext_wknd_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
+                                    ext_wknd_sch: default_el_sched['ExteriorWeekendScheduleFractions'],
                                     ext_day_mult: default_el_sched['ExteriorDailyScheduleMultipliers'],
                                     ext_month_mult: default_el_sched['ExteriorMonthlyScheduleMultipliers'],
                                     hol_kwh_per_day: 1.1,
@@ -5154,7 +5154,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     int_day_mult: default_il_sched['InteriorDailyScheduleMultipliers'],
                                     int_month_mult: default_il_sched['InteriorMonthlyScheduleMultipliers'],
                                     ext_wk_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
-                                    ext_wknd_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
+                                    ext_wknd_sch: default_el_sched['ExteriorWeekendScheduleFractions'],
                                     ext_day_mult: default_el_sched['ExteriorDailyScheduleMultipliers'],
                                     ext_month_mult: default_el_sched['ExteriorMonthlyScheduleMultipliers'],
                                     hol_kwh_per_day: 0.0,
@@ -5182,7 +5182,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
                                     int_day_mult: default_il_sched['InteriorDailyScheduleMultipliers'],
                                     int_month_mult: default_il_sched['InteriorMonthlyScheduleMultipliers'],
                                     ext_wk_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
-                                    ext_wknd_sch: default_el_sched['ExteriorWeekdayScheduleFractions'],
+                                    ext_wknd_sch: default_el_sched['ExteriorWeekendScheduleFractions'],
                                     ext_day_mult: default_el_sched['ExteriorDailyScheduleMultipliers'],
                                     ext_month_mult: default_el_sched['ExteriorMonthlyScheduleMultipliers'],
                                     grg_wk_sch: default_gl_sched['GarageWeekdayScheduleFractions'],
@@ -7409,7 +7409,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     if not schedules[:ext_wknd_sch].nil?
       assert_equal(schedules[:ext_wknd_sch], hpxml_bldg.lighting.exterior_weekend_fractions)
     else
-      assert_nil(hpxml_bldg.lighting.exterior_weekday_fractions)
+      assert_nil(hpxml_bldg.lighting.exterior_weekend_fractions)
     end
     if not schedules[:ext_day_mult].nil?
       assert_equal(schedules[:ext_day_mult], hpxml_bldg.lighting.exterior_daily_multipliers)

@@ -356,7 +356,7 @@ class MonthWeekdayWeekendSchedule
     end
 
     periods.each do |period|
-      # Don't extend a rule across non-contiguous periods
+      # Reset for each period so that a rule is never extended across the gap between non-contiguous periods
       prev_day_vals, prev_rules = nil, []
       for m in period[0]..period[1]
         date_s = OpenStudio::Date::fromDayOfYear(day_startm[m], year)

@@ -192,14 +192,11 @@ module Lighting
       holiday_obj_name = Constants::ObjectTypeLightingExteriorHoliday
       holiday_kwh_per_day = lighting.holiday_kwh_per_day
       if not schedules_file.nil?
-        design_level = schedules_file.calc_design_level_from_daily_kwh(col_name: holiday_col_name, daily_kwh: holiday_kwh_per_day)
-
         # The daily kWh only applies to the days the schedule is on, not every day of the year
         num_holiday_days = schedules_file.num_days_with_nonzero_values(col_name: holiday_col_name)
         if not num_holiday_days.nil?
           design_level = schedules_file.calc_design_level_from_annual_kwh(col_name: holiday_col_name, annual_kwh: holiday_kwh_per_day * num_holiday_days)
         end
-
         holiday_sch = schedules_file.create_schedule_file(model, col_name: holiday_col_name)
       end
       if holiday_sch.nil?
