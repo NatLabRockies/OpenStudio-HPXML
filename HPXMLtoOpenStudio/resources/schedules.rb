@@ -1206,6 +1206,20 @@ class SchedulesFile
     return design_level
   end
 
+  # The number of days in the year with at least one non-zero value in the detailed schedule.
+  #
+  # @param col_name [String] the column header of the detailed schedule
+  # @return [Integer] number of days with non-zero values
+  def num_days_with_nonzero_values(col_name:)
+    if @schedules[col_name].nil?
+      return
+    end
+
+    steps_in_day = @schedules[col_name].length / Calendar.num_days_in_year(@year)
+
+    return @schedules[col_name].each_slice(steps_in_day).count { |day_values| day_values.any? { |v| v > 0 } }
+  end
+
   # Similar to the calc_design_level_from_annual_kwh, but use daily_kwh instead of annual_kwh to calculate the design level.
   #
   # @param col_name [String] the column header of the detailed schedule
