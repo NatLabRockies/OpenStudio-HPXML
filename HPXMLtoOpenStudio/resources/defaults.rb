@@ -93,6 +93,9 @@ module Defaults
     # Do HVAC sizing after all other defaults have been applied
     all_zone_loads, all_space_loads = apply_hvac_sizing(runner, hpxml_bldg, weather, hpxml.header)
 
+    # Adjust default duct surface areas based on sized HVAC airflow
+    apply_duct_surface_area_adjustment(hpxml_bldg)
+
     # These need to be applied after sizing HVAC capacities/airflows
     apply_detailed_performance_data(hpxml_bldg)
     apply_cfis_fan_power(hpxml_bldg)
@@ -6366,6 +6369,69 @@ module Defaults
         when HPXML::DuctBuriedInsulationDeep
           return (18.64 + 1.0 * r_nominal).round(2)
         end
+      end
+    end
+  end
+
+  # Adjusts default duct surface areas based on HVAC system airflow.
+  #
+  # The adjustment assumes constant duct air velocity and duct length.
+  # User-specified duct surface areas are not adjusted.
+  #
+  # Note: This needs to be called after HVAC sizing.
+  #
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object
+  # @return [nil]
+  def self.apply_duct_surface_area_adjustment(hpxml_bldg)
+    hpxml_bldg.hvac_distributions.each do |hvac_distribution|
+      next unless hvac_distribution.distribution_system_type == HPXML::HVACDistributionTypeAir
+
+      defaulted_ducts = hvac_distribution.ducts.select { |duct| duct.duct_surface_area_isdefaulted == true }
+      next if defaulted_ducts.empty?
+
+      # Calculate baseline system airflow.
+      # Assumptions: 400 ft2/ton and 400 cfm/ton.
+      cfa_served = hvac_distribution.conditioned_floor_area_served
+      next if cfa_served.nil? || cfa_served <= 0
+
+      baseline_system_airflow = cfa_served / 400 * 400
+
+      # Calculate actual heating/cooling airflows for HVAC systems
+      # attached to this distribution system.
+      system_airflows = []
+
+      hvac_distribution.hvac_systems.each do |hvac_system|
+        airflow_defect_ratio = 0.0
+
+        if hvac_system.respond_to?(:airflow_defect_ratio)
+          airflow_defect_ratio = hvac_system.airflow_defect_ratio || 0.0
+        end
+
+        [:heating_design_airflow_cfm,
+         :cooling_design_airflow_cfm].each do |airflow_attr|
+          next unless hvac_system.respond_to?(airflow_attr)
+
+          design_airflow = hvac_system.public_send(airflow_attr)
+          next if design_airflow.nil? || design_airflow <= 0
+
+          actual_airflow = design_airflow * (1.0 + airflow_defect_ratio)
+          system_airflows << actual_airflow
+        end
+      end
+
+      next if system_airflows.empty?
+
+      # Use the maximum airflow for a shared distribution system.
+      actual_system_airflow = system_airflows.max
+      next if actual_system_airflow <= 0
+
+      # Calculate duct surface area adjustment factor.
+      adjustment_factor = Math.sqrt(actual_system_airflow /
+                                    baseline_system_airflow)
+
+      # Adjust only defaulted duct surface areas.
+      defaulted_ducts.each do |duct|
+        duct.duct_surface_area *= adjustment_factor
       end
     end
   end
