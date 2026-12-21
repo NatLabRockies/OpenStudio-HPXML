@@ -82,14 +82,14 @@ HPXML Shared HVAC Sizing Control
 
 When modeling :ref:`bldg_type_whole_mf_buildings`, HVAC equipment sizing controls for shared systems (serving multiple dwelling units) are entered in ``/HPXML/SoftwareInfo/extension/SharedHVACSizingControl``.
 
-  ================================  ========  =====  ===========  ========  =========  ========================================================
-  Element                           Type      Units  Constraints  Required  Default    Notes
-  ================================  ========  =====  ===========  ========  =========  ========================================================
-  ``SharedBoilerOperation``         string           See [#]_     No        sequenced  How shared boilers operate when there are multiple [#]_
-  ================================  ========  =====  ===========  ========  =========  ========================================================
+  ================================  ========  =====  =====================  ========  =========  ========================================================
+  Element                           Type      Units  Constraints            Required  Default    Notes
+  ================================  ========  =====  =====================  ========  =========  ========================================================
+  ``SharedBoilerOperation``         string           See [#whboiler_oper]_  No        sequenced  How shared boilers operate when there are multiple [#whboiler_oper]_
+  ================================  ========  =====  =====================  ========  =========  ========================================================
 
-  .. [#] SharedBoilerOperation choices are "sequenced" and "simultaneous".
-  .. [#] SharedBoilerOperation applies when there is more than one :ref:`hvac_heating_shared_boiler_whole_building`.
+  .. [#whboiler_oper] SharedBoilerOperation choices are "sequenced" and "simultaneous".
+                      It only applies when there are more than one :ref:`hvac_heating_shared_boiler_whole_building`.
 
 .. _hpxml_emissions_scenarios:
 
