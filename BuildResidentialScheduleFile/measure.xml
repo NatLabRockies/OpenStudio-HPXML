@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>build_residential_schedule_file</name>
   <uid>f770b2db-1a9f-4e99-99a7-7f3161a594b1</uid>
-  <version_id>1edd5803-c8a2-4be3-8a35-e90129300e94</version_id>
-  <version_modified>2026-12-21T21:54:54Z</version_modified>
+  <version_id>416a6b50-a8a9-4ca0-a54d-bbf348692db4</version_id>
+  <version_modified>2026-12-21T22:14:23Z</version_modified>
   <xml_checksum>03F02484</xml_checksum>
   <class_name>BuildResidentialScheduleFile</class_name>
   <display_name>Schedule File Builder</display_name>
@@ -223,13 +223,13 @@
       <filename>schedules.csv</filename>
       <filetype>csv</filetype>
       <usage_type>resource</usage_type>
-      <checksum>53DB66BC</checksum>
+      <checksum>A99FEC3F</checksum>
     </file>
     <file>
       <filename>schedules.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>EF7266D4</checksum>
+      <checksum>AFEEBFB2</checksum>
     </file>
     <file>
       <filename>shower_cluster_size_probability.csv</filename>

@@ -932,6 +932,7 @@ class ScheduleGenerator
         # American Time Use Survey
         weekday: Schedule.validate_values(schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['PlugLoadsTVWeekdayFractions'], 24, 'weekday'),
         weekend: Schedule.validate_values(schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['PlugLoadsTVWeekendFractions'], 24, 'weekend'),
+        # Figure 24 (Home Entertainment) of the 2014 BAHSP
         monthly: Schedule.validate_values(schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['PlugLoadsTVMonthlyMultipliers'], 12, 'monthly')
       },
       ceiling_fan: {
