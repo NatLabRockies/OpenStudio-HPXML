@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>228a3246-f97b-4ef9-a6fe-b061a5517fee</version_id>
-  <version_modified>2026-12-19T01:30:41Z</version_modified>
+  <version_id>f10d62be-0139-4364-b5c2-50d667ecbfa6</version_id>
+  <version_modified>2026-12-21T06:13:41Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -217,7 +217,7 @@
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>FC4B842F</checksum>
+      <checksum>5974282C</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -493,7 +493,7 @@
       <filename>minitest_helper.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>D6281CDD</checksum>
+      <checksum>4500F905</checksum>
     </file>
     <file>
       <filename>misc_loads.rb</filename>
@@ -751,7 +751,7 @@
       <filename>test_airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>98A92AB4</checksum>
+      <checksum>2C455402</checksum>
     </file>
     <file>
       <filename>test_battery.rb</filename>
@@ -829,7 +829,7 @@
       <filename>test_schedules.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>67FA43E3</checksum>
+      <checksum>4D2FC495</checksum>
     </file>
     <file>
       <filename>test_simcontrols.rb</filename>
