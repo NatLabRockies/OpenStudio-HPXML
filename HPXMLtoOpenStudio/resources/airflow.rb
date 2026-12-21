@@ -49,7 +49,7 @@ module Airflow
     # Create cooling season schedule sensor (applies only to natural ventilation, not HVAC equipment).
     # Uses BAHSP cooling season, not user-specified cooling season (which may be, e.g., year-round).
     _, default_cooling_months = HVAC.get_building_america_hvac_seasons(weather, hpxml_bldg.latitude)
-    clg_season_sch = MonthWeekdayWeekendSchedule.new(model, 'cooling season schedule', Array.new(24, 1), Array.new(24, 1), default_cooling_months, EPlus::ScheduleTypeLimitsFraction)
+    clg_season_sch = MonthWeekdayWeekendSchedule.new(model, 'cooling season schedule', Array.new(24, 1), Array.new(24, 1), Array.new(7, 1), default_cooling_months, EPlus::ScheduleTypeLimitsFraction)
     clg_season_sensor = Model.add_ems_sensor(
       model,
       name: 'cool_season_s',
@@ -1755,7 +1755,7 @@ module Airflow
       end
       remaining_hrs -= 1
     end
-    obj_sch = HourlyByMonthSchedule.new(model, "#{obj_name} schedule", [daily_sch] * 12, [daily_sch] * 12, EPlus::ScheduleTypeLimitsFraction, false, unavailable_periods: unavailable_periods)
+    obj_sch = MonthWeekdayWeekendSchedule.new(model, "#{obj_name} schedule", daily_sch, daily_sch, [1] * 7, [1] * 12, EPlus::ScheduleTypeLimitsFraction, false, unavailable_periods: unavailable_periods)
     obj_sch_sensor = Model.add_ems_sensor(
       model,
       name: "#{obj_name} sch s",
@@ -1794,16 +1794,16 @@ module Airflow
     # Full load hours are calculated before unavailable periods are applied so that vacancies and power outages
     # reduce the annual exhaust rather than inflate the flow rate
     obj_sch = nil
+    usage_multiplier = vented_dryer.usage_multiplier
     if not schedules_file.nil?
       obj_sch_name = SchedulesFile::Columns[:ClothesDryer].name
       obj_sch = schedules_file.create_schedule_file(model, col_name: obj_sch_name)
       full_load_hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: obj_sch_name)
     end
     if obj_sch.nil?
-      cd_weekday_sch = vented_dryer.weekday_fractions
-      cd_weekend_sch = vented_dryer.weekend_fractions
-      cd_monthly_sch = vented_dryer.monthly_multipliers
-      obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', cd_weekday_sch, cd_weekend_sch, cd_monthly_sch, EPlus::ScheduleTypeLimitsFraction)
+      obj_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', vented_dryer.weekday_fractions, vented_dryer.weekend_fractions, vented_dryer.daily_multipliers, vented_dryer.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction)
+      # Daily/monthly multipliers that don't average to 1 scale the dryer use (and therefore the exhaust)
+      usage_multiplier *= obj_sch.calc_annual_usage_multiplier(hpxml_header.sim_calendar_year)
       obj_sch = obj_sch.schedule
       obj_sch_name = obj_sch.name.to_s
       full_load_hrs = Schedule.annual_equivalent_full_load_hrs(hpxml_header.sim_calendar_year, obj_sch)
@@ -1819,8 +1819,8 @@ module Airflow
 
     return obj_sch_sensor, 0 if full_load_hrs == 0
 
-    # Assume standard dryer exhaust runs 1 hr/day per BA HSP
-    cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * vented_dryer.usage_multiplier / full_load_hrs
+    # Assume standard dryer exhaust runs 1 hr/day per BA HSP, scaled by usage
+    cfm_mult = Calendar.num_days_in_year(hpxml_header.sim_calendar_year) * usage_multiplier / full_load_hrs
 
     return obj_sch_sensor, cfm_mult
   end
