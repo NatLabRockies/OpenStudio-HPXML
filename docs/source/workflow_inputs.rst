@@ -645,7 +645,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
                        \- **Conditioned basement**: the maximum foundation wall depth below grade (negative)
 
-                       \- **Crawlspace or unconditioned basement**: the maximum foundation wall height above grade plus 0.75 ft (rim joist and sill plate), or 0 ft if within the infiltration volume
+                       \- **Crawlspace or unconditioned basement**: the maximum foundation wall height above grade plus 0.75 ft (rim joist and sill plate)
 
                        \- **Otherwise** (e.g., slab-on-grade): 0 ft
 
@@ -1047,7 +1047,7 @@ Building air leakage is entered in ``/HPXML/Building/BuildingDetails/Enclosure/A
                      Note that InfiltrationVolume can be larger than ConditionedBuildingVolume as it can include, e.g., attics or basements with access doors/hatches that are open during the blower door test.
                      If not provided, it is estimated from other inputs (e.g., ConditionedBuildingVolume, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#infil_height] InfiltrationHeight is defined as the vertical distance between the lowest and highest above-grade points within the pressure boundary, per ASHRAE 62.2.
-                     It is used along with the ``UnitHeightAboveGrade`` in :ref:`bldg_constr` to calculate the wind speed for the infiltration model.
+                     It is used to calculate the wind speed for the infiltration and natural ventilation models.
                      If not provided, it is estimated from other inputs (e.g., AverageCeilingHeight, NumberofConditionedFloorsAboveGrade, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#infil_aext] If Aext not provided and TypeOfInfiltrationLeakage is "unit total", defaults for single-family attached and apartment units to the ratio of exterior (adjacent to outside) envelope surface area to total (adjacent to outside, garage, other dwelling units, or other MF spaces) envelope surface area, as defined by `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note h <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
                    Note that all attached surfaces, even adiabatic surfaces, must be defined in the HPXML file.

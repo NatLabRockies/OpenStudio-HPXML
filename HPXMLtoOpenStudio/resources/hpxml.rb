@@ -2518,14 +2518,6 @@ class HPXML < Object
       return errors
     end
 
-    # Returns the height of the unit's lowest above-grade conditioned floor (i.e., UnitHeightAboveGrade,
-    # but zero for a unit whose lowest conditioned floor is below grade).
-    #
-    # @return [Double] Height above grade (ft)
-    def unit_floor_height_above_grade
-      return [@unit_height_above_grade, 0].max
-    end
-
     # Adds this object to the provided Oga XML element.
     #
     # @param building [Oga::XML::Element] The current Building XML element

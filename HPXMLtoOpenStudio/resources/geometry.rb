@@ -856,7 +856,7 @@ module Geometry
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
   def self.apply_above_grade_floor_and_walls_top(hpxml_bldg, hpxml_header)
-    above_grade_floor_z = hpxml_bldg.building_construction.unit_floor_height_above_grade
+    above_grade_floor_z = [hpxml_bldg.building_construction.unit_height_above_grade, 0.0].max
     hpxml_bldg.foundation_walls.each do |foundation_wall|
       next if foundation_wall.sameas_id && hpxml_header.whole_sfa_or_mf_building_sim
 

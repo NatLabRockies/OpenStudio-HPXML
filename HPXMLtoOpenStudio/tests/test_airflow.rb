@@ -799,6 +799,28 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     assert_in_delta(8.9, UnitConversions.convert(program_values['return_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
   end
 
+  def test_infiltration_height_above_grade
+    # Check that the top of the pressure boundary is at the top of the above-grade walls (9.75 ft above grade)
+    # for foundations within or not within the infiltration volume
+    args_hash = { 'hpxml_path' => @tmp_hpxml_path }
+    [['base.xml', true],
+     ['base.xml', false],
+     ['base-foundation-unvented-crawlspace.xml', true],
+     ['base-foundation-unvented-crawlspace.xml', false],
+     ['base-foundation-unconditioned-basement.xml', true],
+     ['base-foundation-unconditioned-basement.xml', false]].each do |hpxml_name, within_infiltration_volume|
+      hpxml, hpxml_bldg = _create_hpxml(hpxml_name)
+      hpxml_bldg.foundations.each do |foundation|
+        foundation.within_infiltration_volume = within_infiltration_volume
+      end
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
+
+      program_values = get_ems_values(model.getEnergyManagementSystemPrograms, "#{Constants::ObjectTypeInfiltration} program")
+      assert_in_epsilon(UnitConversions.convert(9.75, 'ft', 'm'), program_values['z_s'].sum, 0.01)
+    end
+  end
+
   def test_infiltration_compartmentalization_area
     # Test conditioned basement
     _hpxml, hpxml_bldg = _create_hpxml('base.xml')

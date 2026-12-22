@@ -601,7 +601,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.foundations[0].within_infiltration_volume = true
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_building_construction_values(default_hpxml_bldg, 10800, 8.0, 2, 1, 0)
+    _test_default_building_construction_values(default_hpxml_bldg, 10800, 8.0, 2, 1, 1.75)
 
     # Test defaults w/ cathedral ceiling
     hpxml, hpxml_bldg = _create_hpxml('base-atticroof-cathedral.xml')

@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>c72e4341-869d-43e6-93f6-5c6fc192669d</version_id>
-  <version_modified>2026-12-22T01:58:27Z</version_modified>
+  <version_id>d03eb69a-c107-469b-8be2-60f3ddb81879</version_id>
+  <version_modified>2026-12-22T18:41:13Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -217,7 +217,7 @@
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>B49369E6</checksum>
+      <checksum>1A265CAA</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -367,7 +367,7 @@
       <filename>defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C6875607</checksum>
+      <checksum>2CB29879</checksum>
     </file>
     <file>
       <filename>electric_panel.rb</filename>
@@ -391,7 +391,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>80A9959A</checksum>
+      <checksum>2E665C47</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -403,7 +403,7 @@
       <filename>hpxml.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>795240AD</checksum>
+      <checksum>4CD67C22</checksum>
     </file>
     <file>
       <filename>hpxml_schema/HPXML.xsd</filename>
@@ -751,7 +751,7 @@
       <filename>test_airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>2EEEFC0F</checksum>
+      <checksum>BF2D12F1</checksum>
     </file>
     <file>
       <filename>test_battery.rb</filename>
@@ -763,7 +763,7 @@
       <filename>test_defaults.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>B320406D</checksum>
+      <checksum>D23FC478</checksum>
     </file>
     <file>
       <filename>test_electric_panel.rb</filename>

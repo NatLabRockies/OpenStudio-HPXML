@@ -132,7 +132,12 @@ module Airflow
     infil_volume = default_infil_volume if infil_volume.nil?
     infil_height = measurement.infiltration_height
     infil_height = default_infil_height if infil_height.nil?
-    infil_top_z = hpxml_bldg.building_construction.unit_floor_height_above_grade + infil_height # Height above grade of the top of the pressure boundary
+    if measurement.additional_properties.respond_to? :infil_bottom_z
+      infil_bottom_z = measurement.additional_properties.infil_bottom_z
+    else
+      infil_bottom_z = Defaults.get_infiltration_bottom_z(hpxml_bldg, nil)
+    end
+    infil_top_z = infil_bottom_z + infil_height # Height above grade of the top of the pressure boundary
     infil_avg_ceil_height = infil_volume / cfa # Per ANSI/RESNET/ICC 380
 
     sla, ach50, nach = nil
