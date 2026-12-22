@@ -17,7 +17,7 @@ class BuildResidentialScheduleFileTest < Minitest::Test
     @args_hash = {}
     @args_hash['hpxml_output_path'] = File.join(@tmp_output_path, 'stochastic_schedules.xml')
     @year = 2007
-    @tol = 0.005
+    @tol = 0.001
   end
 
   def teardown
@@ -47,17 +47,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            output_path: @tmp_schedule_file_path)
 
     expected_values = {
-      Occupants: 6689,
+      Occupants: 6711.1,
       LightingInterior: 2102.7,
       CookingRange: 300.9,
       Dishwasher: 161.5,
       ClothesWasher: 67.7,
       ClothesDryer: 114.0,
       PlugLoadsOther: 5424.3,
-      PlugLoadsTV: 1542.2,
+      PlugLoadsTV: 1546.6,
       HotWaterDishwasher: 287.3,
       HotWaterClothesWasher: 322.6,
-      HotWaterFixtures: 1090.49,
+      HotWaterFixtures: 1090.5,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
     assert(!sf.schedules.keys.include?(SchedulesFile::Columns[:Sleeping].name))
@@ -126,17 +126,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            output_path: @tmp_schedule_file_path)
 
     expected_values = {
-      Occupants: 6689,
+      Occupants: 6711.1,
       LightingInterior: 2002.2,
       CookingRange: 300.9,
       Dishwasher: 161.5,
       ClothesWasher: 67.7,
       ClothesDryer: 114.0,
       PlugLoadsOther: 5424.3,
-      PlugLoadsTV: 1542.2,
+      PlugLoadsTV: 1546.6,
       HotWaterDishwasher: 287.3,
       HotWaterClothesWasher: 322.6,
-      HotWaterFixtures: 1090.49,
+      HotWaterFixtures: 1090.5,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
     assert(!sf.schedules.keys.include?(SchedulesFile::Columns[:Sleeping].name))
@@ -164,17 +164,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            output_path: @tmp_schedule_file_path)
 
     expected_values = {
-      Occupants: 6689,
+      Occupants: 6711.1,
       LightingInterior: 2102.7,
       CookingRange: 300.9,
       Dishwasher: 161.5,
       ClothesWasher: 67.7,
       ClothesDryer: 114.0,
       PlugLoadsOther: 5424.3,
-      PlugLoadsTV: 1542.2,
+      PlugLoadsTV: 1546.6,
       HotWaterDishwasher: 287.3,
       HotWaterClothesWasher: 322.6,
-      HotWaterFixtures: 1090.49,
+      HotWaterFixtures: 1090.5,
       Sleeping: 3101.7,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
@@ -201,17 +201,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            year: @year,
                            output_path: @tmp_schedule_file_path)
     expected_values = {
-      Occupants: 6689,
-      LightingInterior: 2070,
-      CookingRange: 300,
-      Dishwasher: 161,
-      ClothesWasher: 64,
-      ClothesDryer: 113.9,
+      Occupants: 6711.0,
+      LightingInterior: 2079.8,
+      CookingRange: 300.9,
+      Dishwasher: 161.5,
+      ClothesWasher: 64.3,
+      ClothesDryer: 114.0,
       PlugLoadsOther: 5425.6,
-      PlugLoadsTV: 1517,
-      HotWaterDishwasher: 304,
-      HotWaterClothesWasher: 322,
-      HotWaterFixtures: 1146.15,
+      PlugLoadsTV: 1516.4,
+      HotWaterDishwasher: 304.9,
+      HotWaterClothesWasher: 322.6,
+      HotWaterFixtures: 1146.2,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
 
@@ -236,17 +236,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            year: @year,
                            output_path: @tmp_schedule_file_path)
     expected_values = {
-      Occupants: 6072,
+      Occupants: 6101.4,
       LightingInterior: 1767.5,
-      CookingRange: 336,
-      Dishwasher: 297,
-      ClothesWasher: 116,
-      ClothesDryer: 188,
+      CookingRange: 336.3,
+      Dishwasher: 297.4,
+      ClothesWasher: 116.3,
+      ClothesDryer: 187.8,
       PlugLoadsOther: 5336.9,
-      PlugLoadsTV: 1205,
-      HotWaterDishwasher: 243,
-      HotWaterClothesWasher: 263,
-      HotWaterFixtures: 966.11,
+      PlugLoadsTV: 1209.3,
+      HotWaterDishwasher: 243.1,
+      HotWaterClothesWasher: 263.2,
+      HotWaterFixtures: 966.1,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
   end
@@ -272,17 +272,17 @@ class BuildResidentialScheduleFileTest < Minitest::Test
                            output_path: @tmp_schedule_file_path)
 
     expected_values = {
-      Occupants: 6707,
-      LightingInterior: 2077,
+      Occupants: 6711.2,
+      LightingInterior: 2076.6,
       CookingRange: 300.9,
-      Dishwasher: 161.4,
+      Dishwasher: 161.5,
       ClothesWasher: 64.3,
       ClothesDryer: 114.0,
-      PlugLoadsOther: 5393,
-      PlugLoadsTV: 1505,
+      PlugLoadsOther: 5393.2,
+      PlugLoadsTV: 1508.7,
       HotWaterDishwasher: 155.9,
       HotWaterClothesWasher: 138.4,
-      HotWaterFixtures: 345.7,
+      HotWaterFixtures: 345.8,
     }
     assert_full_load_hrs_match(sf, expected_values, @tol)
     assert(!sf.schedules.keys.include?(SchedulesFile::Columns[:Sleeping].name))
@@ -334,7 +334,7 @@ class BuildResidentialScheduleFileTest < Minitest::Test
     sf = SchedulesFile.new(schedules_paths: hpxml.buildings[0].header.schedules_filepaths,
                            year: @year,
                            output_path: @tmp_schedule_file_path)
-    assert_in_epsilon(5762, sf.annual_equivalent_full_load_hrs(col_name: SchedulesFile::Columns[:ElectricVehicleCharging].name, schedules: sf.tmp_schedules), @tol)
+    assert_in_epsilon(5762.5, sf.annual_equivalent_full_load_hrs(col_name: SchedulesFile::Columns[:ElectricVehicleCharging].name, schedules: sf.tmp_schedules), @tol)
     assert_in_epsilon(500.6, sf.annual_equivalent_full_load_hrs(col_name: SchedulesFile::Columns[:ElectricVehicleDischarging].name, schedules: sf.tmp_schedules), @tol)
   end
 
@@ -370,48 +370,48 @@ class BuildResidentialScheduleFileTest < Minitest::Test
         assert_equal(1, hpxml_bldg.header.schedules_filepaths.size)
         assert(hpxml_bldg.header.schedules_filepaths[0].include? 'occupancy-stochastic.csv')
         expected_values = {
-          Occupants: 6689,
+          Occupants: 6711.1,
           LightingInterior: 2102.7,
           CookingRange: 300.9,
           Dishwasher: 161.5,
           ClothesWasher: 67.7,
           PlugLoadsOther: 5424.3,
-          PlugLoadsTV: 1542.2,
+          PlugLoadsTV: 1546.6,
           HotWaterDishwasher: 287.3,
           HotWaterClothesWasher: 322.6,
-          HotWaterFixtures: 1090.49,
+          HotWaterFixtures: 1090.5,
         }
         assert_full_load_hrs_match(sf, expected_values, @tol)
       elsif hpxml_bldg.building_id == 'MyBuilding_2'
         assert_equal(1, hpxml_bldg.header.schedules_filepaths.size)
         assert(hpxml_bldg.header.schedules_filepaths[0].include? 'occupancy-stochastic_2.csv')
         expected_values = {
-          Occupants: 6072,
-          LightingInterior: 1765,
+          Occupants: 6101.4,
+          LightingInterior: 1766.7,
           CookingRange: 336.4,
           Dishwasher: 297.4,
           ClothesWasher: 116.3,
           PlugLoadsOther: 5336.8,
-          PlugLoadsTV: 1205,
+          PlugLoadsTV: 1209.3,
           HotWaterDishwasher: 229.8,
           HotWaterClothesWasher: 246.5,
-          HotWaterFixtures: 948.79,
+          HotWaterFixtures: 948.8,
         }
         assert_full_load_hrs_match(sf, expected_values, @tol)
       elsif hpxml_bldg.building_id == 'MyBuilding_3'
         assert_equal(1, hpxml_bldg.header.schedules_filepaths.size)
         assert(hpxml_bldg.header.schedules_filepaths[0].include? 'occupancy-stochastic_3.csv')
         expected_values = {
-          Occupants: 6045,
+          Occupants: 6070.8,
           LightingInterior: 1816.3,
           CookingRange: 358.5,
           Dishwasher: 207.2,
           ClothesWasher: 126.4,
           PlugLoadsOther: 5359.8,
-          PlugLoadsTV: 1182.2,
+          PlugLoadsTV: 1185.6,
           HotWaterDishwasher: 232.1,
           HotWaterClothesWasher: 206.8,
-          HotWaterFixtures: 955.2,
+          HotWaterFixtures: 955.3,
         }
         assert_full_load_hrs_match(sf, expected_values, @tol)
       end
@@ -452,16 +452,16 @@ class BuildResidentialScheduleFileTest < Minitest::Test
         assert_equal(1, hpxml_bldg.header.schedules_filepaths.size)
         assert(hpxml_bldg.header.schedules_filepaths[0].include? 'occupancy-stochastic_2.csv')
         expected_values = {
-          Occupants: 6072,
-          LightingInterior: 1765,
+          Occupants: 6101.4,
+          LightingInterior: 1766.7,
           CookingRange: 336.4,
           Dishwasher: 297.4,
           ClothesWasher: 116.3,
           PlugLoadsOther: 5336.8,
-          PlugLoadsTV: 1205,
+          PlugLoadsTV: 1209.3,
           HotWaterDishwasher: 229.8,
           HotWaterClothesWasher: 246.5,
-          HotWaterFixtures: 948.79,
+          HotWaterFixtures: 948.8,
         }
         assert_full_load_hrs_match(sf, expected_values, @tol)
         assert(!sf.schedules.keys.include?(SchedulesFile::Columns[:Sleeping].name))
