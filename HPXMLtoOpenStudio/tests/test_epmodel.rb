@@ -231,6 +231,23 @@ class HPXMLtoOpenStudioEPModelTest < Minitest::Test
     assert_equal(storage.name.to_s, target.name.to_s)
   end
 
+  def test_electric_load_center_export_order
+    return unless Version::UseEPModel
+
+    model = OpenStudio::Model::Model.new
+    ['PVSystem', 'Generator1', 'Generator2'].each do |name|
+      OpenStudio::Model::ElectricLoadCenterDistribution.new(model).setName(name)
+    end
+    workspace = OpenStudio::Workspace.new(model.toIdfFile)
+
+    # getObjectsByType's order is arbitrary, so force the case where it's sorted but the written order isn't.
+    workspace.define_singleton_method(:getObjectsByType) { |type| super(type).sort_by(&:nameString) }
+    EPModelCompatibility.sort_electric_load_centers(workspace)
+
+    written_names = workspace.to_s.scan(/^ElectricLoadCenter:Distribution,\s+([^,;]+)[,;]/).flatten
+    assert_equal(['Generator1', 'Generator2', 'PVSystem'], written_names)
+  end
+
   def test_water_use_connection_equipment_and_schedules
     return unless Version::UseEPModel
 

@@ -2691,8 +2691,8 @@ if Version::UseEPModel
     # object type sorted by name, reorder them by name; EPModel writes them in creation order.
     def self.sort_electric_load_centers(workspace)
       load_centers = workspace.getObjectsByType('ElectricLoadCenter:Distribution'.to_IddObjectType).to_a
-      names = load_centers.map { |load_center| load_center.nameString.downcase }
-      return if names == names.sort
+      # Don't skip this if they look sorted; getObjectsByType's order is arbitrary and can differ from the written order.
+      return if load_centers.size < 2
 
       copies = load_centers.sort_by { |load_center| load_center.nameString.downcase }.map(&:idfObject)
       workspace.removeObjects(load_centers.map(&:handle))
