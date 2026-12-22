@@ -38,6 +38,17 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @return [OpenStudio::Measure::OSArgumentVector] an OpenStudio::Measure::OSArgumentVector object
   def arguments(model) # rubocop:disable Lint/UnusedMethodArgument
+    # Arguments do not depend on the model; build them once per process and return fresh clones
+    @@arguments_cache ||= build_arguments()
+    args = OpenStudio::Measure::OSArgumentVector.new
+    @@arguments_cache.each { |arg| args << arg.clone }
+    return args
+  end
+
+  # Builds the argument vector from the TSV option choices and the hard-coded argument definitions.
+  #
+  # @return [OpenStudio::Measure::OSArgumentVector] an OpenStudio::Measure::OSArgumentVector object
+  def build_arguments
     args = OpenStudio::Measure::OSArgumentVector.new
 
     # Get Hash of all option name choices for all TSV files in the resources/options/ dir.
@@ -934,11 +945,27 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
   def argument_errors(args)
     errors = []
 
-    error = (args[:hvac_heating_system] != 'None') && (args[:hvac_heat_pump] != 'None') && (args[:hvac_heating_system_heating_load_served_fraction] > 0) && (args[:hvac_heat_pump_heating_load_served_fraction] > 0)
-    errors << 'Multiple central heating systems are not currently supported.' if error
+    heating_system_serves_heat = (args[:hvac_heating_system] != 'None') && (args[:hvac_heating_system_heating_load_served_fraction] > 0)
+    heat_pump_serves_heat = (args[:hvac_heat_pump] != 'None') && (args[:hvac_heat_pump_heating_load_served_fraction] > 0)
+    heating_system_2_is_hp_backup = (args[:hvac_heat_pump] != 'None') && (args[:hvac_heat_pump_backup_type] == HPXML::HeatPumpBackupTypeSeparate)
+    heating_system_2_serves_heat = (args[:hvac_heating_system_2] != 'None') && !heating_system_2_is_hp_backup && (args[:hvac_heating_system_2_heating_load_served_fraction] > 0)
 
+    # Primary heating system + heat pump
+    error = heating_system_serves_heat && heat_pump_serves_heat
+    errors << 'Multiple primary HVAC systems that provide heating are not currently supported.' if error
+
+    # Primary cooling system + heat pump
     error = (args[:hvac_cooling_system] != 'None') && (args[:hvac_heat_pump] != 'None') && (args[:hvac_cooling_system_cooling_load_served_fraction] > 0) && (args[:hvac_heat_pump_cooling_load_served_fraction] > 0)
-    errors << 'Multiple central cooling systems are not currently supported.' if error
+    errors << 'Multiple primary HVAC systems that provide cooling are not currently supported.' if error
+
+    # Both the second heating system and the primary heating system or heat pump have ducts
+    error = false
+    if is_air_distribution_hvac_type(args[:hvac_heating_system_2_type])
+      # Two furnaces can't share the ducts, regardless of load fractions
+      error ||= is_air_distribution_hvac_type(args[:hvac_heating_system_type])
+      error ||= heating_system_2_serves_heat && heat_pump_serves_heat && is_air_distribution_hvac_type(args[:hvac_heat_pump_type])
+    end
+    errors << 'Multiple ducted heating systems are not currently supported.' if error
 
     error = ![HPXML::FoundationTypeSlab, HPXML::FoundationTypeAboveApartment].include?(args[:geometry_foundation_type_type]) && (args[:geometry_foundation_type_height] == 0)
     errors << "Foundation type of '#{args[:geometry_foundation_type_type]}' cannot have a height of zero." if error
@@ -949,17 +976,21 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     error = (args[:hvac_heating_system] == 'None') && (args[:hvac_heat_pump] == 'None') && (args[:hvac_heating_system_2] != 'None')
     errors << 'A second heating system was specified without a primary heating system.' if error
 
-    if ((args[:hvac_heat_pump_backup_type] == HPXML::HeatPumpBackupTypeSeparate) && (args[:hvac_heating_system_2_type] == HPXML::HVACTypeFurnace)) # separate ducted backup
-      if [HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpGroundToAir].include?(args[:hvac_heat_pump_type]) # ducted heat pump
+    if (args[:hvac_heat_pump_backup_type] == HPXML::HeatPumpBackupTypeSeparate) && is_air_distribution_hvac_type(args[:hvac_heating_system_2_type]) # separate ducted backup
+      if is_air_distribution_hvac_type(args[:hvac_heat_pump_type]) # ducted heat pump
         errors << "A ducted heat pump with '#{HPXML::HeatPumpBackupTypeSeparate}' ducted backup is not supported."
       end
     end
 
+    hvac_types = [args[:hvac_heating_system_type], args[:hvac_heating_system_2_type], args[:hvac_cooling_system_type], args[:hvac_heat_pump_type]]
+    error = (args[:hvac_ducts] == 'None') && hvac_types.any? { |hvac_type| is_air_distribution_hvac_type(hvac_type) }
+    errors << "HVAC Ducts cannot be 'None' when there is a central ducted HVAC system." if error
+
     error = (args[:geometry_unit_type_facility_type] == HPXML::ResidentialTypeApartment) && (args[:geometry_unit_type_number_of_stories] > 1)
     errors << 'Apartment units can only have one above-grade floor.' if error
 
-    error = (args[:geometry_unit_type_facility_type] == HPXML::ResidentialTypeSFD) && (args[:geometry_attached_walls_front_wall_is_adiabatic] || args[:geometry_attached_walls_back_wall_is_adiabatic] || args[:geometry_attached_walls_left_wall_is_adiabatic] || args[:geometry_attached_walls_right_wall_is_adiabatic] || (args[:geometry_attic_type_attic_type] == HPXML::AtticTypeBelowApartment) || (args[:geometry_foundation_type_type] == HPXML::FoundationTypeAboveApartment))
-    errors << 'No adiabatic surfaces can be applied to single-family detached homes.' if error
+    error = [HPXML::ResidentialTypeSFD, HPXML::ResidentialTypeManufactured].include?(args[:geometry_unit_type_facility_type]) && (args[:geometry_attached_walls_front_wall_is_adiabatic] || args[:geometry_attached_walls_back_wall_is_adiabatic] || args[:geometry_attached_walls_left_wall_is_adiabatic] || args[:geometry_attached_walls_right_wall_is_adiabatic] || (args[:geometry_attic_type_attic_type] == HPXML::AtticTypeBelowApartment) || (args[:geometry_foundation_type_type] == HPXML::FoundationTypeAboveApartment))
+    errors << 'No adiabatic surfaces can be applied to single-family detached or manufactured homes.' if error
 
     error = (args[:geometry_unit_type_facility_type] == HPXML::ResidentialTypeApartment) && (args[:geometry_attic_type_attic_type] == HPXML::AtticTypeConditioned)
     errors << 'Conditioned attic type for apartment units is not currently supported.' if error
@@ -967,45 +998,34 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     error = (args[:geometry_unit_type_number_of_stories] == 1 && args[:geometry_attic_type_attic_type] == HPXML::AtticTypeConditioned)
     errors << 'Units with a conditioned attic must have at least two above-grade floors.' if error
 
-    error = [HPXML::WaterHeaterTypeCombiStorage, HPXML::WaterHeaterTypeCombiTankless].include?(args[:dhw_water_heater_type]) && !args[:hvac_heating_system_type].include?(HPXML::HVACTypeBoiler)
-    errors << 'Must specify a boiler when modeling an indirect water heater type.' if error
+    has_boiler = [args[:hvac_heating_system_type], args[:hvac_heating_system_2_type]].any? { |hvac_type| hvac_type.to_s.include?(HPXML::HVACTypeBoiler) }
+    error = [HPXML::WaterHeaterTypeCombiStorage, HPXML::WaterHeaterTypeCombiTankless].include?(args[:dhw_water_heater_type]) && !has_boiler
+    errors << 'Must specify a boiler when modeling a combi water heater type.' if error
 
     error = args[:geometry_foundation_type_rim_joist_height].to_f > 0 && args[:enclosure_rim_joist_assembly_r_value].nil?
     errors << 'Specified a rim joist height but no rim joist assembly R-value.' if error
 
-    if [HPXML::HVACTypeCentralAirConditioner, HPXML::HVACTypeMiniSplitAirConditioner].include? args[:cooling_system_type]
-      compressor_type = args[:cooling_system_compressor_type]
-    elsif [HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpMiniSplit].include? args[:heat_pump_type]
-      compressor_type = args[:heat_pump_compressor_type]
+    { 'cooling system' => [:hvac_cooling_system, ['cooling']],
+      'heat pump' => [:hvac_heat_pump, ['heating', 'cooling']] }.each do |system_name, (prefix, modes)|
+      compressor_type = args["#{prefix}_cooling_compressor_type".to_sym]
+      speeds = ['nom']
+      speeds << 'min' if [HPXML::HVACCompressorTypeTwoStage, HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
+      speeds << 'max' if [HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
+      any_perf_data_specified = false
+      modes.each do |mode|
+        perf_data_keys = ["#{prefix}_detailed_performance_data_#{mode}_outdoor_temperatures"]
+        speeds.each do |speed|
+          perf_data_keys << "#{prefix}_detailed_performance_data_#{mode}_#{speed}_speed_capacities"
+          perf_data_keys << "#{prefix}_detailed_performance_data_#{mode}_#{speed}_speed_cops"
+        end
+        perf_data_specified = perf_data_keys.map { |key| !args[key.to_sym].nil? }
+        any_perf_data_specified ||= perf_data_specified.any?
+        error = (perf_data_specified.uniq.size != 1)
+        errors << "Did not specify all required #{mode} detailed performance data for the #{system_name}." if error
+      end
+      error = any_perf_data_specified && args["#{prefix}_detailed_performance_data_capacity_type".to_sym].nil?
+      errors << "Did not specify the detailed performance data capacity type for the #{system_name}." if error
     end
-
-    hvac_perf_data_heating_args_initialized = [!args[:hvac_perf_data_heating_outdoor_temperatures].nil?,
-                                               !args[:hvac_perf_data_heating_nom_speed_capacities].nil?,
-                                               !args[:hvac_perf_data_heating_nom_speed_cops].nil?]
-    if [HPXML::HVACCompressorTypeTwoStage, HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
-      hvac_perf_data_heating_args_initialized << !args[:hvac_perf_data_heating_min_speed_capacities].nil?
-      hvac_perf_data_heating_args_initialized << !args[:hvac_perf_data_heating_min_speed_cops].nil?
-    end
-    if [HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
-      hvac_perf_data_heating_args_initialized << !args[:hvac_perf_data_heating_max_speed_capacities].nil?
-      hvac_perf_data_heating_args_initialized << !args[:hvac_perf_data_heating_max_speed_cops].nil?
-    end
-    error = (hvac_perf_data_heating_args_initialized.uniq.size != 1)
-    errors << 'Did not specify all required heating detailed performance data arguments.' if error
-
-    hvac_perf_data_cooling_args_initialized = [!args[:hvac_perf_data_cooling_outdoor_temperatures].nil?,
-                                               !args[:hvac_perf_data_cooling_nom_speed_capacities].nil?,
-                                               !args[:hvac_perf_data_cooling_nom_speed_cops].nil?]
-    if [HPXML::HVACCompressorTypeTwoStage, HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
-      hvac_perf_data_cooling_args_initialized << !args[:hvac_perf_data_cooling_min_speed_capacities].nil?
-      hvac_perf_data_cooling_args_initialized << !args[:hvac_perf_data_cooling_min_speed_cops].nil?
-    end
-    if [HPXML::HVACCompressorTypeVariableSpeed].include? compressor_type
-      hvac_perf_data_cooling_args_initialized << !args[:hvac_perf_data_cooling_max_speed_capacities].nil?
-      hvac_perf_data_cooling_args_initialized << !args[:hvac_perf_data_cooling_max_speed_cops].nil?
-    end
-    error = (hvac_perf_data_cooling_args_initialized.uniq.size != 1)
-    errors << 'Did not specify all required cooling detailed performance data arguments.' if error
 
     error = (args[:geometry_garage_type_protrusion] < 0) || (args[:geometry_garage_type_protrusion] > 1)
     errors << 'Garage protrusion fraction must be between zero and one.' if error
@@ -1120,9 +1140,17 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     hpxml.set_unique_hpxml_ids(hpxml_doc, true) if hpxml.buildings.size > 1
     XMLHelper.write_file(hpxml_doc, hpxml_path)
 
+    if args[:apply_defaults] || args[:apply_validation]
+      # Validators are expensive to create, so create them once and reuse for each validation
+      schema_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schema', 'HPXML.xsd')
+      schema_validator = XMLValidator.get_xml_validator(schema_path)
+      schematron_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator.sch')
+      schematron_validator = XMLValidator.get_xml_validator(schematron_path)
+    end
+
     if args[:apply_defaults]
       # Always check for invalid HPXML file before applying defaults
-      if not validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path)
+      if not validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path, schema_validator, schematron_validator)
         return false
       end
 
@@ -1134,7 +1162,7 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
 
     if args[:apply_validation]
       # Optionally check for invalid HPXML file (with or without defaults applied)
-      if not validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path)
+      if not validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path, schema_validator, schematron_validator)
         return false
       end
     end
@@ -1166,7 +1194,10 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
 
     # Suppress log messages ("'UseWeatherFile' is selected in YearDescription, but there are no weather file set for the model.")
     if not Version::UseEPModel
-      epw_file = OpenStudio::EpwFile.new(epw_path, false)
+      @@epw_file_cache ||= {}
+      epw_cache_key = [File.absolute_path(epw_path), File.mtime(epw_path)] # avoid collisions between relative paths
+      @@epw_file_cache[epw_cache_key] ||= OpenStudio::EpwFile.new(epw_path, false)
+      epw_file = @@epw_file_cache[epw_cache_key]
       OpenStudio::Model::WeatherFile.setWeatherFile(model, epw_file)
     end
 
@@ -1185,8 +1216,10 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
   # @param hpxml [HPXML] HPXML object
   # @param hpxml_doc [Oga::XML::Element] Root XML element of the HPXML document
   # @param hpxml_path [String] Path to the created HPXML file
+  # @param schema_validator [OpenStudio::XMLValidator] OpenStudio XMLValidator object for the HPXML schema
+  # @param schematron_validator [OpenStudio::XMLValidator] OpenStudio XMLValidator object for the HPXML schematron
   # @return [Boolean] True if the HPXML is valid
-  def validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path)
+  def validate_hpxml(runner, hpxml, hpxml_doc, hpxml_path, schema_validator, schematron_validator)
     # Check for errors in the HPXML object
     errors = []
     hpxml.buildings.each do |hpxml_bldg|
@@ -1199,13 +1232,9 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     is_valid = true
 
     # Validate input HPXML against schema
-    schema_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schema', 'HPXML.xsd')
-    schema_validator = XMLValidator.get_xml_validator(schema_path)
     xsd_errors, xsd_warnings = XMLValidator.validate_against_schema(hpxml_path, schema_validator)
 
     # Validate input HPXML against schematron docs
-    schematron_path = File.join(File.dirname(__FILE__), '..', 'HPXMLtoOpenStudio', 'resources', 'hpxml_schematron', 'EPvalidator.sch')
-    schematron_validator = XMLValidator.get_xml_validator(schematron_path)
     sct_errors, sct_warnings = XMLValidator.validate_against_schematron(hpxml_path, schematron_validator, hpxml_doc)
 
     # Handle errors/warnings
@@ -2781,36 +2810,37 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     # AirDistribution?
     air_distribution_systems = []
     hpxml_bldg.heating_systems.each do |heating_system|
-      case heating_system.heating_system_type
-      when HPXML::HVACTypeFurnace
-        air_distribution_systems << heating_system
-      end
+      air_distribution_systems << heating_system if is_air_distribution_hvac_type(heating_system.heating_system_type)
     end
     hpxml_bldg.cooling_systems.each do |cooling_system|
-      case cooling_system.cooling_system_type
-      when HPXML::HVACTypeCentralAirConditioner
-        air_distribution_systems << cooling_system
-      end
+      air_distribution_systems << cooling_system if is_air_distribution_hvac_type(cooling_system.cooling_system_type)
     end
     hpxml_bldg.heat_pumps.each do |heat_pump|
-      case heat_pump.heat_pump_type
-      when HPXML::HVACTypeHeatPumpAirToAir, HPXML::HVACTypeHeatPumpGroundToAir
-        air_distribution_systems << heat_pump
-      end
+      air_distribution_systems << heat_pump if is_air_distribution_hvac_type(heat_pump.heat_pump_type)
     end
 
     return if air_distribution_systems.size == 0
 
-    if air_distribution_systems.size > 0
-      hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
-                                        distribution_system_type: HPXML::HVACDistributionTypeAir,
-                                        air_type: HPXML::AirTypeRegularVelocity)
-      air_distribution_systems.each do |hvac_system|
-        hvac_system.distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
-      end
-      set_duct_leakages(args, hpxml_bldg.hvac_distributions[-1])
-      set_ducts(hpxml_bldg, args, hpxml_bldg.hvac_distributions[-1])
+    hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
+                                      distribution_system_type: HPXML::HVACDistributionTypeAir,
+                                      air_type: HPXML::AirTypeRegularVelocity)
+    air_distribution_systems.each do |hvac_system|
+      hvac_system.distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
     end
+    set_duct_leakages(args, hpxml_bldg.hvac_distributions[-1])
+    set_ducts(hpxml_bldg, args, hpxml_bldg.hvac_distributions[-1])
+  end
+
+  # Returns whether the HVAC type is a central ducted system that is assigned an
+  # air distribution system (see set_hvac_distribution).
+  #
+  # @param hvac_type [HPXML::HVACTypeXXX] HPXML heating system, cooling system, or heat pump type
+  # @return [Boolean] True if the HVAC type is served by an air distribution system
+  def is_air_distribution_hvac_type(hvac_type)
+    return [HPXML::HVACTypeFurnace,
+            HPXML::HVACTypeCentralAirConditioner,
+            HPXML::HVACTypeHeatPumpAirToAir,
+            HPXML::HVACTypeHeatPumpGroundToAir].include?(hvac_type)
   end
 
   # Calculates the conditioned floor area assumed to be served by the HVAC distribution
@@ -3165,9 +3195,8 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     end
 
     if [HPXML::WaterHeaterTypeCombiTankless, HPXML::WaterHeaterTypeCombiStorage].include? args[:dhw_water_heater_type]
-      if hpxml_bldg.heating_systems.size > 0
-        related_hvac_idref = hpxml_bldg.heating_systems[0].id
-      end
+      boiler = hpxml_bldg.heating_systems.find { |heating_system| heating_system.heating_system_type == HPXML::HVACTypeBoiler }
+      related_hvac_idref = boiler.id unless boiler.nil?
     end
 
     hpxml_bldg.water_heating_systems.add(id: "WaterHeatingSystem#{hpxml_bldg.water_heating_systems.size + 1}",

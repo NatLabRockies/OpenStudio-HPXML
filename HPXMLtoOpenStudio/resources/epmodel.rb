@@ -203,11 +203,18 @@ if Version::UseEPModel
       end
     end
 
+    # Model#getModelObjects returns a mix of untyped WorkspaceObjects and typed EPModel objects; neither has
+    # additionalProperties, hasAdditionalProperties, or the instance iddObjectType that OpenStudio 3.12's ModelObject has.
+    object_shims = {
+      additionalProperties: proc { EPModelCompatibility::AdditionalProperties.for_object(self) },
+      hasAdditionalProperties: proc { !EPModelCompatibility::FeaturesByHandle.fetch(handle.to_s, {}).empty? }, # Without creating features
+      iddObjectType: proc { iddObject.type }
+    }
     [OpenStudio::WorkspaceObject, OpenStudio::EPModel::ModelObject].each do |object_class|
-      next if object_class.method_defined?(:additionalProperties)
+      object_shims.each do |method_name, body|
+        next if object_class.method_defined?(method_name)
 
-      object_class.define_method(:additionalProperties) do
-        EPModelCompatibility::AdditionalProperties.for_object(self)
+        object_class.define_method(method_name, &body)
       end
     end
 
