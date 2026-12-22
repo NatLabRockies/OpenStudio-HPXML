@@ -1223,7 +1223,7 @@ module HVAC
     boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
     boiler.setMinimumPartLoadRatio(0.0)
     boiler.setMaximumPartLoadRatio(1.0)
-    boiler.setBoilerFlowMode('LeavingSetpointModulated')
+    boiler.setBoilerFlowMode('NotModulated') # Boiler heats the flow provided by the pump; LeavingSetpointModulated would require a setpoint at the boiler outlet node
     boiler.setOptimumPartLoadRatio(1.0)
     boiler.setWaterOutletUpperTemperatureLimit(99.9)
     boiler.setOnCycleParasiticElectricLoad(0)
