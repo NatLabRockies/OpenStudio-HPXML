@@ -67,7 +67,7 @@ class HPXMLtoOpenStudioLocationTest < Minitest::Test
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
     assert(hpxml_bldg.dst_observed)
-    assert_equal(1, model.getObjectsByType('OS:RunPeriodControl:DaylightSavingTime'.to_IddObjectType).size)
+    assert_equal(1, model.getObjectsByType(OpenStudio::Model::RunPeriodControlDaylightSavingTime.iddObjectType).size)
     begin_month, begin_day, end_month, end_day = get_daylight_saving_month_and_days(model)
     assert_equal(3, begin_month)
     assert_equal(10, begin_day)
