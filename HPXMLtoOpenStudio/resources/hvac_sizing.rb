@@ -1474,7 +1474,7 @@ module HVACSizing
           a_exponent = { HPXML::ShieldingNormal => 0.22,
                          HPXML::ShieldingExposed => 0.14,
                          HPXML::ShieldingWellShielded => 0.33 }[hpxml_bldg.site.shielding_of_home]
-          estimated_story = (hpxml_bldg.building_construction.unit_height_above_grade + infil_values[:height]) / infil_values[:height]
+          estimated_story = infil_values[:top_z] / infil_values[:height]
           windspeed_cooling_mph *= estimated_story**a_exponent
           windspeed_heating_mph *= estimated_story**a_exponent
         end

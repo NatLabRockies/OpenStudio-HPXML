@@ -2,7 +2,7 @@
 
 # Collection of methods related to geometry.
 module Geometry
-  RimJoistHeight = 0.75 # Height of the rim joist + sill plate below the floor, 2x8 (7.5") rim joist + 1.5" sill plate per ASHRAE 140 (ft)
+  RimJoistHeight = 0.75 # Approximate assumed height, 2x8 (7.5") rim joist + 1.5" sill plate per ASHRAE 140 (ft)
 
   # Adds any HPXML Roofs to the OpenStudio model.
   #

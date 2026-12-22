@@ -6094,7 +6094,7 @@ module Defaults
     base_infil_height = avg_ceiling_height * ncfl_ag
     if ncfl_ag > 1
       # Add assumed rim joists between stories
-      base_infil_height += (ncfl_ag - 1) * UnitConversions.convert(6, 'in', 'ft') # 2x6 (5.5") rim joist + 0.5" subfloor
+      base_infil_height += (ncfl_ag - 1) * Geometry::RimJoistHeight
     end
 
     # Get base infiltration volume, excluding foundations and attics
