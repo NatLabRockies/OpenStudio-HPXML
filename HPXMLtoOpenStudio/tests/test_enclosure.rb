@@ -1004,11 +1004,12 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
         osm_fwalls = model.getSurfaces.select { |s| s.surfaceType == EPlus::SurfaceTypeWall && s.outsideBoundaryCondition != EPlus::BoundaryConditionFoundation && Geometry.get_surface_z_values(surfaceArray: [s]).min < 0 && s.space.get.name.to_s.start_with?(int_adj_to) }
 
         osm_heights = osm_fwalls.map { |s| Geometry.get_surface_z_values(surfaceArray: [s]).max - Geometry.get_surface_z_values(surfaceArray: [s]).min }.uniq.sort
-        hpxml_heights = fwalls.map { |fw| fw.height - fw.depth_below_grade }.uniq.sort
+        hpxml_heights = fwalls.map { |fw| fw.above_grade_height }.uniq.sort
         assert_equal(hpxml_heights, osm_heights)
 
+        # Only the above-grade portion is modeled, positioned with its top at grade
         osm_bgdepths = osm_fwalls.map { |s| -1 * Geometry.get_surface_z_values(surfaceArray: [s]).min }.uniq.sort
-        hpxml_bgdepths = fwalls.map { |fw| fw.height - fw.depth_below_grade }.uniq.sort
+        hpxml_bgdepths = fwalls.map { |fw| fw.above_grade_height }.uniq.sort
         assert_equal(hpxml_bgdepths, osm_bgdepths)
       end
     end

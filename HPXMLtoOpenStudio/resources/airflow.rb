@@ -132,6 +132,12 @@ module Airflow
     infil_volume = default_infil_volume if infil_volume.nil?
     infil_height = measurement.infiltration_height
     infil_height = default_infil_height if infil_height.nil?
+    if measurement.additional_properties.respond_to? :infil_bottom_z
+      infil_bottom_z = measurement.additional_properties.infil_bottom_z
+    else
+      infil_bottom_z = Defaults.get_infiltration_bottom_z(hpxml_bldg, nil)
+    end
+    infil_top_z = infil_bottom_z + infil_height # Height above grade of the top of the pressure boundary
     infil_avg_ceil_height = infil_volume / cfa # Per ANSI/RESNET/ICC 380
 
     sla, ach50, nach = nil
@@ -174,6 +180,7 @@ module Airflow
              nach: nach,
              volume: infil_volume,
              height: infil_height,
+             top_z: infil_top_z,
              avg_ceil_height: infil_avg_ceil_height,
              a_ext: a_ext }
   end
@@ -441,7 +448,7 @@ module Airflow
     max_flow_rate = max_rate * infil_values[:volume] / UnitConversions.convert(1.0, 'hr', 'min')
     neutral_level = 0.5
     hor_lk_frac = 0.0
-    c_w, c_s = calc_wind_stack_coeffs(hpxml_bldg, hor_lk_frac, neutral_level, HPXML::LocationConditionedSpace, infil_values[:height])
+    c_w, c_s = calc_wind_stack_coeffs(hpxml_bldg, hor_lk_frac, neutral_level, HPXML::LocationConditionedSpace, infil_values)
     max_oa_hr = 0.0115 # From ANSI/RESNET/ICC 301-2025 Section 404.1.8
 
     clg_avail_sensor = model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorScheduleCoolingAvailability }
@@ -2774,7 +2781,7 @@ module Airflow
       infil_program.addLine("Set s_m = #{site_ap.ashrae_terrain_thickness}")
       infil_program.addLine("Set s_s = #{site_ap.ashrae_site_terrain_thickness}")
       infil_program.addLine("Set z_m = #{UnitConversions.convert(site_ap.height, 'ft', 'm')}")
-      infil_program.addLine("Set z_s = #{UnitConversions.convert(infil_values[:height] + [hpxml_bldg.building_construction.unit_height_above_grade, 0].max, 'ft', 'm')}")
+      infil_program.addLine("Set z_s = #{UnitConversions.convert(infil_values[:top_z], 'ft', 'm')}")
       infil_program.addLine('Set f_t = (((s_m/z_m)^p_m)*((z_s/s_s)^p_s))')
       infil_program.addLine("Set Tdiff = #{t_in_sensor.name}-#{t_out_sensor.name}")
       infil_program.addLine('Set dT = @Abs Tdiff')
@@ -2800,26 +2807,24 @@ module Airflow
   # @param hor_lk_frac [Double] Fraction of leakage that is in the floor and ceiling
   # @param neutral_level [Double] Fraction of space height at which the indoor-outdoor pressure difference due to stack effect is zero
   # @param location [String] The location of interest (HPXML::LocationXXX)
-  # @param space_height [Double] Height of the space (ft)
+  # @param infil_values [Hash] Map with various infiltration key-value pairs (required for HPXML::LocationConditionedSpace)
   # @return [Array<Double, Double>] Wind and stack coefficients
-  def self.calc_wind_stack_coeffs(hpxml_bldg, hor_lk_frac, neutral_level, location, space_height = nil)
+  def self.calc_wind_stack_coeffs(hpxml_bldg, hor_lk_frac, neutral_level, location, infil_values = nil)
     site_ap = hpxml_bldg.site.additional_properties
-    if space_height.nil?
-      space_height = Geometry.calculate_zone_height(hpxml_bldg, location)
-    end
 
-    # Get distance above ground for the space
-    walls_top = hpxml_bldg.building_construction.additional_properties.walls_height_above_grade
-    foundation_top = hpxml_bldg.building_construction.additional_properties.foundation_height_above_grade
-    if [HPXML::LocationConditionedSpace, HPXML::LocationGarage].include? location
-      space_height_ag = foundation_top
-    elsif [HPXML::LocationAtticVented].include? location
-      space_height_ag = walls_top
+    # Get height of the space and height above grade of the top of the space
+    if location == HPXML::LocationConditionedSpace
+      # Same as the infiltration model
+      space_height = infil_values[:height]
+      space_top_z = infil_values[:top_z]
+    elsif location == HPXML::LocationAtticVented
+      space_height = Geometry.calculate_zone_height(hpxml_bldg, location)
+      space_top_z = hpxml_bldg.additional_properties.walls_top_z + space_height
     else
       fail "Unexpected location: #{location}"
     end
 
-    f_t_SG = site_ap.site_terrain_multiplier * ((space_height + space_height_ag) / 32.8)**site_ap.site_terrain_exponent / (site_ap.terrain_multiplier * (site_ap.height / 32.8)**site_ap.terrain_exponent)
+    f_t_SG = site_ap.site_terrain_multiplier * (space_top_z / 32.8)**site_ap.site_terrain_exponent / (site_ap.terrain_multiplier * (site_ap.height / 32.8)**site_ap.terrain_exponent)
     f_s_SG = 2.0 / 3.0 * (1 + hor_lk_frac / 2.0) * (2.0 * neutral_level * (1.0 - neutral_level))**0.5 / (neutral_level**0.5 + (1.0 - neutral_level)**0.5)
     f_w_SG = site_ap.s_g_shielding_coef * (1.0 - hor_lk_frac)**(1.0 / 3.0) * f_t_SG
     c_s_SG = f_s_SG**2.0 * Gravity * space_height / UnitConversions.convert(AssumedInsideTemp, 'F', 'R')
