@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>0420d89f-7c05-44ad-9511-03d20c58ceec</version_id>
-  <version_modified>2026-12-22T00:55:32Z</version_modified>
+  <version_id>c72e4341-869d-43e6-93f6-5c6fc192669d</version_id>
+  <version_modified>2026-12-22T01:58:27Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -220,12 +220,6 @@
       <checksum>B49369E6</checksum>
     </file>
     <file>
-      <filename>airflow.rb.bak</filename>
-      <filetype>bak</filetype>
-      <usage_type>resource</usage_type>
-      <checksum>FDC1B1C5</checksum>
-    </file>
-    <file>
       <filename>battery.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
@@ -400,12 +394,6 @@
       <checksum>80A9959A</checksum>
     </file>
     <file>
-      <filename>geometry.rb.bak</filename>
-      <filetype>bak</filetype>
-      <usage_type>resource</usage_type>
-      <checksum>DBD6ABA6</checksum>
-    </file>
-    <file>
       <filename>hotwater_appliances.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
@@ -415,7 +403,7 @@
       <filename>hpxml.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>8FA5A59C</checksum>
+      <checksum>795240AD</checksum>
     </file>
     <file>
       <filename>hpxml_schema/HPXML.xsd</filename>
