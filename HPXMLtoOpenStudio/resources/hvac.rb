@@ -667,10 +667,10 @@ module HVAC
       clg_coil.setRatioofInitialMoistureEvaporationRateandSteadyStateLatentCapacity(1.5)
       clg_coil.setRatedAirFlowRate(clg_air_flow_rated)
       clg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(77, 'F', 'C'))
-      clg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(80, 'F', 'C'))
-      clg_coil.setRatedEnteringAirWetBulbTemperature(UnitConversions.convert(67, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(77, 'F', 'C'))
+      clg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(80.6, 'F', 'C'))
+      clg_coil.setRatedEnteringAirWetBulbTemperature(UnitConversions.convert(66.2, 'F', 'C'))
       clg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :clg, heat_pump.cooling_capacity)
       clg_coil.setRatedTotalCoolingCapacity(UnitConversions.convert(clg_gross_capacity, 'Btu/hr', 'W'))
       clg_coil.setRatedSensibleCoolingCapacity(UnitConversions.convert(clg_gross_capacity * hp_ap.cool_rated_shr_gross, 'Btu/hr', 'W'))
@@ -697,9 +697,9 @@ module HVAC
       htg_coil.setRatedHeatingCoefficientofPerformance(hp_ap.heat_rated_cops[0])
       htg_coil.setRatedAirFlowRate(htg_air_flow_rated)
       htg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(32, 'F', 'C'))
-      htg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(70, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(32, 'F', 'C'))
+      htg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(68, 'F', 'C'))
       htg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :htg, heat_pump.heating_capacity)
       htg_coil.setRatedHeatingCapacity(UnitConversions.convert(htg_gross_capacity, 'Btu/hr', 'W'))
     elsif [HPXML::GroundToAirHeatPumpModelTypeExperimental].include? hpxml_header.ground_to_air_heat_pump_model_type
