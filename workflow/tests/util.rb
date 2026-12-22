@@ -437,10 +437,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml_path.include? 'house044.xml'
       next if message.include? 'FixViewFactors: View factors not complete. Check for bad surface descriptions or unenclosed zone'
     end
-    # TODO: Check why this warning occurs
-    if hpxml_path.include? 'base-bldgtype-mf-whole-building'
-      next if message.include? 'SHR adjusted to achieve valid outlet air properties and the simulation continues.'
-    end
 
     flunk "Unexpected eplusout.err message found for #{File.basename(hpxml_path)}: #{message}"
   end
