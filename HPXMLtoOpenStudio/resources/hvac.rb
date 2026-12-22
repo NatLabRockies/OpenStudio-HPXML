@@ -1288,7 +1288,7 @@ module HVAC
       # Cooling Coil (always off)
       clg_coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
       clg_coil.setName(obj_name + ' clg coil')
-      clg_coil.setDesignWaterFlowRate(0.0022)
+      clg_coil.setDesignWaterFlowRate(0.0) # Non-zero would inflate the hot water loop sizing and trigger the E+ design coil UA calculation
       clg_coil.setDesignAirFlowRate(1.45)
       clg_coil.setDesignInletWaterTemperature(6.1)
       clg_coil.setDesignInletAirTemperature(25.0)
