@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>3b8b13b9-a87a-4408-ac77-bb1bf8896955</version_id>
-  <version_modified>2026-12-21T04:16:12Z</version_modified>
+  <version_id>1eb0fec8-4f87-4dbd-a55b-a3848a54a7ea</version_id>
+  <version_modified>2026-12-22T19:17:27Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -211,13 +211,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>501D8834</checksum>
+      <checksum>57C91B5E</checksum>
     </file>
     <file>
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C3E5C5DB</checksum>
+      <checksum>707B222A</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -241,7 +241,7 @@
       <filename>constructions.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>B981DD87</checksum>
+      <checksum>635E40A9</checksum>
     </file>
     <file>
       <filename>data/Xing_okstate_0664D_13659_Table_A-3.csv</filename>
@@ -382,16 +382,22 @@
       <checksum>17386180</checksum>
     </file>
     <file>
+      <filename>epmodel.rb</filename>
+      <filetype>rb</filetype>
+      <usage_type>resource</usage_type>
+      <checksum>2F149682</checksum>
+    </file>
+    <file>
       <filename>generator.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>86D8075C</checksum>
+      <checksum>F70FC68C</checksum>
     </file>
     <file>
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C105A109</checksum>
+      <checksum>BD5D288A</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -445,7 +451,7 @@
       <filename>hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>69487F28</checksum>
+      <checksum>8160D64C</checksum>
     </file>
     <file>
       <filename>hvac_sizing.rb</filename>
@@ -469,7 +475,7 @@
       <filename>location.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>7DB56BD8</checksum>
+      <checksum>F794C5C5</checksum>
     </file>
     <file>
       <filename>materials.rb</filename>
@@ -487,7 +493,7 @@
       <filename>meta_measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>6CBC654B</checksum>
+      <checksum>3032E652</checksum>
     </file>
     <file>
       <filename>minitest_helper.rb</filename>
@@ -505,13 +511,13 @@
       <filename>model.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>539C4B95</checksum>
+      <checksum>BB5DE3BF</checksum>
     </file>
     <file>
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>558F42ED</checksum>
+      <checksum>FC87D669</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>
@@ -685,7 +691,7 @@
       <filename>schedules.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>B1D46311</checksum>
+      <checksum>4AFFB40F</checksum>
     </file>
     <file>
       <filename>simcontrols.rb</filename>
@@ -721,13 +727,13 @@
       <filename>version.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>FBE4F304</checksum>
+      <checksum>309204E3</checksum>
     </file>
     <file>
       <filename>waterheater.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>688879A4</checksum>
+      <checksum>B60445A2</checksum>
     </file>
     <file>
       <filename>weather.rb</filename>
@@ -778,6 +784,12 @@
       <checksum>634422F4</checksum>
     </file>
     <file>
+      <filename>test_epmodel.rb</filename>
+      <filetype>rb</filetype>
+      <usage_type>test</usage_type>
+      <checksum>1FC54047</checksum>
+    </file>
+    <file>
       <filename>test_generator.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
@@ -811,7 +823,7 @@
       <filename>test_location.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>45035E87</checksum>
+      <checksum>1AFC6DFB</checksum>
     </file>
     <file>
       <filename>test_miscloads.rb</filename>

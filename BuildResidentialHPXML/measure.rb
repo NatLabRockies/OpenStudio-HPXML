@@ -1193,11 +1193,13 @@ class BuildResidentialHPXML < OpenStudio::Measure::ModelMeasure
     end
 
     # Suppress log messages ("'UseWeatherFile' is selected in YearDescription, but there are no weather file set for the model.")
-    @@epw_file_cache ||= {}
-    epw_cache_key = [File.absolute_path(epw_path), File.mtime(epw_path)] # avoid collisions between relative paths
-    @@epw_file_cache[epw_cache_key] ||= OpenStudio::EpwFile.new(epw_path, false)
-    epw_file = @@epw_file_cache[epw_cache_key]
-    OpenStudio::Model::WeatherFile.setWeatherFile(model, epw_file)
+    if not Version::UseEPModel
+      @@epw_file_cache ||= {}
+      epw_cache_key = [File.absolute_path(epw_path), File.mtime(epw_path)] # avoid collisions between relative paths
+      @@epw_file_cache[epw_cache_key] ||= OpenStudio::EpwFile.new(epw_path, false)
+      epw_file = @@epw_file_cache[epw_cache_key]
+      OpenStudio::Model::WeatherFile.setWeatherFile(model, epw_file)
+    end
 
     if (args[:hvac_control_heating_season_period].to_s == Constants::BuildingAmerica) ||
        (args[:hvac_control_cooling_season_period].to_s == Constants::BuildingAmerica) ||

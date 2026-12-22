@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>build_residential_hpxml</name>
   <uid>a13a8983-2b01-4930-8af2-42030b6e4233</uid>
-  <version_id>d220413a-e00b-4061-9486-48fedff41b52</version_id>
-  <version_modified>2026-12-15T20:02:24Z</version_modified>
+  <version_id>0ce7202b-6627-44ae-a3d0-237b503c54b9</version_id>
+  <version_modified>2026-12-22T18:36:29Z</version_modified>
   <xml_checksum>2C38F48B</xml_checksum>
   <class_name>BuildResidentialHPXML</class_name>
   <display_name>HPXML Builder</display_name>
@@ -11366,7 +11366,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>15F77CFB</checksum>
+      <checksum>EB8C6FD4</checksum>
     </file>
     <file>
       <filename>constants.rb</filename>
