@@ -9,7 +9,7 @@ __Features__
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
-- **Breaking change**: Electric panel NEC load calculation outputs now always reflect a single dwelling unit; they are no longer multiplied by `NumberofUnits` and, for whole SFA/MF building simulations, are reported by dwelling unit instead of summed across units.
+- **Breaking change**: Electric panel NEC load calculation outputs now always reflect a single dwelling unit; for whole SFA/MF building simulations or `NumberofUnits` greater than 1, they are reported by dwelling unit (alongside that dwelling unit's breaker spaces, loads, and max current rating) instead of summed across units or multiplied by `NumberofUnits`.
 
 __Bugfixes__
 - **Breaking change**: Additional error-checking:

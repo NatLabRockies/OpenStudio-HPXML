@@ -336,7 +336,7 @@ These calculations are currently considered experimental research features.
 
                        \- **2023 Existing Dwelling Meter-Based**: Using a maximum demand method based on Section 220.87 of the 2023 National Electrical Code.
 
-                       If running :ref:`bldg_type_whole_mf_buildings`, load calculations will be performed and reported for each individual dwelling unit (i.e., for sizing the unit's service entrance and panel); building-level load calculations are not performed.
+                       Load calculations are performed for a single dwelling unit (i.e., for sizing the unit's service entrance and panel); if running :ref:`bldg_type_whole_mf_buildings` or using unit multipliers (NumberofUnits greater than 1), they are reported for each individual dwelling unit, and building-level load calculations are not performed.
 
 See :ref:`panel_outputs` for descriptions of how calculated loads appear in the output files.
 
@@ -642,6 +642,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
                        If not provided, defaults to 2 ft if all HPXML Floors have ExteriorAdjacentTo with "outside"/"manufactured home underbelly" and there are no HPXML Slabs, the maximum foundation wall depth below grade (negative) if there's a conditioned basement, and otherwise 0 ft.
   .. [#constr_numunits] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
                         EnergyPlus simulation results will be multiplied by this value.
+                        Electric panel NEC load calculation outputs are the exception; they always reflect a single dwelling unit and are reported per dwelling unit (see :ref:`panel_outputs`).
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
                         Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
 

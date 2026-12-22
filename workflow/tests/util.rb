@@ -1149,15 +1149,31 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
   annual_results_1x = annual_results_1x.dup
   annual_results_10x = annual_results_10x.dup
 
-  # NEC load calculations are only reported per dwelling unit for whole SFA/MF building
-  # simulations, so check that each dwelling unit matches the original (single unit) run
-  annual_results_1x.keys.select { |k| k.start_with?('Electric Panel Load:') && k.split(':').size == 3 }.each do |key_1x|
-    keys_10x = annual_results_10x.keys.select { |k| k.start_with?('Dwelling Unit Electric Panel Load:') && k.end_with?(key_1x.sub('Electric Panel Load:', '')) }
+  # NEC load calculations always reflect a single dwelling unit and are reported per dwelling unit
+  # when the building represents multiple dwelling units (as in the 10x run), so check that each
+  # dwelling unit matches the original run. The original run reports them either for the building
+  # (e.g., "Electric Panel Load: <Type>: Total Load (W)") or, if it also represents multiple dwelling
+  # units, per dwelling unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: <Type>: Total Load (W)").
+  nec_results_1x = {}
+  annual_results_1x.keys.each do |key_1x|
+    if key_1x.start_with?('Electric Panel Load:') && key_1x.split(':').size == 3
+      suffix = key_1x.split(':')[1..].join(':')
+    elsif key_1x.start_with?('Dwelling Unit Electric Panel Load:') && key_1x.split(':').size == 4
+      suffix = key_1x.split(':')[2..].join(':')
+    else
+      next
+    end
+    (nec_results_1x[suffix] ||= []) << annual_results_1x[key_1x]
+    annual_results_1x.delete(key_1x)
+  end
+  nec_results_1x.each do |suffix, values_1x|
+    next if values_1x.uniq.size > 1 # Dwelling units of the original run differ, so there's no single expected value
+
+    keys_10x = annual_results_10x.keys.select { |k| k.start_with?('Dwelling Unit Electric Panel Load:') && k.split(':').size == 4 && k.end_with?(":#{suffix}") }
     refute_empty(keys_10x)
     keys_10x.each do |key_10x|
-      assert_equal(annual_results_1x[key_1x], annual_results_10x[key_10x])
+      assert_equal(values_1x[0], annual_results_10x[key_10x])
     end
-    annual_results_1x.delete(key_1x)
   end
 
   ['System Use:',
