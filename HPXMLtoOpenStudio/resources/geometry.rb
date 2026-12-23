@@ -468,9 +468,16 @@ module Geometry
       surfaces << surface
     end
 
-    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+    kiva_foundation = Model.add_foundation_kiva(
+      model,
+      name: "#{foundation_wall.id} foundation",
+      wall_height_above_grade: UnitConversions.convert(modeled_height - modeled_depth_below_grade, 'ft', 'm'),
+      wall_depth_below_slab: UnitConversions.convert(8.0, 'in', 'm')
+    )
 
-    return surfaces[0].adjacentFoundation.get
+    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+
+    return kiva_foundation
   end
 
   # Returns the length of an HPXML Foundation Wall by orientation, which is preserved when like foundation walls are
@@ -514,7 +521,7 @@ module Geometry
   # @param slab [HPXML::Slab] The HPXML slab of interest
   # @param z_origin [Double] The z-coordinate for which the slab is relative (ft)
   # @param exposed_length [Double] Length of foundation wall exposed to ambient conditions, specific to an associated HPXML Slab (ft)
-  # @param kiva_foundation [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object
+  # @param kiva_foundation [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object of the adjacent foundation wall, or nil to create a slab-only Kiva foundation
   # @param default_azimuths [Array<Double>] Default azimuths for the four sides of the home, used for surfaces without an orientation
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
   # @return [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object
@@ -542,9 +549,17 @@ module Geometry
     surface.setSunExposure(EPlus::SurfaceSunExposureNo)
     surface.setWindExposure(EPlus::SurfaceWindExposureNo)
 
-    Constructions.apply_slab(model, slab, surface, kiva_foundation, exposed_length, hpxml_bldg)
+    if kiva_foundation.nil?
+      # Slab w/o foundation wall
+      kiva_foundation = Model.add_foundation_kiva(
+        model,
+        name: "#{slab.id} foundation",
+        wall_height_above_grade: UnitConversions.convert(slab.thickness, 'in', 'm'),
+        wall_depth_below_slab: UnitConversions.convert(8.0, 'in', 'm')
+      )
+    end
 
-    kiva_foundation = surface.adjacentFoundation.get
+    Constructions.apply_slab(model, slab, surface, kiva_foundation, exposed_length, hpxml_bldg)
 
     Constructions.apply_kiva_initial_temperature(kiva_foundation, weather, hpxml_bldg, hpxml_header,
                                                  spaces, schedules_file, slab.interior_adjacent_to)

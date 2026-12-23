@@ -134,6 +134,97 @@ module Model
     return constr
   end
 
+  # Adds a FoundationKiva object to the OpenStudio model.
+  #
+  # The FoundationKiva object describes the two-dimensional foundation profile (foundation wall,
+  # insulation, etc.) that Kiva uses to calculate ground heat transfer for the surfaces that reference it.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the OpenStudio object
+  # @param wall_height_above_grade [Double] Distance from the exterior grade to the wall top (m)
+  # @param wall_depth_below_slab [Double] Distance from the slab bottom to the bottom of the foundation wall (m)
+  # @return [OpenStudio::Model::FoundationKiva] The model object
+  def self.add_foundation_kiva(model, name:, wall_height_above_grade:, wall_depth_below_slab:)
+    foundation = OpenStudio::Model::FoundationKiva.new(model)
+    foundation.setName(name)
+    foundation.setWallHeightAboveGrade(wall_height_above_grade)
+    foundation.setWallDepthBelowSlab(wall_depth_below_slab)
+    return foundation
+  end
+
+  # Adds interior horizontal insulation (e.g., under slab insulation) to the OpenStudio FoundationKiva object.
+  #
+  # Only one interior horizontal insulation can be defined; calling this again replaces it.
+  #
+  # @param foundation [OpenStudio::Model::FoundationKiva] OpenStudio FoundationKiva object
+  # @param material [OpenStudio::Model::StandardOpaqueMaterial] Insulation material
+  # @param depth [Double] Distance from the slab bottom to the top of the insulation (m)
+  # @param width [Double] Extent of the insulation as measured from the wall interior (m)
+  # @return [nil]
+  def self.add_foundation_kiva_interior_horizontal_insulation(foundation, material:, depth:, width:)
+    foundation.setInteriorHorizontalInsulationMaterial(material)
+    foundation.setInteriorHorizontalInsulationDepth(depth)
+    foundation.setInteriorHorizontalInsulationWidth(width)
+  end
+
+  # Adds exterior horizontal insulation to the OpenStudio FoundationKiva object.
+  #
+  # Only one exterior horizontal insulation can be defined; calling this again replaces it.
+  #
+  # @param foundation [OpenStudio::Model::FoundationKiva] OpenStudio FoundationKiva object
+  # @param material [OpenStudio::Model::StandardOpaqueMaterial] Insulation material
+  # @param depth [Double] Distance from the exterior grade to the top of the insulation (m)
+  # @param width [Double] Extent of the insulation as measured from the wall exterior (m)
+  # @return [nil]
+  def self.add_foundation_kiva_exterior_horizontal_insulation(foundation, material:, depth:, width:)
+    foundation.setExteriorHorizontalInsulationMaterial(material)
+    foundation.setExteriorHorizontalInsulationDepth(depth)
+    foundation.setExteriorHorizontalInsulationWidth(width)
+  end
+
+  # Adds interior vertical insulation, starting at the wall top, to the OpenStudio FoundationKiva object.
+  #
+  # Only one interior vertical insulation can be defined; calling this again replaces it. Use
+  # add_foundation_kiva_custom_block for insulation that does not start at the wall top.
+  #
+  # @param foundation [OpenStudio::Model::FoundationKiva] OpenStudio FoundationKiva object
+  # @param material [OpenStudio::Model::StandardOpaqueMaterial] Insulation material
+  # @param depth [Double] Extent of the insulation as measured from the wall top (m)
+  # @return [nil]
+  def self.add_foundation_kiva_interior_vertical_insulation(foundation, material:, depth:)
+    foundation.setInteriorVerticalInsulationMaterial(material)
+    foundation.setInteriorVerticalInsulationDepth(depth)
+  end
+
+  # Adds exterior vertical insulation, starting at the wall top, to the OpenStudio FoundationKiva object.
+  #
+  # Only one exterior vertical insulation can be defined; calling this again replaces it. Use
+  # add_foundation_kiva_custom_block for insulation that does not start at the wall top.
+  #
+  # @param foundation [OpenStudio::Model::FoundationKiva] OpenStudio FoundationKiva object
+  # @param material [OpenStudio::Model::StandardOpaqueMaterial] Insulation material
+  # @param depth [Double] Extent of the insulation as measured from the wall top (m)
+  # @return [nil]
+  def self.add_foundation_kiva_exterior_vertical_insulation(foundation, material:, depth:)
+    foundation.setExteriorVerticalInsulationMaterial(material)
+    foundation.setExteriorVerticalInsulationDepth(depth)
+  end
+
+  # Adds a custom block (e.g., insulation) to the OpenStudio FoundationKiva object.
+  #
+  # A custom block is a rectangular region of material in the two-dimensional foundation profile, whose
+  # width is the thickness of the material. Any number of custom blocks can be defined.
+  #
+  # @param foundation [OpenStudio::Model::FoundationKiva] OpenStudio FoundationKiva object
+  # @param material [OpenStudio::Model::StandardOpaqueMaterial] Block material
+  # @param depth [Double] Top-to-bottom dimension of the block (m)
+  # @param x_position [Double] Position outward (+) or inward (-) relative to the foundation wall interior (m)
+  # @param z_position [Double] Position downward (+) relative to the foundation wall top (m)
+  # @return [nil]
+  def self.add_foundation_kiva_custom_block(foundation, material:, depth:, x_position:, z_position:)
+    foundation.addCustomBlock(material, depth, x_position, z_position)
+  end
+
   # Adds an InternalMass object to the OpenStudio model.
   #
   # The InternalMass object is used to describe interior surfaces, furniture,
