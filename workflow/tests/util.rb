@@ -340,8 +340,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include? 'The Standard Ratings is calculated for'
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
-    next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
-    next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     next if message.include? 'Plant loop exceeding upper temperature limit'
     next if message.include? 'Plant loop falling below lower temperature limit'
     next if message.include? 'Temperature out of range [-100. to 200.] (PsyPsatFnTemp)'
@@ -385,6 +383,11 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # GSHPs with hard-sized capacities
     if hpxml_path.include? 'house052.xml'
       next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
+    end
+    # GSHPs or solar thermal systems
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 || hpxml_bldg.solar_thermal_systems.size > 0 }
+      next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
+      next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     end
     # Solar thermal systems
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.solar_thermal_systems.size > 0 }
