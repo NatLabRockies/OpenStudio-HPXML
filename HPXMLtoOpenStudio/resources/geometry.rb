@@ -89,8 +89,8 @@ module Geometry
         else
           name = wall.id
         end
-        surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, wall, name: name,
-                                        length: length, height: height, z_origin: z_origin,
+        surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, wall,
+                                        name: name, length: length, height: height, z_origin: z_origin,
                                         azimuth: azimuth, surface_type: 'Wall')
       end
 
@@ -130,8 +130,8 @@ module Geometry
         else
           name = rim_joist.id
         end
-        surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, rim_joist, name: name,
-                                        length: length, height: height, z_origin: z_origin,
+        surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, rim_joist,
+                                        name: name, length: length, height: height, z_origin: z_origin,
                                         azimuth: azimuth, surface_type: 'RimJoist')
       end
 
@@ -360,8 +360,8 @@ module Geometry
       z_origin = -1 * ag_height
       azimuth = get_wall_azimuths(fnd_wall, default_azimuths)[0] # Interior surface, so only one azimuth
 
-      surface = create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, fnd_wall, name: fnd_wall.id,
-                                    length: length, height: ag_height, z_origin: z_origin,
+      surface = create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, fnd_wall,
+                                    name: fnd_wall.id, length: length, height: ag_height, z_origin: z_origin,
                                     azimuth: azimuth, surface_type: 'FoundationWall')
 
       Constructions.apply_interzonal_foundation_wall(runner, model, fnd_wall, surface, hpxml_header)
@@ -398,8 +398,8 @@ module Geometry
       else
         name = foundation_wall.id
       end
-      surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, foundation_wall, name: name,
-                                      length: length, height: modeled_height, z_origin: z_origin,
+      surfaces << create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, foundation_wall,
+                                      name: name, length: length, height: modeled_height, z_origin: z_origin,
                                       azimuth: azimuth, surface_type: 'FoundationWall')
     end
 

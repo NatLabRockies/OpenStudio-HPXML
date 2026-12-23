@@ -3069,15 +3069,17 @@ class Construction
   end
 
   # Sets solar absorptance and emittance for the outermost construction material.
+  # If either value is nil (e.g., surfaces not exposed to the exterior), the material's
+  # existing value is retained.
   #
-  # @param solar_absorptance [Double] Material solar absorptance (frac)
-  # @param emittance [Double] Material emittance (frac)
+  # @param solar_absorptance [Double or nil] Material solar absorptance (frac)
+  # @param emittance [Double or nil] Material emittance (frac)
   # @return [nil]
-  def set_exterior_material_properties(solar_absorptance = 0.75, emittance = 0.9)
+  def set_exterior_material_properties(solar_absorptance, emittance)
     # We use index 1 because 0 is the exterior air film
     @layers_materials[1].each do |exterior_material|
-      exterior_material.sAbs = solar_absorptance
-      exterior_material.tAbs = emittance
+      exterior_material.sAbs = solar_absorptance unless solar_absorptance.nil?
+      exterior_material.tAbs = emittance unless emittance.nil?
     end
   end
 

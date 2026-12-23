@@ -2,7 +2,10 @@
 
 # Collection of methods related to generic OpenStudio Model object operations.
 module Model
-  # Adds a SimpleGlazing object to the OpenStudio model.
+  Tolerance = 0.0001
+
+  # Adds a SimpleGlazing object to the OpenStudio model (or returns an existing
+  # one).
   #
   # The SimpleGlazing object models a window where only SHGC/U-factor are known.
   # It is an alternative to a layer-by-layer model.
@@ -14,11 +17,10 @@ module Model
   # @return [OpenStudio::Model::SimpleGlazing] The model object
   def self.add_simple_glazing(model, name:, ufactor:, shgc:)
     # Material already exists?
-    tolerance = 0.0001
     model.getSimpleGlazings.each do |mat|
       next unless mat.name.to_s.start_with? name
-      next if (mat.uFactor - ufactor).abs > tolerance
-      next if (mat.solarHeatGainCoefficient - shgc).abs > tolerance
+      next if (mat.uFactor - ufactor).abs > Tolerance
+      next if (mat.solarHeatGainCoefficient - shgc).abs > Tolerance
 
       return mat
     end
@@ -30,7 +32,8 @@ module Model
     return mat
   end
 
-  # Adds a StandardOpaqueMaterial object to the OpenStudio model.
+  # Adds a StandardOpaqueMaterial object to the OpenStudio model (or returns
+  # an existing one).
   #
   # The StandardOpaqueMaterial object models a construction material when
   # the four main thermal properties (thickness, conductivity, density, and
@@ -42,22 +45,21 @@ module Model
   # @param conductivity [Double] Thermal conductivity (W/m-K)
   # @param density [Double] Density (kg/m^3)
   # @param specific_heat [Double] Specific heat (J/kg-K)
-  # @param thermal_abs [Double] Thermal absorptance (emittance)
-  # @param solar_abs [Double] Solar absorptance
+  # @param thermal_abs [Double or nil] Thermal absorptance (emittance); nil uses the EnergyPlus default
+  # @param solar_abs [Double or nil] Solar absorptance; nil uses the EnergyPlus default
   # @param roughness [String] Roughness for convection (Rough, Smooth, etc.)
   # @return [OpenStudio::Model::StandardOpaqueMaterial] The model object
   def self.add_opaque_material(model, name:, thickness:, conductivity:, density:, specific_heat:, thermal_abs: nil, solar_abs: nil, roughness: 'Rough')
     # Material already exists?
-    tolerance = 0.0001
     model.getStandardOpaqueMaterials.each do |mat|
       next unless mat.name.to_s.start_with? name
       next if mat.roughness.downcase.to_s != roughness.downcase
-      next if (mat.thickness - thickness).abs > tolerance
-      next if (mat.conductivity - conductivity).abs > tolerance
-      next if (mat.density - density).abs > tolerance
-      next if (mat.specificHeat - specific_heat).abs > tolerance
-      next if (mat.thermalAbsorptance - thermal_abs.to_f).abs > tolerance
-      next if (mat.solarAbsorptance - solar_abs.to_f).abs > tolerance
+      next if (mat.thickness - thickness).abs > Tolerance
+      next if (mat.conductivity - conductivity).abs > Tolerance
+      next if (mat.density - density).abs > Tolerance
+      next if (mat.specificHeat - specific_heat).abs > Tolerance
+      next unless absorptance_matches?(mat.thermalAbsorptance, mat.isThermalAbsorptanceDefaulted, thermal_abs)
+      next unless absorptance_matches?(mat.solarAbsorptance, mat.isSolarAbsorptanceDefaulted, solar_abs)
 
       return mat
     end
@@ -80,7 +82,8 @@ module Model
     return mat
   end
 
-  # Adds a MasslessOpaqueMaterial object to the OpenStudio model.
+  # Adds a MasslessOpaqueMaterial object to the OpenStudio model (or returns
+  # an existing one).
   #
   # The MasslessOpaqueMaterial object models a construction material when
   # only the R-value is known.
@@ -88,19 +91,18 @@ module Model
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param name [String] Name for the OpenStudio object
   # @param rvalue [Double] Thermal resistance (m^2-K/W)
-  # @param thermal_abs [Double] Thermal absorptance (emittance)
-  # @param solar_abs [Double] Solar absorptance
+  # @param thermal_abs [Double or nil] Thermal absorptance (emittance); nil uses the EnergyPlus default
+  # @param solar_abs [Double or nil] Solar absorptance; nil uses the EnergyPlus default
   # @param roughness [String] Roughness for convection (Rough, Smooth, etc.)
   # @return [OpenStudio::Model::MasslessOpaqueMaterial] The model object
   def self.add_massless_material(model, name:, rvalue:, thermal_abs: nil, solar_abs: nil, roughness: 'Rough')
     # Material already exists?
-    tolerance = 0.0001
-    model.getStandardOpaqueMaterials.each do |mat|
+    model.getMasslessOpaqueMaterials.each do |mat|
       next unless mat.name.to_s.start_with? name
       next if mat.roughness.downcase.to_s != roughness.downcase
-      next if (mat.thermalResistance - rvalue).abs > tolerance
-      next if (mat.thermalAbsorptance - thermal_abs.to_f).abs > tolerance
-      next if (mat.solarAbsorptance - solar_abs.to_f).abs > tolerance
+      next if (mat.thermalResistance - rvalue).abs > Tolerance
+      next unless absorptance_matches?(mat.thermalAbsorptance.get, mat.isThermalAbsorptanceDefaulted, thermal_abs)
+      next unless absorptance_matches?(mat.solarAbsorptance.get, mat.isSolarAbsorptanceDefaulted, solar_abs)
 
       return mat
     end
@@ -116,6 +118,20 @@ module Model
       mat.setVisibleAbsorptance(solar_abs)
     end
     return mat
+  end
+
+  # Checks whether an existing material's absorptance matches the requested absorptance.
+  # A nil requested absorptance (i.e., use the EnergyPlus default) only matches a defaulted
+  # existing absorptance.
+  #
+  # @param existing_value [Double] Absorptance of the existing material
+  # @param existing_defaulted [Boolean] Whether the existing material's absorptance is defaulted
+  # @param requested_value [Double or nil] Requested absorptance
+  # @return [Boolean] True if the absorptances match
+  def self.absorptance_matches?(existing_value, existing_defaulted, requested_value)
+    return existing_defaulted if requested_value.nil?
+
+    return (existing_value - requested_value).abs <= Tolerance
   end
 
   # Adds a Construction object to the OpenStudio model.
