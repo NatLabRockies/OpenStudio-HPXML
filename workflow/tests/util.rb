@@ -1167,13 +1167,8 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
     annual_results_1x.delete(key_1x)
   end
   nec_results_1x.each do |suffix, values_1x|
-    next if values_1x.uniq.size > 1 # Dwelling units of the original run differ, so there's no single expected value
-
-    keys_10x = annual_results_10x.keys.select { |k| k.start_with?('Dwelling Unit Electric Panel Load:') && k.split(':').size == 4 && k.end_with?(":#{suffix}") }
-    refute_empty(keys_10x)
-    keys_10x.each do |key_10x|
-      assert_equal(values_1x[0], annual_results_10x[key_10x])
-    end
+    values_10x = annual_results_10x.select { |k, _v| k.start_with?('Dwelling Unit Electric Panel Load:') && k.split(':').size == 4 && k.end_with?(":#{suffix}") }.values
+    assert_equal((values_1x * 2).sort, values_10x.sort) # The 10x run has two copies of each original dwelling unit
   end
 
   ['System Use:',
