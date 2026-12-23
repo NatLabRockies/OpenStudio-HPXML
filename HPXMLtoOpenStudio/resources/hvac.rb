@@ -1601,6 +1601,8 @@ module HVAC
     dehumidifier.addToThermalZone(control_zone)
     dehumidifier.additionalProperties.setFeature('HPXML_ID', dehumidifier_id) # Used by reporting measure
 
+    # FUTURE: Remove the unit_multiplier condition when https://github.com/NatLabRockies/EnergyPlus/pull/12041
+    # is available, so that the EMS program is only added when total_fraction_served < 1.
     if (total_fraction_served < 1.0) || (unit_multiplier > 1)
       add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, total_fraction_served, unit_multiplier, conditioned_space)
     end
@@ -2337,7 +2339,8 @@ module HVAC
   # 2. When the dwelling unit has a unit multiplier (i.e., NumberofUnits > 1). The EnergyPlus dehumidifier
   #    is sized for all N units, but its sensible heat is added directly to the zone air heat balance (via
   #    SysDepZoneLoads) without being divided by the zone multiplier, so the zone would otherwise receive N
-  #    times the heat it should.
+  #    times the heat it should. FUTURE: This E+ bug is fixed by https://github.com/NatLabRockies/EnergyPlus/pull/12041;
+  #    when it is available, this situation no longer applies (see the EMS program below for the required change).
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param dehumidifier [OpenStudio::Model::ZoneHVACDehumidifierDX] The dehumidifier model object
@@ -2386,6 +2389,9 @@ module HVAC
     # Sensible heat gain for all N units, w/ the latent portion (i.e., sensible heat minus electricity) reduced by the fraction served
     program.addLine("  Set sens_htg_desired = #{dehumidifier_sens_htg.name} - (#{dehumidifier_sens_htg.name} - #{dehumidifier_power.name}) * (1 - #{fraction_served})")
     # The OtherEquipment applies to a single unit, while EnergyPlus applies the full N-unit dehumidifier sensible heat to the single unit
+    # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will apply only 1/N of the dehumidifier
+    # sensible heat to the single unit, so this should change to (sens_htg_desired - sens_htg) / N. Note that this is not simply a
+    # revert to the original formula (which assumed N=1); the unit_multiplier argument is still needed.
     program.addLine("  Set #{dehumidifier_load_adj_act.name} = sens_htg_desired / #{unit_multiplier} - #{dehumidifier_sens_htg.name}")
     program.addLine('Else')
     program.addLine("  Set #{dehumidifier_load_adj_act.name} = 0")

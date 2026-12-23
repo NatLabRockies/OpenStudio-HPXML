@@ -377,6 +377,10 @@ module Outputs
       # removed from the zone air heat balance via the HVAC.add_dehumidifier_load_adjustment_ems_program.) So we
       # remove the excess (N-1) * dehumidifier sensible heat from the meters here, which can also shift energy from
       # the heating meter to the cooling meter. This makes them equivalent to N times a single unit.
+      # FUTURE: Remove this adjustment when https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available,
+      # since E+ will then divide the dehumidifier sensible heat by the zone multiplier. The htg/clg_cond_load_vars
+      # can then be removed in favor of using the htg/clg_cond_load_sensors directly again (here, in loads_data, and
+      # in apply_component_loads_ems_program).
       htg_cond_load_vars[unit] = Model.add_ems_global_var(
         model,
         var_name: "#{htg_cond_load_sensors[unit].name} adj"
@@ -749,6 +753,9 @@ module Outputs
 
       if not dehumidifier_global_vars[unit].nil?
         # Use the dehumidifier sensible heat from the previous timestep, which is what E+ adds to the zone air heat balance
+        # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will add only 1/N of the
+        # (N-unit) dehumidifier sensible heat to the zone air heat balance, so this value will need to be divided by the
+        # unit multiplier here. (Do not divide it in apply_total_loads_ems_program, where the N-unit value is correct.)
         intgains_sensors << dehumidifier_global_vars[unit]
       end
 
@@ -907,6 +914,8 @@ module Outputs
 
     # Add to the total loads program's calling manager so that this program is guaranteed to
     # run after it, since it uses (adjusted) EnergyTransfer values calculated there.
+    # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available and the adjusted values are
+    # removed, this ordering dependency goes away, so this program can go back to its own calling manager (or stay here).
     total_loads_calling_manager.addProgram(program)
   end
 
