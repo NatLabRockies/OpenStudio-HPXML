@@ -5973,7 +5973,7 @@ module Defaults
   # Similar to get_water_heater_location, basements are preferred over garages in IECC zones 4-8. Unlike water heaters,
   # garages are still preferred over conditioned space in zones 4-6 because, per RECS 2020, most second refrigerators in
   # single-family homes with an unconditioned garage and no basement are in the garage. Garages are not used in zones 7-8,
-  # where RECS 2020 has too few such homes to be conclusive and garages are coldest.
+  # where RECS 2020 has too few such homes to be conclusive and garages are coldest, or when the zone is unknown.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param iecc_zone [String] IECC climate zone
@@ -5985,12 +5985,12 @@ module Defaults
                             HPXML::LocationBasementUnconditioned,
                             HPXML::LocationBasementConditioned,
                             HPXML::LocationConditionedSpace]
-    when '4A', '4B', '4C', '5A', '5B', '5C', '6A', '6B', '6C', nil
+    when '4A', '4B', '4C', '5A', '5B', '5C', '6A', '6B', '6C'
       location_hierarchy = [HPXML::LocationBasementUnconditioned,
                             HPXML::LocationBasementConditioned,
                             HPXML::LocationGarage,
                             HPXML::LocationConditionedSpace]
-    when '7', '8'
+    when '7', '8', nil
       location_hierarchy = [HPXML::LocationBasementUnconditioned,
                             HPXML::LocationBasementConditioned,
                             HPXML::LocationConditionedSpace]

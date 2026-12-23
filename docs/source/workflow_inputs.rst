@@ -5107,9 +5107,9 @@ If not entered, the simulation will not include a refrigerator.
 
                    \- **IECC zones 1-3**: "garage", "basement - unconditioned", "basement - conditioned", "conditioned space"
 
-                   \- **IECC zones 4-6, unknown**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
+                   \- **IECC zones 4-6**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
 
-                   \- **IECC zones 7-8**: "basement - unconditioned", "basement - conditioned", "conditioned space"
+                   \- **IECC zones 7-8, unknown**: "basement - unconditioned", "basement - conditioned", "conditioned space"
 
   .. [#fridge_annualkwh] If RatedAnnualkWh not provided and is the *primary* refrigerator, it will be defaulted to represent a standard refrigerator from 2006 based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_:
                          RatedAnnualkWh = 637.0 + 18.0 * NumberofBedrooms.
@@ -5152,9 +5152,9 @@ If not entered, the simulation will not include a standalone freezer.
 
                     \- **IECC zones 1-3**: "garage", "basement - unconditioned", "basement - conditioned", "conditioned space"
 
-                    \- **IECC zones 4-6, unknown**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
+                    \- **IECC zones 4-6**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
 
-                    \- **IECC zones 7-8**: "basement - unconditioned", "basement - conditioned", "conditioned space"
+                    \- **IECC zones 7-8, unknown**: "basement - unconditioned", "basement - conditioned", "conditioned space"
 
   .. [#freezer_annualkwh] RatedAnnualkWh default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
   .. [#freezer_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.

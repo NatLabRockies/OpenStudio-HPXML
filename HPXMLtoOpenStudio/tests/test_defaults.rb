@@ -5005,7 +5005,7 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     (Constants::IECCZones + [nil]).each do |iecc_zone|
       warm_zone = !iecc_zone.nil? && ['1', '2', '3'].include?(iecc_zone[0])
       assert_equal(warm_zone ? HPXML::LocationGarage : HPXML::LocationBasementConditioned, Defaults.get_freezer_or_extra_fridge_location(garage_bsmt_bldg, iecc_zone))
-      assert_equal(['7', '8'].include?(iecc_zone) ? HPXML::LocationConditionedSpace : HPXML::LocationGarage, Defaults.get_freezer_or_extra_fridge_location(garage_no_bsmt_bldg, iecc_zone))
+      assert_equal(['7', '8', nil].include?(iecc_zone) ? HPXML::LocationConditionedSpace : HPXML::LocationGarage, Defaults.get_freezer_or_extra_fridge_location(garage_no_bsmt_bldg, iecc_zone))
       assert_equal(HPXML::LocationConditionedSpace, Defaults.get_freezer_or_extra_fridge_location(slab_bldg, iecc_zone))
     end
   end
