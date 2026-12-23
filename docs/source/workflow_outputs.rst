@@ -750,6 +750,9 @@ See :ref:`hpxml_electric_panel_calculations` for more information about specifyi
 The electric panels output file is called ``results_panel.csv`` (or ``.json`` or ``.msgpack``) and located in the run directory.
 Panel breaker spaces and loads can also be found in the ``in.xml`` file.
 
+Breaker spaces, loads, and max current ratings are reported for the building, including any unit multipliers (i.e., NumberofUnits), while calculated NEC loads and capacities always reflect a single dwelling unit.
+When the building represents multiple dwelling units (i.e., whole SFA/MF building simulations with multiple Building elements, or a Building with NumberofUnits greater than 1), outputs are also reported for a single dwelling unit of each Building (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)"), without unit multipliers, and calculated NEC loads and capacities are only reported there, since building-level service sizing cannot be obtained by summing across dwelling units.
+
 Breaker Spaces
 **************
 
@@ -808,7 +811,7 @@ Electric panel loads, as well as calculated total loads and capacities for each 
   Electric Panel Load: <Type>: Headroom Capacity (A)  Available panel capacity [#loads_headroom]_
   ==================================================  ====================
 
-  .. [#loads_headroom] Headroom Capacity is the Max Current Rating minus the calculated NEC Total Capacity.
+  .. [#loads_headroom] Headroom Capacity is the Max Current Rating minus the calculated NEC Total Capacity, both for a single dwelling unit.
                        A positive value indicates panel availability whereas a negative value indicates panel constraint.
 
 .. _design_load_details:

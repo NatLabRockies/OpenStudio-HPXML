@@ -9,6 +9,7 @@ __Features__
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
+- **Breaking change**: Electric panel NEC load calculation outputs now always reflect a single dwelling unit; for whole SFA/MF building simulations or `NumberofUnits` greater than 1, they are reported by dwelling unit (alongside that dwelling unit's breaker spaces, loads, and max current rating) instead of summed across units or multiplied by `NumberofUnits`.
 
 __Bugfixes__
 - **Breaking change**: Additional error-checking:
@@ -25,11 +26,13 @@ __Bugfixes__
   - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
+- Fixes default `RatedAnnualkWh` for secondary refrigerators (1102.3 kWh/yr, previously 243.6) and freezers (935.1 kWh/yr, previously 319.8), which were averages per household instead of per appliance.
 - Scheduling bugfixes:
   - Fixes extra refrigerator default schedule (hour 20 `ConstantScheduleCoefficients` had the wrong sign).
   - Fixes ceiling fan energy being too low when using a detailed schedule without a `ceiling_fan` column; energy was scaled twice by the monthly multipliers.
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
+  - BuildResidentialScheduleFile measure: Fixes August television monthly multiplier for stochastic schedules (0.996, previously 0.96).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
 
 ## OpenStudio-HPXML v1.13.0

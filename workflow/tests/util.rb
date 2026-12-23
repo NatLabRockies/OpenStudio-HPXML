@@ -1148,6 +1148,29 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
   # so remove these from the comparison
   annual_results_1x = annual_results_1x.dup
   annual_results_10x = annual_results_10x.dup
+
+  # NEC load calculations always reflect a single dwelling unit and are reported per dwelling unit
+  # when the building represents multiple dwelling units (as in the 10x run), so check that each
+  # dwelling unit matches the original run. The original run reports them either for the building
+  # (e.g., "Electric Panel Load: <Type>: Total Load (W)") or, if it also represents multiple dwelling
+  # units, per dwelling unit (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: <Type>: Total Load (W)").
+  nec_results_1x = {}
+  annual_results_1x.keys.each do |key_1x|
+    if key_1x.start_with?('Electric Panel Load:') && key_1x.split(':').size == 3
+      suffix = key_1x.split(':')[1..].join(':')
+    elsif key_1x.start_with?('Dwelling Unit Electric Panel Load:') && key_1x.split(':').size == 4
+      suffix = key_1x.split(':')[2..].join(':')
+    else
+      next
+    end
+    (nec_results_1x[suffix] ||= []) << annual_results_1x[key_1x]
+    annual_results_1x.delete(key_1x)
+  end
+  nec_results_1x.each do |suffix, values_1x|
+    values_10x = annual_results_10x.select { |k, _v| k.start_with?('Dwelling Unit Electric Panel Load:') && k.split(':').size == 4 && k.end_with?(":#{suffix}") }.values
+    assert_equal((values_1x * 2).sort, values_10x.sort) # The 10x run has two copies of each original dwelling unit
+  end
+
   ['System Use:',
    'Temperature:',
    'Humidity Ratio:', 'Relative Humidity:', 'Dewpoint Temperature:', 'Radiant Temperature:', 'Operative Temperature:',
@@ -1155,7 +1178,8 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
    'HVAC Zone Design Load:',
    'HVAC Space Design Load:',
    'Dwelling Unit Energy Use:',
-   'Dwelling Unit Fuel Use:'].each do |key|
+   'Dwelling Unit Fuel Use:',
+   'Dwelling Unit Electric Panel'].each do |key|
     annual_results_1x.delete_if { |k, _v| k.start_with? key }
     annual_results_10x.delete_if { |k, _v| k.start_with? key }
     monthly_results_1x.delete_if { |k, _v| k.start_with? key }
@@ -1245,7 +1269,7 @@ def _write_results(results, csv_out, output_groups_filter: [])
     'hvac' => ['HVAC Design Temperature', 'HVAC Capacity', 'HVAC Design Load'],
     'misc' => ['Unmet Hours', 'Hot Water', 'Peak Electricity', 'Peak Load', 'Resilience'],
     'bills' => ['Utility Bills'],
-    'panel' => ['Electric Panel Load', 'Electric Panel Breaker Spaces'],
+    'panel' => ['Electric Panel Load', 'Electric Panel Breaker Spaces', 'Dwelling Unit Electric Panel Load'],
   }
 
   output_groups.each do |output_group, key_types|

@@ -2686,7 +2686,11 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
         hpxml.header.service_feeders_load_calculation_types = [HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingLoadBased,
                                                                HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingMeterBased]
       end
-      hpxml_bldg.header.electric_panel_baseline_peak_power = 4500
+      if hpxml_file == 'base-bldgtype-mf-whole-building-detailed-electric-panel.xml'
+        hpxml_bldg.header.electric_panel_baseline_peak_power = { 1 => 4500, 2 => 3800, 3 => 5200, 4 => 4100, 5 => 6000, 6 => 3500 }[hpxml_bldg_index + 1]
+      else
+        hpxml_bldg.header.electric_panel_baseline_peak_power = 4500
+      end
 
       hpxml_bldg.electric_panels.add(id: "ElectricPanel#{hpxml_bldg.electric_panels.size + 1}")
       electric_panel = hpxml_bldg.electric_panels[-1]

@@ -5837,14 +5837,16 @@ module Defaults
   #
   # @return [Hash] Map of property type => value
   def self.get_extra_refrigerator_values()
-    return { rated_annual_kwh: 243.6 } # kWh/yr
+    # 2014 BAHSP Table 26 gives the average energy per household (243.6 kWh/yr) and the average units per household (0.221)
+    return { rated_annual_kwh: 243.6 / 0.221 } # kWh/yr per extra refrigerator
   end
 
   # Gets the default properties for freezers.
   #
   # @return [Hash] Map of property type => value
   def self.get_freezer_values()
-    return { rated_annual_kwh: 319.8 } # kWh/yr
+    # 2014 BAHSP Table 26 gives the average energy per household (319.8 kWh/yr) and the average units per household (0.342)
+    return { rated_annual_kwh: 319.8 / 0.342 } # kWh/yr per freezer
   end
 
   # Gets the default properties for clothes dryers.

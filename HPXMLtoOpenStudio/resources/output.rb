@@ -1079,10 +1079,11 @@ module Outputs
   # Calculates total panel loads (across all service feeders for a given service feeder load type) for a given HPXML Building.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param apply_unit_multiplier [Boolean] Whether to multiply by the Building's number of units
   # @return [Hash] Map of HPXML::ElectricPanelLoadTypeXXX => total panel load (W)
-  def self.get_total_panel_loads(hpxml_bldg)
+  def self.get_total_panel_loads(hpxml_bldg, apply_unit_multiplier: true)
     panel_loads = ElectricPanel.all_panel_load_types.map { |lt| [lt, 0.0] }.to_h
-    unit_multiplier = hpxml_bldg.building_construction.number_of_units
+    unit_multiplier = apply_unit_multiplier ? hpxml_bldg.building_construction.number_of_units : 1
     hpxml_bldg.electric_panels.each do |electric_panel|
       panel_loads[HPXML::ElectricPanelLoadTypeHeating] += ElectricPanel.get_service_feeder_heating(hpxml_bldg, electric_panel) * unit_multiplier
       electric_panel.service_feeders.each do |service_feeder|
@@ -1100,10 +1101,11 @@ module Outputs
   # Calculates total breaker spaces (across all service feeders for a given service feeder load type) for a given HPXML Building.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param apply_unit_multiplier [Boolean] Whether to multiply by the Building's number of units
   # @return [Hash] Map of HPXML::ElectricPanelLoadTypeXXX => total breaker spaces
-  def self.get_total_breaker_spaces(hpxml_bldg)
+  def self.get_total_breaker_spaces(hpxml_bldg, apply_unit_multiplier: true)
     breaker_spaces = ElectricPanel.all_panel_load_types.map { |lt| [lt, 0.0] }.to_h
-    unit_multiplier = hpxml_bldg.building_construction.number_of_units
+    unit_multiplier = apply_unit_multiplier ? hpxml_bldg.building_construction.number_of_units : 1
     hpxml_bldg.electric_panels.each do |electric_panel|
       electric_panel.service_feeders.each do |service_feeder|
         service_feeder.components.each do |component|
@@ -1299,6 +1301,14 @@ module Outputs
 
   # Returns electric panel results for use in writing output files.
   #
+  # Breaker spaces, loads, and max current ratings are reported for the building (summed across dwelling
+  # units, including unit multipliers). NEC load calculations always reflect a single dwelling unit (not
+  # multiplied by NumberofUnits), since summing them across units is not meaningful. When the building
+  # represents multiple dwelling units (i.e., whole SFA/MF building simulations with multiple Building
+  # elements, or a Building with NumberofUnits greater than 1), all outputs are also reported for a single
+  # dwelling unit of each Building (e.g., "Dwelling Unit Electric Panel Load: <BuildingID>: Heating (W)"),
+  # without unit multipliers, and NEC load calculations are only reported per dwelling unit.
+  #
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param hpxml_bldgs [Array<HPXML::Building>] List of HPXML Building objects representing an individual dwelling unit
   # @return [Array] Rows of output data, with electric panel results appended
@@ -1314,82 +1324,121 @@ module Outputs
       return results_out
     end
 
+    # Building
+    append_panel_breaker_spaces_and_loads_results(results_out, hpxml_bldgs, 'Electric Panel', true)
+    if hpxml_bldgs.size == 1 && hpxml_bldgs[0].building_construction.number_of_units == 1
+      append_panel_load_calculation_results(results_out, hpxml_header, hpxml_bldgs[0], 'Electric Panel Load: ')
+      return results_out
+    end
+
+    # By dwelling unit
+    all_unit_results = []
+    hpxml_bldgs.each do |hpxml_bldg|
+      next if hpxml_bldg.electric_panels.empty?
+
+      unit_results = []
+      append_panel_breaker_spaces_and_loads_results(unit_results, [hpxml_bldg], 'Dwelling Unit Electric Panel', false, unit_id: hpxml_bldg.building_id)
+      append_panel_load_calculation_results(unit_results, hpxml_header, hpxml_bldg, "Dwelling Unit Electric Panel Load: #{hpxml_bldg.building_id}: ")
+      all_unit_results << unit_results
+    end
+
+    # Group by output (rather than by dwelling unit), consistent with other dwelling unit outputs
     line_break = nil
+    results_out << [line_break]
+    all_unit_results[0].each_with_index do |row, i|
+      if row == [line_break]
+        results_out << [line_break]
+      else
+        all_unit_results.each do |unit_results|
+          results_out << unit_results[i]
+        end
+      end
+    end
+
+    return results_out
+  end
+
+  # Appends electric panel breaker space, load, and max current rating results.
+  #
+  # @param results_out [Array] Rows of output data
+  # @param hpxml_bldgs [Array<HPXML::Building>] List of HPXML Building objects representing an individual dwelling unit
+  # @param prefix [String] Output name prefix (e.g., 'Electric Panel')
+  # @param apply_unit_multiplier [Boolean] Whether to multiply by each Building's number of units
+  # @param unit_id [String] HPXML Building ID to include in the output names, if any
+  # @return [nil]
+  def self.append_panel_breaker_spaces_and_loads_results(results_out, hpxml_bldgs, prefix, apply_unit_multiplier, unit_id: nil)
+    line_break = nil
+    unit_str = unit_id.nil? ? '' : "#{unit_id}: "
+    get_mult = lambda { |hpxml_bldg| apply_unit_multiplier ? hpxml_bldg.building_construction.number_of_units : 1 }
+    load_type_names = { HPXML::ElectricPanelLoadTypeHeating => 'Heating',
+                        HPXML::ElectricPanelLoadTypeCooling => 'Cooling',
+                        HPXML::ElectricPanelLoadTypeWaterHeater => 'Hot Water',
+                        HPXML::ElectricPanelLoadTypeClothesDryer => 'Clothes Dryer',
+                        HPXML::ElectricPanelLoadTypeDishwasher => 'Dishwasher',
+                        HPXML::ElectricPanelLoadTypeRangeOven => 'Range/Oven',
+                        HPXML::ElectricPanelLoadTypeMechVent => 'Mech Vent',
+                        HPXML::ElectricPanelLoadTypePermanentSpaHeater => 'Permanent Spa Heater',
+                        HPXML::ElectricPanelLoadTypePermanentSpaPump => 'Permanent Spa Pump',
+                        HPXML::ElectricPanelLoadTypePoolHeater => 'Pool Heater',
+                        HPXML::ElectricPanelLoadTypePoolPump => 'Pool Pump',
+                        HPXML::ElectricPanelLoadTypeWellPump => 'Well Pump',
+                        HPXML::ElectricPanelLoadTypeElectricVehicleCharging => 'Electric Vehicle Charging',
+                        HPXML::ElectricPanelLoadTypeOther => 'Other' }
 
     # Summary breaker spaces
-    all_breaker_spaces = hpxml_bldgs.map { |hpxml_bldg| get_total_breaker_spaces(hpxml_bldg) }
-    results_out << ['Electric Panel Breaker Spaces: Heating Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeHeating] }]
-    results_out << ['Electric Panel Breaker Spaces: Cooling Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeCooling] }]
-    results_out << ['Electric Panel Breaker Spaces: Hot Water Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeWaterHeater] }]
-    results_out << ['Electric Panel Breaker Spaces: Clothes Dryer Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeClothesDryer] }]
-    results_out << ['Electric Panel Breaker Spaces: Dishwasher Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeDishwasher] }]
-    results_out << ['Electric Panel Breaker Spaces: Range/Oven Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeRangeOven] }]
-    results_out << ['Electric Panel Breaker Spaces: Mech Vent Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeMechVent] }]
-    results_out << ['Electric Panel Breaker Spaces: Permanent Spa Heater Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypePermanentSpaHeater] }]
-    results_out << ['Electric Panel Breaker Spaces: Permanent Spa Pump Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypePermanentSpaPump] }]
-    results_out << ['Electric Panel Breaker Spaces: Pool Heater Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypePoolHeater] }]
-    results_out << ['Electric Panel Breaker Spaces: Pool Pump Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypePoolPump] }]
-    results_out << ['Electric Panel Breaker Spaces: Well Pump Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeWellPump] }]
-    results_out << ['Electric Panel Breaker Spaces: Electric Vehicle Charging Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeElectricVehicleCharging] }]
-    results_out << ['Electric Panel Breaker Spaces: Other Count', all_breaker_spaces.sum { |h| h[HPXML::ElectricPanelLoadTypeOther] }]
+    all_breaker_spaces = hpxml_bldgs.map { |hpxml_bldg| get_total_breaker_spaces(hpxml_bldg, apply_unit_multiplier: apply_unit_multiplier) }
+    results_out << [line_break] unless results_out.empty?
+    load_type_names.each do |load_type, name|
+      results_out << ["#{prefix} Breaker Spaces: #{unit_str}#{name} Count", all_breaker_spaces.sum { |h| h[load_type] }]
+    end
 
     # Total breaker spaces
     results_out << [line_break]
-    results_out << ['Electric Panel Breaker Spaces: Total Count', hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.rated_total_spaces }.sum * b.building_construction.number_of_units }.sum]
-    results_out << ['Electric Panel Breaker Spaces: Occupied Count', hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.occupied_spaces }.sum * b.building_construction.number_of_units }.sum]
-    results_out << ['Electric Panel Breaker Spaces: Headroom Count', hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.headroom_spaces }.sum * b.building_construction.number_of_units }.sum]
+    results_out << ["#{prefix} Breaker Spaces: #{unit_str}Total Count", hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.rated_total_spaces }.sum * get_mult.call(b) }.sum]
+    results_out << ["#{prefix} Breaker Spaces: #{unit_str}Occupied Count", hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.occupied_spaces }.sum * get_mult.call(b) }.sum]
+    results_out << ["#{prefix} Breaker Spaces: #{unit_str}Headroom Count", hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.headroom_spaces }.sum * get_mult.call(b) }.sum]
 
     # Summary panel loads
-    all_panel_loads = hpxml_bldgs.map { |hpxml_bldg| get_total_panel_loads(hpxml_bldg) }
+    all_panel_loads = hpxml_bldgs.map { |hpxml_bldg| get_total_panel_loads(hpxml_bldg, apply_unit_multiplier: apply_unit_multiplier) }
     results_out << [line_break]
-    results_out << ['Electric Panel Load: Heating (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeHeating] }.round(1)]
-    results_out << ['Electric Panel Load: Cooling (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeCooling] }.round(1)]
-    results_out << ['Electric Panel Load: Hot Water (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeWaterHeater] }.round(1)]
-    results_out << ['Electric Panel Load: Clothes Dryer (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeClothesDryer] }.round(1)]
-    results_out << ['Electric Panel Load: Dishwasher (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeDishwasher] }.round(1)]
-    results_out << ['Electric Panel Load: Range/Oven (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeRangeOven] }.round(1)]
-    results_out << ['Electric Panel Load: Mech Vent (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeMechVent] }.round(1)]
-    results_out << ['Electric Panel Load: Permanent Spa Heater (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypePermanentSpaHeater] }.round(1)]
-    results_out << ['Electric Panel Load: Permanent Spa Pump (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypePermanentSpaPump] }.round(1)]
-    results_out << ['Electric Panel Load: Pool Heater (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypePoolHeater] }.round(1)]
-    results_out << ['Electric Panel Load: Pool Pump (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypePoolPump] }.round(1)]
-    results_out << ['Electric Panel Load: Well Pump (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeWellPump] }.round(1)]
-    results_out << ['Electric Panel Load: Electric Vehicle Charging (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeElectricVehicleCharging] }.round(1)]
-    results_out << ['Electric Panel Load: Other (W)', all_panel_loads.sum { |h| h[HPXML::ElectricPanelLoadTypeOther] }.round(1)]
+    load_type_names.each do |load_type, name|
+      results_out << ["#{prefix} Load: #{unit_str}#{name} (W)", all_panel_loads.sum { |h| h[load_type] }.round(1)]
+    end
 
     # Total panel loads
     results_out << [line_break]
-    results_out << ['Electric Panel Load: Max Current Rating (A)', hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.max_current_rating }.sum * b.building_construction.number_of_units }.sum]
+    results_out << ["#{prefix} Load: #{unit_str}Max Current Rating (A)", hpxml_bldgs.map { |b| b.electric_panels.map { |p| p.max_current_rating }.sum * get_mult.call(b) }.sum]
+  end
 
-    # Load calculations
+  # Appends NEC load calculation results for a single dwelling unit (i.e., not multiplied by its number of units).
+  #
+  # @param results_out [Array] Rows of output data
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param prefix [String] Output name prefix (e.g., 'Electric Panel Load: ')
+  # @return [nil]
+  def self.append_panel_load_calculation_results(results_out, hpxml_header, hpxml_bldg, prefix)
+    line_break = nil
+
     hpxml_header.service_feeders_load_calculation_types.each do |service_feeders_load_calculation_type|
       capacity_total_watt = 0.0
       capacity_total_amp = 0.0
       capacity_headroom_amp = 0.0
-      hpxml_bldgs.each do |hpxml_bldg|
-        hpxml_bldg.electric_panels.each do |electric_panel|
-          capacity_types = electric_panel.capacity_types
-          capacity_total_watts = electric_panel.capacity_total_watts
-          capacity_total_amps = electric_panel.capacity_total_amps
-          capacity_headroom_amps = electric_panel.capacity_headroom_amps
-          capacities = capacity_types.zip(capacity_total_watts, capacity_total_amps, capacity_headroom_amps)
-          capacities.each do |capacity|
-            ct, ctw, cta, cha = capacity
-            next if ct != service_feeders_load_calculation_type
+      hpxml_bldg.electric_panels.each do |electric_panel|
+        capacities = electric_panel.capacity_types.zip(electric_panel.capacity_total_watts, electric_panel.capacity_total_amps, electric_panel.capacity_headroom_amps)
+        capacities.each do |ct, ctw, cta, cha|
+          next if ct != service_feeders_load_calculation_type
 
-            capacity_total_watt += ctw * hpxml_bldg.building_construction.number_of_units
-            capacity_total_amp += cta * hpxml_bldg.building_construction.number_of_units
-            capacity_headroom_amp += cha * hpxml_bldg.building_construction.number_of_units
-          end
+          capacity_total_watt += ctw
+          capacity_total_amp += cta
+          capacity_headroom_amp += cha
         end
       end
       results_out << [line_break]
-      results_out << ["Electric Panel Load: #{service_feeders_load_calculation_type}: Total Load (W)", capacity_total_watt.round(1)]
-      results_out << ["Electric Panel Load: #{service_feeders_load_calculation_type}: Total Capacity (A)", capacity_total_amp.round(1)]
-      results_out << ["Electric Panel Load: #{service_feeders_load_calculation_type}: Headroom Capacity (A)", capacity_headroom_amp.round(1)]
+      results_out << ["#{prefix}#{service_feeders_load_calculation_type}: Total Load (W)", capacity_total_watt.round(1)]
+      results_out << ["#{prefix}#{service_feeders_load_calculation_type}: Total Capacity (A)", capacity_total_amp.round(1)]
+      results_out << ["#{prefix}#{service_feeders_load_calculation_type}: Headroom Capacity (A)", capacity_headroom_amp.round(1)]
     end
-
-    return results_out
   end
 
   # Writes an output file for the given rows of output data.

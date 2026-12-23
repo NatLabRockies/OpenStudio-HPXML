@@ -537,7 +537,7 @@
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
         <extension>
-          <ElectricPanelBaselinePeakPower>4500.0</ElectricPanelBaselinePeakPower>
+          <ElectricPanelBaselinePeakPower>3800.0</ElectricPanelBaselinePeakPower>
         </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
@@ -1018,7 +1018,7 @@
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
         <extension>
-          <ElectricPanelBaselinePeakPower>4500.0</ElectricPanelBaselinePeakPower>
+          <ElectricPanelBaselinePeakPower>5200.0</ElectricPanelBaselinePeakPower>
         </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
@@ -1404,7 +1404,7 @@
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
         <extension>
-          <ElectricPanelBaselinePeakPower>4500.0</ElectricPanelBaselinePeakPower>
+          <ElectricPanelBaselinePeakPower>4100.0</ElectricPanelBaselinePeakPower>
         </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
@@ -1790,7 +1790,7 @@
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
         <extension>
-          <ElectricPanelBaselinePeakPower>4500.0</ElectricPanelBaselinePeakPower>
+          <ElectricPanelBaselinePeakPower>6000.0</ElectricPanelBaselinePeakPower>
         </extension>
       </BuildingSummary>
       <ClimateandRiskZones>
@@ -2224,7 +2224,7 @@
           <ConditionedBuildingVolume>9600.0</ConditionedBuildingVolume>
         </BuildingConstruction>
         <extension>
-          <ElectricPanelBaselinePeakPower>4500.0</ElectricPanelBaselinePeakPower>
+          <ElectricPanelBaselinePeakPower>3500.0</ElectricPanelBaselinePeakPower>
         </extension>
       </BuildingSummary>
       <ClimateandRiskZones>

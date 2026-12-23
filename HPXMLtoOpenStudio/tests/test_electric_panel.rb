@@ -923,6 +923,106 @@ class HPXMLtoOpenStudioElectricPanelTest < Minitest::Test
     assert_in_epsilon(100.0 - 221.1, json['Electric Panel Load']['2023 Existing Dwelling Meter-Based: Headroom Capacity (A)'], 0.01)
   end
 
+  def test_electric_panel_output_file_whole_building
+    args_hash = { 'output_format' => 'json',
+                  'hpxml_path' => File.absolute_path(File.join(@sample_files_path, 'base-bldgtype-mf-whole-building-detailed-electric-panel.xml')) }
+    _model, hpxml, _hpxml_bldg = _test_measure(args_hash)
+    electric_panel_path = File.absolute_path(File.join(File.dirname(__FILE__), 'results_panel.json'))
+    json = JSON.parse(File.read(electric_panel_path))
+
+    assert_equal(6, hpxml.buildings.size)
+    assert_equal([HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingLoadBased,
+                  HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingMeterBased], hpxml.header.service_feeders_load_calculation_types)
+
+    # NEC load calculations are only reported per dwelling unit (not multiplied by NumberofUnits)
+    hpxml.header.service_feeders_load_calculation_types.each do |calculation_type|
+      refute(json['Electric Panel Load'].keys.any? { |k| k.start_with? calculation_type })
+      hpxml.buildings.each do |hpxml_bldg|
+        unit_id = hpxml_bldg.building_id
+        assert_equal(1, hpxml_bldg.electric_panels.size)
+        electric_panel = hpxml_bldg.electric_panels[0]
+        i = electric_panel.capacity_types.index(calculation_type)
+        refute_nil(i)
+        assert_in_delta(electric_panel.capacity_total_watts[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Total Load (W)"], 0.1)
+        assert_in_delta(electric_panel.capacity_total_amps[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Total Capacity (A)"], 0.1)
+        assert_in_delta(electric_panel.capacity_headroom_amps[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Headroom Capacity (A)"], 0.1)
+
+        next unless calculation_type == HPXML::ElectricPanelLoadCalculationType2023ExistingDwellingMeterBased
+
+        # Without new loads, each unit's meter-based load is 1.25 times its own baseline peak power
+        assert_in_delta(1.25 * hpxml_bldg.header.electric_panel_baseline_peak_power, electric_panel.capacity_total_watts[i], 0.1)
+      end
+    end
+
+    # Breaker spaces, loads, and max current ratings are reported per dwelling unit and summed across the building
+    total_count = 0
+    occupied_count = 0
+    max_current_rating = 0.0
+    heating_load = 0.0
+    hpxml.buildings.each do |hpxml_bldg|
+      unit_id = hpxml_bldg.building_id
+      number_of_units = hpxml_bldg.building_construction.number_of_units
+      electric_panel = hpxml_bldg.electric_panels[0]
+      assert_equal(electric_panel.rated_total_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"])
+      assert_equal(electric_panel.occupied_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"])
+      assert_equal(electric_panel.headroom_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Headroom Count"])
+      assert_equal(electric_panel.max_current_rating, json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"])
+      total_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"] * number_of_units
+      occupied_count += json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"] * number_of_units
+      max_current_rating += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"] * number_of_units
+      heating_load += json['Dwelling Unit Electric Panel Load']["#{unit_id}: Heating (W)"] * number_of_units
+    end
+    assert_equal(96, total_count)
+    assert_equal(78, occupied_count)
+    assert_equal(1200.0, max_current_rating)
+    assert_equal(96, json['Electric Panel Breaker Spaces']['Total Count'])
+    assert_equal(78, json['Electric Panel Breaker Spaces']['Occupied Count'])
+    assert_equal(96 - 78, json['Electric Panel Breaker Spaces']['Headroom Count'])
+    assert_equal(1200.0, json['Electric Panel Load']['Max Current Rating (A)'])
+    assert_in_delta(heating_load, json['Electric Panel Load']['Heating (W)'], 0.1 * hpxml.buildings.size)
+  end
+
+  def test_electric_panel_output_file_unit_multiplier
+    args_hash = { 'output_format' => 'json',
+                  'hpxml_path' => File.absolute_path(File.join(@sample_files_path, 'base-misc-unit-multiplier-detailed-electric-panel.xml')) }
+    _model, hpxml, _hpxml_bldg = _test_measure(args_hash)
+    electric_panel_path = File.absolute_path(File.join(File.dirname(__FILE__), 'results_panel.json'))
+    json = JSON.parse(File.read(electric_panel_path))
+
+    assert_equal(1, hpxml.buildings.size)
+    hpxml_bldg = hpxml.buildings[0]
+    unit_id = hpxml_bldg.building_id
+    number_of_units = hpxml_bldg.building_construction.number_of_units
+    assert_equal(10, number_of_units)
+    assert_equal(1, hpxml_bldg.electric_panels.size)
+    electric_panel = hpxml_bldg.electric_panels[0]
+
+    # NEC load calculations are only reported per dwelling unit (not multiplied by NumberofUnits)
+    hpxml.header.service_feeders_load_calculation_types.each do |calculation_type|
+      refute(json['Electric Panel Load'].keys.any? { |k| k.start_with? calculation_type })
+      i = electric_panel.capacity_types.index(calculation_type)
+      refute_nil(i)
+      assert_in_delta(electric_panel.capacity_total_watts[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Total Load (W)"], 0.1)
+      assert_in_delta(electric_panel.capacity_total_amps[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Total Capacity (A)"], 0.1)
+      assert_in_delta(electric_panel.capacity_headroom_amps[i], json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Headroom Capacity (A)"], 0.1)
+
+      # Headroom is the dwelling unit's max current rating minus its NEC total capacity
+      assert_in_delta(json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"] - json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Total Capacity (A)"],
+                      json['Dwelling Unit Electric Panel Load']["#{unit_id}: #{calculation_type}: Headroom Capacity (A)"], 0.1)
+    end
+
+    # Breaker spaces, loads, and max current ratings are reported for a single dwelling unit, and multiplied by NumberofUnits for the building
+    assert_equal(electric_panel.rated_total_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Total Count"])
+    assert_equal(electric_panel.occupied_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Occupied Count"])
+    assert_equal(electric_panel.headroom_spaces, json['Dwelling Unit Electric Panel Breaker Spaces']["#{unit_id}: Headroom Count"])
+    assert_equal(electric_panel.max_current_rating, json['Dwelling Unit Electric Panel Load']["#{unit_id}: Max Current Rating (A)"])
+    assert_equal(electric_panel.rated_total_spaces * number_of_units, json['Electric Panel Breaker Spaces']['Total Count'])
+    assert_equal(electric_panel.occupied_spaces * number_of_units, json['Electric Panel Breaker Spaces']['Occupied Count'])
+    assert_equal(electric_panel.headroom_spaces * number_of_units, json['Electric Panel Breaker Spaces']['Headroom Count'])
+    assert_equal(electric_panel.max_current_rating * number_of_units, json['Electric Panel Load']['Max Current Rating (A)'])
+    assert_in_delta(json['Dwelling Unit Electric Panel Load']["#{unit_id}: Heating (W)"] * number_of_units, json['Electric Panel Load']['Heating (W)'], 0.1 * number_of_units)
+  end
+
   private
 
   def _test_service_feeder_power(hpxml_bldg, type, power)

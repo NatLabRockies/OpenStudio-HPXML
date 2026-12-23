@@ -336,7 +336,7 @@ These calculations are currently considered experimental research features.
 
                        \- **2023 Existing Dwelling Meter-Based**: Using a maximum demand method based on Section 220.87 of the 2023 National Electrical Code.
 
-                       If running :ref:`bldg_type_whole_mf_buildings`, load calculations will be performed on each individual dwelling unit and then summed across units of the building.
+                       Load calculations are performed for a single dwelling unit (i.e., for sizing the unit's service entrance and panel); if running :ref:`bldg_type_whole_mf_buildings` or using unit multipliers (NumberofUnits greater than 1), they are reported for each individual dwelling unit, and building-level load calculations are not performed.
 
 See :ref:`panel_outputs` for descriptions of how calculated loads appear in the output files.
 
@@ -652,6 +652,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
                        If there are multiple foundation types, the lowest value is used.
   .. [#constr_numunits] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
                         EnergyPlus simulation results will be multiplied by this value.
+                        Electric panel NEC load calculation outputs are the exception; they always reflect a single dwelling unit and are reported per dwelling unit (see :ref:`panel_outputs`).
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
                         Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
 
@@ -667,7 +668,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
   .. [#constr_ceilhgt] If AverageCeilingHeight not provided, defaults to ConditionedBuildingVolume / ConditionedFloorArea if ConditionedBuildingVolume is provided.
                        If ConditionedBuildingVolume not provided, AverageCeilingHeight defaults to 8.0 ft (unless there is a cathedral ceiling, in which case the value is adjusted).
-  .. [#constr_numbaths] If NumberofBathrooms not provided, calculated as NumberofBedrooms/2 + 0.5 (rounded down, with a minimum of 1) based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#constr_numbaths] If NumberofBathrooms not provided, calculated as NumberofBedrooms/2 + 0.5 (rounded down, with a minimum of 1) based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
   .. [#constr_condvol] If ConditionedBuildingVolume not provided, defaults to ConditionedFloorArea * AverageCeilingHeight.
 
 HPXML Schedules
@@ -892,7 +893,7 @@ HPXML Shading Control
 *********************
 
 Shading controls for window and skylight summer/winter shading coefficients are entered in ``/HPXML/Building/BuildingDetails/BuildingSummary/extension/ShadingControl``.
-If not provided, summer will be default based on the cooling season defined in the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_, using monthly average temperatures.
+If not provided, summer will be default based on the cooling season defined in the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_, using monthly average temperatures.
 The remainder of the year is winter.
 
   =========================  =======  =====  ===========  ========  =======  =========================
@@ -1860,7 +1861,7 @@ If operable windows are defined, the availability of natural ventilation is ente
   ``NaturalVentilationAvailabilityDaysperWeek``  integer  days/week  >= 0, <= 7   No        3 [#natvent_availdays]_  How often windows can be opened by occupants for natural ventilation
   =============================================  =======  =========  ===========  ========  =======================  ========================================================
 
-  .. [#natvent_availdays] Default of 3 days per week (Monday/Wednesday/Friday) is based on `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#natvent_availdays] Default of 3 days per week (Monday/Wednesday/Friday) is based on `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
 
 HPXML Skylights
 ***************
@@ -3959,15 +3960,15 @@ Each fan that provides local ventilation (e.g., kitchen range fan or bathroom fa
   ``extension/StartHour``                                                                        integer           >= 0, <= 23               No        See [#localvent_starthour]_  Daily start hour of operation
   =============================================================================================  =======  =======  ========================  ========  ===========================  =============================
 
-  .. [#localvent_count] If Count not provided, defaults to 1 for kitchen fans and NumberofBathrooms for bath fans based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
-  .. [#localvent_flowrate] If flow rate not provided, defaults to 100 cfm for kitchen fans and 50 cfm for bath fans based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#localvent_count] If Count not provided, defaults to 1 for kitchen fans and NumberofBathrooms for bath fans based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
+  .. [#localvent_flowrate] If flow rate not provided, defaults to 100 cfm for kitchen fans and 50 cfm for bath fans based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
                            If multiple flow rate elements are provided, the first one found in the order TestedFlowRate, DeliveredVentilation, CalculatedFlowRate, RatedFlowRate is used.
                            If the kitchen range fan is a recirculating fan, the flow rate should be described as zero.
-  .. [#localvent_hours] If HoursInOperation not provided, defaults to 1 based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#localvent_hours] If HoursInOperation not provided, defaults to 1 based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
   .. [#localvent_fanloc] FanLocation choices are "kitchen" or "bath".
   .. [#localvent_usedfor] All other UsedFor... elements (i.e., ``UsedForWholeBuildingVentilation``, ``UsedForSeasonalCoolingLoadReduction``, ``UsedForGarageVentilation``) must be omitted or false.
-  .. [#localvent_fanpower] If FanPower not provided, defaults to 0.3 W/cfm based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
-  .. [#localvent_starthour] If StartHour not provided, defaults to 18 (6pm) for kitchen fans and 7 (7am) for bath fans  based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#localvent_fanpower] If FanPower not provided, defaults to 0.3 W/cfm based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
+  .. [#localvent_starthour] If StartHour not provided, defaults to 18 (6pm) for kitchen fans and 7 (7am) for bath fans  based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
 
 HPXML Whole House Fans
 **********************
@@ -5019,7 +5020,7 @@ A clothes dryer can only be entered if a clothes washer is also entered (see `HP
                   CEF = EF / 1.15.
                   CEF may be found using the manufacturer’s data sheet, the `California Energy Commission Appliance Database <https://cacertappliances.energy.ca.gov/Pages/ApplianceSearch.aspx>`_, the `EPA ENERGY STAR website <https://www.energystar.gov/productfinder/>`_, or another reputable source.
   .. [#dryer_vented] If Vented not provided, defaults to false if DryingMethod is "condensing" or "heat pump", otherwise true.
-  .. [#dryer_ventflow] VentedFlowRate default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#dryer_ventflow] VentedFlowRate default based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_.
                        Only used (and defaulted) if Vented is true.
   .. [#dryer_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
@@ -5106,7 +5107,8 @@ If not entered, the simulation will not include a refrigerator.
                    If Location not provided and is a *secondary* refrigerator, defaults to the first present space type: "garage", "basement - unconditioned", "basement - conditioned", or "conditioned space".
   .. [#fridge_annualkwh] If RatedAnnualkWh not provided and is the *primary* refrigerator, it will be defaulted to represent a standard refrigerator from 2006 based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_:
                          RatedAnnualkWh = 637.0 + 18.0 * NumberofBedrooms.
-                         If RatedAnnualkWh not provided and is a *secondary* refrigerator, defaults to 243.6.
+                         If RatedAnnualkWh not provided and is a *secondary* refrigerator, defaults to 243.6 / 0.221 = 1102.3 based on Table 26 in the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_,
+                         i.e., the average annual energy per household divided by the average number of extra refrigerators per household.
   .. [#fridge_primary] If multiple refrigerators are specified, there must be exactly one refrigerator described with PrimaryIndicator=true.
   .. [#fridge_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
                    If schedule fraction inputs not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used, but only if at least one schedule fraction input (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) is provided; otherwise schedule coefficients are used by default.
@@ -5115,7 +5117,7 @@ If not entered, the simulation will not include a refrigerator.
 
 .. note::
 
-  Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used (the default), in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used (the default), in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8_Tbl402.2.8>`_.
 
 HPXML Freezers
 **************
@@ -5128,7 +5130,7 @@ If not entered, the simulation will not include a standalone freezer.
   =============================================  ======  ======  ===================  ========  ===========================  ======================================
   ``SystemIdentifier``                           id                                   Yes                                    Unique identifier
   ``Location``                                   string          See [#freezer_loc]_  No        See [#freezer_loc]_          Location
-  ``RatedAnnualkWh``                             double  kWh/yr  > 0                  No        319.8 [#freezer_annualkwh]_  Annual consumption
+  ``RatedAnnualkWh``                             double  kWh/yr  > 0                  No        935.1 [#freezer_annualkwh]_  Annual consumption
   ``extension/UsageMultiplier``                  double          >= 0                 No        1.0                          Multiplier on energy use
   ``extension/WeekdayScheduleFractions``         array           See [#freezer_sch]_  No        See [#freezer_sch]_          24 comma-separated weekday fractions, starting with 12-1 AM
   ``extension/WeekendScheduleFractions``         array                                No        See [#freezer_sch]_          24 comma-separated weekend fractions, starting with 12-1 AM
@@ -5141,14 +5143,15 @@ If not entered, the simulation will not include a standalone freezer.
   .. [#freezer_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                     See :ref:`hpxml_locations` for descriptions.
                     If not provided, defaults to "garage" if present, otherwise "basement - unconditioned" if present, otherwise "basement - conditioned" if present, otherwise "conditioned space".
-  .. [#freezer_annualkwh] RatedAnnualkWh default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
+  .. [#freezer_annualkwh] RatedAnnualkWh default is 319.8 / 0.342 = 935.1 based on Table 26 in the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_,
+                          i.e., the average annual energy per household divided by the average number of freezers per household.
   .. [#freezer_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
                     If schedule coefficient inputs are used, both ConstantScheduleCoefficients and TemperatureScheduleCoefficients must be provided.
                     If schedule fraction inputs not provided (and :ref:`schedules_detailed` or schedule coefficients not used), then :ref:`schedules_default` are used.
 
 .. note::
 
-  Freezer energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used, in which case hourly energy for freezers is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Freezer energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used, in which case hourly energy for freezers is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8_Tbl402.2.8>`_.
 
 .. _hpxml_dehumidifier:
 
@@ -5399,7 +5402,7 @@ If not entered, the simulation will not include a pool pump.
   .. [#poolpump_type] Type choices are "single speed", "multi speed", "variable speed", "variable flow", "other", "unknown", or "not present".
                       If "not present" is entered, the simulation will not include a pool pump.
                       Any other value entered will indicate the presence of a pool pump; the specific value chosen does not affect the energy model.
-  .. [#poolpump_load] If Value not provided, defaults based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_: 158.6 / 0.070 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
+  .. [#poolpump_load] If Value not provided, defaults based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_: 158.6 / 0.070 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
                       If NumberofResidents is provided and not zero, this value will be adjusted using the equations from RECS in :ref:`building_occupancy`.
                       If NumberofResidents is provided and zero (i.e., the dwelling unit is unoccupied), the default value will be assigned zero.
   .. [#poolpump_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
@@ -5428,9 +5431,9 @@ If not entered, the simulation will not include a pool heater.
                      Any other value entered will indicate the presence of a pool heater; the specific value chosen affects only the default kWh/year and therm/year values as described below.
   .. [#poolhtr_year] If Value not provided, defaults as follows:
 
-                     \- **gas fired [therm/year]**: 3.0 / 0.014 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
+                     \- **gas fired [therm/year]**: 3.0 / 0.014 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_)
 
-                     \- **electric resistance [kWh/year]**: 8.3 / 0.004 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
+                     \- **electric resistance [kWh/year]**: 8.3 / 0.004 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_)
 
                      \- **heat pump [kWh/year]**: (electric resistance [kWh/year]) / 5.0 (based on an average COP of 5 from `Energy Saver <https://www.energy.gov/energysaver/heat-pump-swimming-pool-heaters>`_)
 
@@ -5478,7 +5481,7 @@ If not entered, the simulation will not include a permanent spa pump.
   .. [#spapump_type] Type choices are "single speed", "multi speed", "variable speed", "variable flow", "other", "unknown", or "not present".
                      If "not present" is entered, the simulation will not include a permanent spa pump.
                      Any other value entered will indicate the presence of a permanent spa pump; the specific value chosen does not affect the energy model.
-  .. [#spapump_load] If Value not provided, defaults based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_: 59.5 / 0.059 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
+  .. [#spapump_load] If Value not provided, defaults based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_: 59.5 / 0.059 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920).
                      If NumberofResidents is provided and not zero, this value will be adjusted using the equations from RECS in :ref:`building_occupancy`.
                      If NumberofResidents is provided and zero (i.e., the dwelling unit is unoccupied), the default value will be assigned zero.
   .. [#spapump_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
@@ -5507,9 +5510,9 @@ If not entered, the simulation will not include a permanent spa heater.
                     Any other value entered will indicate the presence of a permanent spa heater; the specific value chosen affects only the default kWh/year and therm/year values as described below.
   .. [#spahtr_year] If Value not provided, defaults as follows:
 
-                    \- **gas fired [therm/year]**: 0.87 / 0.011 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
+                    \- **gas fired [therm/year]**: 0.87 / 0.011 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_)
 
-                    \- **electric resistance [kWh/year]**: 49.0 / 0.048 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
+                    \- **electric resistance [kWh/year]**: 49.0 / 0.048 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_)
 
                     \- **heat pump [kWh/year]** = (electric resistance) / 5.0 (based on an average COP of 5 from `Energy Saver <https://www.energy.gov/energysaver/heat-pump-swimming-pool-heaters>`_)
 
@@ -5557,7 +5560,7 @@ If not entered, the simulation will not include that type of plug load.
 
                   \- **TV other**: 413.0 + 69.0 * NumberofBedrooms (based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_)
 
-                  \- **well pump**: 50.8 / 0.127 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_)
+                  \- **well pump**: 50.8 / 0.127 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920) (based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_)
 
                   \- **electric vehicle charging**: 2390.1 (calculated using AnnualMiles * kWhPerMile * FractionChargedAtHome / (ChargerEfficiency * BatteryEfficiency) where AnnualMiles=11000, kWhPerMile=0.22, FractionChargedAtHome=0.8, ChargerEfficiency=0.9, and BatteryEfficiency=0.9). If this plug load type is specified, it will take precedence over an EV specified in :ref:`hpxml_vehicles`.
 
@@ -5637,7 +5640,7 @@ If not entered, the simulation will not include that type of fuel load.
   ========================================  ======  ========  =========================  ========================  =========================  ========================================================
 
   .. [#fuelload_type] FuelLoadType choices are "grill", "fireplace", or "lighting".
-  .. [#fuelload_load] If Value not provided, calculated based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_:
+  .. [#fuelload_load] If Value not provided, calculated based on the `2014 BAHSP <https://www.energy.gov/sites/prod/files/2014/03/f13/house_simulation_protocols_2014.pdf>`_:
 
                       \- **grill**: 0.87 / 0.029 * (0.5 + 0.25 * NumberofBedrooms / 3 + 0.25 * ConditionedFloorArea / 1920)
 
