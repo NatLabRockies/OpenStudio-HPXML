@@ -332,11 +332,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
 
   messages.each do |message|
     # General
-    next if message.include? 'Schedule:Constant="ALWAYS ON CONTINUOUS", Blank Schedule Type Limits Name input'
-    next if message.include? 'Schedule:Constant="ALWAYS ON DISCRETE", Blank Schedule Type Limits Name input'
-    next if message.include? 'Schedule:Constant="ALWAYS OFF DISCRETE", Blank Schedule Type Limits Name input'
     next if message.include? 'Entered Zone Volumes differ from calculated zone volume'
-    next if message.include? 'PerformancePrecisionTradeoffs: Carroll MRT radiant exchange method is selected.'
     next if message.include?('CalculateZoneVolume') && message.include?('not fully enclosed')
     next if message.include? 'do not define an enclosure'
     next if message.include? 'Pump nominal power or motor efficiency is set to 0'
@@ -344,36 +340,24 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include? 'The Standard Ratings is calculated for'
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
-    next if message.include? 'Inside surface heat balance convergence problem continues'
     next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
     next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     next if message.include? 'Plant loop exceeding upper temperature limit'
     next if message.include? 'Plant loop falling below lower temperature limit'
     next if message.include? 'Temperature out of range [-100. to 200.] (PsyPsatFnTemp)'
-    next if message.include? 'Enthalpy out of range (PsyTsatFnHPb)'
     next if message.include? 'Full load outlet air dry-bulb temperature < 2C. This indicates the possibility of coil frost/freeze.'
     next if message.include? 'Full load outlet temperature indicates a possibility of frost/freeze error continues.'
     next if message.include? 'Air-cooled condenser inlet dry-bulb temperature below 0 C.'
     next if message.include? 'Low condenser dry-bulb temperature error continues.'
     next if message.include? 'Coil control failed'
     next if message.include? 'sensible part-load ratio out of range error continues'
-    next if message.include? 'Iteration limit exceeded in calculating sensible part-load ratio error continues'
-    next if message.include?('setupIHGOutputs: Output variables=Zone Other Equipment') && message.include?('are not available.')
-    next if message.include?('setupIHGOutputs: Output variables=Space Other Equipment') && message.include?('are not available')
-    next if message.include? 'Multiple speed fan will be applied to this unit. The speed number is determined by load.'
     next if message.include?('Maximum iterations') && message.include?('for all HVAC loops')
 
     # HPWHs
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } > 0 }
       next if message.include? 'Recovery Efficiency and Energy Factor could not be calculated during the test for standard ratings'
       next if message.include? 'For object = Coil:WaterHeating:AirToWaterHeatPump:Wrapped'
-      next if message.include? 'Enthalpy out of range (PsyTsatFnHPb)'
       next if message.include?('CheckWarmupConvergence: Loads Initialization') && message.include?('did not converge after 25 warmup days')
-
-      # HPWH in Duluth; see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2227
-      if hpxml_path.include? 'L100AD-HW-04.xml'
-        next if message.include? 'Temperature of tank < 2C indicates of possibility of freeze'
-      end
     end
     # HPWHs outside
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump && wh.location == HPXML::LocationOtherExterior } > 0 }
@@ -415,10 +399,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     timestep = hpxml_header.timestep.nil? ? 60 : hpxml_header.timestep
     if timestep > 15
       next if message.include?('Timestep: Requested number') && message.include?('is less than the suggested minimum')
-    end
-    # Coil speed level EMS
-    if hpxml_header.hvac_onoff_thermostat_deadband
-      next if message.include?('Wrong coil speed EMS override value, for unit=') && message.include?('Exceeding maximum coil speed level.') # Speed level actuator throws this error when speed is set to 1 but no load
     end
 
     flunk "Unexpected eplusout.err message found for #{File.basename(hpxml_path)}: #{message}"
