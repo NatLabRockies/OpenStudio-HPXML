@@ -490,8 +490,11 @@ module Model
       flow_rate = pump_eff * rated_power / pump.ratedPumpHead
       pump.setRatedFlowRate([flow_rate, 0.00001].max)
     else
-      pump.setRatedPumpHead(1)
+      # Pump only exists because E+ requires one on each plant loop. Use a negligible (but non-zero) power, with a
+      # head consistent with the overall pump efficiency, to avoid the E+ zero-power warning.
       pump.setRatedFlowRate(0.01)
+      pump.setRatedPowerConsumption(1e-6)
+      pump.setRatedPumpHead(pump_eff * pump.ratedPowerConsumption.get / pump.ratedFlowRate.get)
     end
     pump.setFractionofMotorInefficienciestoFluidStream(0)
     pump.setCoefficient1ofthePartLoadPerformanceCurve(0)
