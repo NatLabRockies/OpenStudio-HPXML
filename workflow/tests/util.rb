@@ -518,8 +518,14 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
   # Enclosure Foundations
   # Ensure Kiva instances have perimeter fraction of 1.0 as we explicitly define them to end up this way.
   num_kiva_instances = 0
+  in_kiva_section = false
   File.readlines(File.join(rundir, 'eplusout.eio')).each do |eio_line|
-    next unless eio_line.downcase.start_with? 'foundation kiva'
+    if eio_line.start_with? '! <Kiva Foundation Name>'
+      in_kiva_section = true
+      next
+    end
+    next unless in_kiva_section
+    break if eio_line.start_with? '!'
 
     kiva_perim_frac = Float(eio_line.split(',')[5])
     assert_equal(1.0, kiva_perim_frac)
