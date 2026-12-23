@@ -1525,12 +1525,6 @@ module HVAC
       fail 'All dehumidifiers must have the same setpoint but multiple setpoints were specified.'
     end
 
-    if unit_multiplier > 1
-      # FUTURE: Figure out how to allow this. If we allow it, update docs and hpxml_translator_test.rb too.
-      # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      fail 'NumberofUnits greater than 1 is not supported for dehumidifiers.'
-    end
-
     # Dehumidifier coefficients
     # Generic model coefficients from Winkler, Christensen, and Tomerlin (2011)
     w_coeff = [-1.162525707, 0.02271469, -0.000113208, 0.021110538, -0.0000693034, 0.000378843]
@@ -1607,8 +1601,8 @@ module HVAC
     dehumidifier.addToThermalZone(control_zone)
     dehumidifier.additionalProperties.setFeature('HPXML_ID', dehumidifier_id) # Used by reporting measure
 
-    if total_fraction_served < 1.0
-      add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, total_fraction_served, conditioned_space)
+    if (total_fraction_served < 1.0) || (unit_multiplier > 1)
+      add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, total_fraction_served, unit_multiplier, conditioned_space)
     end
   end
 
@@ -2336,15 +2330,22 @@ module HVAC
     end
   end
 
-  # Adjusts the HVAC load to the space when a dehumidifier serves less than 100% dehumidification load, since
-  # the EnergyPlus dehumidifier object can only model 100% dehumidification.
+  # Adjusts the dehumidifier sensible heat gain to the conditioned space for two situations:
+  #
+  # 1. When the dehumidifier serves less than 100% of the dehumidification load, since the EnergyPlus
+  #    dehumidifier object can only model 100% dehumidification.
+  # 2. When the dwelling unit has a unit multiplier (i.e., NumberofUnits > 1). The EnergyPlus dehumidifier
+  #    is sized for all N units, but its sensible heat is added directly to the zone air heat balance (via
+  #    SysDepZoneLoads) without being divided by the zone multiplier, so the zone would otherwise receive N
+  #    times the heat it should.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param dehumidifier [OpenStudio::Model::ZoneHVACDehumidifierDX] The dehumidifier model object
   # @param fraction_served [Double] Fraction of dehumidification load served
+  # @param unit_multiplier [Integer] Number of similar dwelling units
   # @param conditioned_space [OpenStudio::Model::Space] Conditioned space model object
   # @return [nil]
-  def self.add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, fraction_served, conditioned_space)
+  def self.add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, fraction_served, unit_multiplier, conditioned_space)
     # sensor
     dehumidifier_sens_htg = Model.add_ems_sensor(
       model,
@@ -2382,7 +2383,10 @@ module HVAC
       name: "#{dehumidifier.name} load adj program"
     )
     program.addLine("If #{dehumidifier_sens_htg.name} > 0")
-    program.addLine("  Set #{dehumidifier_load_adj_act.name} = - (#{dehumidifier_sens_htg.name} - #{dehumidifier_power.name}) * (1 - #{fraction_served})")
+    # Sensible heat gain for all N units, w/ the latent portion (i.e., sensible heat minus electricity) reduced by the fraction served
+    program.addLine("  Set sens_htg_desired = #{dehumidifier_sens_htg.name} - (#{dehumidifier_sens_htg.name} - #{dehumidifier_power.name}) * (1 - #{fraction_served})")
+    # The OtherEquipment applies to a single unit, while EnergyPlus applies the full N-unit dehumidifier sensible heat to the single unit
+    program.addLine("  Set #{dehumidifier_load_adj_act.name} = sens_htg_desired / #{unit_multiplier} - #{dehumidifier_sens_htg.name}")
     program.addLine('Else')
     program.addLine("  Set #{dehumidifier_load_adj_act.name} = 0")
     program.addLine('EndIf')
