@@ -557,22 +557,22 @@ module Model
   # @param name [String] Name for the OpenStudio object
   # @param rated_power [Double] Design power consumption (W)
   # @param rated_flow_rate [Double] Design flow rate (m^3/s)
-  # @param rated_pump_head [Double] Design pump head (Pa)
-  # @param motor_efficiency [Double] Motor efficiency (frac)
   # @param control_type [String] Pump control type (EPlus::PumpControlTypeXXX)
   # @return [OpenStudio::Model::PumpConstantSpeed] The model object
-  def self.add_pump_constant_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: 90000, motor_efficiency: 0.3, control_type: EPlus::PumpControlTypeIntermittent)
+  def self.add_pump_constant_speed(model, name:, rated_power:, rated_flow_rate:, control_type: EPlus::PumpControlTypeIntermittent)
     pump = OpenStudio::Model::PumpConstantSpeed.new(model)
     pump.setName(name)
-    pump.setMotorEfficiency(motor_efficiency)
-    if not rated_power.nil?
-      pump.setRatedPowerConsumption(rated_power)
-    end
-    if not rated_pump_head.nil?
-      pump.setRatedPumpHead(rated_pump_head)
-    end
-    if not rated_flow_rate.nil?
-      pump.setRatedFlowRate(rated_flow_rate)
+    pump.setMotorEfficiency(0.3)
+    pump.setRatedPowerConsumption(rated_power)
+    pump.setRatedFlowRate(rated_flow_rate)
+    if rated_power > 0
+      pump.setRatedPumpHead(90000)
+    else
+      # Pump only exists because E+ requires one on each plant loop. Use a negligible (but non-zero) power, with a
+      # head consistent with a typical pump efficiency, to avoid the E+ zero-power warning.
+      pump_eff = 0.75 # Pump efficiency, excluding the motor
+      pump.setRatedPowerConsumption(1e-6)
+      pump.setRatedPumpHead(pump_eff * pump.motorEfficiency * pump.ratedPowerConsumption.get / pump.ratedFlowRate.get)
     end
     pump.setFractionofMotorInefficienciestoFluidStream(0.2)
     pump.setPumpControlType(control_type)

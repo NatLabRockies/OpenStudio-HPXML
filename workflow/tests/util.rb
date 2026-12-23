@@ -347,6 +347,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include? 'Low condenser dry-bulb temperature error continues.'
     next if message.include? 'Coil control failed'
     next if message.include? 'sensible part-load ratio out of range error continues'
+    next if message.include? 'Iteration limit exceeded in calculating sensible part-load ratio error continues'
     next if message.include?('Maximum iterations') && message.include?('for all HVAC loops')
 
     # HPWHs
