@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>d03eb69a-c107-469b-8be2-60f3ddb81879</version_id>
-  <version_modified>2026-12-22T18:41:13Z</version_modified>
+  <version_id>2a86c270-0768-4235-bda1-542bdb24fd16</version_id>
+  <version_modified>2026-12-23T21:14:23Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -445,7 +445,7 @@
       <filename>hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>A60B75F2</checksum>
+      <checksum>FB5A4022</checksum>
     </file>
     <file>
       <filename>hvac_sizing.rb</filename>
@@ -511,7 +511,7 @@
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>A454EF48</checksum>
+      <checksum>97AEE3EF</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>
@@ -841,7 +841,7 @@
       <filename>test_validation.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>0001B86C</checksum>
+      <checksum>1E2D3191</checksum>
     </file>
     <file>
       <filename>test_vehicle.rb</filename>

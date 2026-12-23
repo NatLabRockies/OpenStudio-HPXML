@@ -657,8 +657,6 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
 
                         \- :ref:`hpxml_dehumidifier`
 
-                        \- :ref:`hvac_hp_ground_to_air`
-
                         \- On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`)
 
                         \- Heat Pump Backup Capacity Increment (see :ref:`hpxml_simulation_control`)

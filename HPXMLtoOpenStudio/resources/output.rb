@@ -1288,9 +1288,14 @@ module Outputs
 
     # Geothermal loop
     results_out << [line_break]
-    geothermal_loops = hpxml_bldgs.map { |hpxml_bldg| hpxml_bldg.geothermal_loops }.flatten
-    num_boreholes = geothermal_loops.map { |loop| loop.num_bore_holes }.sum(0)
-    total_length = geothermal_loops.map { |loop| loop.bore_length * loop.num_bore_holes }.sum(0.0)
+    num_boreholes, total_length = 0, 0.0
+    hpxml_bldgs.each do |hpxml_bldg|
+      unit_multiplier = hpxml_bldg.building_construction.number_of_units
+      hpxml_bldg.geothermal_loops.each do |loop|
+        num_boreholes += loop.num_bore_holes * unit_multiplier
+        total_length += loop.bore_length * loop.num_bore_holes * unit_multiplier
+      end
+    end
     results_out << ['HVAC Geothermal Loop: Borehole/Trench Count', num_boreholes]
     results_out << ['HVAC Geothermal Loop: Borehole/Trench Length (ft)', (total_length / [num_boreholes, 1].max).round(1)] # [num_boreholes, 1].max to prevent divide by zero
 
