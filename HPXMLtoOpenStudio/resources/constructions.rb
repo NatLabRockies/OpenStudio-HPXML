@@ -240,12 +240,12 @@ module Constructions
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param foundation_wall [HPXML::FoundationWall] The HPXML surface that defines the construction
-  # @param surface [OpenStudio::Model::Surface] The surface to apply the construction to
+  # @param surfaces [Array<OpenStudio::Model::Surface>] The surfaces to apply the construction to, which will share a single Kiva foundation
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param modeled_height [Double] Modeled height of the foundation wall, which may be less than the HPXML height to account for windows/doors (ft)
   # @param modeled_depth_below_grade [Double] Modeled depth below grade of the foundation wall, which may be less than the HPXML depth to account for windows/doors (ft)
   # @return [nil]
-  def self.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+  def self.apply_foundation_wall(runner, model, foundation_wall, surfaces, hpxml_bldg, modeled_height, modeled_depth_below_grade)
     modeled_height_ag = modeled_height - modeled_depth_below_grade
     top_offset = foundation_wall.above_grade_height - modeled_height_ag # Distance the top of the wall was lowered to account for windows/doors
 
@@ -287,13 +287,13 @@ module Constructions
 
     soil_k_in = UnitConversions.convert(hpxml_bldg.site.ground_conductivity, 'ft', 'in')
 
-    apply_kiva_foundation_wall(model, [surface], "#{foundation_wall.id} construction",
+    apply_kiva_foundation_wall(model, surfaces, "#{foundation_wall.id} construction",
                                ext_rigid_offset, int_rigid_offset, ext_rigid_height, int_rigid_height,
                                ext_rigid_r, int_rigid_r, mat_int_finish, mat_wall, modeled_height_ag,
                                soil_k_in)
 
     if not assembly_r.nil?
-      check_surface_assembly_rvalue(runner, [surface], interior_film, nil, assembly_r, match)
+      check_surface_assembly_rvalue(runner, surfaces, interior_film, nil, assembly_r, match)
     end
   end
 

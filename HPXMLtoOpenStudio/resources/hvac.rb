@@ -1223,7 +1223,7 @@ module HVAC
     boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
     boiler.setMinimumPartLoadRatio(0.0)
     boiler.setMaximumPartLoadRatio(1.0)
-    boiler.setBoilerFlowMode('NotModulated') # Boiler heats the flow provided by the pump; LeavingSetpointModulated would require a setpoint at the boiler outlet node
+    boiler.setBoilerFlowMode('NotModulated') # Boiler heats the flow provided by the pump
     boiler.setOptimumPartLoadRatio(1.0)
     boiler.setWaterOutletUpperTemperatureLimit(99.9)
     boiler.setOnCycleParasiticElectricLoad(0)
@@ -1288,7 +1288,7 @@ module HVAC
       # Cooling Coil (always off)
       clg_coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
       clg_coil.setName(obj_name + ' clg coil')
-      clg_coil.setDesignWaterFlowRate(0.0) # Non-zero would inflate the hot water loop sizing and trigger the E+ design coil UA calculation
+      clg_coil.setDesignWaterFlowRate(0.0) # Zero ensures the dummy cooling coil doesn't inflate the hot water loop sizing
       clg_coil.setDesignAirFlowRate(1.45)
       clg_coil.setDesignInletWaterTemperature(6.1)
       clg_coil.setDesignInletAirTemperature(25.0)

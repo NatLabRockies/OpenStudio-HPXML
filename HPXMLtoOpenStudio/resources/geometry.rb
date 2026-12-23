@@ -407,28 +407,52 @@ module Geometry
   def self.apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, foundation_wall, exposed_length, default_azimuths)
     modeled_height, modeled_depth_below_grade = get_foundation_wall_modeled_dimensions(foundation_wall)
     z_origin = -1 * modeled_depth_below_grade
-    if foundation_wall.azimuth.nil?
-      azimuth = default_azimuths[0] # Arbitrary; solar incidence in Kiva is applied as an orientation average (to the above grade portion of the wall)
-    else
-      azimuth = foundation_wall.azimuth
-    end
 
     return if exposed_length < 0.1 # Avoid Kiva error if exposed wall length is too small
 
-    vertices = create_wall_vertices(exposed_length, modeled_height, z_origin, azimuth)
-    surface = OpenStudio::Model::Surface.new(vertices, model)
-    surface.additionalProperties.setFeature('Length', exposed_length)
-    surface.additionalProperties.setFeature('Azimuth', azimuth)
-    surface.additionalProperties.setFeature('Tilt', 90.0)
-    surface.additionalProperties.setFeature('SurfaceType', 'FoundationWall')
-    surface.setName(foundation_wall.id)
-    surface.setSurfaceType(EPlus::SurfaceTypeWall)
-    set_surface_interior(model, spaces, surface, foundation_wall, hpxml_bldg)
-    set_surface_exterior(model, spaces, surface, foundation_wall, hpxml_bldg, hpxml_header)
+    # Model a surface for each orientation of the (possibly collapsed) foundation wall, all sharing a single Kiva
+    # foundation (Kiva ignores orientation; solar incidence is applied as an orientation average to the above grade
+    # portion of the wall). Length w/o an orientation is modeled as four directions so that the walls exchange interior
+    # radiation with each other (EnergyPlus' approximate view factors assume surfaces with the same azimuth cannot see
+    # each other).
+    if foundation_wall.additional_properties.respond_to?(:azimuth_lengths)
+      azimuth_lengths = foundation_wall.additional_properties.azimuth_lengths
+    else
+      azimuth_lengths = { foundation_wall.azimuth => 1.0 }
+    end
+    azimuth_fracs = Hash.new(0.0)
+    azimuth_lengths.each do |azimuth, length|
+      azimuths = azimuth.nil? ? default_azimuths : [azimuth]
+      azimuths.each do |az|
+        azimuth_fracs[az] += length / azimuth_lengths.values.sum / azimuths.size
+      end
+    end
+    azimuth_fracs = azimuth_fracs.select { |_az, frac| exposed_length * frac >= 0.1 } # Avoid short surfaces
+    azimuth_fracs = { azimuth_lengths.keys[0] || default_azimuths[0] => 1.0 } if azimuth_fracs.empty?
 
-    Constructions.apply_foundation_wall(runner, model, foundation_wall, surface, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+    surfaces = []
+    azimuth_fracs.map do |azimuth, frac|
+      length = exposed_length * frac / azimuth_fracs.values.sum
+      vertices = create_wall_vertices(length, modeled_height, z_origin, azimuth)
+      surface = OpenStudio::Model::Surface.new(vertices, model)
+      surface.additionalProperties.setFeature('Length', length)
+      surface.additionalProperties.setFeature('Azimuth', azimuth)
+      surface.additionalProperties.setFeature('Tilt', 90.0)
+      surface.additionalProperties.setFeature('SurfaceType', 'FoundationWall')
+      if azimuth_fracs.size > 1
+        surface.setName("#{foundation_wall.id}:#{azimuth}")
+      else
+        surface.setName(foundation_wall.id)
+      end
+      surface.setSurfaceType(EPlus::SurfaceTypeWall)
+      set_surface_interior(model, spaces, surface, foundation_wall, hpxml_bldg)
+      set_surface_exterior(model, spaces, surface, foundation_wall, hpxml_bldg, hpxml_header)
+      surfaces << surface
+    end
 
-    return surface.adjacentFoundation.get
+    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+
+    return surfaces[0].adjacentFoundation.get
   end
 
   # Returns the modeled height and depth below grade of an exterior HPXML Foundation Wall. The wall is modeled at its
