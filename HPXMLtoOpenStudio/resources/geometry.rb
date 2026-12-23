@@ -320,6 +320,7 @@ module Geometry
       slabs = (slabs - interior_slabs).sort_by.with_index { |s, i| [-(s.perimeter_insulation_r_value + s.under_slab_insulation_r_value + s.gap_insulation_r_value + s.exterior_horizontal_insulation_r_value), i] } + interior_slabs
       slabs = slabs.map { |s| [s, s.exposed_perimeter] }
 
+      pairings = [] # [HPXML foundation wall (or nil), HPXML slab, exposed length (ft)]
       until walls.empty? || slabs.empty?
         fnd_wall, wall_length = walls[0]
         slab, slab_length = slabs[0]
@@ -335,12 +336,37 @@ module Geometry
         end
         slabs.shift if slabs[0][1] < 0.1
 
+        pairings << [fnd_wall, slab, exposed_length]
+      end
+
+      # Foundation wall length w/o an orientation is modeled as the default azimuths (see apply_foundation_wall).
+      # Rather than doing so for each foundation wall/slab pairing, we line up this length for all the pairings end
+      # to end and divide it equally among the default azimuths, avoiding unnecessary surfaces (e.g., multiple slabs).
+      unoriented_lengths = pairings.map do |fnd_wall, _slab, exposed_length|
+        next 0.0 if fnd_wall.nil? || exposed_length < 0.1
+
+        azimuth_lengths = get_foundation_wall_azimuth_lengths(fnd_wall)
+        exposed_length * azimuth_lengths[nil].to_f / azimuth_lengths.values.sum
+      end
+      azimuth_length = unoriented_lengths.sum / default_azimuths.size
+      unoriented_start = 0.0
+
+      pairings.each_with_index do |(fnd_wall, slab, exposed_length), i|
         if fnd_wall.nil?
           # Slab w/o foundation wall (e.g., slab-on-grade, or the walkout portion of a basement)
           kiva_foundation = nil
           z_origin = -1 * slab.depth_below_grade.to_f # Only defined for slabs w/o connected foundation walls
         else
-          kiva_foundation = apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, fnd_wall, exposed_length, default_azimuths)
+          # Fraction of the pairing's length w/o an orientation for each default azimuth
+          unoriented_end = unoriented_start + unoriented_lengths[i]
+          unoriented_azimuth_fracs = {}
+          default_azimuths.each_with_index do |azimuth, j|
+            overlap = [unoriented_end, (j + 1) * azimuth_length].min - [unoriented_start, j * azimuth_length].max
+            unoriented_azimuth_fracs[azimuth] = overlap / unoriented_lengths[i] if overlap > 0
+          end
+          unoriented_start = unoriented_end
+
+          kiva_foundation = apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, fnd_wall, exposed_length, unoriented_azimuth_fracs)
           z_origin = -1 * get_foundation_wall_modeled_dimensions(fnd_wall)[1]
         end
         apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, z_origin, exposed_length, kiva_foundation, default_azimuths, schedules_file)
@@ -402,9 +428,9 @@ module Geometry
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param foundation_wall [HPXML::FoundationWall] The HPXML foundation wall of interest
   # @param exposed_length [Double] Length of foundation wall exposed to ambient conditions, specific to an associated HPXML Slab (ft)
-  # @param default_azimuths [Array<Double>] Default azimuths for the four sides of the home, used for surfaces without an orientation
+  # @param unoriented_azimuth_fracs [Hash] Map of azimuth => fraction of the length w/o an orientation (see apply_foundation_walls_slabs)
   # @return [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object
-  def self.apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, foundation_wall, exposed_length, default_azimuths)
+  def self.apply_foundation_wall(runner, model, spaces, hpxml_bldg, hpxml_header, foundation_wall, exposed_length, unoriented_azimuth_fracs)
     modeled_height, modeled_depth_below_grade = get_foundation_wall_modeled_dimensions(foundation_wall)
     z_origin = -1 * modeled_depth_below_grade
 
@@ -412,26 +438,22 @@ module Geometry
 
     # Model a surface for each orientation of the (possibly collapsed) foundation wall, all sharing a single Kiva
     # foundation (Kiva ignores orientation; solar incidence is applied as an orientation average to the above grade
-    # portion of the wall). Length w/o an orientation is modeled as four directions so that the walls exchange interior
-    # radiation with each other (EnergyPlus' approximate view factors assume surfaces with the same azimuth cannot see
-    # each other).
-    if foundation_wall.additional_properties.respond_to?(:azimuth_lengths)
-      azimuth_lengths = foundation_wall.additional_properties.azimuth_lengths
-    else
-      azimuth_lengths = { foundation_wall.azimuth => 1.0 }
-    end
+    # portion of the wall). Length w/o an orientation is modeled using the default azimuths so that the walls exchange
+    # interior radiation with each other (EnergyPlus' approximate view factors assume surfaces with the same azimuth
+    # cannot see each other).
+    azimuth_lengths = get_foundation_wall_azimuth_lengths(foundation_wall)
     azimuth_fracs = Hash.new(0.0)
     azimuth_lengths.each do |azimuth, length|
-      azimuths = azimuth.nil? ? default_azimuths : [azimuth]
-      azimuths.each do |az|
-        azimuth_fracs[az] += length / azimuth_lengths.values.sum / azimuths.size
+      fracs = azimuth.nil? ? unoriented_azimuth_fracs : { azimuth => 1.0 }
+      fracs.each do |az, frac|
+        azimuth_fracs[az] += length / azimuth_lengths.values.sum * frac
       end
     end
     azimuth_fracs = azimuth_fracs.select { |_az, frac| exposed_length * frac >= 0.1 } # Avoid short surfaces
-    azimuth_fracs = { azimuth_lengths.keys[0] || default_azimuths[0] => 1.0 } if azimuth_fracs.empty?
+    azimuth_fracs = { azimuth_lengths.keys.compact[0] || unoriented_azimuth_fracs.keys[0] => 1.0 } if azimuth_fracs.empty?
 
     surfaces = []
-    azimuth_fracs.map do |azimuth, frac|
+    azimuth_fracs.each do |azimuth, frac|
       length = exposed_length * frac / azimuth_fracs.values.sum
       vertices = create_wall_vertices(length, modeled_height, z_origin, azimuth)
       surface = OpenStudio::Model::Surface.new(vertices, model)
@@ -453,6 +475,19 @@ module Geometry
     Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, hpxml_bldg, modeled_height, modeled_depth_below_grade)
 
     return surfaces[0].adjacentFoundation.get
+  end
+
+  # Returns the length of an HPXML Foundation Wall by orientation, which is preserved when like foundation walls are
+  # collapsed (see HPXML::Building.collapse_enclosure_surfaces).
+  #
+  # @param foundation_wall [HPXML::FoundationWall] The HPXML foundation wall of interest
+  # @return [Hash] Map of azimuth (nil if w/o an orientation) => length (ft, or relative length if not collapsed)
+  def self.get_foundation_wall_azimuth_lengths(foundation_wall)
+    if foundation_wall.additional_properties.respond_to?(:azimuth_lengths)
+      return foundation_wall.additional_properties.azimuth_lengths
+    end
+
+    return { foundation_wall.azimuth => 1.0 }
   end
 
   # Returns the modeled height and depth below grade of an exterior HPXML Foundation Wall. The wall is modeled at its
