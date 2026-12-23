@@ -332,7 +332,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
 
@@ -354,7 +354,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
 
@@ -379,7 +379,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
   end

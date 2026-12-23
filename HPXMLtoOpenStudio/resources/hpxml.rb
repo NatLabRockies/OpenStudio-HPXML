@@ -2233,13 +2233,6 @@ class HPXML < Object
             next if collapsed_surfaces.key?(surf2)
 
             # Update values
-            if (surf_type == :foundation_walls) && (not surf.area.nil?) && (not surf2.area.nil?)
-              # Preserve the length by orientation, used to model a surface for each orientation (see Geometry.apply_foundation_wall)
-              if not surf.additional_properties.respond_to?(:azimuth_lengths)
-                surf.additional_properties.azimuth_lengths = { surf.azimuth => surf.area / surf.height }
-              end
-              surf.additional_properties.azimuth_lengths[surf2.azimuth] = surf.additional_properties.azimuth_lengths[surf2.azimuth].to_f + surf2.area / surf2.height
-            end
             if (not surf.area.nil?) && (not surf2.area.nil?)
               surf.area += surf2.area
             end

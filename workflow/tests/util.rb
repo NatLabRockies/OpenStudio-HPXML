@@ -334,6 +334,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # General
     next if message.include? 'Entered Zone Volumes differ from calculated zone volume'
     next if message.include?('CalculateZoneVolume') && message.include?('not fully enclosed')
+    next if message.include? 'do not define an enclosure'
     next if message.include?('volume flow rate per watt of rated total') && message.include?('capacity is out of range')
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
@@ -633,23 +634,10 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # Azimuth
     next if wall.azimuth.nil?
 
-    if wall.additional_properties.respond_to?(:azimuth_lengths)
-      # Like foundation walls w/ different azimuths are collapsed and modeled w/ a surface per azimuth
-      hpxml_values = wall.additional_properties.azimuth_lengths.keys
-      hpxml_values += Defaults.get_azimuths(hpxml_bldg) if hpxml_values.include? nil
-      hpxml_values = hpxml_values.compact
-      query = "SELECT Value FROM TabularDataWithStrings WHERE ReportName='EnvelopeSummary' AND ReportForString='Entire Facility' AND TableName='#{table_name}' AND (RowName='#{wall_id}' OR RowName LIKE '#{wall_id}:%') AND ColumnName='Azimuth' AND Units='deg'"
-      sql_values = sqlFile.execAndReturnVectorOfDouble(query).get
-      assert_operator(sql_values.size, :>, 0)
-      sql_values.each do |sql_value|
-        assert(hpxml_values.any? { |hpxml_value| (hpxml_value - sql_value).abs < 0.01 })
-      end
-    else
-      hpxml_value = wall.azimuth
-      query = "SELECT AVG(Value) FROM TabularDataWithStrings WHERE ReportName='EnvelopeSummary' AND ReportForString='Entire Facility' AND TableName='#{table_name}' AND (RowName='#{wall_id}' OR RowName LIKE '#{wall_id}:%') AND ColumnName='Azimuth' AND Units='deg'"
-      sql_value = sqlFile.execAndReturnFirstDouble(query).get
-      assert_in_epsilon(hpxml_value, sql_value, 0.01)
-    end
+    hpxml_value = wall.azimuth
+    query = "SELECT AVG(Value) FROM TabularDataWithStrings WHERE ReportName='EnvelopeSummary' AND ReportForString='Entire Facility' AND TableName='#{table_name}' AND (RowName='#{wall_id}' OR RowName LIKE '#{wall_id}:%') AND ColumnName='Azimuth' AND Units='deg'"
+    sql_value = sqlFile.execAndReturnFirstDouble(query).get
+    assert_in_epsilon(hpxml_value, sql_value, 0.01)
   end
 
   # Enclosure Floors
