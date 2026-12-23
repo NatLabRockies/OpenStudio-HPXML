@@ -523,6 +523,9 @@
   "sample_files/base-bldgtype-mf-whole-building-shared-boilers-seasons.xml": {
     "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building-shared-boilers.xml"
   },
+  "sample_files/base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml": {
+    "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building-shared-boilers.xml"
+  },
   "sample_files/base-bldgtype-mf-whole-building-shared-boilers-simultaneous.xml": {
     "parent_hpxml": "sample_files/base-bldgtype-mf-whole-building.xml"
   },

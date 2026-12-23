@@ -1233,17 +1233,29 @@ module HVAC
     loop_sizing.setLoopDesignTemperatureDifference(UnitConversions.convert(supply_temp - return_temp, 'deltaF', 'deltaC'))
 
     # Pump
-    # TODO: Allow variable vs constant speed per distribution_system.hydronic_variable_speed_pump
-    #       Looks like we switched from constant to variable speed object in BEopt2 as part of
-    #       supporting modulating boilers.
     # TODO: Revisit need for pump power EMS program
     pump_w = get_pump_power_watts(heating_system)
     pump_w = [pump_w, 1.0].max # prevent error if zero
-    pump = Model.add_pump_variable_speed(
-      model,
-      name: "#{obj_name} hydronic pump",
-      rated_power: pump_w
-    )
+    if heating_system.distribution_system.hydronic_variable_speed_pump == false
+      # Match the existing variable-speed pump's design flow and head for the EMS power adjustment.
+      pump_head = 20000.0 # Pa
+      pump_flow = [0.75 * pump_w / pump_head, 0.00001].max # m^3/s
+      pump = Model.add_pump_constant_speed(
+        model,
+        name: "#{obj_name} hydronic pump",
+        rated_power: pump_w,
+        rated_flow_rate: pump_flow,
+        rated_pump_head: pump_head,
+        motor_efficiency: 0.85
+      )
+      pump.setFractionofMotorInefficienciestoFluidStream(0)
+    else
+      pump = Model.add_pump_variable_speed(
+        model,
+        name: "#{obj_name} hydronic pump",
+        rated_power: pump_w
+      )
+    end
     pump.addToNode(plant_loop.supplyInletNode)
 
     # Boiler
@@ -1967,7 +1979,7 @@ module HVAC
   # (based on flow rate) rather than the component part load ratio (based on load).
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param pump [OpenStudio::Model::PumpVariableSpeed] OpenStudio variable-speed pump object
+  # @param pump [OpenStudio::Model::PumpVariableSpeed or OpenStudio::Model::PumpConstantSpeed] OpenStudio pump object
   # @param heating_object [OpenStudio::Model::AirLoopHVACUnitarySystem or OpenStudio::Model::BoilerHotWater] OpenStudio unitary system object or boiler object
   # @param hvac_system [HPXML::HeatPump or HPXML::HeatingSystem] HPXML heat pump or heating system object
   # @return [nil]
@@ -2207,7 +2219,7 @@ module HVAC
   # vs cooling vs backup heating.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param fan_or_pump [OpenStudio::Model::FanSystemModel or OpenStudio::Model::PumpVariableSpeed] Fan or pump model object for disaggregation
+  # @param fan_or_pump [OpenStudio::Model::FanSystemModel or OpenStudio::Model::PumpVariableSpeed or OpenStudio::Model::PumpConstantSpeed] Fan or pump model object for disaggregation
   # @param htg_object [OpenStudio::Model::CoilHeatingXXX or OpenStudio::Model::ZoneHVACBaseboardConvectiveWater or OpenStudio::Model::ZoneHVACFourPipeFanCoil] Heating object to determine when system is in heating mode
   # @param clg_object [OpenStudio::Model::CoilCoolingXXX or OpenStudio::Model::EvaporativeCoolerDirectResearchSpecial] Cooling model object to determine when system is in cooling mode
   # @param backup_htg_object [OpenStudio::Model::CoilHeatingXXX or OpenStudio::Model::ZoneHVACBaseboardConvectiveWater] Heat pump backup model object to determine when system is in backup heating mode
@@ -2218,7 +2230,7 @@ module HVAC
 
     if fan_or_pump.is_a? OpenStudio::Model::FanSystemModel
       var = 'Fan Electricity Energy'
-    elsif fan_or_pump.is_a? OpenStudio::Model::PumpVariableSpeed
+    elsif fan_or_pump.is_a?(OpenStudio::Model::PumpVariableSpeed) || fan_or_pump.is_a?(OpenStudio::Model::PumpConstantSpeed)
       var = 'Pump Electricity Energy'
     else
       fail "Unexpected fan/pump object '#{fan_or_pump.name}'."
@@ -5621,22 +5633,28 @@ module HVAC
     loop_sizing.setLoopDesignTemperatureDifference(UnitConversions.convert(supply_temp - return_temp, 'deltaF', 'deltaC'))
 
     # Pump
-    # FIXME
-    motor_efficiency = 0.9
+    motor_efficiency = distribution_system.hydronic_pump_motor_efficiency
+    # Assume 60 ft of water head and 75% impeller efficiency for the shared loop;
+    # motor efficiency is applied separately when EnergyPlus autosizes electric power.
+    pump_head = 179352.0 # Pa
+    shaft_power_factor = 1.0 / 0.75
     if distribution_system.hydronic_variable_speed_pump
       pump = Model.add_pump_variable_speed(
         model,
         name: "#{obj_name} hydronic pump",
         rated_power: nil,
-        motor_efficiency: motor_efficiency
+        rated_pump_head: pump_head,
+        motor_efficiency: motor_efficiency,
+        design_shaft_power_per_unit_flow_rate_per_unit_head: shaft_power_factor
       )
     else
       pump = Model.add_pump_constant_speed(
         model,
         name: "#{obj_name} hydronic pump",
         rated_power: nil,
-        rated_flow_rate: nil,
-        motor_efficiency: motor_efficiency
+        rated_pump_head: pump_head,
+        motor_efficiency: motor_efficiency,
+        design_shaft_power_per_unit_flow_rate_per_unit_head: shaft_power_factor
       )
     end
     pump.addToNode(plant_loop.supplyInletNode)

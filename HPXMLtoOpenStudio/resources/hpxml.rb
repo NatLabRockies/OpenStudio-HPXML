@@ -7927,6 +7927,7 @@ class HPXML < Object
              :hydronic_supply_temp,          # [Double] DistributionSystemType/HydronicDistribution/SupplyTemperature (F)
              :hydronic_return_temp,          # [Double] DistributionSystemType/HydronicDistribution/ReturnTemperature (F)
              :hydronic_variable_speed_pump,  # [Boolean] DistributionSystemType/HydronicDistribution/PumpandZoneValve/VariableSpeedPump
+             :hydronic_pump_motor_efficiency, # [Double] DistributionSystemType/HydronicDistribution/extension/PumpMotorEfficiency (frac)
              :manualj_hot_water_piping_btuh, # [Double] DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh (Btu/hr)
              :annual_heating_dse,            # [Double] DistributionSystemType/Other/AnnualHeatingDistributionSystemEfficiency (frac)
              :annual_cooling_dse,            # [Double] DistributionSystemType/Other/AnnualCoolingDistributionSystemEfficiency (frac)
@@ -8042,6 +8043,9 @@ class HPXML < Object
           pump_and_zone_valve = XMLHelper.add_element(hydronic_distribution, 'PumpandZoneValve')
           XMLHelper.add_element(pump_and_zone_valve, 'VariableSpeedPump', @hydronic_variable_speed_pump, :boolean, @hydronic_variable_speed_pump_isdefaulted) unless @hydronic_variable_speed_pump.nil?
         end
+        unless @hydronic_pump_motor_efficiency.nil?
+          XMLHelper.add_extension(hydronic_distribution, 'PumpMotorEfficiency', @hydronic_pump_motor_efficiency, :float, @hydronic_pump_motor_efficiency_isdefaulted)
+        end
         if not @manualj_hot_water_piping_btuh.nil?
           manualj_inputs = XMLHelper.create_elements_as_needed(hydronic_distribution, ['extension', 'ManualJInputs'])
           XMLHelper.add_element(manualj_inputs, 'HotWaterPipingBtuh', @manualj_hot_water_piping_btuh, :float, @manualj_hot_water_piping_btuh_isdefaulted)
@@ -8086,6 +8090,7 @@ class HPXML < Object
         @hydronic_supply_temp = XMLHelper.get_value(hydronic_distribution, 'SupplyTemperature', :float)
         @hydronic_return_temp = XMLHelper.get_value(hydronic_distribution, 'ReturnTemperature', :float)
         @hydronic_variable_speed_pump = XMLHelper.get_value(hydronic_distribution, 'PumpandZoneValve/VariableSpeedPump', :boolean)
+        @hydronic_pump_motor_efficiency = XMLHelper.get_value(hydronic_distribution, 'extension/PumpMotorEfficiency', :float)
         @manualj_hot_water_piping_btuh = XMLHelper.get_value(hydronic_distribution, 'extension/ManualJInputs/HotWaterPipingBtuh', :float)
       end
       if not air_distribution.nil?

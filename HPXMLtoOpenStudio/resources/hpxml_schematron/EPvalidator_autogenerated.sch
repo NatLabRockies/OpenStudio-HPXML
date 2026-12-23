@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): cc0ea226047bcc77e76748b58fd11db001656ef73bb43df7c42a665a696622ad -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 8979a5b168d64ed9248629696086c04a2e88897fb1ea49e8fb14cc8b1d4f4462 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -481,6 +481,9 @@
       <sch:assert role="ERROR" test="number(h:ReturnTemperature) &gt;= 40 or not(h:ReturnTemperature)">Expected ReturnTemperature to be greater than or equal to 40</sch:assert>
       <sch:assert role="ERROR" test="number(h:ReturnTemperature) &lt; 200 or not(h:ReturnTemperature)">Expected ReturnTemperature to be less than 200</sch:assert>
       <sch:assert role="ERROR" test="number(h:ReturnTemperature) &lt; number(h:SupplyTemperature) or not(h:ReturnTemperature) or not(h:SupplyTemperature)">Expected ReturnTemperature to be less than SupplyTemperature</sch:assert>
+      <sch:assert role="ERROR" test="count(h:extension/h:PumpMotorEfficiency) &lt;= 1">Expected at most one extension/PumpMotorEfficiency</sch:assert>
+      <sch:assert role="ERROR" test="number(h:extension/h:PumpMotorEfficiency) &gt; 0 or not(h:extension/h:PumpMotorEfficiency)">Expected extension/PumpMotorEfficiency to be greater than 0</sch:assert>
+      <sch:assert role="ERROR" test="number(h:extension/h:PumpMotorEfficiency) &lt;= 1 or not(h:extension/h:PumpMotorEfficiency)">Expected extension/PumpMotorEfficiency to be less than or equal to 1</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh) &lt;= 1">Expected at most one extension/ManualJInputs/HotWaterPipingBtuh</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh) &gt;= 0 or not(h:extension/h:ManualJInputs/h:HotWaterPipingBtuh)">Expected extension/ManualJInputs/HotWaterPipingBtuh to be greater than or equal to 0</sch:assert>
     </sch:rule>

@@ -189,6 +189,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hvac-sizing-humidity-setpoint' => ['Expected ManualJInputs/HumiditySetpoint to be less than 1'],
                             'hvac-sizing-daily-temp-range' => ["Expected ManualJInputs/DailyTemperatureRange to be 'low' or 'medium' or 'high'"],
                             'hvac-negative-crankcase-heater-watts' => ['Expected extension/CrankcaseHeaterPowerWatts to be greater than or equal to 0.'],
+                            'hydronic-pump-motor-efficiency-negative' => ['Expected extension/PumpMotorEfficiency to be greater than 0'],
+                            'hydronic-pump-motor-efficiency-high' => ['Expected extension/PumpMotorEfficiency to be less than or equal to 1'],
+                            'hydronic-pump-motor-efficiency-duplicate' => ['Expected at most one extension/PumpMotorEfficiency'],
                             'hydronic-supply-temp-low' => ['Expected SupplyTemperature to be greater than or equal to 90'],
                             'hydronic-supply-temp-high' => ['Expected SupplyTemperature to be less than or equal to 200'],
                             'hydronic-return-temp-low' => ['Expected ReturnTemperature to be greater than or equal to 40'],
@@ -710,6 +713,13 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'hvac-negative-crankcase-heater-watts'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.cooling_systems[0].crankcase_heater_watts = -10
+      when 'hydronic-pump-motor-efficiency-negative', 'hydronic-pump-motor-efficiency-high', 'hydronic-pump-motor-efficiency-duplicate'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_pump_motor_efficiency = {
+          'hydronic-pump-motor-efficiency-negative' => -0.1,
+          'hydronic-pump-motor-efficiency-high' => 1.01,
+          'hydronic-pump-motor-efficiency-duplicate' => 0.8,
+        }[error_case]
       when 'hydronic-supply-temp-low'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
         hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 80
@@ -1143,6 +1153,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       if error_case == 'invalid-id2'
         element = XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Enclosure/Skylights/Skylight/SystemIdentifier')
         XMLHelper.delete_attribute(element, 'id')
+      elsif error_case == 'hydronic-pump-motor-efficiency-duplicate'
+        extension = XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/HydronicDistribution/extension')
+        XMLHelper.add_element(extension, 'PumpMotorEfficiency', 0.9, :float)
       end
 
       # Test against schematron

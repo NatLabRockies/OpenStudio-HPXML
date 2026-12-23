@@ -3019,11 +3019,15 @@ module Defaults
         hvac_distribution.hydronic_return_temp = [hvac_distribution.hydronic_supply_temp - default_delta_t, min_return_temp].max # deg-F
         hvac_distribution.hydronic_return_temp_isdefaulted = true
       end
-      next unless hvac_distribution.hydronic_variable_speed_pump.nil?
-
-      if boiler.is_shared_system_for_whole_building_model # Currently the variable speed pump input is only used for a shared boiler in a whole MF building model
+      if hvac_distribution.distribution_system_type == HPXML::HVACDistributionTypeHydronic && hvac_distribution.hydronic_variable_speed_pump.nil?
         hvac_distribution.hydronic_variable_speed_pump = false
         hvac_distribution.hydronic_variable_speed_pump_isdefaulted = true
+      end
+      next unless boiler.is_shared_system_for_whole_building_model
+
+      if hvac_distribution.hydronic_pump_motor_efficiency.nil?
+        hvac_distribution.hydronic_pump_motor_efficiency = 0.9 # E+ default
+        hvac_distribution.hydronic_pump_motor_efficiency_isdefaulted = true
       end
     end
 

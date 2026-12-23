@@ -831,6 +831,38 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
     assert_equal(EPlus.fuel_type(fuel), boiler.fuelType)
   end
 
+  def test_boiler_pumps
+    { 'base-hvac-boiler-gas-only.xml' => false,
+      'base-bldgtype-mf-unit-shared-boiler-only-baseboard.xml' => false,
+      'base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml' => true }.each do |filename, whole_building|
+      [true, false].each do |variable_speed|
+        hpxml, hpxml_bldg = _create_hpxml(filename)
+        distribution = hpxml_bldg.hvac_distributions[0]
+        distribution.hydronic_variable_speed_pump = variable_speed
+        XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+        model, _hpxml, default_bldg = _test_measure('hpxml_path' => @tmp_hpxml_path)
+
+        pumps = variable_speed ? model.getPumpVariableSpeeds : model.getPumpConstantSpeeds
+        pump = pumps.find { |p| p.name.to_s.include? 'boiler hydronic pump' }
+        refute_nil(pump)
+        if whole_building
+          assert_in_delta(0.6, pump.motorEfficiency, 0.000001)
+          assert(pump.isRatedFlowRateAutosized)
+          assert(pump.isRatedPowerConsumptionAutosized)
+          assert_in_delta(179352.0, pump.ratedPumpHead, 0.001)
+          assert_equal('PowerPerFlowPerPressure', pump.designPowerSizingMethod)
+          assert_in_delta(1.0 / 0.75, pump.designShaftPowerPerUnitFlowRatePerUnitHead, 0.000001)
+        else
+          assert_in_delta(default_bldg.heating_systems[0].electric_auxiliary_energy / 2.08, pump.ratedPowerConsumption.get, 0.000001)
+          assert_in_delta(20000.0, pump.ratedPumpHead, 0.001)
+          assert_in_delta([0.75 * pump.ratedPowerConsumption.get / 20000.0, 0.00001].max, pump.ratedFlowRate.get, 0.000000001)
+          actuator = model.getEnergyManagementSystemActuators.find { |a| a.actuatedComponent.is_initialized && a.actuatedComponent.get.handle == pump.handle && a.actuatedComponentControlType == 'Pump Pressure Rise' }
+          refute_nil(actuator)
+        end
+      end
+    end
+  end
+
   def test_boiler_gas_low_water_temps
     args_hash = {}
     args_hash['hpxml_path'] = File.absolute_path(@tmp_hpxml_path)

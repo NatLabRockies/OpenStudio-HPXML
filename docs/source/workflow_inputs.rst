@@ -2439,7 +2439,9 @@ If there are multiple shared boilers, their operation can be defined under :ref:
 
 The shared boiler(s) only serve a given dwelling unit during that dwelling unit's heating season, as defined in :ref:`hvac_control`.
 
-See the ``base-bldgtype-mf-whole-building-shared-boilers.xml`` and ``base-bldgtype-mf-whole-building-shared-boilers-seasons.xml`` sample files for examples.
+The shared-loop pump flow and electric power are autosized using an assumed pump head of 60 ft of water and an impeller efficiency of 75%. Motor efficiency is specified separately on the hydronic distribution system.
+
+See the ``base-bldgtype-mf-whole-building-shared-boilers.xml``, ``base-bldgtype-mf-whole-building-shared-boilers-seasons.xml``, and ``base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml`` sample files for examples.
 
 .. _hvac_heating_stove:
 
@@ -3781,13 +3783,15 @@ Each hydronic distribution system is entered as a ``/HPXML/Building/BuildingDeta
   ``DistributionSystemType/HydronicDistribution/SupplyTemperature``                           double   F        >= 90, <= 200               No        See [#]_   Supply water temperature
   ``DistributionSystemType/HydronicDistribution/ReturnTemperature``                           double   F        >= 40, < SupplyTemperature  No        See [#]_   Return water temperature
   ``DistributionSystemType/HydronicDistribution/PumpandZoneValve/VariableSpeedPump``          boolean           See [#]_                    No        False      Whether the pump is variable or constant speed
+  ``DistributionSystemType/HydronicDistribution/extension/PumpMotorEfficiency``               double   frac     > 0, <= 1 [#]_              No        0.9        Pump motor efficiency
   ``DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh``  double   Btu/hr   >= 0                        No        0          Piping load for ACCA Manual J design loads [#]_
   ==========================================================================================  =======  =======  ==========================  ========  =========  ====================================
 
   .. [#] HydronicDistributionType choices are "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop".
   .. [#] If SupplyTemperature not provided, defaults to min(max(ReturnTemperature + 20F, 90), 200) if ReturnTemperature provided, otherwise 120F for a condensing boiler with radiant floor/ceiling distribution, 140F for other condensing boilers, or 180F for non-condensing boilers.
   .. [#] If ReturnTemperature not provided, defaults to max(SupplyTemperature - 20F, 40).
-  .. [#] VariableSpeedPump currently only applies to a shared boiler serving multiple dwelling units when modeling a whole MF building (see :ref:`hvac_heating_shared_boiler_whole_building`).
+  .. [#] VariableSpeedPump applies to hydronic boiler distribution. For boilers modeled per dwelling unit, the pump power is adjusted based on boiler part-load ratio for either pump type.
+  .. [#] PumpMotorEfficiency currently only applies to a shared boiler serving multiple dwelling units when modeling a whole MF building. It describes the motor alone, not the combined pump and motor efficiency.
   .. [#] HotWaterPipingBtuh should only be provided when hydronic distribution pipes run through unconditioned spaces.
          When provided, it can be calculated according to Manual J Section 26.
 

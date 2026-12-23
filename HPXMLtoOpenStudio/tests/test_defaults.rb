@@ -3383,19 +3383,19 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.hvac_distributions[0].hydronic_variable_speed_pump = nil
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 140.0, 120.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 140.0, 120.0, false)
 
     # Test defaults w/ condensing boiler and radiant floor
     hpxml_bldg.hvac_distributions[0].hydronic_type = HPXML::HydronicTypeRadiantFloor
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, false)
 
     # Test defaults w/ non-condensing boiler and radiant floor
     hpxml_bldg.heating_systems[0].condensing_system = false
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 180.0, 160.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 180.0, 160.0, false)
     hpxml_bldg.heating_systems[0].condensing_system = nil
     hpxml_bldg.hvac_distributions[0].hydronic_type = HPXML::HydronicTypeBaseboard
 
@@ -3403,26 +3403,26 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 130.0
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 130.0, 110.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 130.0, 110.0, false)
 
     # Test defaults w/ only return temperature
     hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = nil
     hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 100.0
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 120.0, 100.0, false)
 
     # Test defaults w/ only low return temperature (supply temperature limited to minimum)
     hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 60.0
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 90.0, 60.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 90.0, 60.0, false)
 
     # Test defaults w/ only high return temperature (supply temperature limited to maximum)
     hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 190.0
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
-    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 200.0, 190.0, nil)
+    _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 200.0, 190.0, false)
 
     # Test defaults w/ shared boiler in whole MF building model
     hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
@@ -3430,6 +3430,15 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
     _default_hpxml, default_hpxml_bldg = _test_measure()
     _test_default_hydronic_distribution_values(default_hpxml_bldg, 0.0, 160.0, 120.0, false)
+    assert_equal(0.9, default_hpxml_bldg.hvac_distributions[0].hydronic_pump_motor_efficiency)
+
+    # Test shared boiler pump inputs not overridden by defaults
+    hpxml_bldg.hvac_distributions[0].hydronic_pump_motor_efficiency = 0.73
+    hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh = 1234.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    _default_hpxml, default_hpxml_bldg = _test_measure()
+    assert_equal(0.73, default_hpxml_bldg.hvac_distributions[0].hydronic_pump_motor_efficiency)
+    assert_equal(1234.0, default_hpxml_bldg.hvac_distributions[0].manualj_hot_water_piping_btuh)
   end
 
   def test_mech_ventilation_fans

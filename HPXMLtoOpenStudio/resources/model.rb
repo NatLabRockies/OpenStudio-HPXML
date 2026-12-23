@@ -512,11 +512,12 @@ module Model
   # @param name [String] Name for the OpenStudio object
   # @param rated_power [Double] Design power consumption (W)
   # @param rated_flow_rate [Double] Design flow rate (m^3/s)
-  # @param rated_pump_head [Double] Design pump head (Pa)
+  # @param rated_pump_head [Double or nil] Design pump head (Pa)
   # @param motor_efficiency [Double] Motor efficiency (frac)
+  # @param design_shaft_power_per_unit_flow_rate_per_unit_head [Double] Shaft power sizing factor
   # @param control_type [String] Pump control type (EPlus::PumpControlTypeXXX)
   # @return [OpenStudio::Model::PumpConstantSpeed] The model object
-  def self.add_pump_constant_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: 90000, motor_efficiency: 0.3, control_type: EPlus::PumpControlTypeIntermittent)
+  def self.add_pump_constant_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: 90000, motor_efficiency: 0.3, design_shaft_power_per_unit_flow_rate_per_unit_head: nil, control_type: EPlus::PumpControlTypeIntermittent)
     pump = OpenStudio::Model::PumpConstantSpeed.new(model)
     pump.setName(name)
     pump.setMotorEfficiency(motor_efficiency)
@@ -529,6 +530,7 @@ module Model
     if not rated_flow_rate.nil?
       pump.setRatedFlowRate(rated_flow_rate)
     end
+    pump.setDesignShaftPowerPerUnitFlowRatePerUnitHead(design_shaft_power_per_unit_flow_rate_per_unit_head) unless design_shaft_power_per_unit_flow_rate_per_unit_head.nil?
     pump.setFractionofMotorInefficienciestoFluidStream(0.2)
     pump.setPumpControlType(control_type)
     return pump
@@ -540,32 +542,35 @@ module Model
   # @param name [String] Name for the OpenStudio object
   # @param rated_power [Double] Design power consumption (W)
   # @param rated_flow_rate [Double] Design flow rate (m^3/s)
-  # @param rated_pump_head [Double] Design pump head (Pa)
+  # @param rated_pump_head [Double or nil] Design pump head (Pa)
   # @param motor_efficiency [Double] Motor efficiency (frac)
+  # @param design_shaft_power_per_unit_flow_rate_per_unit_head [Double] Shaft power sizing factor
   # @param control_type [String] Pump control type (EPlus::PumpControlTypeXXX)
   # @return [OpenStudio::Model::PumpVariableSpeed] The model object
-  def self.add_pump_variable_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: 20000, motor_efficiency: 0.85, control_type: EPlus::PumpControlTypeIntermittent)
+  def self.add_pump_variable_speed(model, name:, rated_power:, rated_flow_rate: nil, rated_pump_head: nil, motor_efficiency: 0.85, design_shaft_power_per_unit_flow_rate_per_unit_head: nil, control_type: EPlus::PumpControlTypeIntermittent)
     pump = OpenStudio::Model::PumpVariableSpeed.new(model)
     pump.setName(name)
     pump.setMotorEfficiency(motor_efficiency)
     if not rated_power.nil?
       pump.setRatedPowerConsumption(rated_power)
       if rated_power > 0
-        if not rated_pump_head.nil?
-          pump.setRatedPumpHead(20000)
-          if not rated_flow_rate.nil?
-            pump.setRatedFlowRate(rated_flow_rate)
-          else
-            pump_eff = 0.75 # Overall efficiency of the pump
-            rated_flow_rate = pump_eff * rated_power / pump.ratedPumpHead
-            pump.setRatedFlowRate([rated_flow_rate, 0.00001].max)
-          end
+        rated_pump_head = 20000 if rated_pump_head.nil?
+        pump.setRatedPumpHead(rated_pump_head)
+        if not rated_flow_rate.nil?
+          pump.setRatedFlowRate(rated_flow_rate)
+        else
+          pump_eff = 0.75 # Overall efficiency of the pump
+          rated_flow_rate = pump_eff * rated_power / pump.ratedPumpHead
+          pump.setRatedFlowRate([rated_flow_rate, 0.00001].max)
         end
       else
         pump.setRatedPumpHead(1)
         pump.setRatedFlowRate(0.01)
       end
+    elsif not rated_pump_head.nil?
+      pump.setRatedPumpHead(rated_pump_head)
     end
+    pump.setDesignShaftPowerPerUnitFlowRatePerUnitHead(design_shaft_power_per_unit_flow_rate_per_unit_head) unless design_shaft_power_per_unit_flow_rate_per_unit_head.nil?
     pump.setFractionofMotorInefficienciestoFluidStream(0)
     pump.setCoefficient1ofthePartLoadPerformanceCurve(0)
     pump.setCoefficient2ofthePartLoadPerformanceCurve(1)

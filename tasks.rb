@@ -3221,6 +3221,7 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
     end
   elsif ['base-bldgtype-mf-whole-building-shared-boilers.xml',
          'base-bldgtype-mf-whole-building-shared-boilers-seasons.xml',
+         'base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml',
          'base-bldgtype-mf-whole-building-shared-boilers-simultaneous.xml'].include? hpxml_file
     if hpxml_file.include? 'simultaneous'
       hpxml.header.shared_boiler_operation = HPXML::SharedBoilerOperationSimultaneous
@@ -3243,6 +3244,9 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
                                               hydronic_supply_temp: 160,
                                               hydronic_return_temp: 120,
                                               hydronic_variable_speed_pump: true)
+    if hpxml_file.include? 'pump-motor-efficiency'
+      hpxml.buildings[0].hvac_distributions[0].hydronic_pump_motor_efficiency = 0.6
+    end
     # Reference the shared boilers from all other buildings
     for i in 1..hpxml.buildings.size - 1
       hpxml.buildings[i].heating_systems.clear
