@@ -873,10 +873,10 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
 
     # Get HPXML values
     water_heating_system = hpxml_bldg.water_heating_systems[0]
+    heating_system = hpxml_bldg.heating_systems[0]
 
     # Expected value
     tank_volume = UnitConversions.convert(water_heating_system.tank_volume * 0.95, 'gal', 'm^3') # convert to actual volume
-    cap = 0.0
     ua = 2.47
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C') + 1 # setpoint + 1/2 deadband
     loc = water_heating_system.location
@@ -886,20 +886,20 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     wh = model.getWaterHeaterMixeds[0]
     assert_equal(loc, wh.ambientTemperatureThermalZone.get.name.get)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
-    assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
     assert_in_epsilon(ua, wh.onCycleLossCoefficienttoAmbientTemperature.get, 0.01)
     assert_in_epsilon(ua, wh.offCycleLossCoefficienttoAmbientTemperature.get, 0.01)
     assert_in_epsilon(t_set, wh.setpointTemperatureSchedule.get.to_ScheduleConstant.get.value, 0.01)
     assert_equal(1.0, wh.offCycleLossFractiontoThermalZone)
 
-    tank_attached_to_boiler = false
-    model.getPlantLoops.each do |plant_loop|
-      next if plant_loop.demandComponents.select { |comp| comp == wh }.empty?
-      next if plant_loop.supplyComponents.select { |comp| comp.name.get.include? 'boiler' }.empty?
+    # Check water heater uses the boiler's fuel, capacity, and efficiency
+    assert_equal(1, model.getBoilerHotWaters.size)
+    boiler = model.getBoilerHotWaters[0]
+    assert_equal(EPlus.fuel_type(heating_system.heating_system_fuel), wh.heaterFuelType)
+    assert_in_epsilon(UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'), wh.heaterMaximumCapacity.get, 0.01)
+    assert_in_epsilon(boiler.nominalThermalEfficiency, wh.heaterThermalEfficiency.get, 0.01)
 
-      tank_attached_to_boiler = true
-    end
-    assert_equal(tank_attached_to_boiler, true)
+    # Check water heater is not served by the boiler plant loop
+    assert(model.getPlantLoops.none? { |plant_loop| plant_loop.demandComponents.include? wh })
   end
 
   def test_tank_combi_tankless
@@ -909,10 +909,10 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
 
     # Get HPXML values
     water_heating_system = hpxml_bldg.water_heating_systems[0]
+    heating_system = hpxml_bldg.heating_systems[0]
 
     # Expected value
     tank_volume = UnitConversions.convert(1, 'gal', 'm^3') # convert to actual volume
-    cap = 0.0
     ua = 0.0
     t_set = UnitConversions.convert(water_heating_system.temperature, 'F', 'C')
 
@@ -921,20 +921,20 @@ class HPXMLtoOpenStudioWaterHeaterTest < Minitest::Test
     wh = model.getWaterHeaterMixeds[0]
     assert_equal('Modulate', wh.heaterControlType)
     assert_in_epsilon(tank_volume, wh.tankVolume.get, 0.01)
-    assert_in_epsilon(cap, wh.heaterMaximumCapacity.get, 0.01)
     assert_in_epsilon(ua, wh.onCycleLossCoefficienttoAmbientTemperature.get, 0.01)
     assert_in_epsilon(ua, wh.offCycleLossCoefficienttoAmbientTemperature.get, 0.01)
     assert_in_epsilon(t_set, wh.setpointTemperatureSchedule.get.to_ScheduleConstant.get.value, 0.01)
     assert_equal(1.0, wh.offCycleLossFractiontoThermalZone)
 
-    tank_attached_to_boiler = false
-    model.getPlantLoops.each do |plant_loop|
-      next if plant_loop.demandComponents.select { |comp| comp == wh }.empty?
-      next if plant_loop.supplyComponents.select { |comp| comp.name.get.include? 'boiler' }.empty?
+    # Check water heater uses the boiler's fuel, capacity, and efficiency
+    assert_equal(1, model.getBoilerHotWaters.size)
+    boiler = model.getBoilerHotWaters[0]
+    assert_equal(EPlus.fuel_type(heating_system.heating_system_fuel), wh.heaterFuelType)
+    assert_in_epsilon(UnitConversions.convert(heating_system.heating_capacity, 'Btu/hr', 'W'), wh.heaterMaximumCapacity.get, 0.01)
+    assert_in_epsilon(boiler.nominalThermalEfficiency, wh.heaterThermalEfficiency.get, 0.01)
 
-      tank_attached_to_boiler = true
-    end
-    assert_equal(tank_attached_to_boiler, true)
+    # Check water heater is not served by the boiler plant loop
+    assert(model.getPlantLoops.none? { |plant_loop| plant_loop.demandComponents.include? wh })
   end
 
   def test_tank_heat_pump

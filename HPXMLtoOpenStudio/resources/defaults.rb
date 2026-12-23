@@ -675,7 +675,7 @@ module Defaults
           hpxml_bldg.site.ground_conductivity = 0.3680 # Btu/hr-ft-F
           hpxml_bldg.site.ground_diffusivity = 0.0120 # ft^2/hr
         when HPXML::SiteSoilMoistureTypeMixed
-          hpxml_bldg.site.ground_conductivity = 1.0000 # Btu/hr-ft-F, ANSI/RESNET/ICC 301-2022 Addendum C
+          hpxml_bldg.site.ground_conductivity = 1.0000 # Btu/hr-ft-F, ANSI/RESNET/ICC 301-2025 Table C101.1(1)
           hpxml_bldg.site.ground_diffusivity = 0.0208 # ft^2/hr
         when HPXML::SiteSoilMoistureTypeWet
           hpxml_bldg.site.ground_conductivity = 1.6320 # Btu/hr-ft-F
@@ -756,7 +756,9 @@ module Defaults
     end
 
     if hpxml_bldg.dst_observed.nil?
-      if ['AZ', 'HI'].include? hpxml_bldg.state_code
+      dst_dates_provided = [hpxml_bldg.dst_begin_month, hpxml_bldg.dst_begin_day, hpxml_bldg.dst_end_month, hpxml_bldg.dst_end_day].any? { |v| !v.nil? }
+      # Assume no daylight savings in Arizona (AZ), Hawaii (HI), Puerto Rico (PR), US Virgin Islands (VI), Guam (GU), American Samoa (AS), and Northern Marianas Islands (MP)
+      if ['AZ', 'HI', 'PR', 'VI', 'GU', 'AS', 'MP'].include?(hpxml_bldg.state_code) && (not dst_dates_provided)
         hpxml_bldg.dst_observed = false
       else
         hpxml_bldg.dst_observed = true
@@ -873,6 +875,10 @@ module Defaults
       hpxml_bldg.building_occupancy.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['WeekendScheduleFractions']
       hpxml_bldg.building_occupancy.weekend_fractions_isdefaulted = true
     end
+    if hpxml_bldg.building_occupancy.daily_multipliers.nil? && !schedules_file_includes_occupants
+      hpxml_bldg.building_occupancy.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['DailyScheduleMultipliers']
+      hpxml_bldg.building_occupancy.daily_multipliers_isdefaulted = true
+    end
     if hpxml_bldg.building_occupancy.monthly_multipliers.nil? && !schedules_file_includes_occupants
       hpxml_bldg.building_occupancy.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Occupants].name]['MonthlyScheduleMultipliers']
       hpxml_bldg.building_occupancy.monthly_multipliers_isdefaulted = true
@@ -889,6 +895,10 @@ module Defaults
     if hpxml_bldg.building_occupancy.general_water_use_weekend_fractions.nil? && !schedules_file_includes_water
       hpxml_bldg.building_occupancy.general_water_use_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseWeekendScheduleFractions']
       hpxml_bldg.building_occupancy.general_water_use_weekend_fractions_isdefaulted = true
+    end
+    if hpxml_bldg.building_occupancy.general_water_use_daily_multipliers.nil? && !schedules_file_includes_water
+      hpxml_bldg.building_occupancy.general_water_use_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseDailyScheduleMultipliers']
+      hpxml_bldg.building_occupancy.general_water_use_daily_multipliers_isdefaulted = true
     end
     if hpxml_bldg.building_occupancy.general_water_use_monthly_multipliers.nil? && !schedules_file_includes_water
       hpxml_bldg.building_occupancy.general_water_use_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:GeneralWaterUse].name]['GeneralWaterUseMonthlyScheduleMultipliers']
@@ -1417,9 +1427,7 @@ module Defaults
         end
         wall.interior_finish_type_isdefaulted = true
       end
-      next unless wall.interior_finish_thickness.nil?
-
-      if wall.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if wall.interior_finish_thickness.nil? && (wall.interior_finish_type != HPXML::InteriorFinishNotPresent)
         wall.interior_finish_thickness = 0.5
         wall.interior_finish_thickness_isdefaulted = true
       end
@@ -1541,9 +1549,7 @@ module Defaults
         end
         floor.interior_finish_type_isdefaulted = true
       end
-      next unless floor.interior_finish_thickness.nil?
-
-      if floor.interior_finish_type != HPXML::InteriorFinishNotPresent
+      if floor.interior_finish_thickness.nil? && (floor.interior_finish_type != HPXML::InteriorFinishNotPresent)
         floor.interior_finish_thickness = 0.5
         floor.interior_finish_thickness_isdefaulted = true
       end
@@ -1680,7 +1686,7 @@ module Defaults
         end
         window.interior_shading_type_isdefaulted = true
       end
-      if window.interior_shading_coverage_summer.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_summer.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_summer = 1.0
         else
@@ -1688,7 +1694,7 @@ module Defaults
         end
         window.interior_shading_coverage_summer_isdefaulted = true
       end
-      if window.interior_shading_coverage_winter.nil? && window.interior_shading_type != HPXML::InteriorShadingTypeNotPresent
+      if window.interior_shading_coverage_winter.nil? && (not [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type))
         if blinds_types.include? window.interior_shading_type
           window.interior_shading_coverage_winter = 1.0
         else
@@ -1728,7 +1734,7 @@ module Defaults
           window.exterior_shading_type = HPXML::ExteriorShadingTypeNotPresent
           window.exterior_shading_type_isdefaulted = true
         end
-        if window.exterior_shading_coverage_summer.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_summer.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_summer = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume fully shaded
@@ -1741,7 +1747,7 @@ module Defaults
           }[window.exterior_shading_type]
           window.exterior_shading_coverage_summer_isdefaulted = true
         end
-        if window.exterior_shading_coverage_winter.nil? && window.exterior_shading_type != HPXML::ExteriorShadingTypeNotPresent
+        if window.exterior_shading_coverage_winter.nil? && (not [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type))
           window.exterior_shading_coverage_winter = {
             HPXML::ExteriorShadingTypeExternalOverhangs => 1.0, # Assume window area fully shaded
             HPXML::ExteriorShadingTypeAwnings => 1.0, # Assume window area fully shaded
@@ -2388,6 +2394,7 @@ module Defaults
                    HPXML::HVACTypeFloorFurnace,
                    HPXML::HVACTypeFireplace,
                    HPXML::HVACTypeStove,
+                   HPXML::HVACTypeSpaceHeater,
                    HPXML::HVACTypeBoiler].include? heating_system.heating_system_type
 
       if heating_system.pilot_light.nil?
@@ -2609,6 +2616,7 @@ module Defaults
       if cooling_system.cooling_system_type == HPXML::HVACTypeChiller
 
         # Chiller w/ baseboard or fan coil or water loop heat pump
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.4.2
         cap = cooling_system.cooling_capacity
         chiller_input = UnitConversions.convert(cooling_system.cooling_efficiency_kw_per_ton * UnitConversions.convert(cap, 'Btu/hr', 'ton'), 'kW', 'W')
         if distribution_type == HPXML::HVACDistributionTypeHydronic
@@ -2623,12 +2631,12 @@ module Defaults
             aux_dweq = cooling_system.fan_coil_watts
           end
         end
-        # ANSI/RESNET/ICC 301-2022 Equation 4.4-2
         seer_eq = (cap - 3.41 * aux - 3.41 * aux_dweq * n_dweq) / (chiller_input + aux + aux_dweq * n_dweq)
 
       elsif cooling_system.cooling_system_type == HPXML::HVACTypeCoolingTower
 
         # Cooling tower w/ water loop heat pump
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.4.3
         if distribution_type == HPXML::HVACDistributionTypeHydronic
           if distribution_system.hydronic_type == HPXML::HydronicTypeWaterLoop
             wlhp = hpxml_bldg.heat_pumps.find { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpWaterLoopToAir }
@@ -2636,7 +2644,6 @@ module Defaults
             wlhp_input = wlhp_cap / wlhp.cooling_efficiency_eer
           end
         end
-        # ANSI/RESNET/ICC 301-2022 Equation 4.4-3
         seer_eq = (wlhp_cap - 3.41 * aux / n_dweq) / (wlhp_input + aux / n_dweq)
 
       else
@@ -2732,7 +2739,7 @@ module Defaults
       if heating_system.heating_system_type == HPXML::HVACTypeBoiler && hydronic_type.to_s == HPXML::HydronicTypeWaterLoop
 
         # Shared boiler w/ water loop heat pump
-        # Per ANSI/RESNET/ICC 301-2022 Section 4.4.7.2, model as:
+        # Per ANSI/RESNET/ICC 301-2025 Section 404.1.7.2.1, model as:
         # A) heat pump with constant efficiency and duct losses, fraction heat load served = 1/COP
         # B) boiler, fraction heat load served = 1-1/COP
         fraction_heat_load_served = heating_system.fraction_heat_load_served
@@ -3700,6 +3707,10 @@ module Defaults
           hot_water_distribution.recirculation_pump_weekend_fractions_isdefaulted = true
         end
       end
+      if hot_water_distribution.recirculation_pump_daily_multipliers.nil? && !schedules_file_includes_recirculation_pump
+        hot_water_distribution.recirculation_pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpDailyScheduleMultipliers']
+        hot_water_distribution.recirculation_pump_daily_multipliers_isdefaulted = true
+      end
       if hot_water_distribution.recirculation_pump_monthly_multipliers.nil? && !schedules_file_includes_recirculation_pump
         hot_water_distribution.recirculation_pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterRecirculationPump].name]['RecirculationPumpMonthlyScheduleMultipliers']
         hot_water_distribution.recirculation_pump_monthly_multipliers_isdefaulted = true
@@ -3736,6 +3747,10 @@ module Defaults
     if hpxml_bldg.water_heating.water_fixtures_weekend_fractions.nil? && !schedules_file_includes_fixtures
       hpxml_bldg.water_heating.water_fixtures_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesWeekendScheduleFractions']
       hpxml_bldg.water_heating.water_fixtures_weekend_fractions_isdefaulted = true
+    end
+    if hpxml_bldg.water_heating.water_fixtures_daily_multipliers.nil? && !schedules_file_includes_fixtures
+      hpxml_bldg.water_heating.water_fixtures_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesDailyScheduleMultipliers']
+      hpxml_bldg.water_heating.water_fixtures_daily_multipliers_isdefaulted = true
     end
     if hpxml_bldg.water_heating.water_fixtures_monthly_multipliers.nil? && !schedules_file_includes_fixtures
       hpxml_bldg.water_heating.water_fixtures_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:HotWaterFixtures].name]['WaterFixturesMonthlyScheduleMultipliers']
@@ -3960,7 +3975,7 @@ module Defaults
       hpxml_bldg.permanent_spas.each do |permanent_spa|
         next if permanent_spa.type == HPXML::TypeNotPresent
 
-        if permanent_spa.pump_service_feeders.empty?
+        if (not permanent_spa.pump_type.nil?) && permanent_spa.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePermanentSpaPump,
                               type_isdefaulted: true,
@@ -3981,7 +3996,7 @@ module Defaults
       hpxml_bldg.pools.each do |pool|
         next if pool.type == HPXML::TypeNotPresent
 
-        if pool.pump_service_feeders.empty?
+        if (not pool.pump_type.nil?) && pool.pump_service_feeders.empty?
           service_feeders.add(id: get_id('ServiceFeeder', service_feeders, unit_num),
                               type: HPXML::ElectricPanelLoadTypePoolPump,
                               type_isdefaulted: true,
@@ -4036,11 +4051,11 @@ module Defaults
 
         service_feeder.components.each do |component|
           if component.is_a?(HPXML::Pool) || component.is_a?(HPXML::PermanentSpa)
-            if component.pump_branch_circuits.empty?
+            if (not component.pump_type.nil?) && component.pump_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.pump_id])
             end
-            if component.heater_branch_circuits.empty?
+            if (not component.heater_type.nil?) && component.heater_branch_circuits.empty?
               branch_circuits.add(id: get_id('BranchCircuit', branch_circuits, unit_num),
                                   component_idrefs: [component.heater_id])
             end
@@ -4295,6 +4310,10 @@ module Defaults
         vehicle.ev_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['WeekendScheduleFractions']
         vehicle.ev_weekend_fractions_isdefaulted = true
       end
+      if vehicle.ev_daily_multipliers.nil? && !schedules_file_includes_ev
+        vehicle.ev_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['DailyScheduleMultipliers']
+        vehicle.ev_daily_multipliers_isdefaulted = true
+      end
       if vehicle.ev_monthly_multipliers.nil? && !schedules_file_includes_ev
         vehicle.ev_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ElectricVehicle].name]['MonthlyScheduleMultipliers']
         vehicle.ev_monthly_multipliers_isdefaulted = true
@@ -4448,6 +4467,10 @@ module Defaults
         clothes_washer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['WeekendScheduleFractions']
         clothes_washer.weekend_fractions_isdefaulted = true
       end
+      if clothes_washer.daily_multipliers.nil? && !schedules_file_includes_cw
+        clothes_washer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['DailyScheduleMultipliers']
+        clothes_washer.daily_multipliers_isdefaulted = true
+      end
       if clothes_washer.monthly_multipliers.nil? && !schedules_file_includes_cw
         clothes_washer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesWasher].name]['MonthlyScheduleMultipliers']
         clothes_washer.monthly_multipliers_isdefaulted = true
@@ -4499,6 +4522,10 @@ module Defaults
         clothes_dryer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['WeekendScheduleFractions']
         clothes_dryer.weekend_fractions_isdefaulted = true
       end
+      if clothes_dryer.daily_multipliers.nil? && !schedules_file_includes_cd
+        clothes_dryer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['DailyScheduleMultipliers']
+        clothes_dryer.daily_multipliers_isdefaulted = true
+      end
       if clothes_dryer.monthly_multipliers.nil? && !schedules_file_includes_cd
         clothes_dryer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ClothesDryer].name]['MonthlyScheduleMultipliers']
         clothes_dryer.monthly_multipliers_isdefaulted = true
@@ -4544,6 +4571,10 @@ module Defaults
         dishwasher.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['WeekendScheduleFractions']
         dishwasher.weekend_fractions_isdefaulted = true
       end
+      if dishwasher.daily_multipliers.nil? && !schedules_file_includes_dw
+        dishwasher.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['DailyScheduleMultipliers']
+        dishwasher.daily_multipliers_isdefaulted = true
+      end
       if dishwasher.monthly_multipliers.nil? && !schedules_file_includes_dw
         dishwasher.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Dishwasher].name]['MonthlyScheduleMultipliers']
         dishwasher.monthly_multipliers_isdefaulted = true
@@ -4556,7 +4587,7 @@ module Defaults
       hpxml_bldg.refrigerators[0].primary_indicator_isdefaulted = true
     end
     hpxml_bldg.refrigerators.each do |refrigerator|
-      schedules_includes_fractions_multipliers = (!refrigerator.weekday_fractions.nil? || !refrigerator.weekend_fractions.nil? || !refrigerator.monthly_multipliers.nil?)
+      schedules_includes_fractions_multipliers = (!refrigerator.weekday_fractions.nil? || !refrigerator.weekend_fractions.nil? || !refrigerator.daily_multipliers.nil? || !refrigerator.monthly_multipliers.nil?)
       if not refrigerator.primary_indicator # extra refrigerator
         if refrigerator.location.nil?
           refrigerator.location = get_freezer_or_extra_fridge_location(hpxml_bldg)
@@ -4577,6 +4608,10 @@ module Defaults
             if refrigerator.weekend_fractions.nil?
               refrigerator.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['WeekendScheduleFractions']
               refrigerator.weekend_fractions_isdefaulted = true
+            end
+            if refrigerator.daily_multipliers.nil?
+              refrigerator.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['DailyScheduleMultipliers']
+              refrigerator.daily_multipliers_isdefaulted = true
             end
             if refrigerator.monthly_multipliers.nil?
               refrigerator.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:ExtraRefrigerator].name]['MonthlyScheduleMultipliers']
@@ -4613,6 +4648,10 @@ module Defaults
             if refrigerator.weekend_fractions.nil?
               refrigerator.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['WeekendScheduleFractions']
               refrigerator.weekend_fractions_isdefaulted = true
+            end
+            if refrigerator.daily_multipliers.nil?
+              refrigerator.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['DailyScheduleMultipliers']
+              refrigerator.daily_multipliers_isdefaulted = true
             end
             if refrigerator.monthly_multipliers.nil?
               refrigerator.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Refrigerator].name]['MonthlyScheduleMultipliers']
@@ -4663,6 +4702,10 @@ module Defaults
         freezer.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['WeekendScheduleFractions']
         freezer.weekend_fractions_isdefaulted = true
       end
+      if freezer.daily_multipliers.nil? && !schedules_file_includes_freezer
+        freezer.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['DailyScheduleMultipliers']
+        freezer.daily_multipliers_isdefaulted = true
+      end
       if freezer.monthly_multipliers.nil? && !schedules_file_includes_freezer
         freezer.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:Freezer].name]['MonthlyScheduleMultipliers']
         freezer.monthly_multipliers_isdefaulted = true
@@ -4693,6 +4736,10 @@ module Defaults
       if cooking_range.weekend_fractions.nil? && !schedules_file_includes_range
         cooking_range.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['WeekendScheduleFractions']
         cooking_range.weekend_fractions_isdefaulted = true
+      end
+      if cooking_range.daily_multipliers.nil? && !schedules_file_includes_range
+        cooking_range.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['DailyScheduleMultipliers']
+        cooking_range.daily_multipliers_isdefaulted = true
       end
       if cooking_range.monthly_multipliers.nil? && !schedules_file_includes_range
         cooking_range.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CookingRange].name]['MonthlyScheduleMultipliers']
@@ -4740,6 +4787,10 @@ module Defaults
       hpxml_bldg.lighting.interior_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorWeekendScheduleFractions']
       hpxml_bldg.lighting.interior_weekend_fractions_isdefaulted = true
     end
+    if hpxml_bldg.lighting.interior_daily_multipliers.nil? && !schedules_file_includes_lighting_interior
+      hpxml_bldg.lighting.interior_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorDailyScheduleMultipliers']
+      hpxml_bldg.lighting.interior_daily_multipliers_isdefaulted = true
+    end
     if hpxml_bldg.lighting.interior_monthly_multipliers.nil? && !schedules_file_includes_lighting_interior
       hpxml_bldg.lighting.interior_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingInterior].name]['InteriorMonthlyScheduleMultipliers']
       hpxml_bldg.lighting.interior_monthly_multipliers_isdefaulted = true
@@ -4753,6 +4804,10 @@ module Defaults
       if hpxml_bldg.lighting.garage_weekend_fractions.nil? && !schedules_file_includes_lighting_garage
         hpxml_bldg.lighting.garage_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageWeekendScheduleFractions']
         hpxml_bldg.lighting.garage_weekend_fractions_isdefaulted = true
+      end
+      if hpxml_bldg.lighting.garage_daily_multipliers.nil? && !schedules_file_includes_lighting_garage
+        hpxml_bldg.lighting.garage_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageDailyScheduleMultipliers']
+        hpxml_bldg.lighting.garage_daily_multipliers_isdefaulted = true
       end
       if hpxml_bldg.lighting.garage_monthly_multipliers.nil? && !schedules_file_includes_lighting_garage
         hpxml_bldg.lighting.garage_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingGarage].name]['GarageMonthlyScheduleMultipliers']
@@ -4768,6 +4823,10 @@ module Defaults
       hpxml_bldg.lighting.exterior_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorWeekendScheduleFractions']
       hpxml_bldg.lighting.exterior_weekend_fractions_isdefaulted = true
     end
+    if hpxml_bldg.lighting.exterior_daily_multipliers.nil? && !schedules_file_includes_lighting_exterior
+      hpxml_bldg.lighting.exterior_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorDailyScheduleMultipliers']
+      hpxml_bldg.lighting.exterior_daily_multipliers_isdefaulted = true
+    end
     if hpxml_bldg.lighting.exterior_monthly_multipliers.nil? && !schedules_file_includes_lighting_exterior
       hpxml_bldg.lighting.exterior_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExterior].name]['ExteriorMonthlyScheduleMultipliers']
       hpxml_bldg.lighting.exterior_monthly_multipliers_isdefaulted = true
@@ -4775,26 +4834,29 @@ module Defaults
     if hpxml_bldg.lighting.holiday_exists
       if hpxml_bldg.lighting.holiday_kwh_per_day.nil?
         # From LA100 repo (2017)
-        if hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
+        if hpxml_bldg.building_occupancy.number_of_residents == 0
+          # Operational calculation w/ zero occupants, zero out energy use (see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2160)
+          hpxml_bldg.lighting.holiday_kwh_per_day = 0.0
+        elsif hpxml_bldg.building_construction.residential_facility_type == HPXML::ResidentialTypeSFD
           hpxml_bldg.lighting.holiday_kwh_per_day = 1.1
         else # Multifamily and others
           hpxml_bldg.lighting.holiday_kwh_per_day = 0.55
         end
         hpxml_bldg.lighting.holiday_kwh_per_day_isdefaulted = true
       end
-      if hpxml_bldg.lighting.holiday_period_begin_month.nil?
+      schedules_file_includes_lighting_holiday_exterior = (schedules_file.nil? ? false : schedules_file.includes_col_name(SchedulesFile::Columns[:LightingExteriorHoliday].name))
+      if hpxml_bldg.lighting.holiday_period_begin_month.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_period_begin_month = 11
         hpxml_bldg.lighting.holiday_period_begin_month_isdefaulted = true
         hpxml_bldg.lighting.holiday_period_begin_day = 24
         hpxml_bldg.lighting.holiday_period_begin_day_isdefaulted = true
       end
-      if hpxml_bldg.lighting.holiday_period_end_day.nil?
+      if hpxml_bldg.lighting.holiday_period_end_day.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_period_end_month = 1
         hpxml_bldg.lighting.holiday_period_end_month_isdefaulted = true
         hpxml_bldg.lighting.holiday_period_end_day = 6
         hpxml_bldg.lighting.holiday_period_end_day_isdefaulted = true
       end
-      schedules_file_includes_lighting_holiday_exterior = (schedules_file.nil? ? false : schedules_file.includes_col_name(SchedulesFile::Columns[:LightingExteriorHoliday].name))
       if hpxml_bldg.lighting.holiday_weekday_fractions.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_weekday_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['WeekdayScheduleFractions']
         hpxml_bldg.lighting.holiday_weekday_fractions_isdefaulted = true
@@ -4802,6 +4864,14 @@ module Defaults
       if hpxml_bldg.lighting.holiday_weekend_fractions.nil? && !schedules_file_includes_lighting_holiday_exterior
         hpxml_bldg.lighting.holiday_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['WeekendScheduleFractions']
         hpxml_bldg.lighting.holiday_weekend_fractions_isdefaulted = true
+      end
+      if hpxml_bldg.lighting.holiday_daily_multipliers.nil? && !schedules_file_includes_lighting_holiday_exterior
+        hpxml_bldg.lighting.holiday_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['DailyScheduleMultipliers']
+        hpxml_bldg.lighting.holiday_daily_multipliers_isdefaulted = true
+      end
+      if hpxml_bldg.lighting.holiday_monthly_multipliers.nil? && !schedules_file_includes_lighting_holiday_exterior
+        hpxml_bldg.lighting.holiday_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:LightingExteriorHoliday].name]['MonthlyScheduleMultipliers']
+        hpxml_bldg.lighting.holiday_monthly_multipliers_isdefaulted = true
       end
     end
   end
@@ -4835,6 +4905,10 @@ module Defaults
       ceiling_fan.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:CeilingFan].name]['WeekendScheduleFractions']
       ceiling_fan.weekend_fractions_isdefaulted = true
     end
+    if ceiling_fan.daily_multipliers.nil? && !schedules_file_includes_ceiling_fan
+      ceiling_fan.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:CeilingFan].name]['DailyScheduleMultipliers']
+      ceiling_fan.daily_multipliers_isdefaulted = true
+    end
     if ceiling_fan.monthly_multipliers.nil? && !schedules_file_includes_ceiling_fan
       ceiling_fan.monthly_multipliers = get_ceiling_fan_months(weather).join(', ')
       ceiling_fan.monthly_multipliers_isdefaulted = true
@@ -4854,7 +4928,7 @@ module Defaults
     hpxml_bldg.pools.each do |pool|
       next if pool.type == HPXML::TypeNotPresent
 
-      if pool.pump_type != HPXML::TypeNotPresent
+      if (not pool.pump_type.nil?) && (pool.pump_type != HPXML::TypeNotPresent)
         # Pump
         if pool.pump_kwh_per_year.nil?
           pool.pump_kwh_per_year = get_pool_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4873,13 +4947,17 @@ module Defaults
           pool.pump_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['WeekendScheduleFractions']
           pool.pump_weekend_fractions_isdefaulted = true
         end
+        if pool.pump_daily_multipliers.nil? && !schedules_file_includes_pool_pump
+          pool.pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['DailyScheduleMultipliers']
+          pool.pump_daily_multipliers_isdefaulted = true
+        end
         if pool.pump_monthly_multipliers.nil? && !schedules_file_includes_pool_pump
           pool.pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolPump].name]['MonthlyScheduleMultipliers']
           pool.pump_monthly_multipliers_isdefaulted = true
         end
       end
 
-      next unless pool.heater_type != HPXML::TypeNotPresent
+      next if pool.heater_type.nil? || (pool.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if pool.heater_load_value.nil?
@@ -4901,6 +4979,10 @@ module Defaults
         pool.heater_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['WeekendScheduleFractions']
         pool.heater_weekend_fractions_isdefaulted = true
       end
+      if pool.heater_daily_multipliers.nil? && !schedules_file_includes_pool_heater
+        pool.heater_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['DailyScheduleMultipliers']
+        pool.heater_daily_multipliers_isdefaulted = true
+      end
       if pool.heater_monthly_multipliers.nil? && !schedules_file_includes_pool_heater
         pool.heater_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PoolHeater].name]['MonthlyScheduleMultipliers']
         pool.heater_monthly_multipliers_isdefaulted = true
@@ -4910,7 +4992,7 @@ module Defaults
     hpxml_bldg.permanent_spas.each do |spa|
       next if spa.type == HPXML::TypeNotPresent
 
-      if spa.pump_type != HPXML::TypeNotPresent
+      if (not spa.pump_type.nil?) && (spa.pump_type != HPXML::TypeNotPresent)
         # Pump
         if spa.pump_kwh_per_year.nil?
           spa.pump_kwh_per_year = get_permanent_spa_pump_annual_energy(cfa, nbeds, n_occ, unit_type)
@@ -4929,13 +5011,17 @@ module Defaults
           spa.pump_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['WeekendScheduleFractions']
           spa.pump_weekend_fractions_isdefaulted = true
         end
+        if spa.pump_daily_multipliers.nil? && !schedules_file_includes_permanent_spa_pump
+          spa.pump_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['DailyScheduleMultipliers']
+          spa.pump_daily_multipliers_isdefaulted = true
+        end
         if spa.pump_monthly_multipliers.nil? && !schedules_file_includes_permanent_spa_pump
           spa.pump_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaPump].name]['MonthlyScheduleMultipliers']
           spa.pump_monthly_multipliers_isdefaulted = true
         end
       end
 
-      next unless spa.heater_type != HPXML::TypeNotPresent
+      next if spa.heater_type.nil? || (spa.heater_type == HPXML::TypeNotPresent)
 
       # Heater
       if spa.heater_load_value.nil?
@@ -4956,6 +5042,10 @@ module Defaults
       if spa.heater_weekend_fractions.nil? && !schedules_file_includes_permanent_spa_heater
         spa.heater_weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['WeekendScheduleFractions']
         spa.heater_weekend_fractions_isdefaulted = true
+      end
+      if spa.heater_daily_multipliers.nil? && !schedules_file_includes_permanent_spa_heater
+        spa.heater_daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['DailyScheduleMultipliers']
+        spa.heater_daily_multipliers_isdefaulted = true
       end
       if spa.heater_monthly_multipliers.nil? && !schedules_file_includes_permanent_spa_heater
         spa.heater_monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PermanentSpaHeater].name]['MonthlyScheduleMultipliers']
@@ -4999,6 +5089,10 @@ module Defaults
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
         end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_other
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
+        end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_other
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsOther].name]['MonthlyScheduleMultipliers']
           plug_load.monthly_multipliers_isdefaulted = true
@@ -5024,6 +5118,10 @@ module Defaults
         if plug_load.weekend_fractions.nil? && !schedules_file_includes_plug_loads_tv
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
+        end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_tv
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
         end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_tv
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsTV].name]['MonthlyScheduleMultipliers']
@@ -5052,6 +5150,10 @@ module Defaults
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
         end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_vehicle
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
+        end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_vehicle
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsVehicle].name]['MonthlyScheduleMultipliers']
           plug_load.monthly_multipliers_isdefaulted = true
@@ -5078,6 +5180,10 @@ module Defaults
         if plug_load.weekend_fractions.nil? && !schedules_file_includes_plug_loads_well_pump
           plug_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['WeekendScheduleFractions']
           plug_load.weekend_fractions_isdefaulted = true
+        end
+        if plug_load.daily_multipliers.nil? && !schedules_file_includes_plug_loads_well_pump
+          plug_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['DailyScheduleMultipliers']
+          plug_load.daily_multipliers_isdefaulted = true
         end
         if plug_load.monthly_multipliers.nil? && !schedules_file_includes_plug_loads_well_pump
           plug_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:PlugLoadsWellPump].name]['MonthlyScheduleMultipliers']
@@ -5125,6 +5231,10 @@ module Defaults
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
         end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_grill
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
+        end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_grill
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsGrill].name]['MonthlyScheduleMultipliers']
           fuel_load.monthly_multipliers_isdefaulted = true
@@ -5151,6 +5261,10 @@ module Defaults
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
         end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_lighting
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
+        end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_lighting
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsLighting].name]['MonthlyScheduleMultipliers']
           fuel_load.monthly_multipliers_isdefaulted = true
@@ -5176,6 +5290,10 @@ module Defaults
         if fuel_load.weekend_fractions.nil? && !schedules_file_includes_fuel_loads_fireplace
           fuel_load.weekend_fractions = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['WeekendScheduleFractions']
           fuel_load.weekend_fractions_isdefaulted = true
+        end
+        if fuel_load.daily_multipliers.nil? && !schedules_file_includes_fuel_loads_fireplace
+          fuel_load.daily_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['DailyScheduleMultipliers']
+          fuel_load.daily_multipliers_isdefaulted = true
         end
         if fuel_load.monthly_multipliers.nil? && !schedules_file_includes_fuel_loads_fireplace
           fuel_load.monthly_multipliers = @default_schedules_csv_data[SchedulesFile::Columns[:FuelLoadsFireplace].name]['MonthlyScheduleMultipliers']
@@ -5359,7 +5477,7 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<Double, Double>] The interior summer and winter shading factors
   def self.get_window_interior_shading_factors(type, shgc, coverage_summer, coverage_winter, blinds_summer, blinds_winter, eri_version)
-    return 1.0, 1.0 if type == HPXML::InteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(type)
 
     if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022C')
       # C1/C2 coefficients derived from ASHRAE 2021 Handbook of Fundamentals Chapter 15 Table 14
@@ -5416,7 +5534,7 @@ module Defaults
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [Array<Double, Double>] The exterior summer and winter shading factors
   def self.get_window_exterior_shading_factors(window, hpxml_bldg)
-    return 1.0, 1.0 if window.exterior_shading_type == HPXML::ExteriorShadingTypeNotPresent
+    return 1.0, 1.0 if [HPXML::ExteriorShadingTypeNotPresent, HPXML::ExteriorShadingTypeUnknown].include?(window.exterior_shading_type)
 
     if [HPXML::ExteriorShadingTypeExternalOverhangs,
         HPXML::ExteriorShadingTypeAwnings].include?(window.exterior_shading_type) && window.overhangs_depth.to_f > 0
@@ -5837,7 +5955,7 @@ module Defaults
   # not run diagonally, plus 10 feet of piping for each floor level, plus 5 feet of piping for
   # unconditioned basements (if any).
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 PipeL
   #
   # @param has_uncond_bsmnt [Boolean] Whether the dwelling unit has an unconditioned basement
   # @param has_cond_bsmnt [Boolean] Whether the dwelling unit has a conditioned basement
@@ -5850,7 +5968,7 @@ module Defaults
       bsmnt = 1
     end
 
-    return (2.0 * (cfa / ncfl)**0.5 + 10.0 * ncfl + 5.0 * bsmnt).round(2) # PipeL in ANSI/RESNET/ICC 301
+    return (2.0 * (cfa / ncfl)**0.5 + 10.0 * ncfl + 5.0 * bsmnt).round(2)
   end
 
   # Gets the default loop piping length for a recirculation hot water distribution system.
@@ -5860,7 +5978,7 @@ module Defaults
   # plus 20 feet of piping for each floor level greater than one plus 10 feet of piping for
   # unconditioned basements.
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 refLoopL
   #
   # @param has_uncond_bsmnt [Boolean] Whether the dwelling unit has an unconditioned basement
   # @param has_cond_bsmnt [Boolean] Whether the dwelling unit has a conditioned basement
@@ -5869,7 +5987,7 @@ module Defaults
   # @return [Double] Piping length (ft)
   def self.get_recirc_loop_length(has_uncond_bsmnt, has_cond_bsmnt, cfa, ncfl)
     std_pipe_length = get_std_pipe_length(has_uncond_bsmnt, has_cond_bsmnt, cfa, ncfl)
-    return (2.0 * std_pipe_length - 20.0).round(2) # refLoopL in ANSI/RESNET/ICC 301
+    return (2.0 * std_pipe_length - 20.0).round(2)
   end
 
   # Gets the default branch piping length for a recirculation hot water distribution system.
@@ -5878,25 +5996,28 @@ module Defaults
   # to the farthest hot water fixture from the recirculation loop, measured longitudinally
   # from plans, assuming the branch hot water piping does not run diagonally.
   #
-  # Source: ANSI/RESNET/ICC 301-2022
+  # Source: ANSI/RESNET/ICC 301-2025 pRatio
   #
   # @return [Double] Piping length (ft)
   def self.get_recirc_branch_length()
-    return 10.0 # See pRatio in ANSI/RESNET/ICC 301
+    return 10.0
   end
 
   # Gets the default pump power for a recirculation system.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Equation 4-54
+  #
   # @return [Double] Pump power (W)
   def self.get_recirc_pump_power()
-    return 50.0 # See pumpW in ANSI/RESNET/ICC 301
+    return 50.0
   end
 
   # Gets the default pump power for a shared recirculation system.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Equation 4-55
+  #
   # @return [Double] Pump power (W)
   def self.get_shared_recirc_pump_power()
-    # From ANSI/RESNET/ICC 301-2022 Eq. 4.2-43b
     pump_horsepower = 0.25
     motor_efficiency = 0.85
     pump_kw = pump_horsepower * 0.746 / motor_efficiency
@@ -5940,17 +6061,21 @@ module Defaults
   # Gets the default specific leakage area (SLA) for a vented attic.
   # SLA is the effective leakage area (ELA) divided by the floor area.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for the Reference Home attic
+  #
   # @return [Double] Specific leakage area (frac)
   def self.get_vented_attic_sla()
-    return (1.0 / 300.0).round(6) # ANSI/RESNET/ICC 301, Table 4.2.2(1) - Attics
+    return (1.0 / 300.0).round(6)
   end
 
   # Gets the default specific leakage area (SLA) for a vented crawlspace.
   # SLA is the effective leakage area (ELA) divided by the floor area.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for the Reference Home crawlspace
+  #
   # @return [Double] Specific leakage area (frac)
   def self.get_vented_crawl_sla()
-    return (1.0 / 150.0).round(6) # ANSI/RESNET/ICC 301, Table 4.2.2(1) - Crawlspaces
+    return (1.0 / 150.0).round(6)
   end
 
   # Gets the default whole-home mechanical ventilation fan flow rate required to
@@ -5959,13 +6084,14 @@ module Defaults
   # The required fan flow rate, combined with an infiltration credit, will equal
   # the ASHRAE 62.2 total air exchange rate requirement.
   #
+  # Source: ANSI/RESNET/ICC 301
+  #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param vent_fan [HPXML::VentilationFan] The HPXML ventilation fan of interest
   # @param weather [WeatherFile] Weather object containing EPW information
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Double] Fan flow rate (cfm)
   def self.get_mech_vent_flow_rate_for_vent_fan(hpxml_bldg, vent_fan, weather, eri_version)
-    # Calculates Qfan cfm requirement per ASHRAE 62.2 / ANSI/RESNET/ICC 301
     cfa = hpxml_bldg.building_construction.conditioned_floor_area
     nbeds = hpxml_bldg.building_construction.number_of_bedrooms
     infil_values = Airflow.get_values_from_air_infiltration_measurements(hpxml_bldg, weather)
@@ -5985,13 +6111,13 @@ module Defaults
 
   # Gets the default whole-home mechanical ventilation fan efficiency.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1a)
   #
   # @param vent_fan [HPXML::VentilationFan] The HPXML ventilation fan of interest
   # @return [Double] Fan efficiency (W/cfm)
   def self.get_mech_vent_fan_efficiency(vent_fan)
     if vent_fan.is_shared_system
-      return 1.00 # Table 4.2.2(1) Note (n)
+      return 1.00 # ANSI/RESNET/ICC 301-2025 Table 402.2(1) note m
     end
 
     case vent_fan.fan_type
@@ -6268,13 +6394,14 @@ module Defaults
   # effects (i.e., interior/exterior air films, adjustments for presence of round ducts, and adjustments
   # when buried in loose-fill attic insulation)
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.2.5
+  #
   # @param r_nominal [Double] Duct nominal insulation R-value (hr-ft2-F/Btu)
   # @param side [String] Whether the duct is on the supply or return side (HPXML::DuctTypeXXX)
   # @param buried_level [String] How deeply the duct is buried in loose-fill insulation (HPXML::DuctBuriedInsulationXXX)
   # @param f_rect [Double] The fraction of duct length that is rectangular (not round)
   # @return [Double] Duct effective R-value (hr-ft2-F/Btu)
   def self.get_duct_effective_r_value(r_nominal, side, buried_level, f_rect)
-    # This methodology has been proposed for ANSI/RESNET/ICC 301-2025.
     if buried_level == HPXML::DuctBuriedInsulationNone
       if r_nominal <= 0
         # Uninsulated ducts are set to R-1.7 based on ASHRAE HOF and the above paper.
@@ -6328,11 +6455,12 @@ module Defaults
 
   # Gets the default location for a water heater based on the IECC climate zone (if available).
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Reference Home
+  #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param iecc_zone [String] IECC climate zone
   # @return [String] Water heater location (HPXML::LocationXXX)
   def self.get_water_heater_location(hpxml_bldg, iecc_zone)
-    # ANSI/RESNET/ICC 301-2022C
     case iecc_zone
     when '1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C'
       location_hierarchy = [HPXML::LocationGarage,
@@ -6378,9 +6506,9 @@ module Defaults
   def self.get_water_heater_performance_adjustment(water_heating_system)
     return unless water_heating_system.water_heater_type == HPXML::WaterHeaterTypeTankless
     if not water_heating_system.energy_factor.nil?
-      return 0.92 # Applies to EF, ANSI/RESNET/ICC 301-2022
+      return 0.92 # Applies to EF, ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s
     elsif not water_heating_system.uniform_energy_factor.nil?
-      return 0.94 # Applies to UEF, ANSI/RESNET/ICC 301-2022
+      return 0.94 # Applies to UEF, ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s
     end
   end
 
@@ -6784,7 +6912,7 @@ module Defaults
 
   # Gets the default fan power for a ceiling fan.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @return [Double] Fan power (W)
   def self.get_ceiling_fan_power()
@@ -6793,7 +6921,7 @@ module Defaults
 
   # Gets the default number of ceiling fans.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @param nbeds [Integer] Number of bedrooms in the dwelling unit
   # @return [Integer] Number of ceiling fans
@@ -6918,7 +7046,8 @@ module Defaults
         else
           aux_in = 0.0 # ANSI/RESNET/ICC 301-2019 Section 4.4.7.2
         end
-        # ANSI/RESNET/ICC 301-2019 Equation 4.4-5
+
+        # ANSI/RESNET/ICC 301-2025 Equation 4-66
         return (((sp_kw / n_dweq) + aux_in) * 2080.0).round(2) # kWh/yr
       elsif distribution_type == HPXML::HVACDistributionTypeHydronic
         # kWh/yr, per ANSI/RESNET/ICC 301-2019 Table 4.5.2(5)
@@ -6934,7 +7063,7 @@ module Defaults
       end
 
     else # In-unit boilers
-
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.7
       if [HPXML::FuelTypeNaturalGas,
           HPXML::FuelTypePropane,
           HPXML::FuelTypeElectricity,
@@ -6984,10 +7113,12 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<String, String>] 24 hourly comma-separated weekday and weekend setpoints
   def self.get_heating_setpoint(control_type, eri_version)
+    # ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Thermostat
     htg_wd_setpoints = '68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68'
     htg_we_setpoints = '68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68'
     if control_type == HPXML::HVACControlTypeProgrammable
       if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022')
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.1
         htg_wd_setpoints = '66, 66, 66, 66, 66, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 66'
         htg_we_setpoints = '66, 66, 66, 66, 66, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 66'
       else
@@ -7008,10 +7139,12 @@ module Defaults
   # @param eri_version [String] Version of the ANSI/RESNET/ICC 301 Standard to use for equations/assumptions
   # @return [Array<String, String>] 24 hourly comma-separated weekday and weekend setpoints
   def self.get_cooling_setpoint(control_type, eri_version)
+    # ANSI/RESNET/ICC 301-2025 Table 402.2(1) for Thermostat
     clg_wd_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78'
     clg_we_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78'
     if control_type == HPXML::HVACControlTypeProgrammable
       if Constants::ERIVersions.index(eri_version) >= Constants::ERIVersions.index('2022')
+        # ANSI/RESNET/ICC 301-2025 Section 404.1.1
         clg_wd_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 80, 80, 80, 80, 80, 79, 78, 78, 78, 78, 78, 78, 78, 78, 78'
         clg_we_setpoints = '78, 78, 78, 78, 78, 78, 78, 78, 78, 80, 80, 80, 80, 80, 79, 78, 78, 78, 78, 78, 78, 78, 78, 78'
       else
@@ -7026,7 +7159,7 @@ module Defaults
 
   # Gets the monthly ceiling fan operation schedule.
   #
-  # Source: ANSI/RESNET/ICC 301
+  # Source: ANSI/RESNET/ICC 301-2025 Section 402.3.8.2.12
   #
   # @param weather [WeatherFile] Weather object containing EPW information
   # @return [Array<Integer>] monthly array of 1s and 0s
@@ -7076,7 +7209,7 @@ module Defaults
         if component.heat_pump_fuel == HPXML::FuelTypeElectricity
           voltages << HPXML::ElectricPanelVoltage240
         end
-      elsif component.is_a?(HPXML::PVSystem)
+      elsif component.is_a?(HPXML::PVSystem) || component.is_a?(HPXML::Battery)
         voltages << HPXML::ElectricPanelVoltage240
       elsif component.is_a?(HPXML::WaterHeatingSystem)
         if component.fuel_type == HPXML::FuelTypeElectricity
@@ -7745,9 +7878,10 @@ module Defaults
 
   # Gets the default values associated with occupant internal gains.
   #
+  # Source: ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.7
+  #
   # @return [Array<Double, Double, Double>] Heat gain (Btu/person/day), sensible/latent fractions
   def self.get_occupancy_values()
-    # ANSI/RESNET/ICC 301 - Table 4.2.2(3). Internal Gains for Reference Homes
     sens_gains = 3716.0 # Btu/person/day
     lat_gains = 2884.0 # Btu/person/day
     tot_gains = sens_gains + lat_gains # Btu/person/day
@@ -7768,7 +7902,7 @@ module Defaults
       # Operational calculation w/ zero occupants, zero out energy use
       annual_kwh = 0.0
     elsif n_occ.nil? # Asset calculation
-      # ANSI/RESNET/ICC 301
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1
       annual_kwh = 0.91 * cfa
     else # Operational calculation
       # RECS 2020
@@ -7800,7 +7934,7 @@ module Defaults
       # Operational calculation w/ zero occupants, zero out energy use
       annual_kwh = 0.0
     elsif n_occ.nil? # Asset calculation
-      # ANSI/RESNET/ICC 301
+      # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1
       annual_kwh = 413.0 + 69.0 * nbeds
     else # Operational calculation
       # RECS 2020
@@ -8038,7 +8172,7 @@ module Defaults
 
     nbeds_eq = get_equivalent_nbeds(nbeds, n_occ, unit_type)
 
-    # ANSI/RESNET/ICC 301 - Table 4.2.2(3). Internal Gains for Reference Homes
+    # ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.7
     sens_gains = (-1227.0 - 409.0 * nbeds_eq) * general_water_use_usage_multiplier # Btu/day
     lat_gains = (1245.0 + 415.0 * nbeds_eq) * general_water_use_usage_multiplier # Btu/day
     return sens_gains * 365.0, lat_gains * 365.0
@@ -8187,7 +8321,7 @@ module Defaults
 
     clg_ap = cooling_system.additional_properties
 
-    # Refrigerant charge fault coefficients per ANSI/RESNET 301-2022 Tables 4.2.2.4(1) and 4.2.2.4(5)
+    # Refrigerant charge fault coefficients per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(1) and 402.2.4.2.2(1)
     if cooling_system.charge_defect_ratio.to_f <= 0
       clg_ap.cool_qgr_values = [-9.46E-01, 4.93E-02, -1.18E-03, -1.15E+00]
       clg_ap.cool_p_values = [-3.13E-01, 1.15E-02, 2.66E-03, -1.16E-01]
@@ -8197,7 +8331,8 @@ module Defaults
     end
     clg_ap.cool_ff_chg_values = [26.67, 35.0]
 
-    # Coefficients for HVAC installation quality per RESNET HERS Addendum 82
+    # Coefficients for HVAC installation quality per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(3) and 402.2.4.2.2(3)
+    # Note that HERS Addendum 82 inconsistently has higher precision, so using those numbers for now.
     clg_ap.cool_cap_fflow_spec_iq = [0.718664047, 0.41797409, -0.136638137]
     clg_ap.cool_eir_fflow_spec_iq = [1.143487507, -0.13943972, -0.004047787]
 
@@ -8405,7 +8540,7 @@ module Defaults
 
     htg_ap = heating_system.additional_properties
 
-    # Refrigerant charge fault coefficients per ANSI/RESNET 301-2022 Tables 4.2.2.4(2) and 4.2.2.4(6)
+    # Refrigerant charge fault coefficients per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(2) and 402.2.4.2.2(2)
     # Note: We added a zero term to make cooling and heating calculations consistent
     if heating_system.charge_defect_ratio.to_f <= 0
       htg_ap.heat_qgr_values = [-3.39E-02, 0.0, 2.03E-02, -2.62E+00]
@@ -8416,7 +8551,8 @@ module Defaults
     end
     htg_ap.heat_ff_chg_values = [0.0, 8.33] # Add a zero term to combine cooling and heating calculation
 
-    # Coefficients for HVAC installation quality per RESNET HERS Addendum 82
+    # Coefficients for HVAC installation quality per ANSI/RESNET/ICC 301-2025 Tables 402.2.4.2.1(4) and 402.2.4.2.2(4)
+    # Note that HERS Addendum 82 inconsistently has higher precision, so using those numbers for now.
     htg_ap.heat_cap_fflow_spec_iq = [0.694045465, 0.474207981, -0.168253446]
     htg_ap.heat_eir_fflow_spec_iq = [2.185418751, -1.942827919, 0.757409168]
 

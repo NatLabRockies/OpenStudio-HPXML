@@ -147,6 +147,7 @@ class HPXML < Object
   ExteriorShadingTypeExternalOverhangs = 'external overhangs'
   ExteriorShadingTypeNotPresent = 'not present'
   ExteriorShadingTypeOther = 'other'
+  ExteriorShadingTypeUnknown = 'unknown'
   ExteriorShadingTypeSolarFilm = 'solar film'
   ExteriorShadingTypeSolarScreens = 'solar screens'
   FoundationTypeAboveApartment = 'AboveApartment'
@@ -286,6 +287,7 @@ class HPXML < Object
   InteriorShadingTypeMediumShades = 'medium shades'
   InteriorShadingTypeOther = 'other'
   InteriorShadingTypeNotPresent = 'not present'
+  InteriorShadingTypeUnknown = 'unknown'
   InfiltrationTypeUnitTotal = 'unit total'
   InfiltrationTypeUnitExterior = 'unit exterior only'
   LeakinessVeryTight = 'very tight'
@@ -1770,7 +1772,7 @@ class HPXML < Object
         @cambium_region_gea = XMLHelper.get_value(building, 'Site/CambiumRegionGEA', :string)
         @time_zone_utc_offset = XMLHelper.get_value(building, 'Site/TimeZone/UTCOffset', :float)
         @dst_observed = XMLHelper.get_value(building, 'Site/TimeZone/DSTObserved', :boolean)
-        if @dst_observed
+        if @dst_observed != false # DSTObserved true or not provided (may default to true)
           @dst_begin_month = XMLHelper.get_value(building, 'Site/TimeZone/extension/DSTBeginMonth', :integer)
           @dst_begin_day = XMLHelper.get_value(building, 'Site/TimeZone/extension/DSTBeginDayOfMonth', :integer)
           @dst_end_month = XMLHelper.get_value(building, 'Site/TimeZone/extension/DSTEndMonth', :integer)
@@ -2016,8 +2018,6 @@ class HPXML < Object
     # Below-grade thermal boundary wall is any portion of a thermal boundary
     # wall in contact with soil.
     #
-    # Source: ANSI/RESNET/ICC 301
-    #
     # @return [Array<Double, Double>] Above-grade and below-grade thermal boundary wall areas (ft2)
     def thermal_boundary_wall_areas
       ag_wall_area = 0.0
@@ -2064,8 +2064,6 @@ class HPXML < Object
     end
 
     # Calculates common wall area. Used to calculate the window area in the ERI Reference Home.
-    #
-    # Source: ANSI/RESNET/ICC 301
     #
     # Common wall is the total wall area of walls adjacent to other unit's
     # conditioned space, not including foundation walls.
@@ -2512,10 +2510,12 @@ class HPXML < Object
     ATTRS = [:number_of_residents,                   # [Double] NumberofResidents
              :weekday_fractions,                     # [String] extension/WeekdayScheduleFractions
              :weekend_fractions,                     # [String] extension/WeekendScheduleFractions
+             :daily_multipliers,                     # [String] extension/DailyScheduleMultipliers
              :monthly_multipliers,                   # [String] extension/MonthlyScheduleMultipliers
              :general_water_use_usage_multiplier,    # [Double] extension/GeneralWaterUseUsageMultiplier
              :general_water_use_weekday_fractions,   # [String] extension/GeneralWaterUseWeekdayScheduleFractions
              :general_water_use_weekend_fractions,   # [String] extension/GeneralWaterUseWeekendScheduleFractions
+             :general_water_use_daily_multipliers,   # [String] extension/GeneralWaterUseDailyScheduleMultipliers
              :general_water_use_monthly_multipliers] # [String] extension/GeneralWaterUseMonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -2538,10 +2538,12 @@ class HPXML < Object
       XMLHelper.add_element(building_occupancy, 'NumberofResidents', @number_of_residents, :float, @number_of_residents_isdefaulted) unless @number_of_residents.nil?
       XMLHelper.add_extension(building_occupancy, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(building_occupancy, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(building_occupancy, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(building_occupancy, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
       XMLHelper.add_extension(building_occupancy, 'GeneralWaterUseUsageMultiplier', @general_water_use_usage_multiplier, :float, @general_water_use_usage_multiplier_isdefaulted) unless @general_water_use_usage_multiplier.nil?
       XMLHelper.add_extension(building_occupancy, 'GeneralWaterUseWeekdayScheduleFractions', @general_water_use_weekday_fractions, :string, @general_water_use_weekday_fractions_isdefaulted) unless @general_water_use_weekday_fractions.nil?
       XMLHelper.add_extension(building_occupancy, 'GeneralWaterUseWeekendScheduleFractions', @general_water_use_weekend_fractions, :string, @general_water_use_weekend_fractions_isdefaulted) unless @general_water_use_weekend_fractions.nil?
+      XMLHelper.add_extension(building_occupancy, 'GeneralWaterUseDailyScheduleMultipliers', @general_water_use_daily_multipliers, :string, @general_water_use_daily_multipliers_isdefaulted) unless @general_water_use_daily_multipliers.nil?
       XMLHelper.add_extension(building_occupancy, 'GeneralWaterUseMonthlyScheduleMultipliers', @general_water_use_monthly_multipliers, :string, @general_water_use_monthly_multipliers_isdefaulted) unless @general_water_use_monthly_multipliers.nil?
     end
 
@@ -2558,10 +2560,12 @@ class HPXML < Object
       @number_of_residents = XMLHelper.get_value(building_occupancy, 'NumberofResidents', :float)
       @weekday_fractions = XMLHelper.get_value(building_occupancy, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(building_occupancy, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(building_occupancy, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(building_occupancy, 'extension/MonthlyScheduleMultipliers', :string)
       @general_water_use_usage_multiplier = XMLHelper.get_value(building_occupancy, 'extension/GeneralWaterUseUsageMultiplier', :float)
       @general_water_use_weekday_fractions = XMLHelper.get_value(building_occupancy, 'extension/GeneralWaterUseWeekdayScheduleFractions', :string)
       @general_water_use_weekend_fractions = XMLHelper.get_value(building_occupancy, 'extension/GeneralWaterUseWeekendScheduleFractions', :string)
+      @general_water_use_daily_multipliers = XMLHelper.get_value(building_occupancy, 'extension/GeneralWaterUseDailyScheduleMultipliers', :string)
       @general_water_use_monthly_multipliers = XMLHelper.get_value(building_occupancy, 'extension/GeneralWaterUseMonthlyScheduleMultipliers', :string)
     end
   end
@@ -9035,6 +9039,7 @@ class HPXML < Object
              :shared_recirculation_control_type,              # [String] extension/SharedRecirculation/ControlType (HPXML::DHWRecircControlTypeXXX)
              :recirculation_pump_weekday_fractions,           # [String] extension/RecirculationPumpWeekdayScheduleFractions
              :recirculation_pump_weekend_fractions,           # [String] extension/RecirculationPumpWeekendScheduleFractions
+             :recirculation_pump_daily_multipliers,           # [String] extension/RecirculationPumpDailyScheduleMultipliers
              :recirculation_pump_monthly_multipliers]         # [String] extension/RecirculationPumpMonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -9100,6 +9105,7 @@ class HPXML < Object
       end
       XMLHelper.add_extension(hot_water_distribution, 'RecirculationPumpWeekdayScheduleFractions', @recirculation_pump_weekday_fractions, :string, @recirculation_pump_weekday_fractions_isdefaulted) unless @recirculation_pump_weekday_fractions.nil?
       XMLHelper.add_extension(hot_water_distribution, 'RecirculationPumpWeekendScheduleFractions', @recirculation_pump_weekend_fractions, :string, @recirculation_pump_weekend_fractions_isdefaulted) unless @recirculation_pump_weekend_fractions.nil?
+      XMLHelper.add_extension(hot_water_distribution, 'RecirculationPumpDailyScheduleMultipliers', @recirculation_pump_daily_multipliers, :string, @recirculation_pump_daily_multipliers_isdefaulted) unless @recirculation_pump_daily_multipliers.nil?
       XMLHelper.add_extension(hot_water_distribution, 'RecirculationPumpMonthlyScheduleMultipliers', @recirculation_pump_monthly_multipliers, :string, @recirculation_pump_monthly_multipliers_isdefaulted) unless @recirculation_pump_monthly_multipliers.nil?
     end
 
@@ -9133,6 +9139,7 @@ class HPXML < Object
       end
       @recirculation_pump_weekday_fractions = XMLHelper.get_value(hot_water_distribution, 'extension/RecirculationPumpWeekdayScheduleFractions', :string)
       @recirculation_pump_weekend_fractions = XMLHelper.get_value(hot_water_distribution, 'extension/RecirculationPumpWeekendScheduleFractions', :string)
+      @recirculation_pump_daily_multipliers = XMLHelper.get_value(hot_water_distribution, 'extension/RecirculationPumpDailyScheduleMultipliers', :string)
       @recirculation_pump_monthly_multipliers = XMLHelper.get_value(hot_water_distribution, 'extension/RecirculationPumpMonthlyScheduleMultipliers', :string)
     end
   end
@@ -9222,6 +9229,7 @@ class HPXML < Object
     ATTRS = [:water_fixtures_usage_multiplier,    # [Double] extension/WaterFixturesUsageMultiplier
              :water_fixtures_weekday_fractions,   # [String] extension/WaterFixturesWeekdayScheduleFractions
              :water_fixtures_weekend_fractions,   # [String] extension/WaterFixturesWeekendScheduleFractions
+             :water_fixtures_daily_multipliers,   # [String] extension/WaterFixturesDailyScheduleMultipliers
              :water_fixtures_monthly_multipliers] # [String] extension/WaterFixturesMonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -9244,6 +9252,7 @@ class HPXML < Object
       XMLHelper.add_extension(water_heating, 'WaterFixturesUsageMultiplier', @water_fixtures_usage_multiplier, :float, @water_fixtures_usage_multiplier_isdefaulted) unless @water_fixtures_usage_multiplier.nil?
       XMLHelper.add_extension(water_heating, 'WaterFixturesWeekdayScheduleFractions', @water_fixtures_weekday_fractions, :string, @water_fixtures_weekday_fractions_isdefaulted) unless @water_fixtures_weekday_fractions.nil?
       XMLHelper.add_extension(water_heating, 'WaterFixturesWeekendScheduleFractions', @water_fixtures_weekend_fractions, :string, @water_fixtures_weekend_fractions_isdefaulted) unless @water_fixtures_weekend_fractions.nil?
+      XMLHelper.add_extension(water_heating, 'WaterFixturesDailyScheduleMultipliers', @water_fixtures_daily_multipliers, :string, @water_fixtures_daily_multipliers_isdefaulted) unless @water_fixtures_daily_multipliers.nil?
       XMLHelper.add_extension(water_heating, 'WaterFixturesMonthlyScheduleMultipliers', @water_fixtures_monthly_multipliers, :string, @water_fixtures_monthly_multipliers_isdefaulted) unless @water_fixtures_monthly_multipliers.nil?
     end
 
@@ -9260,6 +9269,7 @@ class HPXML < Object
       @water_fixtures_usage_multiplier = XMLHelper.get_value(water_heating, 'extension/WaterFixturesUsageMultiplier', :float)
       @water_fixtures_weekday_fractions = XMLHelper.get_value(water_heating, 'extension/WaterFixturesWeekdayScheduleFractions', :string)
       @water_fixtures_weekend_fractions = XMLHelper.get_value(water_heating, 'extension/WaterFixturesWeekendScheduleFractions', :string)
+      @water_fixtures_daily_multipliers = XMLHelper.get_value(water_heating, 'extension/WaterFixturesDailyScheduleMultipliers', :string)
       @water_fixtures_monthly_multipliers = XMLHelper.get_value(water_heating, 'extension/WaterFixturesMonthlyScheduleMultipliers', :string)
     end
   end
@@ -9742,6 +9752,7 @@ class HPXML < Object
              :ev_usage_multiplier,    # [Double] VehicleType/BatteryElectricVehicle/extension/UsageMultiplier
              :ev_weekday_fractions,   # [String] VehicleType/BatteryElectricVehicle/extension/WeekdayScheduleFractions
              :ev_weekend_fractions,   # [String] VehicleType/BatteryElectricVehicle/extension/WeekendScheduleFractions
+             :ev_daily_multipliers,   # [String] VehicleType/BatteryElectricVehicle/extension/DailyScheduleMultipliers
              :ev_monthly_multipliers] # [String] VehicleType/BatteryElectricVehicle/extension/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -9817,6 +9828,7 @@ class HPXML < Object
         XMLHelper.add_extension(vehicle_type, 'UsageMultiplier', @ev_usage_multiplier, :float, @ev_usage_multiplier_isdefaulted) unless @ev_usage_multiplier.nil?
         XMLHelper.add_extension(vehicle_type, 'WeekdayScheduleFractions', @ev_weekday_fractions, :string, @ev_weekday_fractions_isdefaulted) unless @ev_weekday_fractions.nil?
         XMLHelper.add_extension(vehicle_type, 'WeekendScheduleFractions', @ev_weekend_fractions, :string, @ev_weekend_fractions_isdefaulted) unless @ev_weekend_fractions.nil?
+        XMLHelper.add_extension(vehicle_type, 'DailyScheduleMultipliers', @ev_daily_multipliers, :string, @ev_daily_multipliers_isdefaulted) unless @ev_daily_multipliers.nil?
         XMLHelper.add_extension(vehicle_type, 'MonthlyScheduleMultipliers', @ev_monthly_multipliers, :string, @ev_monthly_multipliers_isdefaulted) unless @ev_monthly_multipliers.nil?
       end
 
@@ -9855,6 +9867,7 @@ class HPXML < Object
         @ev_usage_multiplier = XMLHelper.get_value(vehicle, "VehicleType/#{@vehicle_type}/extension/UsageMultiplier", :float)
         @ev_weekday_fractions = XMLHelper.get_value(vehicle, "VehicleType/#{@vehicle_type}/extension/WeekdayScheduleFractions", :string)
         @ev_weekend_fractions = XMLHelper.get_value(vehicle, "VehicleType/#{@vehicle_type}/extension/WeekendScheduleFractions", :string)
+        @ev_daily_multipliers = XMLHelper.get_value(vehicle, "VehicleType/#{@vehicle_type}/extension/DailyScheduleMultipliers", :string)
         @ev_monthly_multipliers = XMLHelper.get_value(vehicle, "VehicleType/#{@vehicle_type}/extension/MonthlyScheduleMultipliers", :string)
       end
     end
@@ -10044,7 +10057,7 @@ class HPXML < Object
              :max_current_rating, # [Double] MaxCurrentRating
              :occupied_spaces,    # [Double] OccupiedSpaces
              :component_idrefs,   # [Array<String>] AttachedToComponent/@idref
-             :panel_idref]        # [String] AttachedToElectricPanel/@idref
+             :panel_idref]        # [String] AttachedToSubPanel/@idref
     attr_accessor(*ATTRS)
 
     # Returns the components attached to the branch circuit.
@@ -10132,7 +10145,7 @@ class HPXML < Object
         end
       end
       if not @panel_idref.nil?
-        attached_to_panel = XMLHelper.add_element(branch_circuit, 'AttachedToElectricPanel')
+        attached_to_panel = XMLHelper.add_element(branch_circuit, 'AttachedToSubPanel')
         XMLHelper.add_attribute(attached_to_panel, 'idref', @panel_idref)
       end
     end
@@ -10149,7 +10162,7 @@ class HPXML < Object
       @max_current_rating = XMLHelper.get_value(branch_circuit, 'MaxCurrentRating', :float)
       @occupied_spaces = XMLHelper.get_value(branch_circuit, 'OccupiedSpaces', :float)
       @component_idrefs = HPXML::get_idrefs(branch_circuit, 'AttachedToComponent')
-      @panel_idref = HPXML::get_idref(XMLHelper.get_element(branch_circuit, 'AttachedToElectricPanel'))
+      @panel_idref = HPXML::get_idref(XMLHelper.get_element(branch_circuit, 'AttachedToSubPanel'))
     end
   end
 
@@ -10535,6 +10548,7 @@ class HPXML < Object
              :usage_multiplier,                  # [Double] extension/UsageMultiplier
              :weekday_fractions,                 # [String] extension/WeekdayScheduleFractions
              :weekend_fractions,                 # [String] extension/WeekendScheduleFractions
+             :daily_multipliers,                 # [String] extension/DailyScheduleMultipliers
              :monthly_multipliers]               # [String] extension/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -10617,6 +10631,7 @@ class HPXML < Object
       XMLHelper.add_extension(clothes_washer, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(clothes_washer, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(clothes_washer, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(clothes_washer, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(clothes_washer, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -10645,6 +10660,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(clothes_washer, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(clothes_washer, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(clothes_washer, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(clothes_washer, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(clothes_washer, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -10689,6 +10705,7 @@ class HPXML < Object
              :usage_multiplier,       # [Double] extension/UsageMultiplier
              :weekday_fractions,      # [String] extension/WeekdayScheduleFractions
              :weekend_fractions,      # [String] extension/WeekendScheduleFractions
+             :daily_multipliers,      # [String] extension/DailyScheduleMultipliers
              :monthly_multipliers]    # [String] extension/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -10747,6 +10764,7 @@ class HPXML < Object
       XMLHelper.add_extension(clothes_dryer, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(clothes_dryer, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(clothes_dryer, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(clothes_dryer, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(clothes_dryer, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -10772,6 +10790,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(clothes_dryer, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(clothes_dryer, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(clothes_dryer, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(clothes_dryer, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(clothes_dryer, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -10816,6 +10835,7 @@ class HPXML < Object
              :usage_multiplier,             # [Double] extension/UsageMultiplier
              :weekday_fractions,            # [String] extension/WeekdayScheduleFractions
              :weekend_fractions,            # [String] extension/WeekendScheduleFractions
+             :daily_multipliers,            # [String] extension/DailyScheduleMultipliers
              :monthly_multipliers]          # [String] extension/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -10909,6 +10929,7 @@ class HPXML < Object
       XMLHelper.add_extension(dishwasher, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(dishwasher, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(dishwasher, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(dishwasher, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(dishwasher, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -10934,6 +10955,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(dishwasher, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(dishwasher, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(dishwasher, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(dishwasher, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(dishwasher, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -10970,6 +10992,7 @@ class HPXML < Object
              :usage_multiplier,         # [Double] UsageMultiplier
              :weekday_fractions,        # [String] WeekdayScheduleFractions
              :weekend_fractions,        # [String] WeekendScheduleFractions
+             :daily_multipliers,        # [String] DailyScheduleMultipliers
              :monthly_multipliers,      # [String] MonthlyScheduleMultipliers
              :constant_coefficients,    # [String] ConstantScheduleCoefficients
              :temperature_coefficients] # [String] TemperatureScheduleCoefficients
@@ -11008,6 +11031,7 @@ class HPXML < Object
       XMLHelper.add_extension(refrigerator, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(refrigerator, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(refrigerator, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(refrigerator, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(refrigerator, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
       XMLHelper.add_extension(refrigerator, 'ConstantScheduleCoefficients', @constant_coefficients, :string, @constant_coefficients_isdefaulted) unless @constant_coefficients.nil?
       XMLHelper.add_extension(refrigerator, 'TemperatureScheduleCoefficients', @temperature_coefficients, :string, @temperature_coefficients_isdefaulted) unless @temperature_coefficients.nil?
@@ -11027,6 +11051,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(refrigerator, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(refrigerator, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(refrigerator, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(refrigerator, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(refrigerator, 'extension/MonthlyScheduleMultipliers', :string)
       @constant_coefficients = XMLHelper.get_value(refrigerator, 'extension/ConstantScheduleCoefficients', :string)
       @temperature_coefficients = XMLHelper.get_value(refrigerator, 'extension/TemperatureScheduleCoefficients', :string)
@@ -11064,6 +11089,7 @@ class HPXML < Object
              :usage_multiplier,         # [Double] UsageMultiplier
              :weekday_fractions,        # [String] WeekdayScheduleFractions
              :weekend_fractions,        # [String] WeekendScheduleFractions
+             :daily_multipliers,        # [String] DailyScheduleMultipliers
              :monthly_multipliers,      # [String] MonthlyScheduleMultipliers
              :constant_coefficients,    # [String] ConstantScheduleCoefficients
              :temperature_coefficients] # [String] TemperatureScheduleCoefficients
@@ -11101,6 +11127,7 @@ class HPXML < Object
       XMLHelper.add_extension(freezer, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(freezer, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(freezer, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(freezer, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(freezer, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
       XMLHelper.add_extension(freezer, 'ConstantScheduleCoefficients', @constant_coefficients, :string, @constant_coefficients_isdefaulted) unless @constant_coefficients.nil?
       XMLHelper.add_extension(freezer, 'TemperatureScheduleCoefficients', @temperature_coefficients, :string, @temperature_coefficients_isdefaulted) unless @temperature_coefficients.nil?
@@ -11119,6 +11146,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(freezer, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(freezer, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(freezer, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(freezer, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(freezer, 'extension/MonthlyScheduleMultipliers', :string)
       @constant_coefficients = XMLHelper.get_value(freezer, 'extension/ConstantScheduleCoefficients', :string)
       @temperature_coefficients = XMLHelper.get_value(freezer, 'extension/TemperatureScheduleCoefficients', :string)
@@ -11246,6 +11274,7 @@ class HPXML < Object
              :usage_multiplier,    # [Double] UsageMultiplier
              :weekday_fractions,   # [String] WeekdayScheduleFractions
              :weekend_fractions,   # [String] WeekendScheduleFractions
+             :daily_multipliers,   # [String] DailyScheduleMultipliers
              :monthly_multipliers] # [String] MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -11296,6 +11325,7 @@ class HPXML < Object
       XMLHelper.add_extension(cooking_range, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(cooking_range, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(cooking_range, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(cooking_range, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(cooking_range, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -11313,6 +11343,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(cooking_range, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(cooking_range, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(cooking_range, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(cooking_range, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(cooking_range, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -11506,6 +11537,7 @@ class HPXML < Object
              :label_energy_use,    # [Double] LabelEnergyUse (W)
              :weekday_fractions,   # [String] WeekdayScheduleFractions
              :weekend_fractions,   # [String] WeekendScheduleFractions
+             :daily_multipliers,   # [String] DailyScheduleMultipliers
              :monthly_multipliers] # [String] MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -11545,6 +11577,7 @@ class HPXML < Object
       XMLHelper.add_element(ceiling_fan, 'LabelEnergyUse', @label_energy_use, :float, @label_energy_use_isdefaulted) unless @label_energy_use.nil?
       XMLHelper.add_extension(ceiling_fan, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(ceiling_fan, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(ceiling_fan, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(ceiling_fan, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -11559,6 +11592,7 @@ class HPXML < Object
       @count = XMLHelper.get_value(ceiling_fan, 'Count', :integer)
       @weekday_fractions = XMLHelper.get_value(ceiling_fan, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(ceiling_fan, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(ceiling_fan, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(ceiling_fan, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -11570,12 +11604,15 @@ class HPXML < Object
              :exterior_usage_multiplier,    # [Double] ExteriorUsageMultiplier
              :interior_weekday_fractions,   # [String] InteriorWeekdayScheduleFractions
              :interior_weekend_fractions,   # [String] InteriorWeekendScheduleFractions
+             :interior_daily_multipliers,   # [String] InteriorDailyScheduleMultipliers
              :interior_monthly_multipliers, # [String] InteriorMonthlyScheduleMultipliers
              :garage_weekday_fractions,     # [String] GarageWeekdayScheduleFractions
              :garage_weekend_fractions,     # [String] GarageWeekendScheduleFractions
+             :garage_daily_multipliers,     # [String] GarageDailyScheduleMultipliers
              :garage_monthly_multipliers,   # [String] GarageMonthlyScheduleMultipliers
              :exterior_weekday_fractions,   # [String] ExteriorWeekdayScheduleFractions
              :exterior_weekend_fractions,   # [String] ExteriorWeekendScheduleFractions
+             :exterior_daily_multipliers,   # [String] ExteriorDailyScheduleMultipliers
              :exterior_monthly_multipliers, # [String] ExteriorMonthlyScheduleMultipliers
              :holiday_exists,               # [Boolean] ExteriorHolidayLighting
              :holiday_kwh_per_day,          # [Double] ExteriorHolidayLighting/Load[Units="kWh/day"]/Value (kWh/day)
@@ -11584,7 +11621,9 @@ class HPXML < Object
              :holiday_period_end_month,     # [Integer] ExteriorHolidayLighting/PeriodEndMonth
              :holiday_period_end_day,       # [Integer] ExteriorHolidayLighting/PeriodEndDayOfMonth
              :holiday_weekday_fractions,    # [String] ExteriorHolidayLighting/WeekdayScheduleFractions
-             :holiday_weekend_fractions]    # [String] ExteriorHolidayLighting/WeekendScheduleFractions
+             :holiday_weekend_fractions,    # [String] ExteriorHolidayLighting/WeekendScheduleFractions
+             :holiday_daily_multipliers,    # [String] ExteriorHolidayLighting/DailyScheduleMultipliers
+             :holiday_monthly_multipliers]  # [String] ExteriorHolidayLighting/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
     # Additional error-checking beyond what's checked in Schema/Schematron validators.
@@ -11609,12 +11648,15 @@ class HPXML < Object
       XMLHelper.add_extension(lighting, 'ExteriorUsageMultiplier', @exterior_usage_multiplier, :float, @exterior_usage_multiplier_isdefaulted) unless @exterior_usage_multiplier.nil?
       XMLHelper.add_extension(lighting, 'InteriorWeekdayScheduleFractions', @interior_weekday_fractions, :string, @interior_weekday_fractions_isdefaulted) unless @interior_weekday_fractions.nil?
       XMLHelper.add_extension(lighting, 'InteriorWeekendScheduleFractions', @interior_weekend_fractions, :string, @interior_weekend_fractions_isdefaulted) unless @interior_weekend_fractions.nil?
+      XMLHelper.add_extension(lighting, 'InteriorDailyScheduleMultipliers', @interior_daily_multipliers, :string, @interior_daily_multipliers_isdefaulted) unless @interior_daily_multipliers.nil?
       XMLHelper.add_extension(lighting, 'InteriorMonthlyScheduleMultipliers', @interior_monthly_multipliers, :string, @interior_monthly_multipliers_isdefaulted) unless @interior_monthly_multipliers.nil?
       XMLHelper.add_extension(lighting, 'GarageWeekdayScheduleFractions', @garage_weekday_fractions, :string, @garage_weekday_fractions_isdefaulted) unless @garage_weekday_fractions.nil?
       XMLHelper.add_extension(lighting, 'GarageWeekendScheduleFractions', @garage_weekend_fractions, :string, @garage_weekend_fractions_isdefaulted) unless @garage_weekend_fractions.nil?
+      XMLHelper.add_extension(lighting, 'GarageDailyScheduleMultipliers', @garage_daily_multipliers, :string, @garage_daily_multipliers_isdefaulted) unless @garage_daily_multipliers.nil?
       XMLHelper.add_extension(lighting, 'GarageMonthlyScheduleMultipliers', @garage_monthly_multipliers, :string, @garage_monthly_multipliers_isdefaulted) unless @garage_monthly_multipliers.nil?
       XMLHelper.add_extension(lighting, 'ExteriorWeekdayScheduleFractions', @exterior_weekday_fractions, :string, @exterior_weekday_fractions_isdefaulted) unless @exterior_weekday_fractions.nil?
       XMLHelper.add_extension(lighting, 'ExteriorWeekendScheduleFractions', @exterior_weekend_fractions, :string, @exterior_weekend_fractions_isdefaulted) unless @exterior_weekend_fractions.nil?
+      XMLHelper.add_extension(lighting, 'ExteriorDailyScheduleMultipliers', @exterior_daily_multipliers, :string, @exterior_daily_multipliers_isdefaulted) unless @exterior_daily_multipliers.nil?
       XMLHelper.add_extension(lighting, 'ExteriorMonthlyScheduleMultipliers', @exterior_monthly_multipliers, :string, @exterior_monthly_multipliers_isdefaulted) unless @exterior_monthly_multipliers.nil?
       if @holiday_exists
         exterior_holiday_lighting = XMLHelper.create_elements_as_needed(lighting, ['extension', 'ExteriorHolidayLighting'])
@@ -11629,6 +11671,8 @@ class HPXML < Object
         XMLHelper.add_element(exterior_holiday_lighting, 'PeriodEndDayOfMonth', @holiday_period_end_day, :integer, @holiday_period_end_day_isdefaulted) unless @holiday_period_end_day.nil?
         XMLHelper.add_element(exterior_holiday_lighting, 'WeekdayScheduleFractions', @holiday_weekday_fractions, :string, @holiday_weekday_fractions_isdefaulted) unless @holiday_weekday_fractions.nil?
         XMLHelper.add_element(exterior_holiday_lighting, 'WeekendScheduleFractions', @holiday_weekend_fractions, :string, @holiday_weekend_fractions_isdefaulted) unless @holiday_weekend_fractions.nil?
+        XMLHelper.add_element(exterior_holiday_lighting, 'DailyScheduleMultipliers', @holiday_daily_multipliers, :string, @holiday_daily_multipliers_isdefaulted) unless @holiday_daily_multipliers.nil?
+        XMLHelper.add_element(exterior_holiday_lighting, 'MonthlyScheduleMultipliers', @holiday_monthly_multipliers, :string, @holiday_monthly_multipliers_isdefaulted) unless @holiday_monthly_multipliers.nil?
       end
     end
 
@@ -11647,12 +11691,15 @@ class HPXML < Object
       @exterior_usage_multiplier = XMLHelper.get_value(lighting, 'extension/ExteriorUsageMultiplier', :float)
       @interior_weekday_fractions = XMLHelper.get_value(lighting, 'extension/InteriorWeekdayScheduleFractions', :string)
       @interior_weekend_fractions = XMLHelper.get_value(lighting, 'extension/InteriorWeekendScheduleFractions', :string)
+      @interior_daily_multipliers = XMLHelper.get_value(lighting, 'extension/InteriorDailyScheduleMultipliers', :string)
       @interior_monthly_multipliers = XMLHelper.get_value(lighting, 'extension/InteriorMonthlyScheduleMultipliers', :string)
       @garage_weekday_fractions = XMLHelper.get_value(lighting, 'extension/GarageWeekdayScheduleFractions', :string)
       @garage_weekend_fractions = XMLHelper.get_value(lighting, 'extension/GarageWeekendScheduleFractions', :string)
+      @garage_daily_multipliers = XMLHelper.get_value(lighting, 'extension/GarageDailyScheduleMultipliers', :string)
       @garage_monthly_multipliers = XMLHelper.get_value(lighting, 'extension/GarageMonthlyScheduleMultipliers', :string)
       @exterior_weekday_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorWeekdayScheduleFractions', :string)
       @exterior_weekend_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorWeekendScheduleFractions', :string)
+      @exterior_daily_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorDailyScheduleMultipliers', :string)
       @exterior_monthly_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorMonthlyScheduleMultipliers', :string)
       if not XMLHelper.get_element(building, 'BuildingDetails/Lighting/extension/ExteriorHolidayLighting').nil?
         @holiday_exists = true
@@ -11663,6 +11710,8 @@ class HPXML < Object
         @holiday_period_end_day = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/PeriodEndDayOfMonth', :integer)
         @holiday_weekday_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/WeekdayScheduleFractions', :string)
         @holiday_weekend_fractions = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/WeekendScheduleFractions', :string)
+        @holiday_daily_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/DailyScheduleMultipliers', :string)
+        @holiday_monthly_multipliers = XMLHelper.get_value(lighting, 'extension/ExteriorHolidayLighting/MonthlyScheduleMultipliers', :string)
       else
         @holiday_exists = false
       end
@@ -11702,6 +11751,7 @@ class HPXML < Object
              :pump_usage_multiplier,      # [Double] Pumps/Pump/UsageMultiplier
              :pump_weekday_fractions,     # [String] Pumps/Pump/WeekdayScheduleFractions
              :pump_weekend_fractions,     # [String] Pumps/Pump/WeekendScheduleFractions
+             :pump_daily_multipliers,     # [String] Pumps/Pump/DailyScheduleMultipliers
              :pump_monthly_multipliers,   # [String] Pumps/Pump/MonthlyScheduleMultipliers
              :heater_id,                  # [String] Heater/SystemIdentifier/@id
              :heater_type,                # [String] Heater/Type (HPXML::HeaterTypeXXX)
@@ -11710,6 +11760,7 @@ class HPXML < Object
              :heater_usage_multiplier,    # [Double] Heater/UsageMultiplier
              :heater_weekday_fractions,   # [String] Heater/WeekdayScheduleFractions
              :heater_weekend_fractions,   # [String] Heater/WeekendScheduleFractions
+             :heater_daily_multipliers,   # [String] Heater/DailyScheduleMultipliers
              :heater_monthly_multipliers] # [String] Heater/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -11769,7 +11820,9 @@ class HPXML < Object
       XMLHelper.add_attribute(sys_id, 'id', @id)
       XMLHelper.add_attribute(sys_id, 'sameas', @sameas_id) unless @sameas_id.nil?
       XMLHelper.add_element(pool, 'Type', @type, :string) unless @type.nil?
-      if @type != HPXML::TypeNotPresent
+      return if @type == HPXML::TypeNotPresent
+
+      if not @pump_type.nil?
         pumps = XMLHelper.add_element(pool, 'Pumps')
         pool_pump = XMLHelper.add_element(pumps, 'Pump')
         sys_id = XMLHelper.add_element(pool_pump, 'SystemIdentifier')
@@ -11788,8 +11841,11 @@ class HPXML < Object
           XMLHelper.add_extension(pool_pump, 'UsageMultiplier', @pump_usage_multiplier, :float, @pump_usage_multiplier_isdefaulted) unless @pump_usage_multiplier.nil?
           XMLHelper.add_extension(pool_pump, 'WeekdayScheduleFractions', @pump_weekday_fractions, :string, @pump_weekday_fractions_isdefaulted) unless @pump_weekday_fractions.nil?
           XMLHelper.add_extension(pool_pump, 'WeekendScheduleFractions', @pump_weekend_fractions, :string, @pump_weekend_fractions_isdefaulted) unless @pump_weekend_fractions.nil?
+          XMLHelper.add_extension(pool_pump, 'DailyScheduleMultipliers', @pump_daily_multipliers, :string, @pump_daily_multipliers_isdefaulted) unless @pump_daily_multipliers.nil?
           XMLHelper.add_extension(pool_pump, 'MonthlyScheduleMultipliers', @pump_monthly_multipliers, :string, @pump_monthly_multipliers_isdefaulted) unless @pump_monthly_multipliers.nil?
         end
+      end
+      if not @heater_type.nil?
         heater = XMLHelper.add_element(pool, 'Heater')
         sys_id = XMLHelper.add_element(heater, 'SystemIdentifier')
         if not @heater_id.nil?
@@ -11807,6 +11863,7 @@ class HPXML < Object
           XMLHelper.add_extension(heater, 'UsageMultiplier', @heater_usage_multiplier, :float, @heater_usage_multiplier_isdefaulted) unless @heater_usage_multiplier.nil?
           XMLHelper.add_extension(heater, 'WeekdayScheduleFractions', @heater_weekday_fractions, :string, @heater_weekday_fractions_isdefaulted) unless @heater_weekday_fractions.nil?
           XMLHelper.add_extension(heater, 'WeekendScheduleFractions', @heater_weekend_fractions, :string, @heater_weekend_fractions_isdefaulted) unless @heater_weekend_fractions.nil?
+          XMLHelper.add_extension(heater, 'DailyScheduleMultipliers', @heater_daily_multipliers, :string, @heater_daily_multipliers_isdefaulted) unless @heater_daily_multipliers.nil?
           XMLHelper.add_extension(heater, 'MonthlyScheduleMultipliers', @heater_monthly_multipliers, :string, @heater_monthly_multipliers_isdefaulted) unless @heater_monthly_multipliers.nil?
         end
       end
@@ -11827,6 +11884,7 @@ class HPXML < Object
         @pump_usage_multiplier = XMLHelper.get_value(pool_pump, 'extension/UsageMultiplier', :float)
         @pump_weekday_fractions = XMLHelper.get_value(pool_pump, 'extension/WeekdayScheduleFractions', :string)
         @pump_weekend_fractions = XMLHelper.get_value(pool_pump, 'extension/WeekendScheduleFractions', :string)
+        @pump_daily_multipliers = XMLHelper.get_value(pool_pump, 'extension/DailyScheduleMultipliers', :string)
         @pump_monthly_multipliers = XMLHelper.get_value(pool_pump, 'extension/MonthlyScheduleMultipliers', :string)
       end
       heater = XMLHelper.get_element(pool, 'Heater')
@@ -11838,6 +11896,7 @@ class HPXML < Object
         @heater_usage_multiplier = XMLHelper.get_value(heater, 'extension/UsageMultiplier', :float)
         @heater_weekday_fractions = XMLHelper.get_value(heater, 'extension/WeekdayScheduleFractions', :string)
         @heater_weekend_fractions = XMLHelper.get_value(heater, 'extension/WeekendScheduleFractions', :string)
+        @heater_daily_multipliers = XMLHelper.get_value(heater, 'extension/DailyScheduleMultipliers', :string)
         @heater_monthly_multipliers = XMLHelper.get_value(heater, 'extension/MonthlyScheduleMultipliers', :string)
       end
     end
@@ -11876,6 +11935,7 @@ class HPXML < Object
              :pump_usage_multiplier,      # [Double] Pumps/Pump/UsageMultiplier
              :pump_weekday_fractions,     # [String] Pumps/Pump/WeekdayScheduleFractions
              :pump_weekend_fractions,     # [String] Pumps/Pump/WeekendScheduleFractions
+             :pump_daily_multipliers,     # [String] Pumps/Pump/DailyScheduleMultipliers
              :pump_monthly_multipliers,   # [String] Pumps/Pump/MonthlyScheduleMultipliers
              :heater_id,                  # [String] Heater/SystemIdentifier/@id
              :heater_type,                # [String] Heater/Type (HPXML::HeaterTypeXXX)
@@ -11884,6 +11944,7 @@ class HPXML < Object
              :heater_usage_multiplier,    # [Double] Heater/UsageMultiplier
              :heater_weekday_fractions,   # [String] Heater/WeekdayScheduleFractions
              :heater_weekend_fractions,   # [String] Heater/WeekendScheduleFractions
+             :heater_daily_multipliers,   # [String] Heater/DailyScheduleMultipliers
              :heater_monthly_multipliers] # [String] Heater/MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -11943,7 +12004,9 @@ class HPXML < Object
       XMLHelper.add_attribute(sys_id, 'id', @id)
       XMLHelper.add_attribute(sys_id, 'sameas', @sameas_id) unless @sameas_id.nil?
       XMLHelper.add_element(spa, 'Type', @type, :string) unless @type.nil?
-      if @type != HPXML::TypeNotPresent
+      return if @type == HPXML::TypeNotPresent
+
+      if not @pump_type.nil?
         pumps = XMLHelper.add_element(spa, 'Pumps')
         spa_pump = XMLHelper.add_element(pumps, 'Pump')
         sys_id = XMLHelper.add_element(spa_pump, 'SystemIdentifier')
@@ -11962,8 +12025,11 @@ class HPXML < Object
           XMLHelper.add_extension(spa_pump, 'UsageMultiplier', @pump_usage_multiplier, :float, @pump_usage_multiplier_isdefaulted) unless @pump_usage_multiplier.nil?
           XMLHelper.add_extension(spa_pump, 'WeekdayScheduleFractions', @pump_weekday_fractions, :string, @pump_weekday_fractions_isdefaulted) unless @pump_weekday_fractions.nil?
           XMLHelper.add_extension(spa_pump, 'WeekendScheduleFractions', @pump_weekend_fractions, :string, @pump_weekend_fractions_isdefaulted) unless @pump_weekend_fractions.nil?
+          XMLHelper.add_extension(spa_pump, 'DailyScheduleMultipliers', @pump_daily_multipliers, :string, @pump_daily_multipliers_isdefaulted) unless @pump_daily_multipliers.nil?
           XMLHelper.add_extension(spa_pump, 'MonthlyScheduleMultipliers', @pump_monthly_multipliers, :string, @pump_monthly_multipliers_isdefaulted) unless @pump_monthly_multipliers.nil?
         end
+      end
+      if not @heater_type.nil?
         heater = XMLHelper.add_element(spa, 'Heater')
         sys_id = XMLHelper.add_element(heater, 'SystemIdentifier')
         if not @heater_id.nil?
@@ -11981,6 +12047,7 @@ class HPXML < Object
           XMLHelper.add_extension(heater, 'UsageMultiplier', @heater_usage_multiplier, :float, @heater_usage_multiplier_isdefaulted) unless @heater_usage_multiplier.nil?
           XMLHelper.add_extension(heater, 'WeekdayScheduleFractions', @heater_weekday_fractions, :string, @heater_weekday_fractions_isdefaulted) unless @heater_weekday_fractions.nil?
           XMLHelper.add_extension(heater, 'WeekendScheduleFractions', @heater_weekend_fractions, :string, @heater_weekend_fractions_isdefaulted) unless @heater_weekend_fractions.nil?
+          XMLHelper.add_extension(heater, 'DailyScheduleMultipliers', @heater_daily_multipliers, :string, @heater_daily_multipliers_isdefaulted) unless @heater_daily_multipliers.nil?
           XMLHelper.add_extension(heater, 'MonthlyScheduleMultipliers', @heater_monthly_multipliers, :string, @heater_monthly_multipliers_isdefaulted) unless @heater_monthly_multipliers.nil?
         end
       end
@@ -12001,6 +12068,7 @@ class HPXML < Object
         @pump_usage_multiplier = XMLHelper.get_value(spa_pump, 'extension/UsageMultiplier', :float)
         @pump_weekday_fractions = XMLHelper.get_value(spa_pump, 'extension/WeekdayScheduleFractions', :string)
         @pump_weekend_fractions = XMLHelper.get_value(spa_pump, 'extension/WeekendScheduleFractions', :string)
+        @pump_daily_multipliers = XMLHelper.get_value(spa_pump, 'extension/DailyScheduleMultipliers', :string)
         @pump_monthly_multipliers = XMLHelper.get_value(spa_pump, 'extension/MonthlyScheduleMultipliers', :string)
       end
       heater = XMLHelper.get_element(spa, 'Heater')
@@ -12012,6 +12080,7 @@ class HPXML < Object
         @heater_usage_multiplier = XMLHelper.get_value(heater, 'extension/UsageMultiplier', :float)
         @heater_weekday_fractions = XMLHelper.get_value(heater, 'extension/WeekdayScheduleFractions', :string)
         @heater_weekend_fractions = XMLHelper.get_value(heater, 'extension/WeekendScheduleFractions', :string)
+        @heater_daily_multipliers = XMLHelper.get_value(heater, 'extension/DailyScheduleMultipliers', :string)
         @heater_monthly_multipliers = XMLHelper.get_value(heater, 'extension/MonthlyScheduleMultipliers', :string)
       end
     end
@@ -12033,13 +12102,13 @@ class HPXML < Object
     def from_doc(building)
       return if building.nil?
 
-      XMLHelper.get_elements(building, 'BuildingDetails/Spas/PortableSpa').each do |spa|
+      XMLHelper.get_elements(building, 'BuildingDetails/Spas/PortableElectricSpa').each do |spa|
         self << PortableSpa.new(@parent_object, spa)
       end
     end
   end
 
-  # Object for /HPXML/Building/BuildingDetails/Spas/PortableSpa.
+  # Object for /HPXML/Building/BuildingDetails/Spas/PortableElectricSpa.
   class PortableSpa < BaseElement
     ATTRS = [:id,        # [String] SystemIdentifier/@id
              :sameas_id] # [String] SystemIdentifier/@sameas
@@ -12068,7 +12137,7 @@ class HPXML < Object
       return if nil?
 
       spas = XMLHelper.create_elements_as_needed(building, ['BuildingDetails', 'Spas'])
-      spa = XMLHelper.add_element(spas, 'PortableSpa')
+      spa = XMLHelper.add_element(spas, 'PortableElectricSpa')
       sys_id = XMLHelper.add_element(spa, 'SystemIdentifier')
       XMLHelper.add_attribute(sys_id, 'id', @id)
       XMLHelper.add_attribute(sys_id, 'sameas', @sameas_id) unless @sameas_id.nil?
@@ -12116,6 +12185,7 @@ class HPXML < Object
              :usage_multiplier,    # [Double] UsageMultiplier
              :weekday_fractions,   # [String] WeekdayScheduleFractions
              :weekend_fractions,   # [String] WeekendScheduleFractions
+             :daily_multipliers,   # [String] DailyScheduleMultipliers
              :monthly_multipliers] # [String] MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -12171,6 +12241,7 @@ class HPXML < Object
       XMLHelper.add_extension(plug_load, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(plug_load, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(plug_load, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(plug_load, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(plug_load, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -12187,6 +12258,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(plug_load, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(plug_load, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(plug_load, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(plug_load, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(plug_load, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end
@@ -12225,6 +12297,7 @@ class HPXML < Object
              :usage_multiplier,    # [Double] UsageMultiplier
              :weekday_fractions,   # [String] WeekdayScheduleFractions
              :weekend_fractions,   # [String] WeekendScheduleFractions
+             :daily_multipliers,   # [String] DailyScheduleMultipliers
              :monthly_multipliers] # [String] MonthlyScheduleMultipliers
     attr_accessor(*ATTRS)
 
@@ -12267,6 +12340,7 @@ class HPXML < Object
       XMLHelper.add_extension(fuel_load, 'UsageMultiplier', @usage_multiplier, :float, @usage_multiplier_isdefaulted) unless @usage_multiplier.nil?
       XMLHelper.add_extension(fuel_load, 'WeekdayScheduleFractions', @weekday_fractions, :string, @weekday_fractions_isdefaulted) unless @weekday_fractions.nil?
       XMLHelper.add_extension(fuel_load, 'WeekendScheduleFractions', @weekend_fractions, :string, @weekend_fractions_isdefaulted) unless @weekend_fractions.nil?
+      XMLHelper.add_extension(fuel_load, 'DailyScheduleMultipliers', @daily_multipliers, :string, @daily_multipliers_isdefaulted) unless @daily_multipliers.nil?
       XMLHelper.add_extension(fuel_load, 'MonthlyScheduleMultipliers', @monthly_multipliers, :string, @monthly_multipliers_isdefaulted) unless @monthly_multipliers.nil?
     end
 
@@ -12284,6 +12358,7 @@ class HPXML < Object
       @usage_multiplier = XMLHelper.get_value(fuel_load, 'extension/UsageMultiplier', :float)
       @weekday_fractions = XMLHelper.get_value(fuel_load, 'extension/WeekdayScheduleFractions', :string)
       @weekend_fractions = XMLHelper.get_value(fuel_load, 'extension/WeekendScheduleFractions', :string)
+      @daily_multipliers = XMLHelper.get_value(fuel_load, 'extension/DailyScheduleMultipliers', :string)
       @monthly_multipliers = XMLHelper.get_value(fuel_load, 'extension/MonthlyScheduleMultipliers', :string)
     end
   end

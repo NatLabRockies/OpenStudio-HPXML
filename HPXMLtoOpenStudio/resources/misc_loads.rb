@@ -70,12 +70,13 @@ module MiscLoads
     end
     if sch.nil?
       col_unavailable_periods = Schedule.get_unavailable_periods(runner, col_name, unavailable_periods)
-      sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', plug_load.weekday_fractions, plug_load.weekend_fractions, plug_load.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
+      sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', plug_load.weekday_fractions, plug_load.weekend_fractions, plug_load.daily_multipliers, plug_load.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
       space_design_level = sch.calc_design_level_from_daily_kwh(kwh / 365.0)
       sch = sch.schedule
     else
       runner.registerWarning("Both '#{col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !plug_load.weekday_fractions.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !plug_load.weekend_fractions.nil?
+      runner.registerWarning("Both '#{col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !plug_load.daily_multipliers.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !plug_load.monthly_multipliers.nil?
     end
 
@@ -165,12 +166,13 @@ module MiscLoads
     end
     if sch.nil?
       col_unavailable_periods = Schedule.get_unavailable_periods(runner, col_name, unavailable_periods)
-      sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', fuel_load.weekday_fractions, fuel_load.weekend_fractions, fuel_load.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
+      sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', fuel_load.weekday_fractions, fuel_load.weekend_fractions, fuel_load.daily_multipliers, fuel_load.monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
       space_design_level = sch.calc_design_level_from_daily_therm(therm / 365.0)
       sch = sch.schedule
     else
       runner.registerWarning("Both '#{col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !fuel_load.weekday_fractions.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !fuel_load.weekend_fractions.nil?
+      runner.registerWarning("Both '#{col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !fuel_load.daily_multipliers.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !fuel_load.monthly_multipliers.nil?
     end
 
@@ -206,7 +208,7 @@ module MiscLoads
 
       apply_pool_or_permanent_spa_heater(runner, model, pool_or_spa, spaces,
                                          schedules_file, hpxml_header.unavailable_periods)
-      next if pool_or_spa.pump_type == HPXML::TypeNotPresent
+      next if pool_or_spa.pump_type.nil? || (pool_or_spa.pump_type == HPXML::TypeNotPresent)
 
       apply_pool_or_permanent_spa_pump(runner, model, pool_or_spa, spaces,
                                        schedules_file, hpxml_header.unavailable_periods)
@@ -223,7 +225,7 @@ module MiscLoads
   # @param unavailable_periods [HPXML::UnavailablePeriods] Object that defines periods for, e.g., power outages or vacancies
   # @return [nil]
   def self.apply_pool_or_permanent_spa_heater(runner, model, pool_or_spa, spaces, schedules_file, unavailable_periods)
-    return if pool_or_spa.heater_type == HPXML::TypeNotPresent
+    return if pool_or_spa.heater_type.nil? || (pool_or_spa.heater_type == HPXML::TypeNotPresent)
 
     heater_kwh = 0
     heater_therm = 0
@@ -249,10 +251,11 @@ module MiscLoads
     end
     if heater_sch.nil?
       col_unavailable_periods = Schedule.get_unavailable_periods(runner, col_name, unavailable_periods)
-      heater_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', pool_or_spa.heater_weekday_fractions, pool_or_spa.heater_weekend_fractions, pool_or_spa.heater_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
+      heater_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', pool_or_spa.heater_weekday_fractions, pool_or_spa.heater_weekend_fractions, pool_or_spa.heater_daily_multipliers, pool_or_spa.heater_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
     else
       runner.registerWarning("Both '#{col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !pool_or_spa.heater_weekday_fractions.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !pool_or_spa.heater_weekend_fractions.nil?
+      runner.registerWarning("Both '#{col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !pool_or_spa.heater_daily_multipliers.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !pool_or_spa.heater_monthly_multipliers.nil?
     end
 
@@ -334,10 +337,11 @@ module MiscLoads
     end
     if pump_sch.nil?
       col_unavailable_periods = Schedule.get_unavailable_periods(runner, col_name, unavailable_periods)
-      pump_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', pool_or_spa.pump_weekday_fractions, pool_or_spa.pump_weekend_fractions, pool_or_spa.pump_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
+      pump_sch = MonthWeekdayWeekendSchedule.new(model, obj_name + ' schedule', pool_or_spa.pump_weekday_fractions, pool_or_spa.pump_weekend_fractions, pool_or_spa.pump_daily_multipliers, pool_or_spa.pump_monthly_multipliers, EPlus::ScheduleTypeLimitsFraction, unavailable_periods: col_unavailable_periods)
     else
       runner.registerWarning("Both '#{col_name}' schedule file and weekday fractions provided; the latter will be ignored.") if !pool_or_spa.pump_weekday_fractions.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and weekend fractions provided; the latter will be ignored.") if !pool_or_spa.pump_weekend_fractions.nil?
+      runner.registerWarning("Both '#{col_name}' schedule file and daily multipliers provided; the latter will be ignored.") if !pool_or_spa.pump_daily_multipliers.nil?
       runner.registerWarning("Both '#{col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !pool_or_spa.pump_monthly_multipliers.nil?
     end
 

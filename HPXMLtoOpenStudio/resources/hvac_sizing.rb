@@ -4973,7 +4973,7 @@ module HVACSizing
   # @param window [HPXML::Window] The window of interest
   # @return [Double] Interior shading coefficient
   def self.get_window_interior_shading_coefficient(window)
-    return 1.0 if window.interior_shading_type == HPXML::InteriorShadingTypeNotPresent
+    return 1.0 if [HPXML::InteriorShadingTypeNotPresent, HPXML::InteriorShadingTypeUnknown].include?(window.interior_shading_type)
 
     # Look up window type
     if window.glass_layers.nil? || window.glass_type.nil?
@@ -5198,7 +5198,7 @@ module HVACSizing
       return true
     end
     # Use the shared distribution system for a dwelling unit referencing it via sameas (whole SFA/MF building models)
-    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas).hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
+    if zone.hvac_distributions.count { |hvac_dist| (hvac_dist.sameas_id.nil? ? hvac_dist : hvac_dist.sameas)&.hydronic_type == HPXML::HydronicTypeRadiantFloor } > 0
       return true
     end
 
