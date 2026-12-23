@@ -1377,9 +1377,7 @@ module HVACSizing
       is_basement_floor = false
       if HPXML::conditioned_below_grade_locations.include? slab.interior_adjacent_to
         adj_fnd_walls = hpxml_bldg.foundation_walls.select { |fw| fw.interior_adjacent_to == slab.interior_adjacent_to }
-
-        # Calculate weighted-average (by length) below-grade depth
-        z_f = adj_fnd_walls.map { |fw| fw.depth_below_grade * (fw.area / fw.height) }.sum(0.0) / adj_fnd_walls.map { |fw| fw.area / fw.height }.sum
+        z_f = HPXML::get_average_depth_below_grade(adj_fnd_walls)
 
         if z_f >= 2
           is_basement_floor = true
@@ -1476,7 +1474,7 @@ module HVACSizing
           a_exponent = { HPXML::ShieldingNormal => 0.22,
                          HPXML::ShieldingExposed => 0.14,
                          HPXML::ShieldingWellShielded => 0.33 }[hpxml_bldg.site.shielding_of_home]
-          estimated_story = (hpxml_bldg.building_construction.unit_height_above_grade + infil_values[:height]) / infil_values[:height]
+          estimated_story = infil_values[:top_z] / infil_values[:height]
           windspeed_cooling_mph *= estimated_story**a_exponent
           windspeed_heating_mph *= estimated_story**a_exponent
         end
@@ -4792,7 +4790,7 @@ module HVACSizing
       return 1.0 / assembly_r
     end
 
-    ag_depth = foundation_wall.height - foundation_wall.depth_below_grade
+    ag_depth = foundation_wall.above_grade_height
     wall_ins_dist_bottom_to_grade_int = ag_depth - foundation_wall.insulation_interior_distance_to_bottom
     wall_ins_dist_top_to_grade_int = ag_depth - foundation_wall.insulation_interior_distance_to_top
     wall_ins_dist_bottom_to_grade_ext = ag_depth - foundation_wall.insulation_exterior_distance_to_bottom
@@ -4828,7 +4826,7 @@ module HVACSizing
   # @return [Double] Below grade U-factor for the foundation wall (Btu/hr-ft2-F)
   def self.get_foundation_wall_below_grade_ufactor(foundation_wall, include_soil, ground_conductivity)
     # Retrieve assembly or insulation layer properties
-    ag_depth = foundation_wall.height - foundation_wall.depth_below_grade
+    ag_depth = foundation_wall.above_grade_height
     if not foundation_wall.insulation_assembly_r_value.nil?
       wall_constr_rvalue = 1.0 / get_foundation_wall_above_grade_ufactor(foundation_wall, nil)
       wall_ins_rvalue_int, wall_ins_rvalue_ext = 0, 0
