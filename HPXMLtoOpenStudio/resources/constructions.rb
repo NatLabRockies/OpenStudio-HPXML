@@ -195,8 +195,6 @@ module Constructions
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [nil]
   def self.apply_slab(model, slab, surface, kiva_foundation, exposed_length, hpxml_bldg)
-    return if surface.nil?
-
     slab_perim_r = slab.perimeter_insulation_r_value
     slab_perim_depth = slab.perimeter_insulation_depth
     if (slab_perim_r == 0) || (slab_perim_depth == 0)
@@ -232,9 +230,6 @@ module Constructions
 
     wall_surface = kiva_foundation.surfaces.find { |s| s.surfaceType == EPlus::SurfaceTypeWall }
     slab_only = wall_surface.nil?
-    if slab_only
-      apply_kiva_settings(model, soil_k_in)
-    end
 
     # Interior horizontal insulation (i.e., under slab insulation)
     if (slab_under_r > 0) && (slab_under_width > 0)
@@ -356,11 +351,10 @@ module Constructions
   # @param foundation_wall [HPXML::FoundationWall] The HPXML surface that defines the construction
   # @param surfaces [Array<OpenStudio::Model::Surface>] The surfaces to apply the construction to
   # @param kiva_foundation [OpenStudio::Model::FoundationKiva] OpenStudio Foundation Kiva object, shared by the surfaces
-  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param modeled_height [Double] Modeled height of the foundation wall, which may be less than the HPXML height to account for windows/doors (ft)
   # @param modeled_depth_below_grade [Double] Modeled depth below grade of the foundation wall, which may be less than the HPXML depth to account for windows/doors (ft)
   # @return [nil]
-  def self.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+  def self.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, modeled_height, modeled_depth_below_grade)
     modeled_height_ag = modeled_height - modeled_depth_below_grade
     top_offset = foundation_wall.above_grade_height - modeled_height_ag # Distance the top of the wall was lowered to account for windows/doors
 
@@ -400,8 +394,6 @@ module Constructions
       int_rigid_r = foundation_wall.insulation_interior_r_value
     end
 
-    soil_k_in = UnitConversions.convert(hpxml_bldg.site.ground_conductivity, 'ft', 'in')
-
     # Interior vertical insulation
     if (int_rigid_r > 0) && (int_rigid_height > 0)
       int_vert_mat = create_insulation_material_for_kiva(model, 'interior vertical ins', int_rigid_r)
@@ -426,8 +418,6 @@ module Constructions
         z_position: UnitConversions.convert(ext_rigid_offset, 'ft', 'm')
       )
     end
-
-    apply_kiva_settings(model, soil_k_in)
 
     # Define construction
     constr = Construction.new("#{foundation_wall.id} construction", [1])
@@ -2031,13 +2021,14 @@ module Constructions
     return 0
   end
 
-  # Applies Kiva settings to the model.
+  # Applies Kiva settings, which are shared by all Kiva foundations, to the model.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param soil_k_in [Double] Soil conductivity (Btu-in/h-ft2-F)
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [nil]
-  def self.apply_kiva_settings(model, soil_k_in)
+  def self.apply_kiva_settings(model, hpxml_bldg)
     # Set the Foundation:Kiva:Settings object
+    soil_k_in = UnitConversions.convert(hpxml_bldg.site.ground_conductivity, 'ft', 'in')
     soil_mat = BaseMaterial.Soil(soil_k_in)
     settings = model.getFoundationKivaSettings
     settings.setSoilConductivity(UnitConversions.convert(soil_mat.k_in, 'Btu*in/(hr*ft^2*R)', 'W/(m*K)'))

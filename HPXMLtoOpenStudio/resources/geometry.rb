@@ -261,7 +261,8 @@ module Geometry
     end
   end
 
-  # Adds any HPXML Foundation Walls and Slabs to the OpenStudio model.
+  # Adds any HPXML Slabs and exterior Foundation Walls (i.e., in contact with ground) to the OpenStudio model,
+  # using Kiva foundations.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
@@ -272,9 +273,13 @@ module Geometry
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
   # @return [nil]
   def self.apply_foundation_walls_slabs(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
+    return if hpxml_bldg.slabs.empty?
+
+    Constructions.apply_kiva_settings(model, hpxml_bldg)
+
     default_azimuths = Defaults.get_azimuths(hpxml_bldg)
 
-    hpxml_bldg.slabs.group_by { |slab| slab.interior_adjacent_to }.each do |foundation_type, slabs|
+    hpxml_bldg.slabs.group_by { |slab| slab.interior_adjacent_to }.values.each do |slabs|
       # Slabs w/ little or no exposed perimeter (e.g., interior slabs) are given a minimum exposed perimeter to
       # prevent Kiva errors. Since this is not actual exposed perimeter, these slabs are excluded when determining
       # the exposed perimeter w/o a foundation wall (e.g., walkout basement) and are instead attached to the deepest
@@ -381,48 +386,59 @@ module Geometry
         end
         apply_foundation_slab(model, weather, spaces, hpxml_bldg, hpxml_header, slab, z_origin, exposed_length, kiva_foundation, default_azimuths, schedules_file)
       end
+    end
+  end
 
-      # Interzonal foundation wall surfaces
-      # The above-grade portion of these walls are modeled as EnergyPlus surfaces with standard adjacency.
-      # The below-grade portion of these walls (in contact with ground) are not modeled, as Kiva does not
-      # calculate heat flow between two zones through the ground.
-      hpxml_bldg.foundation_walls.each do |fnd_wall|
-        next if fnd_wall.sameas_id && hpxml_header.whole_sfa_or_mf_building_sim
-        next unless fnd_wall.is_interior
-        next if fnd_wall.interior_adjacent_to != foundation_type
+  # Adds any interzonal HPXML Foundation Walls (e.g., adjacent to another housing unit) to the OpenStudio model.
+  #
+  # The above-grade portion of these walls are modeled as EnergyPlus surfaces with standard adjacency.
+  # The below-grade portion of these walls (in contact with ground) are not modeled, as Kiva does not
+  # calculate heat flow between two zones through the ground.
+  #
+  # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @return [nil]
+  def self.apply_interzonal_foundation_walls(runner, model, spaces, hpxml_bldg, hpxml_header)
+    default_azimuths = Defaults.get_azimuths(hpxml_bldg)
 
-        ag_height = fnd_wall.above_grade_height
-        ag_net_area = fnd_wall.net_area * ag_height / fnd_wall.height
-        next if ag_net_area < 1.0
+    hpxml_bldg.foundation_walls.each do |fnd_wall|
+      next if fnd_wall.sameas_id && hpxml_header.whole_sfa_or_mf_building_sim
+      next unless fnd_wall.is_interior
 
-        length = ag_net_area / ag_height
-        z_origin = -1 * ag_height
-        if fnd_wall.azimuth.nil?
-          azimuth = default_azimuths[0] # Arbitrary direction, doesn't receive exterior incident solar
-        else
-          azimuth = fnd_wall.azimuth
-        end
+      ag_height = fnd_wall.above_grade_height
+      ag_net_area = fnd_wall.net_area * ag_height / fnd_wall.height
+      next if ag_net_area < 1.0
 
-        vertices = create_wall_vertices(length, ag_height, z_origin, azimuth)
-        surface = OpenStudio::Model::Surface.new(vertices, model)
-        surface.additionalProperties.setFeature('Length', length)
-        surface.additionalProperties.setFeature('Azimuth', azimuth)
-        surface.additionalProperties.setFeature('Tilt', 90.0)
-        surface.additionalProperties.setFeature('SurfaceType', 'FoundationWall')
-        surface.setName(fnd_wall.id)
-        surface.setSurfaceType(EPlus::SurfaceTypeWall)
-        set_surface_interior(model, spaces, surface, fnd_wall, hpxml_bldg)
-        set_surface_exterior(model, spaces, surface, fnd_wall, hpxml_bldg, hpxml_header)
-        surface.setSunExposure(EPlus::SurfaceSunExposureNo)
-        surface.setWindExposure(EPlus::SurfaceWindExposureNo)
-        if hpxml_header.whole_sfa_or_mf_building_sim && fnd_wall.additional_properties.respond_to?(:adjacent_hpxml_id)
-          surface.additionalProperties.setFeature('adjacentHpxmlID', fnd_wall.additional_properties.adjacent_hpxml_id)
-          surface.additionalProperties.setFeature('adjacentUnitNumber', fnd_wall.additional_properties.adjacent_unit_number)
-          surface.additionalProperties.setFeature('adjacentSpaceType', fnd_wall.additional_properties.adjacent_space_type)
-        end
-
-        Constructions.apply_interzonal_foundation_wall(runner, model, fnd_wall, surface, hpxml_header)
+      length = ag_net_area / ag_height
+      z_origin = -1 * ag_height
+      if fnd_wall.azimuth.nil?
+        azimuth = default_azimuths[0] # Arbitrary direction, doesn't receive exterior incident solar
+      else
+        azimuth = fnd_wall.azimuth
       end
+
+      vertices = create_wall_vertices(length, ag_height, z_origin, azimuth)
+      surface = OpenStudio::Model::Surface.new(vertices, model)
+      surface.additionalProperties.setFeature('Length', length)
+      surface.additionalProperties.setFeature('Azimuth', azimuth)
+      surface.additionalProperties.setFeature('Tilt', 90.0)
+      surface.additionalProperties.setFeature('SurfaceType', 'FoundationWall')
+      surface.setName(fnd_wall.id)
+      surface.setSurfaceType(EPlus::SurfaceTypeWall)
+      set_surface_interior(model, spaces, surface, fnd_wall, hpxml_bldg)
+      set_surface_exterior(model, spaces, surface, fnd_wall, hpxml_bldg, hpxml_header)
+      surface.setSunExposure(EPlus::SurfaceSunExposureNo)
+      surface.setWindExposure(EPlus::SurfaceWindExposureNo)
+      if hpxml_header.whole_sfa_or_mf_building_sim && fnd_wall.additional_properties.respond_to?(:adjacent_hpxml_id)
+        surface.additionalProperties.setFeature('adjacentHpxmlID', fnd_wall.additional_properties.adjacent_hpxml_id)
+        surface.additionalProperties.setFeature('adjacentUnitNumber', fnd_wall.additional_properties.adjacent_unit_number)
+        surface.additionalProperties.setFeature('adjacentSpaceType', fnd_wall.additional_properties.adjacent_space_type)
+      end
+
+      Constructions.apply_interzonal_foundation_wall(runner, model, fnd_wall, surface, hpxml_header)
     end
   end
 
@@ -475,7 +491,7 @@ module Geometry
       wall_depth_below_slab: UnitConversions.convert(8.0, 'in', 'm')
     )
 
-    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, hpxml_bldg, modeled_height, modeled_depth_below_grade)
+    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, modeled_height, modeled_depth_below_grade)
 
     return kiva_foundation
   end
