@@ -1058,12 +1058,14 @@ module HVAC
     constant_biquadratic = Model.add_curve_biquadratic(
       model,
       name: 'ConstantBiquadratic',
-      coeff: [1, 0, 0, 0, 0, 0]
+      coeff: [1, 0, 0, 0, 0, 0],
+      min_x: -100, max_x: 100, min_y: -100, max_y: 100
     )
     constant_quadratic = Model.add_curve_quadratic(
       model,
       name: 'ConstantQuadratic',
-      coeff: [1, 0, 0]
+      coeff: [1, 0, 0],
+      min_x: 0, max_x: 2
     )
     htg_coil = OpenStudio::Model::CoilHeatingDXSingleSpeed.new(model, model.alwaysOnDiscreteSchedule, constant_biquadratic, constant_quadratic, constant_biquadratic, constant_quadratic, constant_quadratic)
     htg_coil.setName(obj_name + ' htg coil')
@@ -1071,7 +1073,7 @@ module HVAC
     htg_coil.setDefrostTimePeriodFraction(0.00001) # Disable defrost; avoid E+ warning w/ value of zero
     htg_coil.setMinimumOutdoorDryBulbTemperatureforCompressorOperation(-40)
     htg_coil.setRatedTotalHeatingCapacity(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W'))
-    htg_coil.setRatedAirFlowRate(htg_cfm)
+    htg_coil.setRatedAirFlowRate(UnitConversions.convert(htg_cfm, 'cfm', 'm^3/s'))
     htg_coil.additionalProperties.setFeature('HPXML_ID', heat_pump.id) # Used by reporting measure
 
     # Supplemental Heating Coil

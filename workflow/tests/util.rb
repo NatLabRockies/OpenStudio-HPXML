@@ -335,7 +335,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include? 'Entered Zone Volumes differ from calculated zone volume'
     next if message.include?('CalculateZoneVolume') && message.include?('not fully enclosed')
     next if message.include?('volume flow rate per watt of rated total') && message.include?('capacity is out of range')
-    next if message.include? 'The Standard Ratings is calculated for'
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
     next if message.include? 'Plant loop exceeding upper temperature limit'
@@ -375,12 +374,8 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 }
       next if message.include? 'Actual air mass flow rate is smaller than 25% of water-to-air heat pump coil rated air flow rate.' # FUTURE: Remove this when https://github.com/NatLabRockies/EnergyPlus/issues/9125 is resolved
     end
-    # GSHPs with only heating or cooling
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir && (hp.fraction_heat_load_served == 0 || hp.fraction_cool_load_served == 0) } > 0 }
-      next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
-    end
-    # GSHPs with hard-sized capacities
-    if hpxml_path.include? 'house052.xml'
+    # GSHPs with only heating or cooling, or disproportionate hard-sized capacities
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir && (hp.fraction_heat_load_served == 0 || hp.fraction_cool_load_served == 0) } > 0 } || hpxml_path.include?('house052.xml')
       next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
     end
     # GSHPs or solar thermal systems
