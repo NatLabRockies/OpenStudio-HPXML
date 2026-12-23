@@ -4982,6 +4982,34 @@ class HPXMLtoOpenStudioDefaultsTest < Minitest::Test
     _test_default_freezers_values(default_hpxml_bldg, HPXML::LocationBasementConditioned, 320.0, 1.0, default_fz_sched['WeekdayScheduleFractions'], default_fz_sched['WeekendScheduleFractions'], default_fz_sched['DailyScheduleMultipliers'], default_fz_sched['MonthlyScheduleMultipliers'], nil, nil)
   end
 
+  def test_extra_refrigerator_and_freezer_locations
+    # Test defaults by IECC zone w/ garage and basement
+    { '3B' => HPXML::LocationGarage,
+      '5B' => HPXML::LocationBasementConditioned }.each do |iecc_zone, expected_location|
+      hpxml, hpxml_bldg = _create_hpxml('base-foundation-basement-garage.xml')
+      hpxml_bldg.climate_and_risk_zones.climate_zone_ieccs[0].zone = iecc_zone
+      hpxml_bldg.refrigerators[0].primary_indicator = true
+      hpxml_bldg.refrigerators.add(id: 'ExtraRefrigerator', primary_indicator: false)
+      hpxml_bldg.freezers.add(id: 'Freezer')
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      _default_hpxml, default_hpxml_bldg = _test_measure()
+      assert_equal(expected_location, default_hpxml_bldg.refrigerators.find { |r| !r.primary_indicator }.location)
+      assert_equal(expected_location, default_hpxml_bldg.freezers[0].location)
+    end
+
+    # Test all IECC zones, including unknown
+    _hpxml, garage_bsmt_bldg = _create_hpxml('base-foundation-basement-garage.xml')
+    _hpxml, slab_bldg = _create_hpxml('base-foundation-slab.xml')
+    _hpxml, garage_no_bsmt_bldg = _create_hpxml('base-foundation-slab.xml')
+    garage_no_bsmt_bldg.walls.add(id: 'GarageWall', interior_adjacent_to: HPXML::LocationConditionedSpace, exterior_adjacent_to: HPXML::LocationGarage)
+    (Constants::IECCZones + [nil]).each do |iecc_zone|
+      warm_zone = !iecc_zone.nil? && ['1', '2', '3'].include?(iecc_zone[0])
+      assert_equal(warm_zone ? HPXML::LocationGarage : HPXML::LocationBasementConditioned, Defaults.get_freezer_or_extra_fridge_location(garage_bsmt_bldg, iecc_zone))
+      assert_equal(['7', '8', nil].include?(iecc_zone) ? HPXML::LocationConditionedSpace : HPXML::LocationGarage, Defaults.get_freezer_or_extra_fridge_location(garage_no_bsmt_bldg, iecc_zone))
+      assert_equal(HPXML::LocationConditionedSpace, Defaults.get_freezer_or_extra_fridge_location(slab_bldg, iecc_zone))
+    end
+  end
+
   def test_cooking_ranges
     # Test inputs not overridden by defaults
     hpxml, hpxml_bldg = _create_hpxml('base.xml')

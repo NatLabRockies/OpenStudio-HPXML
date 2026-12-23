@@ -5103,7 +5103,14 @@ If not entered, the simulation will not include a refrigerator.
   .. [#fridge_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                    See :ref:`hpxml_locations` for descriptions.
                    If Location not provided and is the *primary* refrigerator, defaults to "conditioned space".
-                   If Location not provided and is a *secondary* refrigerator, defaults to the first present space type: "garage", "basement - unconditioned", "basement - conditioned", or "conditioned space".
+                   If Location not provided and is a *secondary* refrigerator, defaults based on IECC climate zone to the first present space type:
+
+                   \- **IECC zones 1-3**: "garage", "basement - unconditioned", "basement - conditioned", "conditioned space"
+
+                   \- **IECC zones 4-6**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
+
+                   \- **IECC zones 7-8, unknown**: "basement - unconditioned", "basement - conditioned", "conditioned space"
+
   .. [#fridge_annualkwh] If RatedAnnualkWh not provided and is the *primary* refrigerator, it will be defaulted to represent a standard refrigerator from 2006 based on `ANSI/RESNET/ICC 301-2025 Table 402.2.8.1.1 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.1.1_Tbl402.2.8.1.1>`_:
                          RatedAnnualkWh = 637.0 + 18.0 * NumberofBedrooms.
                          If RatedAnnualkWh not provided and is a *secondary* refrigerator, defaults to 243.6.
@@ -5116,6 +5123,7 @@ If not entered, the simulation will not include a refrigerator.
 .. note::
 
   Refrigerator energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used (the default), in which case hourly energy for refrigerators is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Hourly energy is limited to a minimum of zero, since the equation can produce negative values at cold ambient temperatures, depending on the coefficients.
 
 HPXML Freezers
 **************
@@ -5140,7 +5148,14 @@ If not entered, the simulation will not include a standalone freezer.
 
   .. [#freezer_loc] Location choices are "conditioned space", "basement - conditioned", "basement - unconditioned", "garage", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                     See :ref:`hpxml_locations` for descriptions.
-                    If not provided, defaults to "garage" if present, otherwise "basement - unconditioned" if present, otherwise "basement - conditioned" if present, otherwise "conditioned space".
+                    If not provided, defaults based on IECC climate zone to the first present space type:
+
+                    \- **IECC zones 1-3**: "garage", "basement - unconditioned", "basement - conditioned", "conditioned space"
+
+                    \- **IECC zones 4-6**: "basement - unconditioned", "basement - conditioned", "garage", "conditioned space"
+
+                    \- **IECC zones 7-8, unknown**: "basement - unconditioned", "basement - conditioned", "conditioned space"
+
   .. [#freezer_annualkwh] RatedAnnualkWh default based on the `2010 BAHSP <https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/house_simulation.pdf>`_.
   .. [#freezer_sch] Either schedule fraction inputs (WeekdayScheduleFractions/WeekendScheduleFractions/DailyScheduleMultipliers/MonthlyScheduleMultipliers) or schedule coefficient inputs (ConstantScheduleCoefficients/TemperatureScheduleCoefficients) may be used, but not both.
                     If schedule coefficient inputs are used, both ConstantScheduleCoefficients and TemperatureScheduleCoefficients must be provided.
@@ -5149,6 +5164,7 @@ If not entered, the simulation will not include a standalone freezer.
 .. note::
 
   Freezer energy use is affected by its ambient temperature when ConstantScheduleCoefficients and TemperatureScheduleCoefficients are used, in which case hourly energy for freezers is determined per `ANSI/RESNET/ICC 301-2025 Equation 4-34 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.10_Tbl402.2.8.2.10>`_.
+  Hourly energy is limited to a minimum of zero, since the equation can produce negative values at cold ambient temperatures, depending on the coefficients.
 
 .. _hpxml_dehumidifier:
 

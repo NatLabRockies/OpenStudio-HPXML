@@ -31,6 +31,9 @@ __Bugfixes__
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
+- Refrigerators and freezers:
+  - Fixes possible negative energy use in cold ambient conditions (e.g., garage in a cold climate) when using schedule coefficients.
+  - Improves the default location for extra refrigerators and freezers in IECC zones 4-8 (or unknown); basements are now preferred over garages, and garages are no longer used in zones 7-8 (or unknown).
 
 ## OpenStudio-HPXML v1.13.0
 

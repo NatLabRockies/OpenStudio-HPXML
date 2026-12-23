@@ -4535,7 +4535,8 @@ module Defaults
       schedules_includes_fractions_multipliers = (!refrigerator.weekday_fractions.nil? || !refrigerator.weekend_fractions.nil? || !refrigerator.daily_multipliers.nil? || !refrigerator.monthly_multipliers.nil?)
       if not refrigerator.primary_indicator # extra refrigerator
         if refrigerator.location.nil?
-          refrigerator.location = get_freezer_or_extra_fridge_location(hpxml_bldg)
+          iecc_zone = hpxml_bldg.climate_and_risk_zones.climate_zone_ieccs.empty? ? nil : hpxml_bldg.climate_and_risk_zones.climate_zone_ieccs[0].zone
+          refrigerator.location = get_freezer_or_extra_fridge_location(hpxml_bldg, iecc_zone)
           refrigerator.location_isdefaulted = true
         end
         if refrigerator.rated_annual_kwh.nil?
@@ -4623,7 +4624,8 @@ module Defaults
     # Default freezer
     hpxml_bldg.freezers.each do |freezer|
       if freezer.location.nil?
-        freezer.location = get_freezer_or_extra_fridge_location(hpxml_bldg)
+        iecc_zone = hpxml_bldg.climate_and_risk_zones.climate_zone_ieccs.empty? ? nil : hpxml_bldg.climate_and_risk_zones.climate_zone_ieccs[0].zone
+        freezer.location = get_freezer_or_extra_fridge_location(hpxml_bldg, iecc_zone)
         freezer.location_isdefaulted = true
       end
       if freezer.rated_annual_kwh.nil?
@@ -5966,25 +5968,37 @@ module Defaults
     return UnitConversions.convert(pump_kw, 'kW', 'W')
   end
 
-  # Gets the default location for a freezer or extra refrigerator.
+  # Gets the default location for a freezer or extra refrigerator based on the IECC climate zone (if available).
+  #
+  # Similar to get_water_heater_location, basements are preferred over garages in IECC zones 4-8. Unlike water heaters,
+  # garages are still preferred over conditioned space in zones 4-6 because, per RECS 2020, most second refrigerators in
+  # single-family homes with an unconditioned garage and no basement are in the garage. Garages are not used in zones 7-8,
+  # where RECS 2020 has too few such homes to be conclusive and garages are coldest, or when the zone is unknown.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param iecc_zone [String] IECC climate zone
   # @return [String] Appliance location (HPXML::LocationXXX)
-  def self.get_freezer_or_extra_fridge_location(hpxml_bldg)
-    extra_refrigerator_location_hierarchy = [HPXML::LocationGarage,
-                                             HPXML::LocationBasementUnconditioned,
-                                             HPXML::LocationBasementConditioned,
-                                             HPXML::LocationConditionedSpace]
-
-    extra_refrigerator_location = nil
-    extra_refrigerator_location_hierarchy.each do |location|
-      if hpxml_bldg.has_location(location)
-        extra_refrigerator_location = location
-        break
-      end
+  def self.get_freezer_or_extra_fridge_location(hpxml_bldg, iecc_zone)
+    case iecc_zone
+    when '1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C'
+      location_hierarchy = [HPXML::LocationGarage,
+                            HPXML::LocationBasementUnconditioned,
+                            HPXML::LocationBasementConditioned,
+                            HPXML::LocationConditionedSpace]
+    when '4A', '4B', '4C', '5A', '5B', '5C', '6A', '6B', '6C'
+      location_hierarchy = [HPXML::LocationBasementUnconditioned,
+                            HPXML::LocationBasementConditioned,
+                            HPXML::LocationGarage,
+                            HPXML::LocationConditionedSpace]
+    when '7', '8', nil
+      location_hierarchy = [HPXML::LocationBasementUnconditioned,
+                            HPXML::LocationBasementConditioned,
+                            HPXML::LocationConditionedSpace]
+    else
+      fail "Unexpected IECC zone: #{iecc_zone}."
     end
 
-    return extra_refrigerator_location
+    return location_hierarchy.find { |location| hpxml_bldg.has_location(location) }
   end
 
   # Gets the default fraction of window area that is associated with operable windows.
