@@ -29,7 +29,7 @@ class HPXMLtoOpenStudioLightingTest < Minitest::Test
 
     kwh_yr = 0.0
     model.getLightss.each do |ltg|
-      next unless ltg.name.to_s == name
+      next unless ltg.name.to_s.start_with?(name)
 
       if ltg.schedule.get.to_ScheduleFile.is_initialized
         hrs = schedules_file.annual_equivalent_full_load_hrs(col_name: SchedulesFile::Columns[sch_file_col_name_map[name]].name, schedules: schedules_file.tmp_schedules)

@@ -339,7 +339,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
 
     # Conditioned space, ceiling fans, and setpoints
     spaces = {} # Map of HPXML locations => OpenStudio Space objects
-    Geometry.create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg)
+    Geometry.create_conditioned_spaces(model, spaces, hpxml_bldg)
     ceiling_fan_sch = HVAC.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file) # Before setpoints, for ceiling fan setpoint offset
     hvac_season_days = HVAC.apply_setpoints(runner, model, spaces, hpxml_bldg, hpxml.header, schedules_file, ceiling_fan_sch)
     create_global_ems_sensors(model, spaces, hpxml_bldg)
@@ -354,7 +354,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     Geometry.apply_windows(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_doors(model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_skylights(runner, model, spaces, hpxml_bldg, hpxml.header)
-    Geometry.apply_conditioned_floor_area(model, spaces, hpxml_bldg)
+    Geometry.apply_conditioned_floor_area(model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_thermal_mass(model, spaces, hpxml_bldg, hpxml.header)
     Geometry.set_zone_volumes(spaces, hpxml_bldg, hpxml.header)
     Geometry.explode_surfaces(model, hpxml_bldg)

@@ -1843,21 +1843,23 @@ module Constructions
     return if partition_wall_area <= 0
 
     # Add remaining partition walls within spaces (those without geometric representation)
-    # as internal mass object.
-    im = Model.add_internal_mass(
-      model,
-      name: 'partition wall mass',
-      space: spaces[HPXML::LocationConditionedSpace],
-      area: partition_wall_area,
-    )
-    imdef = im.internalMassDefinition
+    # as internal mass object, distributed across the conditioned spaces by floor area.
+    imdefs = Geometry.get_conditioned_space_fractions(spaces, 'partition wall mass').map do |space, frac, obj_name|
+      im = Model.add_internal_mass(
+        model,
+        name: obj_name,
+        space: space,
+        area: partition_wall_area * frac,
+      )
+      im.internalMassDefinition
+    end
 
-    apply_wood_stud_wall(model, [imdef], constr_name, 0, 1, 3.5, false, 0.16, mat_int_finish, 0, 0, mat_int_finish,
+    apply_wood_stud_wall(model, imdefs, constr_name, 0, 1, 3.5, false, 0.16, mat_int_finish, 0, 0, mat_int_finish,
                          false, Material.AirFilmIndoorWall, Material.AirFilmIndoorWall, 1, nil, nil)
   end
 
   # Creates an OpenStudio internal mass object to represent furniture and furnishings
-  # in the conditioned space, unconditioned basement, and garage thermal zones.
+  # in the conditioned space, conditioned basement, unconditioned basement, and garage spaces.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param furniture_mass [HPXML::FurnitureMass] HPXML FurnitureMass object
@@ -1874,7 +1876,12 @@ module Constructions
 
     # Add user-specified furniture mass
     spaces.each do |location, space|
-      floor_area = UnitConversions.convert(space.floorArea, 'm^2', 'ft^2')
+      if HPXML::conditioned_locations_this_unit.include? location
+        # Consistent w/ other loads distributed across the conditioned spaces (see Geometry.get_conditioned_space_fractions)
+        floor_area = space.additionalProperties.getFeatureAsDouble('ConditionedFloorArea').get
+      else
+        floor_area = UnitConversions.convert(space.floorArea, 'm^2', 'ft^2')
+      end
       next if floor_area <= 0
 
       furnAreaFraction = nil # Fraction of conditioned floor area
@@ -1884,7 +1891,7 @@ module Constructions
       furnDensity = mat.rho
 
       case location
-      when HPXML::LocationConditionedSpace
+      when HPXML::LocationConditionedSpace, HPXML::LocationBasementConditioned
         furnAreaFraction = furniture_mass.area_fraction
         furnMass = mass_lb_per_sqft
       when HPXML::LocationBasementUnconditioned
@@ -2025,15 +2032,23 @@ module Constructions
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_kiva_settings(model, hpxml_bldg)
+  def self.apply_kiva_settings(model, hpxml_bldg, hpxml_header)
     # Set the Foundation:Kiva:Settings object
     soil_k_in = UnitConversions.convert(hpxml_bldg.site.ground_conductivity, 'ft', 'in')
     soil_mat = BaseMaterial.Soil(soil_k_in)
+    soil_rho = soil_mat.rho
+    soil_cp = soil_mat.cp
+    if hpxml_header.apply_ashrae140_assumptions
+      # Soil properties per ASHRAE 140 Informative Annex B18
+      soil_rho = 94.0 # lbm/ft^3
+      soil_cp = 0.19 # Btu/(lbm*R)
+    end
     settings = model.getFoundationKivaSettings
     settings.setSoilConductivity(UnitConversions.convert(soil_mat.k_in, 'Btu*in/(hr*ft^2*R)', 'W/(m*K)'))
-    settings.setSoilDensity(UnitConversions.convert(soil_mat.rho, 'lbm/ft^3', 'kg/m^3'))
-    settings.setSoilSpecificHeat(UnitConversions.convert(soil_mat.cp, 'Btu/(lbm*R)', 'J/(kg*K)'))
+    settings.setSoilDensity(UnitConversions.convert(soil_rho, 'lbm/ft^3', 'kg/m^3'))
+    settings.setSoilSpecificHeat(UnitConversions.convert(soil_cp, 'Btu/(lbm*R)', 'J/(kg*K)'))
     settings.setGroundSolarAbsorptivity(0.9)
     settings.setGroundThermalAbsorptivity(0.9)
     settings.setGroundSurfaceRoughness(0.03)
@@ -2693,6 +2708,31 @@ module Constructions
                              false, Material.AirFilmOutside,
                              Material.AirFilmIndoorRoof(UnitConversions.convert(surfaces[0].tilt, 'rad', 'deg')), nil)
     end
+  end
+
+  # Applies an uninsulated wood frame floor construction to the inferred floor between the conditioned space
+  # and conditioned basement (i.e., the basement ceiling). The reverse construction is applied to the adjacent
+  # (basement ceiling) surface.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param surface [OpenStudio::Model::Surface] The floor surface in the conditioned space
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @return [nil]
+  def self.apply_inferred_basement_ceiling_construction(model, surface, hpxml_header)
+    if hpxml_header.apply_ashrae140_assumptions
+      # ASHRAE 140 Table 12-43: 2x8 joists, 16" o.c. w/ framed area fraction of 0.1, 3/4" plywood, carpet
+      framing_factor = 0.1
+      joist_height_in = 7.25
+      mat_covering = Material.CoveringBare(1.0)
+    else
+      # 2x10 joists, 16" o.c.
+      framing_factor = 0.13
+      joist_height_in = 9.25
+      mat_covering = Material.CoveringBare
+    end
+    apply_wood_frame_floor_ceiling(model, [surface], 'InferredBasementCeilingConstruction', false,
+                                   0, 1, framing_factor, joist_height_in, 0.75, 0, mat_covering, false,
+                                   Material.AirFilmIndoorFloorAverage, Material.AirFilmIndoorFloorAverage, nil)
   end
 
   # Picks a wood stud construction set from supplied constr_sets for which a positive R-value

@@ -101,14 +101,17 @@ module Lighting
         runner.registerWarning("Both '#{interior_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !lighting.interior_monthly_multipliers.nil?
       end
 
-      Model.add_lights(
-        model,
-        name: interior_obj_name,
-        end_use: interior_obj_name,
-        space: spaces[HPXML::LocationConditionedSpace],
-        design_level: design_level,
-        schedule: interior_sch
-      )
+      # Distributed across the conditioned spaces by floor area
+      Geometry.get_conditioned_space_fractions(spaces, interior_obj_name).each do |space, frac, obj_name|
+        Model.add_lights(
+          model,
+          name: obj_name,
+          end_use: interior_obj_name,
+          space: space,
+          design_level: design_level * frac,
+          schedule: interior_sch
+        )
+      end
     end
 
     # Add lighting to garage space

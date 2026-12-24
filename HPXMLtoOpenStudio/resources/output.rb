@@ -654,7 +654,7 @@ module Outputs
       ducts_sensors = []
       ducts_mix_gain_sensor = nil
       ducts_mix_loss_sensor = nil
-      conditioned_zone.zoneMixing.each do |zone_mix|
+      conditioned_zone.spaces.map { |space| space.zoneMixing.to_a }.flatten.each do |zone_mix|
         object_type = zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s
         next unless object_type == Constants::ObjectTypeDuctLoad
 

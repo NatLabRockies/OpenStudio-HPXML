@@ -90,17 +90,20 @@ module MiscLoads
       rad_frac = 0.6 * sens_frac
     end
 
-    Model.add_electric_equipment(
-      model,
-      name: obj_name,
-      end_use: obj_name,
-      space: spaces[HPXML::LocationConditionedSpace],
-      design_level: space_design_level,
-      frac_radiant: rad_frac,
-      frac_latent: lat_frac,
-      frac_lost: 1 - sens_frac - lat_frac,
-      schedule: sch
-    )
+    # Distributed across the conditioned spaces by floor area
+    Geometry.get_conditioned_space_fractions(spaces, obj_name).each do |space, frac, space_obj_name|
+      Model.add_electric_equipment(
+        model,
+        name: space_obj_name,
+        end_use: obj_name,
+        space: space,
+        design_level: space_design_level * frac,
+        frac_radiant: rad_frac,
+        frac_latent: lat_frac,
+        frac_lost: 1 - sens_frac - lat_frac,
+        schedule: sch
+      )
+    end
   end
 
   # Adds any HPXML Fuel Loads to the OpenStudio model.
@@ -179,18 +182,21 @@ module MiscLoads
     sens_frac = fuel_load.frac_sensible
     lat_frac = fuel_load.frac_latent
 
-    Model.add_other_equipment(
-      model,
-      name: obj_name,
-      end_use: obj_name,
-      space: spaces[HPXML::LocationConditionedSpace],
-      design_level: space_design_level,
-      frac_radiant: 0.6 * sens_frac,
-      frac_latent: lat_frac,
-      frac_lost: 1 - sens_frac - lat_frac,
-      schedule: sch,
-      fuel_type: fuel_load.fuel_type
-    )
+    # Distributed across the conditioned spaces by floor area
+    Geometry.get_conditioned_space_fractions(spaces, obj_name).each do |space, frac, space_obj_name|
+      Model.add_other_equipment(
+        model,
+        name: space_obj_name,
+        end_use: obj_name,
+        space: space,
+        design_level: space_design_level * frac,
+        frac_radiant: 0.6 * sens_frac,
+        frac_latent: lat_frac,
+        frac_lost: 1 - sens_frac - lat_frac,
+        schedule: sch,
+        fuel_type: fuel_load.fuel_type
+      )
+    end
   end
 
   # Adds any HPXML Pools and Permanent Spas to the OpenStudio model.
