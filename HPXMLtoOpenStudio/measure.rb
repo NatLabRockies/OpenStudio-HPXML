@@ -350,6 +350,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     Geometry.apply_rim_joists(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_floors(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_foundation_walls_slabs(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file)
+    Geometry.apply_interzonal_foundation_walls(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_windows(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_doors(model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_skylights(runner, model, spaces, hpxml_bldg, hpxml.header)

@@ -656,10 +656,10 @@ module HVAC
       clg_coil.setRatioofInitialMoistureEvaporationRateandSteadyStateLatentCapacity(1.5)
       clg_coil.setRatedAirFlowRate(clg_air_flow_rated)
       clg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(77, 'F', 'C'))
-      clg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(80, 'F', 'C'))
-      clg_coil.setRatedEnteringAirWetBulbTemperature(UnitConversions.convert(67, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      clg_coil.setRatedEnteringWaterTemperature(25.0)
+      clg_coil.setRatedEnteringAirDryBulbTemperature(27.0)
+      clg_coil.setRatedEnteringAirWetBulbTemperature(19.0)
       clg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :clg, heat_pump.cooling_capacity)
       clg_coil.setRatedTotalCoolingCapacity(UnitConversions.convert(clg_gross_capacity, 'Btu/hr', 'W'))
       clg_coil.setRatedSensibleCoolingCapacity(UnitConversions.convert(clg_gross_capacity * hp_ap.cool_rated_shr_gross, 'Btu/hr', 'W'))
@@ -686,9 +686,9 @@ module HVAC
       htg_coil.setRatedHeatingCoefficientofPerformance(hp_ap.heat_rated_cops[0])
       htg_coil.setRatedAirFlowRate(htg_air_flow_rated)
       htg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(32, 'F', 'C'))
-      htg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(70, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      htg_coil.setRatedEnteringWaterTemperature(0.0)
+      htg_coil.setRatedEnteringAirDryBulbTemperature(20.0)
       htg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :htg, heat_pump.heating_capacity)
       htg_coil.setRatedHeatingCapacity(UnitConversions.convert(htg_gross_capacity, 'Btu/hr', 'W'))
     elsif [HPXML::GroundToAirHeatPumpModelTypeExperimental].include? hpxml_header.ground_to_air_heat_pump_model_type
@@ -1047,12 +1047,14 @@ module HVAC
     constant_biquadratic = Model.add_curve_biquadratic(
       model,
       name: 'ConstantBiquadratic',
-      coeff: [1, 0, 0, 0, 0, 0]
+      coeff: [1, 0, 0, 0, 0, 0],
+      min_x: -100, max_x: 100, min_y: -100, max_y: 100
     )
     constant_quadratic = Model.add_curve_quadratic(
       model,
       name: 'ConstantQuadratic',
-      coeff: [1, 0, 0]
+      coeff: [1, 0, 0],
+      min_x: 0, max_x: 2
     )
     htg_coil = OpenStudio::Model::CoilHeatingDXSingleSpeed.new(model, model.alwaysOnDiscreteSchedule, constant_biquadratic, constant_quadratic, constant_biquadratic, constant_quadratic, constant_quadratic)
     htg_coil.setName(obj_name + ' htg coil')
@@ -1060,7 +1062,7 @@ module HVAC
     htg_coil.setDefrostTimePeriodFraction(0.00001) # Disable defrost; avoid E+ warning w/ value of zero
     htg_coil.setMinimumOutdoorDryBulbTemperatureforCompressorOperation(-40)
     htg_coil.setRatedTotalHeatingCapacity(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W'))
-    htg_coil.setRatedAirFlowRate(htg_cfm)
+    htg_coil.setRatedAirFlowRate(UnitConversions.convert(htg_cfm, 'cfm', 'm^3/s'))
     htg_coil.additionalProperties.setFeature('HPXML_ID', heat_pump.id) # Used by reporting measure
 
     # Supplemental Heating Coil
@@ -1212,7 +1214,7 @@ module HVAC
     boiler.setNormalizedBoilerEfficiencyCurve(boiler_eff_curve)
     boiler.setMinimumPartLoadRatio(0.0)
     boiler.setMaximumPartLoadRatio(1.0)
-    boiler.setBoilerFlowMode('LeavingSetpointModulated')
+    boiler.setBoilerFlowMode('NotModulated') # Boiler heats the flow provided by the pump
     boiler.setOptimumPartLoadRatio(1.0)
     boiler.setWaterOutletUpperTemperatureLimit(99.9)
     boiler.setOnCycleParasiticElectricLoad(0)
@@ -1277,7 +1279,7 @@ module HVAC
       # Cooling Coil (always off)
       clg_coil = OpenStudio::Model::CoilCoolingWater.new(model, model.alwaysOffDiscreteSchedule)
       clg_coil.setName(obj_name + ' clg coil')
-      clg_coil.setDesignWaterFlowRate(0.0022)
+      clg_coil.setDesignWaterFlowRate(0.0) # Zero ensures the dummy cooling coil doesn't inflate the hot water loop sizing
       clg_coil.setDesignAirFlowRate(1.45)
       clg_coil.setDesignInletWaterTemperature(6.1)
       clg_coil.setDesignInletAirTemperature(25.0)
