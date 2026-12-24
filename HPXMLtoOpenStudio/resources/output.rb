@@ -326,7 +326,15 @@ module Outputs
       next if dehumidifier_name.nil?
 
       # Need to adjust E+ EnergyTransfer meters for dehumidifier internal gains.
-      # We also offset the dehumidifier load by one timestep so that it aligns with the EnergyTransfer meters.
+      # E+ adds the dehumidifier sensible heat to the zone air heat balance with a one timestep lag, so
+      # we use the dehumidifier sensible heat from the previous timestep so that it aligns with the
+      # EnergyTransfer meters.
+      dehumidifier_sensors[unit] = Model.add_ems_sensor(
+        model,
+        name: 'ig_dehumidifier',
+        output_var_or_meter_name: 'Zone Dehumidifier Sensible Heating Energy',
+        key_name: dehumidifier_name
+      )
 
       # Global Variable
       dehumidifier_global_vars[unit] = Model.add_ems_global_var(
@@ -334,33 +342,19 @@ module Outputs
         var_name: "prev #{dehumidifier_name}"
       )
 
-      # Initialization Program
+      # Store the dehumidifier sensible heat from the previous timestep at the beginning of the timestep,
+      # so that it is available to all EMS programs called at the end of the timestep.
       timestep_offset_program = Model.add_ems_program(
         model,
-        name: "#{dehumidifier_name} timestep offset init program"
+        name: "#{dehumidifier_name} timestep offset program"
       )
-      timestep_offset_program.addLine("Set #{dehumidifier_global_vars[unit].name} = 0")
+      timestep_offset_program.addLine("Set #{dehumidifier_global_vars[unit].name} = #{dehumidifier_sensors[unit].name}")
 
-      # calling managers
       Model.add_ems_program_calling_manager(
         model,
         name: "#{timestep_offset_program.name} manager",
-        calling_point: 'BeginNewEnvironment',
+        calling_point: 'BeginTimestepBeforePredictor',
         ems_programs: [timestep_offset_program]
-      )
-
-      Model.add_ems_program_calling_manager(
-        model,
-        name: "#{timestep_offset_program.name} manager2",
-        calling_point: 'AfterNewEnvironmentWarmUpIsComplete',
-        ems_programs: [timestep_offset_program]
-      )
-
-      dehumidifier_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: 'ig_dehumidifier',
-        output_var_or_meter_name: 'Zone Dehumidifier Sensible Heating Energy',
-        key_name: dehumidifier_name
       )
     end
 
@@ -372,9 +366,39 @@ module Outputs
     program.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeTotalLoadsProgram)
     program.addLine('Set loads_htg_tot = 0')
     program.addLine('Set loads_clg_tot = 0')
+    htg_cond_load_vars, clg_cond_load_vars = {}, {}
     for unit in 0..hpxml_osm_map.size - 1
-      program.addLine("If #{htg_cond_load_sensors[unit].name} > 0")
-      program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_cond_load_sensors[unit].name} - #{clg_cond_load_sensors[unit].name}) * #{total_heat_load_serveds[unit]}")
+      htg_cond_load_vars[unit] = htg_cond_load_sensors[unit].name.to_s
+      clg_cond_load_vars[unit] = clg_cond_load_sensors[unit].name.to_s
+      next unless (not dehumidifier_global_vars[unit].nil?) && (unit_multipliers[unit] > 1)
+
+      # E+ adds the dehumidifier sensible heat (for all N units) to the zone air heat balance without dividing
+      # by the zone multiplier, and the EnergyTransfer meters then apply the zone multiplier. (The excess heat is
+      # removed from the zone air heat balance via the HVAC.add_dehumidifier_load_adjustment_ems_program.) So we
+      # remove the excess (N-1) * dehumidifier sensible heat from the meters here, which can also shift energy from
+      # the heating meter to the cooling meter. This makes them equivalent to N times a single unit.
+      # FUTURE: Remove this adjustment when https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available,
+      # since E+ will then divide the dehumidifier sensible heat by the zone multiplier. The htg/clg_cond_load_vars
+      # can then be removed in favor of using the htg/clg_cond_load_sensors directly again (here, in loads_data, and
+      # in apply_component_loads_ems_program).
+      htg_cond_load_vars[unit] = Model.add_ems_global_var(
+        model,
+        var_name: "#{htg_cond_load_sensors[unit].name} adj"
+      ).name.to_s
+      clg_cond_load_vars[unit] = Model.add_ems_global_var(
+        model,
+        var_name: "#{clg_cond_load_sensors[unit].name} adj"
+      ).name.to_s
+      program.addLine("Set #{htg_cond_load_vars[unit]} = #{htg_cond_load_sensors[unit].name} - #{dehumidifier_global_vars[unit].name} * #{unit_multipliers[unit] - 1}")
+      program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_sensors[unit].name}")
+      program.addLine("If #{htg_cond_load_vars[unit]} < 0")
+      program.addLine("  Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}")
+      program.addLine("  Set #{htg_cond_load_vars[unit]} = 0")
+      program.addLine('EndIf')
+    end
+    for unit in 0..hpxml_osm_map.size - 1
+      program.addLine("If #{htg_cond_load_vars[unit]} > 0")
+      program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_cond_load_vars[unit]} - #{clg_cond_load_vars[unit]}) * #{total_heat_load_serveds[unit]}")
       for i in 0..htg_duct_load_sensors[unit].size - 1
         program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_duct_load_sensors[unit][i].name} - #{clg_duct_load_sensors[unit][i].name}) * #{total_heat_load_serveds[unit]}")
       end
@@ -388,8 +412,8 @@ module Outputs
     end
     program.addLine('Set loads_htg_tot = (@Max loads_htg_tot 0)')
     for unit in 0..hpxml_osm_map.size - 1
-      program.addLine("If #{clg_cond_load_sensors[unit].name} > 0")
-      program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_cond_load_sensors[unit].name} - #{htg_cond_load_sensors[unit].name}) * #{total_cool_load_serveds[unit]}")
+      program.addLine("If #{clg_cond_load_vars[unit]} > 0")
+      program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}) * #{total_cool_load_serveds[unit]}")
       for i in 0..clg_duct_load_sensors[unit].size - 1
         program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_duct_load_sensors[unit][i].name} - #{htg_duct_load_sensors[unit][i].name}) * #{total_cool_load_serveds[unit]}")
       end
@@ -399,22 +423,16 @@ module Outputs
       program.addLine('EndIf')
     end
     program.addLine('Set loads_clg_tot = (@Max loads_clg_tot 0)')
-    for unit in 0..hpxml_osm_map.size - 1
-      if not dehumidifier_global_vars[unit].nil?
-        # Store dehumidifier internal gain, will be used in EMS program next timestep
-        program.addLine("Set #{dehumidifier_global_vars[unit].name} = #{dehumidifier_sensors[unit].name}")
-      end
-    end
 
     # EMS calling manager
-    Model.add_ems_program_calling_manager(
+    calling_manager = Model.add_ems_program_calling_manager(
       model,
       name: "#{program.name} manager",
       calling_point: 'EndOfZoneTimestepAfterZoneReporting',
       ems_programs: [program]
     )
 
-    loads_data = [htg_cond_load_sensors, clg_cond_load_sensors, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_sensors]
+    loads_data = [htg_cond_load_vars, clg_cond_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, calling_manager]
     return loads_data
   end
 
@@ -427,7 +445,7 @@ module Outputs
   # @param season_day_nums [Hash] Mapping of unit index => heating/cooling season begin and end dates
   # @return [nil]
   def self.apply_component_loads_ems_program(model, hpxml_osm_map, loads_data, season_day_nums)
-    htg_cond_load_sensors, clg_cond_load_sensors, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_sensors = loads_data
+    htg_cond_load_vars, clg_cond_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, total_loads_calling_manager = loads_data
 
     # Output diagnostics needed for some output variables used below
     output_diagnostics = model.getOutputDiagnostics
@@ -733,8 +751,12 @@ module Outputs
         end
       end
 
-      if not dehumidifier_sensors[unit].nil?
-        intgains_sensors << dehumidifier_sensors[unit]
+      if not dehumidifier_global_vars[unit].nil?
+        # Use the dehumidifier sensible heat from the previous timestep, which is what E+ adds to the zone air heat balance
+        # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will add only 1/N of the
+        # (N-unit) dehumidifier sensible heat to the zone air heat balance, so this value will need to be divided by the
+        # unit multiplier here. (Do not divide it in apply_total_loads_ems_program, where the N-unit value is correct.)
+        intgains_sensors << dehumidifier_global_vars[unit]
       end
 
       intgains_dhw_sensors = {}
@@ -834,9 +856,9 @@ module Outputs
       # EMS program: Heating vs Cooling logic
       program.addLine('Set htg_mode = 0')
       program.addLine('Set clg_mode = 0')
-      program.addLine("If (#{htg_cond_load_sensors[unit].name} > 0)") # Assign hour to heating if heating load
+      program.addLine("If (#{htg_cond_load_vars[unit]} > 0)") # Assign hour to heating if heating load
       program.addLine("  Set htg_mode = #{total_heat_load_serveds[unit]}")
-      program.addLine("ElseIf (#{clg_cond_load_sensors[unit].name} > 0)") # Assign hour to cooling if cooling load
+      program.addLine("ElseIf (#{clg_cond_load_vars[unit]} > 0)") # Assign hour to cooling if cooling load
       program.addLine("  Set clg_mode = #{total_cool_load_serveds[unit]}")
       program.addLine('Else')
       program.addLine('  Set htg_season = 0')
@@ -890,13 +912,11 @@ module Outputs
       end
     end
 
-    # EMS calling manager
-    Model.add_ems_program_calling_manager(
-      model,
-      name: "#{program.name} manager",
-      calling_point: 'EndOfZoneTimestepAfterZoneReporting',
-      ems_programs: [program]
-    )
+    # Add to the total loads program's calling manager so that this program is guaranteed to
+    # run after it, since it uses (adjusted) EnergyTransfer values calculated there.
+    # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available and the adjusted values are
+    # removed, this ordering dependency goes away, so this program can go back to its own calling manager (or stay here).
+    total_loads_calling_manager.addProgram(program)
   end
 
   # Creates airflow outputs (for infiltration, ventilation, etc.) that sum across all individual dwelling
@@ -1288,9 +1308,14 @@ module Outputs
 
     # Geothermal loop
     results_out << [line_break]
-    geothermal_loops = hpxml_bldgs.map { |hpxml_bldg| hpxml_bldg.geothermal_loops }.flatten
-    num_boreholes = geothermal_loops.map { |loop| loop.num_bore_holes }.sum(0)
-    total_length = geothermal_loops.map { |loop| loop.bore_length * loop.num_bore_holes }.sum(0.0)
+    num_boreholes, total_length = 0, 0.0
+    hpxml_bldgs.each do |hpxml_bldg|
+      unit_multiplier = hpxml_bldg.building_construction.number_of_units
+      hpxml_bldg.geothermal_loops.each do |loop|
+        num_boreholes += loop.num_bore_holes * unit_multiplier
+        total_length += loop.bore_length * loop.num_bore_holes * unit_multiplier
+      end
+    end
     results_out << ['HVAC Geothermal Loop: Borehole/Trench Count', num_boreholes]
     results_out << ['HVAC Geothermal Loop: Borehole/Trench Length (ft)', (total_length / [num_boreholes, 1].max).round(1)] # [num_boreholes, 1].max to prevent divide by zero
 

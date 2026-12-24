@@ -217,7 +217,7 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     program_values = get_ems_values(model.getEnergyManagementSystemPrograms, "#{Constants::ObjectTypeNaturalVentilation} program")
     assert_in_epsilon(14.5, UnitConversions.convert(program_values['NVArea'].sum, 'cm^2', 'ft^2'), 0.01)
     assert_in_epsilon(0.000109, program_values['Cs'].sum, 0.01)
-    assert_in_epsilon(0.000071, program_values['Cw'].sum, 0.01)
+    assert_in_epsilon(0.000068, program_values['Cw'].sum, 0.01)
     assert_in_epsilon(0.0, UnitConversions.convert(program_values['WHF_Flow'].sum, 'm^3/s', 'cfm'), 0.01)
 
     # Check natural ventilation is available 3 days/wk
@@ -234,7 +234,7 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     program_values = get_ems_values(model.getEnergyManagementSystemPrograms, "#{Constants::ObjectTypeNaturalVentilation} program")
     assert_in_epsilon(14.5, UnitConversions.convert(program_values['NVArea'].sum, 'cm^2', 'ft^2'), 0.01)
     assert_in_epsilon(0.000109, program_values['Cs'].sum, 0.01)
-    assert_in_epsilon(0.000071, program_values['Cw'].sum, 0.01)
+    assert_in_epsilon(0.000068, program_values['Cw'].sum, 0.01)
     assert_in_epsilon(0.0, UnitConversions.convert(program_values['WHF_Flow'].sum, 'm^3/s', 'cfm'), 0.01)
 
     # Check natural ventilation is available 7 days/wk
@@ -797,6 +797,28 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
     assert_in_delta(34.3, UnitConversions.convert(program_values['supply_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
     assert_in_delta(8.9, UnitConversions.convert(program_values['return_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
+  end
+
+  def test_infiltration_height_above_grade
+    # Check that the top of the pressure boundary is at the top of the above-grade walls (9.75 ft above grade)
+    # for foundations within or not within the infiltration volume
+    args_hash = { 'hpxml_path' => @tmp_hpxml_path }
+    [['base.xml', true],
+     ['base.xml', false],
+     ['base-foundation-unvented-crawlspace.xml', true],
+     ['base-foundation-unvented-crawlspace.xml', false],
+     ['base-foundation-unconditioned-basement.xml', true],
+     ['base-foundation-unconditioned-basement.xml', false]].each do |hpxml_name, within_infiltration_volume|
+      hpxml, hpxml_bldg = _create_hpxml(hpxml_name)
+      hpxml_bldg.foundations.each do |foundation|
+        foundation.within_infiltration_volume = within_infiltration_volume
+      end
+      XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+      model, _hpxml, _hpxml_bldg = _test_measure(args_hash)
+
+      program_values = get_ems_values(model.getEnergyManagementSystemPrograms, "#{Constants::ObjectTypeInfiltration} program")
+      assert_in_epsilon(UnitConversions.convert(9.75, 'ft', 'm'), program_values['z_s'].sum, 0.01)
+    end
   end
 
   def test_infiltration_compartmentalization_area

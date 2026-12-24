@@ -5,6 +5,8 @@ __Features__
   - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
   - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
+- Allows ground-to-air heat pumps when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
+- Allows dehumidifiers when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
 - BuildResidentialHPXML measure: Added white siding options.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
@@ -19,6 +21,7 @@ __Bugfixes__
   - Improved modeling of walkout basements and foundation walls with windows/doors.
   - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
   - Fixes foundation height above grade being underestimated when foundation walls with different below-grade depths are collapsed.
+  - Improves the default `UnitHeightAboveGrade` and the vertical positioning of above-grade surfaces (e.g., walkout basements, garages).
 - Combination boilers:
   - Improves indirect and tankless coil water heating accuracy.
   - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.

@@ -638,16 +638,22 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
   .. [#constr_yearbuilt] YearBuilt is required when :ref:`infil_leakiness_description` is the only air leakage type specified.
   .. [#constr_factype] ResidentialFacilityType choices are "single-family detached", "single-family attached", "apartment unit", or "manufactured home".
   .. [#constr_unithgt] UnitHeightAboveGrade is useful to characterize the height of apartment units above ground level or homes on pier and beam foundations.
-                       When greater than zero, it is used along with :ref:`air_infiltration` to calculate the wind speed for the infiltration model.
-                       If not provided, defaults to 2 ft if all HPXML Floors have ExteriorAdjacentTo with "outside"/"manufactured home underbelly" and there are no HPXML Slabs, the maximum foundation wall depth below grade (negative) if there's a conditioned basement, and otherwise 0 ft.
+                       When greater than zero, it is used along with :ref:`air_infiltration` to calculate the wind speed for the infiltration and natural ventilation models.
+                       If not provided, defaults to:
+
+                       \- **Pier and beam or manufactured home**: 2 ft
+
+                       \- **Conditioned basement**: the maximum foundation wall depth below grade (negative)
+
+                       \- **Crawlspace or unconditioned basement**: the maximum foundation wall height above grade plus 0.75 ft (rim joist and sill plate)
+
+                       \- **Otherwise** (e.g., slab-on-grade): 0 ft
+
+                       If there are multiple foundation types, the lowest value is used.
   .. [#constr_numunits] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
                         EnergyPlus simulation results will be multiplied by this value.
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
                         Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
-
-                        \- :ref:`hpxml_dehumidifier`
-
-                        \- :ref:`hvac_hp_ground_to_air`
 
                         \- On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`)
 
@@ -1037,7 +1043,7 @@ Building air leakage is entered in ``/HPXML/Building/BuildingDetails/Enclosure/A
                      Note that InfiltrationVolume can be larger than ConditionedBuildingVolume as it can include, e.g., attics or basements with access doors/hatches that are open during the blower door test.
                      If not provided, it is estimated from other inputs (e.g., ConditionedBuildingVolume, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#infil_height] InfiltrationHeight is defined as the vertical distance between the lowest and highest above-grade points within the pressure boundary, per ASHRAE 62.2.
-                     It is used along with the ``UnitHeightAboveGrade`` in :ref:`bldg_constr` to calculate the wind speed for the infiltration model.
+                     It is used to calculate the wind speed for the infiltration and natural ventilation models.
                      If not provided, it is estimated from other inputs (e.g., AverageCeilingHeight, NumberofConditionedFloorsAboveGrade, attics/foundations with WithinInfiltrationVolume=true, etc.).
   .. [#infil_aext] If Aext not provided and TypeOfInfiltrationLeakage is "unit total", defaults for single-family attached and apartment units to the ratio of exterior (adjacent to outside) envelope surface area to total (adjacent to outside, garage, other dwelling units, or other MF spaces) envelope surface area, as defined by `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note h <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
                    Note that all attached surfaces, even adiabatic surfaces, must be defined in the HPXML file.
@@ -3336,7 +3342,7 @@ Note that when detailed heating performance data are provided, some other inputs
 HPXML Geothermal Loops
 **********************
 
-Each geothermal loop is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop``.
+Each geothermal loop is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop`` and must be referenced by a ``HeatPump`` (via ``AttachedToGeothermalLoop``).
 
   ========================================  ================  ===========  =============================  ====================  =====================  ===============================================
   Element                                   Type              Units        Constraints                    Required              Default                Notes

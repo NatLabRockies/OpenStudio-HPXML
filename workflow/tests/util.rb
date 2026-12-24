@@ -43,16 +43,13 @@ def _run_xml(xml, worker_num, apply_unit_multiplier = false, annual_results_1x =
     n_bldgs = hpxml.buildings.size
     for i in 0..n_bldgs - 1
       hpxml_bldg = hpxml.buildings[i]
-      if hpxml_bldg.dehumidifiers.size > 0
-        # FUTURE: Dehumidifiers currently don't give desired results w/ unit multipliers
-        # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      elsif hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0
+      if hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0
         # FUTURE: GSHPs currently don't give desired results w/ unit multipliers
         # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
       elsif hpxml.header.hvac_onoff_thermostat_deadband
-        # On off thermostat not supported with unit multiplier yet
+        # FUTURE: On off thermostat not supported with unit multiplier yet
       elsif hpxml.header.heat_pump_backup_heating_capacity_increment
-        # multi-staging backup coil not supported with unit multiplier yet
+        # FUTURE: multi-staging backup coil not supported with unit multiplier yet
       else
         hpxml_bldg.building_construction.number_of_units *= 5
       end
@@ -332,25 +329,15 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
 
   messages.each do |message|
     # General
-    next if message.include? 'Schedule:Constant="ALWAYS ON CONTINUOUS", Blank Schedule Type Limits Name input'
-    next if message.include? 'Schedule:Constant="ALWAYS ON DISCRETE", Blank Schedule Type Limits Name input'
-    next if message.include? 'Schedule:Constant="ALWAYS OFF DISCRETE", Blank Schedule Type Limits Name input'
     next if message.include? 'Entered Zone Volumes differ from calculated zone volume'
-    next if message.include? 'PerformancePrecisionTradeoffs: Carroll MRT radiant exchange method is selected.'
     next if message.include?('CalculateZoneVolume') && message.include?('not fully enclosed')
     next if message.include? 'do not define an enclosure'
-    next if message.include? 'Pump nominal power or motor efficiency is set to 0'
     next if message.include?('volume flow rate per watt of rated total') && message.include?('capacity is out of range')
-    next if message.include? 'The Standard Ratings is calculated for'
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
-    next if message.include? 'Inside surface heat balance convergence problem continues'
-    next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
-    next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     next if message.include? 'Plant loop exceeding upper temperature limit'
     next if message.include? 'Plant loop falling below lower temperature limit'
     next if message.include? 'Temperature out of range [-100. to 200.] (PsyPsatFnTemp)'
-    next if message.include? 'Enthalpy out of range (PsyTsatFnHPb)'
     next if message.include? 'Full load outlet air dry-bulb temperature < 2C. This indicates the possibility of coil frost/freeze.'
     next if message.include? 'Full load outlet temperature indicates a possibility of frost/freeze error continues.'
     next if message.include? 'Air-cooled condenser inlet dry-bulb temperature below 0 C.'
@@ -358,22 +345,13 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include? 'Coil control failed'
     next if message.include? 'sensible part-load ratio out of range error continues'
     next if message.include? 'Iteration limit exceeded in calculating sensible part-load ratio error continues'
-    next if message.include?('setupIHGOutputs: Output variables=Zone Other Equipment') && message.include?('are not available.')
-    next if message.include?('setupIHGOutputs: Output variables=Space Other Equipment') && message.include?('are not available')
-    next if message.include? 'Multiple speed fan will be applied to this unit. The speed number is determined by load.'
     next if message.include?('Maximum iterations') && message.include?('for all HVAC loops')
 
     # HPWHs
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } > 0 }
       next if message.include? 'Recovery Efficiency and Energy Factor could not be calculated during the test for standard ratings'
       next if message.include? 'For object = Coil:WaterHeating:AirToWaterHeatPump:Wrapped'
-      next if message.include? 'Enthalpy out of range (PsyTsatFnHPb)'
       next if message.include?('CheckWarmupConvergence: Loads Initialization') && message.include?('did not converge after 25 warmup days')
-
-      # HPWH in Duluth; see https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2227
-      if hpxml_path.include? 'L100AD-HW-04.xml'
-        next if message.include? 'Temperature of tank < 2C indicates of possibility of freeze'
-      end
     end
     # HPWHs outside
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump && wh.location == HPXML::LocationOtherExterior } > 0 }
@@ -383,10 +361,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.tank_model_type == HPXML::WaterHeaterTankModelTypeStratified } > 0 }
       next if message.include? 'Recovery Efficiency and Energy Factor could not be calculated during the test for standard ratings'
     end
-    # variable system SHR adjustment
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.heat_pumps + hpxml_bldg.cooling_systems).count { |hp| hp.compressor_type == HPXML::HVACCompressorTypeVariableSpeed } > 0 }
-      next if message.include?('CalcCBF: SHR adjusted to achieve valid outlet air properties and the simulation continues.')
-    end
     # Evaporative coolers
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.cooling_systems.count { |c| c.cooling_system_type == HPXML::HVACTypeEvaporativeCooler } > 0 }
       # "The only valid controller type for an AirLoopHVAC is Controller:WaterCoil.", evap cooler doesn't need one.
@@ -394,26 +368,18 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
       # input "Autosize" for Fixed Minimum Air Flow Rate is added by OS translation, now set it to 0 to skip potential sizing process, though no way to prevent this warning.
       next if message.include? 'Since Zone Minimum Air Flow Input Method = CONSTANT, input for Fixed Minimum Air Flow Rate will be ignored'
     end
-    # Fan coil distribution
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.hvac_distributions.count { |d| d.air_type.to_s == HPXML::AirTypeFanCoil } > 0 }
-      next if message.include? 'In calculating the design coil UA for Coil:Cooling:Water' # Warning for unused cooling coil for fan coil
-    end
-    # Boilers
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heating_systems.count { |h| h.heating_system_type == HPXML::HVACTypeBoiler } > 0 }
-      next if message.include? 'Missing temperature setpoint for LeavingSetpointModulated mode' # These warnings are fine, simulation continues with assigning plant loop setpoint to boiler, which is the expected one
-    end
     # GSHPs
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 }
-      next if message.include?('CheckSimpleWAHPRatedCurvesOutputs') && message.include?('WaterToAirHeatPump:EquationFit') # FUTURE: Check these
       next if message.include? 'Actual air mass flow rate is smaller than 25% of water-to-air heat pump coil rated air flow rate.' # FUTURE: Remove this when https://github.com/NatLabRockies/EnergyPlus/issues/9125 is resolved
     end
-    # GSHPs with only heating or cooling
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir && (hp.fraction_heat_load_served == 0 || hp.fraction_cool_load_served == 0) } > 0 }
+    # GSHPs with only heating or cooling, or disproportionate hard-sized capacities
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir && (hp.fraction_heat_load_served == 0 || hp.fraction_cool_load_served == 0) } > 0 } || hpxml_path.include?('house052.xml')
       next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
     end
-    # GSHPs with hard-sized capacities
-    if hpxml_path.include? 'house052.xml'
-      next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
+    # GSHPs or solar thermal systems
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 || hpxml_bldg.solar_thermal_systems.size > 0 }
+      next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
+      next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     end
     # Solar thermal systems
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.solar_thermal_systems.size > 0 }
@@ -428,18 +394,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     timestep = hpxml_header.timestep.nil? ? 60 : hpxml_header.timestep
     if timestep > 15
       next if message.include?('Timestep: Requested number') && message.include?('is less than the suggested minimum')
-    end
-    # Coil speed level EMS
-    if hpxml_header.hvac_onoff_thermostat_deadband
-      next if message.include?('Wrong coil speed EMS override value, for unit=') && message.include?('Exceeding maximum coil speed level.') # Speed level actuator throws this error when speed is set to 1 but no load
-    end
-    # TODO: Check why this house produces this warning
-    if hpxml_path.include? 'house044.xml'
-      next if message.include? 'FixViewFactors: View factors not complete. Check for bad surface descriptions or unenclosed zone'
-    end
-    # TODO: Check why this warning occurs
-    if hpxml_path.include? 'base-bldgtype-mf-whole-building'
-      next if message.include? 'SHR adjusted to achieve valid outlet air properties and the simulation continues.'
     end
 
     flunk "Unexpected eplusout.err message found for #{File.basename(hpxml_path)}: #{message}"
@@ -562,8 +516,14 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
   # Enclosure Foundations
   # Ensure Kiva instances have perimeter fraction of 1.0 as we explicitly define them to end up this way.
   num_kiva_instances = 0
+  in_kiva_section = false
   File.readlines(File.join(rundir, 'eplusout.eio')).each do |eio_line|
-    next unless eio_line.downcase.start_with? 'foundation kiva'
+    if eio_line.start_with? '! <Kiva Foundation Name>'
+      in_kiva_section = true
+      next
+    end
+    next unless in_kiva_section
+    break if eio_line.start_with? '!'
 
     kiva_perim_frac = Float(eio_line.split(',')[5])
     assert_equal(1.0, kiva_perim_frac)
@@ -643,7 +603,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
         hpxml_value *= wall.exposed_fraction
       else
         # interzonal foundation walls: only above-grade portion modeled
-        hpxml_value *= (wall.height - wall.depth_below_grade) / wall.height
+        hpxml_value *= wall.above_grade_height / wall.height
       end
     end
     if wall.is_exterior
