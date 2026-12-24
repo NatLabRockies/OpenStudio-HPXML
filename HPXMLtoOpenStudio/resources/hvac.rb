@@ -600,13 +600,6 @@ module HVAC
   def self.apply_ground_source_heat_pump(runner, model, weather, hpxml_bldg, hpxml_header, heat_pump,
                                          hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
 
-    unit_multiplier = hpxml_bldg.building_construction.number_of_units
-    if unit_multiplier > 1
-      # FUTURE: Figure out how to allow this. If we allow it, update docs and hpxml_translator_test.rb too.
-      # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      fail 'NumberofUnits greater than 1 is not supported for ground-to-air heat pumps.'
-    end
-
     obj_name = Constants::ObjectTypeGroundSourceHeatPump
 
     geothermal_loop = heat_pump.geothermal_loop
@@ -622,10 +615,6 @@ module HVAC
       gl_ap.fluid_type = EPlus::FluidWater
       runner.registerWarning("Specified #{gl_ap.fluid_type} fluid type and 0 fraction of glycol, so assuming #{EPlus::FluidWater} fluid type.")
     end
-
-    # Apply unit multiplier
-    geothermal_loop.loop_flow *= unit_multiplier
-    geothermal_loop.num_bore_holes *= unit_multiplier
 
     # Water flow for this heat pump's coils. When several heat pumps share the geothermal
     # loop, each gets a share of the loop flow in proportion to its capacity.
@@ -5785,6 +5774,14 @@ module HVAC
       hp_sys.cooling_detailed_performance_data.each do |dp|
         dp.capacity *= unit_multiplier unless dp.capacity.nil?
       end
+      hp_sys.shared_loop_watts *= unit_multiplier unless hp_sys.shared_loop_watts.nil?
+    end
+    hpxml_bldg.geothermal_loops.each do |geothermal_loop|
+      # Scale the loop flow and number of boreholes so that the per-borehole flow and heat
+      # transfer (and therefore the loop temperatures) are unchanged. This is done per loop,
+      # rather than per heat pump, since multiple heat pumps can be attached to the same loop.
+      geothermal_loop.loop_flow *= unit_multiplier
+      geothermal_loop.num_bore_holes *= unit_multiplier
     end
   end
 

@@ -1813,7 +1813,7 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
                                      fan_watts: 0.0)
       hpxml_bldg.cooling_systems[0].distribution_system_idref = hpxml_bldg.hvac_distributions[1].id
       hpxml_bldg.cooling_systems[0].fraction_cool_load_served = 0.1333
-      hpxml_bldg.cooling_systems[0].cooling_capacity *= 0.1333
+      hpxml_bldg.cooling_systems[0].cooling_capacity = (hpxml_bldg.cooling_systems[0].cooling_capacity * 0.1333).round
       hpxml_bldg.cooling_systems[0].primary_system = false
       hpxml_bldg.cooling_systems.add(id: "CoolingSystem#{hpxml_bldg.cooling_systems.size + 1}",
                                      cooling_system_type: HPXML::HVACTypeRoomAirConditioner,

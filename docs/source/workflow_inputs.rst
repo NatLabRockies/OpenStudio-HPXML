@@ -655,8 +655,6 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
                         Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
 
-                        \- :ref:`hvac_hp_ground_to_air`
-
                         \- On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`)
 
                         \- Heat Pump Backup Capacity Increment (see :ref:`hpxml_simulation_control`)
