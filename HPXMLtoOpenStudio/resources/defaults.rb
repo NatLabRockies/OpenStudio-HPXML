@@ -3219,10 +3219,6 @@ module Defaults
       end
 
       if vent_fan.flow_rate.nil?
-        if hpxml_bldg.ventilation_fans.count { |vf| vf.used_for_whole_building_ventilation && !vf.is_cfis_supplemental_fan } > 1
-          fail 'Defaulting flow rates for multiple mechanical ventilation systems is currently not supported.'
-        end
-
         vent_fan.rated_flow_rate = get_mech_vent_flow_rate_for_vent_fan(hpxml_bldg, vent_fan, weather, eri_version).round(1)
         vent_fan.rated_flow_rate_isdefaulted = true
       end
