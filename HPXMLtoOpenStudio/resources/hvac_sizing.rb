@@ -14,8 +14,6 @@ module HVACSizing
   # @param update_hpxml [Boolean] Whether to update the HPXML object so that in.xml reports capacities/airflows
   # @return [Array<Hash, Hash, Hash>] Maps of HVAC systems => HVACSizingValues objects, HPXML::Zones => DesignLoadValues object, HPXML::Spaces => DesignLoadValues object
   def self.calculate(runner, weather, hpxml_bldg, hvac_systems, hpxml_header, update_hpxml: true)
-    check_for_errors(hpxml_bldg, hvac_systems)
-
     mj = MJValues.new
     process_site_calcs_and_design_temps(mj, weather, hpxml_bldg, hpxml_header)
 
@@ -150,38 +148,6 @@ module HVACSizing
     end
 
     return false
-  end
-
-  # Initial checks for errors (i.e., situations that should not occur). Throws an error if found.
-  #
-  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
-  # @param hvac_systems [Array<Hash>] List of HPXML HVAC systems of interest
-  # @return [nil]
-  def self.check_for_errors(hpxml_bldg, hvac_systems)
-    # Check all surfaces adjacent to conditioned space (and not adiabatic) are
-    # not attached to spaces of unconditioned zones.
-    hpxml_bldg.surfaces.each do |surface|
-      next unless HPXML::conditioned_locations_this_unit.include?(surface.interior_adjacent_to)
-      next if surface.exterior_adjacent_to == HPXML::LocationOtherHousingUnit
-
-      if surface.space.zone.zone_type != HPXML::ZoneTypeConditioned
-        fail "Surface '#{surface.id}' is attached to the space of an unconditioned zone."
-      end
-    end
-
-    # Check all HVAC systems are not attached to unconditioned zones.
-    hvac_systems.each do |hvac_system|
-      hvac_heating, hvac_cooling = hvac_system[:heating], hvac_system[:cooling]
-      zone = hvac_heating.nil? ? hvac_cooling.zone : hvac_heating.zone
-      next if is_system_to_skip(hvac_heating, hvac_cooling, zone)
-
-      if (not hvac_heating.nil?) && (hvac_heating.zone.zone_type != HPXML::ZoneTypeConditioned)
-        fail "HVAC system '#{hvac_heating.id}' is attached to an unconditioned zone."
-      end
-      if (not hvac_cooling.nil?) && (hvac_cooling.zone.zone_type != HPXML::ZoneTypeConditioned)
-        fail "HVAC system '#{hvac_cooling.id}' is attached to an unconditioned zone."
-      end
-    end
   end
 
   # Assigns site values and design temperatures to the mj object.
