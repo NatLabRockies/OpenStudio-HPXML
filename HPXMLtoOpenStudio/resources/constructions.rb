@@ -1744,7 +1744,6 @@ module Constructions
       constr.add_layer(interior_film)
     end
 
-    constr.set_exterior_material_properties() if mat_rb.nil?
     constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
@@ -1853,7 +1852,6 @@ module Constructions
       constr.add_layer(interior_film)
     end
 
-    constr.set_exterior_material_properties() if mat_rb.nil?
     constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
@@ -1944,7 +1942,6 @@ module Constructions
     end
     constr.add_layer(interior_film)
 
-    constr.set_exterior_material_properties() if mat_rb.nil?
     constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
@@ -2039,7 +2036,6 @@ module Constructions
     end
     constr.add_layer(interior_film)
 
-    constr.set_exterior_material_properties() if mat_rb.nil?
     constr.set_interior_material_properties()
 
     # Create and assign construction to surfaces
