@@ -1876,12 +1876,7 @@ module Constructions
 
     # Add user-specified furniture mass
     spaces.each do |location, space|
-      if HPXML::conditioned_locations_this_unit.include? location
-        # Consistent w/ other loads distributed across the conditioned spaces (see Geometry.get_conditioned_space_fractions)
-        floor_area = space.additionalProperties.getFeatureAsDouble('ConditionedFloorArea').get
-      else
-        floor_area = UnitConversions.convert(space.floorArea, 'm^2', 'ft^2')
-      end
+      floor_area = UnitConversions.convert(space.floorArea, 'm^2', 'ft^2')
       next if floor_area <= 0
 
       furnAreaFraction = nil # Fraction of conditioned floor area

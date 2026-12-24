@@ -788,7 +788,7 @@ module Geometry
     bsmt_ceiling_area = 0.0
     bsmt_space = spaces[HPXML::LocationBasementConditioned]
     if not bsmt_space.nil?
-      bsmt_floor_area = bsmt_space.additionalProperties.getFeatureAsDouble('ConditionedFloorArea').get
+      bsmt_floor_area = UnitConversions.convert(bsmt_space.floorArea, 'm^2', 'ft^2')
       modeled_bsmt_ceiling_area = hpxml_bldg.floors.select { |floor|
         floor.is_floor &&
           floor.interior_adjacent_to == HPXML::LocationConditionedSpace &&
@@ -974,18 +974,7 @@ module Geometry
       space.setThermalZone(thermal_zone)
       spaces[location] = space
 
-      if HPXML::conditioned_locations_this_unit.include? location
-        # Store the conditioned floor area of each conditioned space (see get_conditioned_space_fractions);
-        # the conditioned basement has its slab area, the conditioned space has the remainder.
-        cfa = hpxml_bldg.building_construction.conditioned_floor_area
-        if location == HPXML::LocationConditionedSpace
-          space.additionalProperties.setFeature('ConditionedFloorArea', cfa)
-        else
-          bsmt_cfa = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == location }.map { |slab| slab.area }.sum(0.0).clamp(0.0, cfa)
-          space.additionalProperties.setFeature('ConditionedFloorArea', bsmt_cfa)
-          spaces[HPXML::LocationConditionedSpace].additionalProperties.setFeature('ConditionedFloorArea', cfa - bsmt_cfa)
-        end
-      else
+      if not HPXML::conditioned_locations_this_unit.include? location
         space.setPartofTotalFloorArea(false)
       end
     end
@@ -1853,7 +1842,9 @@ module Geometry
   # @return [Array<Array>] List of [OpenStudio::Model::Space, fraction of conditioned floor area, OpenStudio object name]
   def self.get_conditioned_space_fractions(spaces, obj_name = nil)
     locations = HPXML::conditioned_locations_this_unit.select { |location| !spaces[location].nil? }
-    cfas = locations.map { |location| spaces[location].additionalProperties.getFeatureAsDouble('ConditionedFloorArea').get }
+    cfas = locations.map { |location| spaces[location].floorArea }
+    fail 'Conditioned spaces have no floor area; floor surfaces must be added first.' if cfas.sum <= 0
+
     return locations.zip(cfas).select { |_location, cfa| cfa > 0 }.map { |location, cfa|
       space_obj_name = (location == HPXML::LocationConditionedSpace) ? obj_name : "#{obj_name} #{spaces[location].name}"
       [spaces[location], cfa / cfas.sum, space_obj_name]

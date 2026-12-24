@@ -1616,17 +1616,20 @@ module HVAC
     end
   end
 
-  # Adds an HPXML Ceiling Fan to the OpenStudio model.
+  # Creates the schedule and design level for an HPXML Ceiling Fan. This is separate from adding the ceiling fan
+  # (see apply_ceiling_fans) because the schedule is needed by the setpoints (for the ceiling fan setpoint offset),
+  # which are applied before the geometry, while the ceiling fan is distributed across the conditioned spaces by
+  # floor area, which isn't known until after the geometry. The design level is calculated here because it depends
+  # on the schedule object (e.g., MonthWeekdayWeekendSchedule), which isn't available later.
   #
   # @param runner [OpenStudio::Measure::OSRunner] Object typically used to display warnings
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
-  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
   # @param weather [WeatherFile] Weather object containing EPW information
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
-  # @return [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
-  def self.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
+  # @return [Array<OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile, Double>] The ceiling fan schedule and design level (W), or nil if no ceiling fan
+  def self.create_ceiling_fan_schedule(runner, model, weather, hpxml_bldg, hpxml_header, schedules_file)
     if hpxml_bldg.building_occupancy.number_of_residents == 0
       # Operational calculation w/ zero occupants, zero out energy use
       return
@@ -1668,7 +1671,20 @@ module HVAC
       runner.registerWarning("Both '#{ceiling_fan_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !ceiling_fan.monthly_multipliers.nil?
     end
 
-    # Distributed across the conditioned spaces by floor area
+    return ceiling_fan_sch, ceiling_fan_design_level
+  end
+
+  # Adds an HPXML Ceiling Fan to the OpenStudio model, distributed across the conditioned spaces by floor area.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
+  # @param ceiling_fan_sch [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan (see create_ceiling_fan_schedule)
+  # @param ceiling_fan_design_level [Double or nil] The ceiling fan design level (W), or nil if no ceiling fan
+  # @return [nil]
+  def self.apply_ceiling_fans(model, spaces, ceiling_fan_sch, ceiling_fan_design_level)
+    return if ceiling_fan_sch.nil?
+
+    obj_name = Constants::ObjectTypeCeilingFan
     Geometry.get_conditioned_space_fractions(spaces, obj_name).each do |space, frac, space_obj_name|
       Model.add_electric_equipment(
         model,
@@ -1682,10 +1698,6 @@ module HVAC
         schedule: ceiling_fan_sch
       )
     end
-
-    return if ceiling_fan_design_level == 0
-
-    return ceiling_fan_sch
   end
 
   # Adds an HPXML HVAC Control to the OpenStudio model.
@@ -1696,7 +1708,7 @@ module HVAC
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param schedules_file [SchedulesFile] SchedulesFile wrapper class instance of detailed schedule files
-  # @param ceiling_fan_sch [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan energy use
+  # @param ceiling_fan_sch [OpenStudio::Model::ScheduleRuleset or OpenStudio::Model::ScheduleFile or nil] The ceiling fan schedule, or nil if no ceiling fan
   # @return [Hash] Map of htg/clg => Array of 365 days with 1s during the heating/cooling season and 0s otherwise
   def self.apply_setpoints(runner, model, spaces, hpxml_bldg, hpxml_header, schedules_file, ceiling_fan_sch)
     return {} if hpxml_bldg.hvac_controls.size == 0
