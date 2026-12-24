@@ -87,6 +87,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
     # Test case => Error message(s)
     all_expected_errors = { 'boiler-invalid-afue' => ['Expected AnnualHeatingEfficiency[Units="AFUE"]/Value to be less than or equal to 1'],
                             'boiler-multiple-burner-types' => ['At most one of the CondensingSystem, PowerBurner, and AtmosphericBurner properties can be true'],
+                            'boiler-shared-whole-building-different-distributions' => ['Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]',
+                                                                                       'Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem2"]'],
+                            'boiler-shared-whole-building-fan-coil' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/HydronicDistribution[HydronicDistributionType="radiator" or "baseboard" or "radiant floor" or "radiant ceiling"] [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]'],
                             'clothes-dryer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'clothes-washer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'combi-shared-boiler-whole-building' => ['RelatedHVACSystem cannot currently reference a shared boiler in a whole building model'],
@@ -177,6 +180,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hvac-gshp-invalid-bore-depth-low' => ['Expected BoreholesOrTrenches/Length to be greater than or equal to 80 [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop, id: "GeothermalLoop1"]'],
                             'hvac-gshp-invalid-bore-depth-high' => ['Expected BoreholesOrTrenches/Length to be less than or equal to 500 [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop, id: "GeothermalLoop1"]'],
                             'hvac-gshp-autosized-count-not-rectangle' => ["Expected BoreholesOrTrenches/Count if extension/BorefieldConfiguration is not 'Rectangle' [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop, id: \"GeothermalLoop1\"]"],
+                            'hvac-furnace-invalid-distribution-type' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/AirDistribution[AirDistributionType="regular velocity" or "gravity"] or DistributionSystemType/Other="DSE" [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Furnace], id: "HeatingSystem1"]'],
+                            'hvac-mshp-invalid-distribution-type' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/AirDistribution[AirDistributionType="regular velocity"] or DistributionSystemType/Other="DSE" [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump[HeatPumpType="mini-split"], id: "HeatPump1"]'],
+                            'hvac-ptac-invalid-distribution-type' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/Other="DSE" [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem[CoolingSystemType="room air conditioner" or CoolingSystemType="packaged terminal air conditioner"], id: "CoolingSystem1"]'],
                             'hvac-invalid-fan-model-type' => ["Expected extension/FanMotorType to be 'PSC' or 'BPM'"],
                             'hvac-invalid-eer' => ['Expected EER to be less than SEER.'],
                             'hvac-invalid-eer2' => ['Expected EER2 to be less than or equal to SEER2.'],
@@ -189,6 +195,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hvac-location-heat-pump' => ['A location is specified as "basement - unconditioned" but no surfaces were found adjacent to this space type.'],
                             'hvac-msac-not-var-speed' => ["Expected CompressorType to be 'variable speed'"],
                             'hvac-mshp-not-var-speed' => ["Expected CompressorType to be 'variable speed'"],
+                            'hvac-mshp-multiple-distribution-systems' => ['Expected at most one DistributionSystem'],
+                            'hvac-wlhp-missing-distribution-system' => ['Expected DistributionSystem'],
                             'hvac-research-features-latdeg-blower-off-delay-value' => ['Expected LatentDegradationModel/HVACBlowerOffDelay to be greater than or equal to 0'],
                             'hvac-research-features-timestep-ten-mins' => ['Expected Timestep to be 1 if OnOffThermostatDeadbandTemperature is specified',
                                                                            'Expected Timestep to be 1 if HeatPumpBackupCapacityIncrement is specified'],
@@ -400,6 +408,21 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
         hpxml_bldg.heating_systems[0].condensing_system = true
         hpxml_bldg.heating_systems[0].power_burner = true
+      when 'boiler-shared-whole-building-different-distributions', 'boiler-shared-whole-building-fan-coil'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        if error_case == 'boiler-shared-whole-building-different-distributions'
+          hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
+                                            distribution_system_type: HPXML::HVACDistributionTypeHydronic,
+                                            hydronic_type: HPXML::HydronicTypeRadiantFloor)
+          hpxml_bldg.heating_systems[1].distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
+        else
+          # Single shared boiler attached to a fan coil, which is not allowed in a whole building model
+          hpxml.buildings.each do |bldg|
+            bldg.heating_systems.select { |h| [h.id, h.sameas_id].include? 'HeatingSystem2' }.each { |h| h.delete }
+          end
+          hpxml_bldg.hvac_distributions[0].distribution_system_type = HPXML::HVACDistributionTypeAir
+          hpxml_bldg.hvac_distributions[0].air_type = HPXML::AirTypeFanCoil
+        end
       when 'clothes-dryer-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.clothes_dryers[0].location = HPXML::LocationGarage
@@ -747,6 +770,22 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'hvac-gshp-autosized-count-not-rectangle'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-detailed-geothermal-loop.xml')
         hpxml_bldg.geothermal_loops[0].num_bore_holes = nil
+      when 'hvac-furnace-invalid-distribution-type'
+        # Furnace attached to a hydronic distribution while the AC uses an air distribution
+        hpxml, hpxml_bldg = _create_hpxml('base.xml')
+        hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
+                                          distribution_system_type: HPXML::HVACDistributionTypeHydronic,
+                                          hydronic_type: HPXML::HydronicTypeBaseboard)
+        hpxml_bldg.heating_systems[0].distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
+      when 'hvac-mshp-invalid-distribution-type'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-mini-split-heat-pump-ducted.xml')
+        hpxml_bldg.hvac_distributions[0].air_type = HPXML::AirTypeGravity
+      when 'hvac-ptac-invalid-distribution-type'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-ptac.xml')
+        hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
+                                          distribution_system_type: HPXML::HVACDistributionTypeHydronic,
+                                          hydronic_type: HPXML::HydronicTypeBaseboard)
+        hpxml_bldg.cooling_systems[0].distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
       when 'hvac-invalid-fan-model-type'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed.xml')
         hpxml_bldg.heat_pumps[0].fan_motor_type = 'foo'
@@ -791,6 +830,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'hvac-mshp-not-var-speed'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-mini-split-heat-pump-ductless.xml')
         hpxml_bldg.heat_pumps[0].compressor_type = HPXML::HVACCompressorTypeSingleStage
+      when 'hvac-mshp-multiple-distribution-systems'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-mini-split-heat-pump-ducted.xml')
+      when 'hvac-wlhp-missing-distribution-system'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-boiler-only-water-loop-heat-pump.xml')
+        hpxml_bldg.heat_pumps[0].distribution_system_idref = nil
       when 'hvac-sizing-humidity-setpoint'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.header.manualj_humidity_setpoint = 50
@@ -1340,6 +1384,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         XMLHelper.delete_attribute(element, 'id')
       elsif error_case == 'invalid-attic-ventilation-rate-units'
         XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Enclosure/Attics/Attic[AtticType/Attic[Vented="true"]]/VentilationRate/UnitofMeasure').inner_text = 'CFM per sq.ft.'
+      elsif error_case == 'hvac-mshp-multiple-distribution-systems'
+        # Multiple DistributionSystem elements are allowed by the schema, but only the first would be used
+        heat_pump = XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatPump')
+        distribution_system = XMLHelper.get_element(heat_pump, 'DistributionSystem')
+        distribution_system2 = XMLHelper.insert_element(heat_pump, 'DistributionSystem', heat_pump.children.index(distribution_system) + 1)
+        XMLHelper.add_attribute(distribution_system2, 'idref', XMLHelper.get_attribute_value(distribution_system, 'idref'))
       elsif error_case == 'hydronic-pump-motor-efficiency-duplicate'
         extension = XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/HydronicDistribution/extension')
         XMLHelper.add_element(extension, 'PumpMotorEfficiency', 0.9, :float)
@@ -1717,7 +1767,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hvac-gshp-invalid-num-bore-holes' => ["Number of bore holes (5) with borefield configuration 'Lopsided U' not supported."],
                             'hvac-inconsistent-fan-powers' => ["Fan powers for heating system 'HeatingSystem1' (0.45 W/cfm) and cooling system 'CoolingSystem1' (0.55 W/cfm) are attached to a single distribution system and therefore must be the same."],
                             'hvac-inconsistent-fan-motor types' => ["Fan motor types for heating system 'HeatingSystem1' (PSC) and cooling system 'CoolingSystem1' (BPM) are attached to a single distribution system and therefore must be the same."],
-                            'hvac-invalid-distribution-system-type' => ["Incorrect HVAC distribution system type for HVAC type: 'Furnace'. Should be one of: ["],
                             'hvac-shared-boiler-multiple' => ['More than one shared heating system found.'],
                             'hvac-shared-chiller-multiple' => ['More than one shared cooling system found.'],
                             'hvac-shared-chiller-negative-seer-eq' => ["Negative SEER equivalent calculated for cooling system 'CoolingSystem1', double-check inputs."],
@@ -1936,12 +1985,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-air-to-air-heat-pump-1-speed.xml')
         hpxml_bldg.heat_pumps[0].compressor_lockout_temp = 35.0
         hpxml_bldg.heat_pumps[0].backup_heating_lockout_temp = 35.0
-      when 'hvac-invalid-distribution-system-type'
-        hpxml, hpxml_bldg = _create_hpxml('base.xml')
-        hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
-                                          distribution_system_type: HPXML::HVACDistributionTypeHydronic,
-                                          hydronic_type: HPXML::HydronicTypeBaseboard)
-        hpxml_bldg.heating_systems[-1].distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
       when 'hvac-attached-to-uncond-zone'
         hpxml, hpxml_bldg = _create_hpxml('base-zones-spaces.xml')
         hpxml_bldg.hvac_systems.each do |hvac_system|

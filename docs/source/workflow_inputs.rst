@@ -2404,6 +2404,7 @@ Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family
   ================================================================================  =======  ===========  =========================================  ========  =====================  =========================================
 
   .. [#whboiler_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", or "radiant ceiling").
+                         If there are multiple shared boilers, they must all reference the same HVACDistribution since they are modeled on a single hydronic loop.
   .. [#whboiler_type] At most one of the ``CondensingSystem``, ``AtmosphericBurner``, and ``PowerBurner`` properties can be true.
                       For a non-electric boiler, they cannot all be false.
                       If none of the inputs are true, defaults as follows for a non-electric boiler (excluding any inputs set to false):
