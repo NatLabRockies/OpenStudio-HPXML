@@ -3442,7 +3442,7 @@ Note that when detailed heating performance data are provided, some other inputs
 HPXML Geothermal Loops
 **********************
 
-Each geothermal loop is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop``.
+Each geothermal loop is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/GeothermalLoop`` and must be referenced by a ``HeatPump`` (via ``AttachedToGeothermalLoop``).
 
   ========================================  ================  ===========  =============================  ====================  =====================  ===============================================
   Element                                   Type              Units        Constraints                    Required              Default                Notes

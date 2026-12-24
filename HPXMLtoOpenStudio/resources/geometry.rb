@@ -663,10 +663,6 @@ module Geometry
     shading_schedules = {}
 
     hpxml_bldg.skylights.each do |skylight|
-      if not skylight.is_conditioned
-        fail "Skylight '#{skylight.id}' not connected to conditioned space; if it's a skylight with a shaft, use AttachedToFloor to connect it to conditioned space."
-      end
-
       tilt = skylight.roof.pitch / 12.0
       width = Math::sqrt(skylight.area)
       length = skylight.area / width

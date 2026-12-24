@@ -2125,108 +2125,6 @@ class HPXML < Object
         errors += hpxml_obj.check_for_errors
       end
 
-      # ------------------------------- #
-      # Check for errors across objects #
-      # ------------------------------- #
-
-      # Check for HVAC systems referenced by multiple water heating systems
-      hvac_systems.each do |hvac_system|
-        num_attached = 0
-        @water_heating_systems.each do |water_heating_system|
-          next if water_heating_system.related_hvac_idref.nil?
-          next unless hvac_system.id == water_heating_system.related_hvac_idref
-
-          num_attached += 1
-        end
-        next if num_attached <= 1
-
-        errors << "RelatedHVACSystem '#{hvac_system.id}' is attached to multiple water heating systems."
-      end
-
-      # Check for HVAC systems on the same distribution system that are attached to different zones
-      @hvac_distributions.each do |hvac_distribution|
-        zone_ids = []
-        hvac_distribution.hvac_systems.each do |hvac_system|
-          next if hvac_system.attached_to_zone_idref.nil?
-
-          zone_ids << hvac_system.attached_to_zone_idref
-        end
-        if zone_ids.uniq.size > 1
-          errors << "HVAC distribution system '#{hvac_distribution.id}' has HVAC systems attached to different zones."
-        end
-      end
-
-      # Check for the sum of CFA served by distribution systems <= CFA
-      if not @building_construction.conditioned_floor_area.nil?
-        air_distributions = @hvac_distributions.select { |dist| dist if HPXML::HVACDistributionTypeAir == dist.distribution_system_type }
-        heating_dist = []
-        cooling_dist = []
-        air_distributions.each do |dist|
-          heating_systems = dist.hvac_systems.select { |sys| sys if (sys.respond_to? :fraction_heat_load_served) && (sys.fraction_heat_load_served.to_f > 0) }
-          cooling_systems = dist.hvac_systems.select { |sys| sys if (sys.respond_to? :fraction_cool_load_served) && (sys.fraction_cool_load_served.to_f > 0) }
-          if heating_systems.size > 0
-            heating_dist << dist
-          end
-          if cooling_systems.size > 0
-            cooling_dist << dist
-          end
-        end
-        heating_total_dist_cfa_served = heating_dist.map { |htg_dist| htg_dist.conditioned_floor_area_served.to_f }.sum(0.0)
-        cooling_total_dist_cfa_served = cooling_dist.map { |clg_dist| clg_dist.conditioned_floor_area_served.to_f }.sum(0.0)
-        if (heating_total_dist_cfa_served > @building_construction.conditioned_floor_area + 1.0) # Allow 1 ft2 of tolerance
-          errors << 'The total conditioned floor area served by the HVAC distribution system(s) for heating is larger than the conditioned floor area of the building.'
-        end
-        if (cooling_total_dist_cfa_served > @building_construction.conditioned_floor_area + 1.0) # Allow 1 ft2 of tolerance
-          errors << 'The total conditioned floor area served by the HVAC distribution system(s) for cooling is larger than the conditioned floor area of the building.'
-        end
-      end
-
-      # Check for correct PrimaryIndicator values across all refrigerators
-      if @refrigerators.size > 1
-        primary_indicators = @refrigerators.count { |r| r.primary_indicator }
-        if primary_indicators > 1
-          errors << 'More than one refrigerator designated as the primary.'
-        elsif primary_indicators == 0
-          errors << 'Could not find a primary refrigerator.'
-        end
-      end
-
-      # Check for correct PrimaryHeatingSystem values across all HVAC systems
-      n_primary_heating = @heating_systems.count { |h| h.primary_system } +
-                          @heat_pumps.count { |h| h.primary_heating_system }
-      if n_primary_heating > 1
-        errors << 'More than one heating system designated as the primary.'
-      end
-
-      # Check for correct PrimaryCoolingSystem values across all HVAC systems
-      n_primary_cooling = @cooling_systems.count { |c| c.primary_system } +
-                          @heat_pumps.count { |c| c.primary_cooling_system }
-      if n_primary_cooling > 1
-        errors << 'More than one cooling system designated as the primary.'
-      end
-
-      if not @parent_object.header.whole_sfa_or_mf_building_sim
-        # Check for at most 1 shared heating system and 1 shared cooling system
-        num_htg_shared = 0
-        num_clg_shared = 0
-        (@heating_systems + @heat_pumps).each do |hvac_system|
-          next unless hvac_system.is_shared_system
-
-          num_htg_shared += 1
-        end
-        (@cooling_systems + @heat_pumps).each do |hvac_system|
-          next unless hvac_system.is_shared_system
-
-          num_clg_shared += 1
-        end
-        if num_htg_shared > 1
-          errors << 'More than one shared heating system found.'
-        end
-        if num_clg_shared > 1
-          errors << 'More than one shared cooling system found.'
-        end
-      end
-
       return errors
     end
 
@@ -2957,15 +2855,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      if zone_type == ZoneTypeConditioned
-        # Check all surfaces attached to the zone are adjacent to conditioned space
-        surfaces.each do |surface|
-          next if HPXML::conditioned_locations_this_unit.include? surface.interior_adjacent_to
-          next if HPXML::conditioned_locations_this_unit.include? surface.exterior_adjacent_to
-
-          errors << "Surface '#{surface.id}' is not adjacent to conditioned space but was assigned to conditioned Zone '#{@id}'."
-        end
-      end
       return errors
     end
 
@@ -3478,48 +3367,6 @@ class HPXML < Object
              :attached_to_floor_idrefs]   # [Array<String>] AttachedToFloor/@idref
     attr_accessor(*ATTRS)
 
-    # Returns all roofs for this attic.
-    #
-    # @return [Array<HPXML::Roof>] List of roof objects
-    def attached_roofs
-      return [] if @attached_to_roof_idrefs.nil?
-
-      list = @parent_object.roofs.select { |roof| @attached_to_roof_idrefs.include? roof.id }
-      if @attached_to_roof_idrefs.size > list.size
-        fail "Attached roof not found for attic '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all walls for this attic.
-    #
-    # @return [Array<HPXML::Wall>] List of wall objects
-    def attached_walls
-      return [] if @attached_to_wall_idrefs.nil?
-
-      list = @parent_object.walls.select { |wall| @attached_to_wall_idrefs.include? wall.id }
-      if @attached_to_wall_idrefs.size > list.size
-        fail "Attached wall not found for attic '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all floors for this attic.
-    #
-    # @return [Array<HPXML::Floor>] List of floor objects
-    def attached_floors
-      return [] if @attached_to_floor_idrefs.nil?
-
-      list = @parent_object.floors.select { |floor| @attached_to_floor_idrefs.include? floor.id }
-      if @attached_to_floor_idrefs.size > list.size
-        fail "Attached floor not found for attic '#{@id}'."
-      end
-
-      return list
-    end
-
     # Returns the location that corresponds to the attic.
     #
     # @return [String] Adjacent location (HPXML::LocationXXX)
@@ -3539,9 +3386,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; attached_roofs; rescue StandardError => e; errors << e.message; end
-      begin; attached_walls; rescue StandardError => e; errors << e.message; end
-      begin; attached_floors; rescue StandardError => e; errors << e.message; end
       begin; to_location; rescue StandardError => e; errors << e.message; end
       return errors
     end
@@ -3694,99 +3538,11 @@ class HPXML < Object
              :attached_to_slab_idrefs]            # [Array<String>] AttachedToSlab/@idref
     attr_accessor(*ATTRS)
 
-    # Returns all slabs for this foundation.
-    #
-    # @return [Array<HPXML::Slab>] List of slab objects
-    def attached_slabs
-      return [] if @attached_to_slab_idrefs.nil?
-
-      list = @parent_object.slabs.select { |slab| @attached_to_slab_idrefs.include? slab.id }
-      if @attached_to_slab_idrefs.size > list.size
-        fail "Attached slab not found for foundation '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all floors for this foundation.
-    #
-    # @return [Array<HPXML::Floor>] List of floor objects
-    def attached_floors
-      return [] if @attached_to_floor_idrefs.nil?
-
-      list = @parent_object.floors.select { |floor| @attached_to_floor_idrefs.include? floor.id }
-      if @attached_to_floor_idrefs.size > list.size
-        fail "Attached floor not found for foundation '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all foundation walls for this foundation.
-    #
-    # @return [Array<HPXML::FoundationWall>] List of foundation wall objects
-    def attached_foundation_walls
-      return [] if @attached_to_foundation_wall_idrefs.nil?
-
-      list = @parent_object.foundation_walls.select { |foundation_wall| @attached_to_foundation_wall_idrefs.include? foundation_wall.id }
-      if @attached_to_foundation_wall_idrefs.size > list.size
-        fail "Attached foundation wall not found for foundation '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all walls for this foundation.
-    #
-    # @return [Array<HPXML::Wall>] List of wall objects
-    def attached_walls
-      return [] if @attached_to_wall_idrefs.nil?
-
-      list = @parent_object.walls.select { |wall| @attached_to_wall_idrefs.include? wall.id }
-      if @attached_to_wall_idrefs.size > list.size
-        fail "Attached wall not found for foundation '#{@id}'."
-      end
-
-      return list
-    end
-
-    # Returns all rim joists for this foundation.
-    #
-    # @return [Array<HPXML::RimJoist>] List of rim joist objects
-    def attached_rim_joists
-      return [] if @attached_to_rim_joist_idrefs.nil?
-
-      list = @parent_object.rim_joists.select { |rim_joist| @attached_to_rim_joist_idrefs.include? rim_joist.id }
-      if @attached_to_rim_joist_idrefs.size > list.size
-        fail "Attached rim joist not found for foundation '#{@id}'."
-      end
-
-      return list
-    end
-
     # Returns the location that corresponds to the foundation.
     #
     # @return [String] Adjacent location (HPXML::LocationXXX)
     def to_location
       return HPXML::get_location_from_foundation_type(@foundation_type)
-    end
-
-    # Calculates the foundation footprint area.
-    #
-    # @return [Double] Foundation area (ft2)
-    def area
-      sum_area = 0.0
-      # Check Slabs first
-      attached_slabs.each do |slab|
-        sum_area += slab.area
-      end
-      if sum_area <= 0
-        # Check Floors next
-        attached_floors.each do |floor|
-          sum_area += floor.area
-        end
-      end
-      return sum_area
     end
 
     # Deletes the current object from the array.
@@ -3801,11 +3557,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; attached_slabs; rescue StandardError => e; errors << e.message; end
-      begin; attached_floors; rescue StandardError => e; errors << e.message; end
-      begin; attached_foundation_walls; rescue StandardError => e; errors << e.message; end
-      begin; attached_walls; rescue StandardError => e; errors << e.message; end
-      begin; attached_rim_joists; rescue StandardError => e; errors << e.message; end
       begin; to_location; rescue StandardError => e; errors << e.message; end
       return errors
     end
@@ -4028,13 +3779,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for roof '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Calculates the net area (gross area minus subsurface area).
@@ -4045,8 +3790,6 @@ class HPXML < Object
       skylights.each do |skylight|
         val -= skylight.area
       end
-      fail "Calculated a negative net surface area for surface '#{@id}'." if val < 0
-
       return val
     end
 
@@ -4112,8 +3855,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; net_area; rescue StandardError => e; errors << e.message; end
-      begin; space; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -4278,13 +4019,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for rim joist '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Returns whether the rim joist is an exterior surface (i.e., adjacent to
@@ -4355,7 +4090,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; space; rescue StandardError => e; errors << e.message; end
       if sameas_id
         begin; sameas; rescue StandardError => e; errors << e.message; end
       end
@@ -4524,13 +4258,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for wall '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Calculates the net area (gross area minus subsurface area).
@@ -4541,8 +4269,6 @@ class HPXML < Object
       (windows + doors).each do |subsurface|
         val -= subsurface.area
       end
-      fail "Calculated a negative net surface area for surface '#{@id}'." if val < 0
-
       return val
     end
 
@@ -4616,12 +4342,9 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      if not sameas_id
-        begin; net_area; rescue StandardError => e; errors << e.message; end
-      else
+      if sameas_id
         begin; sameas; rescue StandardError => e; errors << e.message; end
       end
-      begin; space; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -4816,13 +4539,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for foundation wall '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Calculates the net area (gross area minus subsurface area).
@@ -4835,8 +4552,6 @@ class HPXML < Object
 
         val -= subsurface.area
       end
-      fail "Calculated a negative net surface area for surface '#{@id}'." if val < 0
-
       return val
     end
 
@@ -4959,12 +4674,9 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      if not sameas_id
-        begin; net_area; rescue StandardError => e; errors << e.message; end
-      else
+      if sameas_id
         begin; sameas; rescue StandardError => e; errors << e.message; end
       end
-      begin; space; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -5131,13 +4843,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for floor '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Calculates the net area (gross area minus subsurface area).
@@ -5148,8 +4854,6 @@ class HPXML < Object
       skylights.each do |skylight|
         val -= skylight.area
       end
-      fail "Calculated a negative net surface area for surface '#{@id}'." if val < 0
-
       return val
     end
 
@@ -5249,12 +4953,9 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      if not sameas_id
-        begin; net_area; rescue StandardError => e; errors << e.message; end
-      else
+      if sameas_id
         begin; sameas; rescue StandardError => e; errors << e.message; end
       end
-      begin; space; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -5409,13 +5110,7 @@ class HPXML < Object
     def space
       return if @attached_to_space_idref.nil?
 
-      @parent_object.zones.each do |z|
-        z.spaces.each do |s|
-          return s if s.id == @attached_to_space_idref
-        end
-      end
-
-      fail "Attached space '#{@attached_to_space_idref}' not found for slab '#{@id}'."
+      return @parent_object.zones.map { |z| z.spaces }.flatten.find { |s| s.id == @attached_to_space_idref }
     end
 
     # Returns the assumed exterior adjacent to location.
@@ -5486,7 +5181,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; space; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -5673,12 +5367,7 @@ class HPXML < Object
     def wall
       return if @attached_to_wall_idref.nil?
 
-      (@parent_object.walls + @parent_object.foundation_walls).each do |wall|
-        next unless wall.id == @attached_to_wall_idref
-
-        return wall
-      end
-      fail "Attached wall '#{@attached_to_wall_idref}' not found for window '#{@id}'."
+      return (@parent_object.walls + @parent_object.foundation_walls).find { |wall| wall.id == @attached_to_wall_idref }
     end
 
     # Returns whether the window is on an exterior surface (i.e., adjacent to
@@ -5730,7 +5419,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; wall; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -5945,12 +5633,7 @@ class HPXML < Object
     def roof
       return if @attached_to_roof_idref.nil?
 
-      @parent_object.roofs.each do |roof|
-        next unless roof.id == @attached_to_roof_idref
-
-        return roof
-      end
-      fail "Attached roof '#{@attached_to_roof_idref}' not found for skylight '#{@id}'."
+      return @parent_object.roofs.find { |roof| roof.id == @attached_to_roof_idref }
     end
 
     # Returns the parent floor that includes this skylight.
@@ -5959,12 +5642,7 @@ class HPXML < Object
     def floor
       return if @attached_to_floor_idref.nil?
 
-      @parent_object.floors.each do |floor|
-        next unless floor.id == @attached_to_floor_idref
-
-        return floor
-      end
-      fail "Attached floor '#{@attached_to_floor_idref}' not found for skylight '#{@id}'."
+      return @parent_object.floors.find { |floor| floor.id == @attached_to_floor_idref }
     end
 
     # Returns whether the skylight is on an exterior surface (i.e., adjacent to
@@ -6020,8 +5698,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; roof; rescue StandardError => e; errors << e.message; end
-      begin; floor; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -6186,12 +5862,7 @@ class HPXML < Object
     def wall
       return if @attached_to_wall_idref.nil?
 
-      (@parent_object.walls + @parent_object.foundation_walls).each do |wall|
-        next unless wall.id == @attached_to_wall_idref
-
-        return wall
-      end
-      fail "Attached wall '#{@attached_to_wall_idref}' not found for door '#{@id}'."
+      return (@parent_object.walls + @parent_object.foundation_walls).find { |wall| wall.id == @attached_to_wall_idref }
     end
 
     # Returns whether the door is on an exterior surface (i.e., adjacent to
@@ -6243,7 +5914,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; wall; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -6472,11 +6142,7 @@ class HPXML < Object
     def zone
       return if @attached_to_zone_idref.nil?
 
-      @parent_object.zones.each do |z|
-        return z if z.id == @attached_to_zone_idref
-      end
-
-      fail "Attached zone '#{@attached_to_zone_idref}' not found for heating system '#{@id}'."
+      return @parent_object.zones.find { |z| z.id == @attached_to_zone_idref }
     end
 
     # Returns the HVAC distribution system for the heating system.
@@ -6485,12 +6151,7 @@ class HPXML < Object
     def distribution_system
       return if @distribution_system_idref.nil?
 
-      @parent_object.hvac_distributions.each do |hvac_distribution|
-        next unless hvac_distribution.id == @distribution_system_idref
-
-        return hvac_distribution
-      end
-      fail "Attached HVAC distribution system '#{@distribution_system_idref}' not found for HVAC system '#{@id}'."
+      return @parent_object.hvac_distributions.find { |hvac_distribution| hvac_distribution.id == @distribution_system_idref }
     end
 
     # Returns the cooling system on the same distribution system as the heating system.
@@ -6589,8 +6250,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; distribution_system; rescue StandardError => e; errors << e.message; end
-      begin; zone; rescue StandardError => e; errors << e.message; end
       errors += @heating_detailed_performance_data.check_for_errors
       return errors
     end
@@ -6851,11 +6510,7 @@ class HPXML < Object
     def zone
       return if @attached_to_zone_idref.nil?
 
-      @parent_object.zones.each do |z|
-        return z if z.id == @attached_to_zone_idref
-      end
-
-      fail "Attached zone '#{@attached_to_zone_idref}' not found for cooling system '#{@id}'."
+      return @parent_object.zones.find { |z| z.id == @attached_to_zone_idref }
     end
 
     # Returns the HVAC distribution system for the cooling system.
@@ -6864,12 +6519,7 @@ class HPXML < Object
     def distribution_system
       return if @distribution_system_idref.nil?
 
-      @parent_object.hvac_distributions.each do |hvac_distribution|
-        next unless hvac_distribution.id == @distribution_system_idref
-
-        return hvac_distribution
-      end
-      fail "Attached HVAC distribution system '#{@distribution_system_idref}' not found for HVAC system '#{@id}'."
+      return @parent_object.hvac_distributions.find { |hvac_distribution| hvac_distribution.id == @distribution_system_idref }
     end
 
     # Returns the heating system on the same distribution system as the cooling system.
@@ -6930,8 +6580,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; distribution_system; rescue StandardError => e; errors << e.message; end
-      begin; zone; rescue StandardError => e; errors << e.message; end
       errors += @cooling_detailed_performance_data.check_for_errors
       return errors
     end
@@ -7228,11 +6876,7 @@ class HPXML < Object
     def zone
       return if @attached_to_zone_idref.nil?
 
-      @parent_object.zones.each do |z|
-        return z if z.id == @attached_to_zone_idref
-      end
-
-      fail "Attached zone '#{@attached_to_zone_idref}' not found for heat pump '#{@id}'."
+      return @parent_object.zones.find { |z| z.id == @attached_to_zone_idref }
     end
 
     # Returns the HVAC distribution system for the heat pump.
@@ -7241,12 +6885,7 @@ class HPXML < Object
     def distribution_system
       return if @distribution_system_idref.nil?
 
-      @parent_object.hvac_distributions.each do |hvac_distribution|
-        next unless hvac_distribution.id == @distribution_system_idref
-
-        return hvac_distribution
-      end
-      fail "Attached HVAC distribution system '#{@distribution_system_idref}' not found for HVAC system '#{@id}'."
+      return @parent_object.hvac_distributions.find { |hvac_distribution| hvac_distribution.id == @distribution_system_idref }
     end
 
     # Returns the geothermal loop for the (ground source) heat pump.
@@ -7255,12 +6894,7 @@ class HPXML < Object
     def geothermal_loop
       return if @geothermal_loop_idref.nil?
 
-      @parent_object.geothermal_loops.each do |geothermal_loop|
-        next unless geothermal_loop.id == @geothermal_loop_idref
-
-        return geothermal_loop
-      end
-      fail "Attached geothermal loop '#{@geothermal_loop_idref}' not found for heat pump '#{@id}'."
+      return @parent_object.geothermal_loops.find { |geothermal_loop| geothermal_loop.id == @geothermal_loop_idref }
     end
 
     # Returns whether the heat pump is a dual-fuel heat pump (i.e., an electric
@@ -7298,11 +6932,7 @@ class HPXML < Object
     def backup_system
       return if @backup_system_idref.nil?
 
-      @parent_object.heating_systems.each do |heating_system|
-        next unless heating_system.id == @backup_system_idref
-
-        return heating_system
-      end
+      return @parent_object.heating_systems.find { |heating_system| heating_system.id == @backup_system_idref }
     end
 
     # Returns whether if we are modeling a whole MF building and the shared system is explicitly modeled.
@@ -7338,9 +6968,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; distribution_system; rescue StandardError => e; errors << e.message; end
-      begin; zone; rescue StandardError => e; errors << e.message; end
-      begin; geothermal_loop; rescue StandardError => e; errors << e.message; end
       errors += @cooling_detailed_performance_data.check_for_errors
       errors += @heating_detailed_performance_data.check_for_errors
       return errors
@@ -7614,10 +7241,6 @@ class HPXML < Object
         list << heat_pump
       end
 
-      if list.size == 0
-        fail "Geothermal loop '#{@id}' found but no heat pump attached to it."
-      end
-
       return list
     end
 
@@ -7638,7 +7261,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; heat_pumps; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -7951,30 +7573,6 @@ class HPXML < Object
         list << hvac_system
       end
 
-      if list.size == 0
-        fail "Distribution system '#{@id}' found but no HVAC system attached to it."
-      end
-
-      num_htg = 0
-      num_clg = 0
-      list.each do |obj|
-        if obj.respond_to? :fraction_heat_load_served
-          num_htg += 1 if obj.fraction_heat_load_served.to_f > 0
-        end
-        if obj.respond_to? :fraction_cool_load_served
-          num_clg += 1 if obj.fraction_cool_load_served.to_f > 0
-        end
-      end
-
-      if not @parent_object.parent_object.header.whole_sfa_or_mf_building_sim
-        if num_clg > 1
-          fail "Multiple cooling systems found attached to distribution system '#{@id}'."
-        end
-        if num_htg > 1
-          fail "Multiple heating systems found attached to distribution system '#{@id}'."
-        end
-      end
-
       return list
     end
 
@@ -8008,7 +7606,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; hvac_systems; rescue StandardError => e; errors << e.message; end
       errors += @duct_leakage_measurements.check_for_errors
       errors += @ducts.check_for_errors
       errors += @manualj_duct_loads.check_for_errors
@@ -8461,16 +8058,7 @@ class HPXML < Object
       return if @distribution_system_idref.nil?
       return unless @fan_type == MechVentTypeCFIS
 
-      @parent_object.hvac_distributions.each do |hvac_distribution|
-        next unless hvac_distribution.id == @distribution_system_idref
-
-        if hvac_distribution.distribution_system_type == HVACDistributionTypeHydronic
-          fail "Attached HVAC distribution system '#{@distribution_system_idref}' cannot be hydronic for ventilation fan '#{@id}'."
-        end
-
-        return hvac_distribution
-      end
-      fail "Attached HVAC distribution system '#{@distribution_system_idref}' not found for ventilation fan '#{@id}'."
+      return @parent_object.hvac_distributions.find { |hvac_distribution| hvac_distribution.id == @distribution_system_idref }
     end
 
     # Returns the (instantaneous) flow rate. Used because there are multiple
@@ -8507,11 +8095,7 @@ class HPXML < Object
       if not @is_shared_system
         return unit_flow_rate
       else
-        if @fan_type == HPXML::MechVentTypeExhaust && @fraction_recirculation > 0.0
-          fail "Exhaust fan '#{@id}' must have the fraction recirculation set to zero."
-        else
-          return unit_flow_rate * (1 - @fraction_recirculation)
-        end
+        return unit_flow_rate * (1 - @fraction_recirculation)
       end
     end
 
@@ -8598,25 +8182,7 @@ class HPXML < Object
       return if @cfis_supplemental_fan_idref.nil?
       return unless @fan_type == MechVentTypeCFIS
 
-      @parent_object.ventilation_fans.each do |ventilation_fan|
-        next unless ventilation_fan.id == @cfis_supplemental_fan_idref
-
-        if not [MechVentTypeSupply, MechVentTypeExhaust].include? ventilation_fan.fan_type
-          fail "CFIS supplemental fan '#{ventilation_fan.id}' must be of type '#{MechVentTypeSupply}' or '#{MechVentTypeExhaust}'."
-        end
-        if not ventilation_fan.used_for_whole_building_ventilation
-          fail "CFIS supplemental fan '#{ventilation_fan.id}' must be set as used for whole building ventilation."
-        end
-        if ventilation_fan.is_shared_system
-          fail "CFIS supplemental fan '#{ventilation_fan.id}' cannot be a shared system."
-        end
-        if not ventilation_fan.hours_in_operation.nil?
-          fail "CFIS supplemental fan '#{ventilation_fan.id}' cannot have HoursInOperation specified."
-        end
-
-        return ventilation_fan
-      end
-      fail "CFIS Supplemental Fan '#{@cfis_supplemental_fan_idref}' not found for ventilation fan '#{@id}'."
+      return @parent_object.ventilation_fans.find { |ventilation_fan| ventilation_fan.id == @cfis_supplemental_fan_idref }
     end
 
     # Returns whether this ventilation fan serves as a supplemental fan to a CFIS system.
@@ -8649,9 +8215,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; distribution_system; rescue StandardError => e; errors << e.message; end
-      begin; oa_unit_flow_rate; rescue StandardError => e; errors << e.message; end
-      begin; cfis_supplemental_fan; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -8852,12 +8415,7 @@ class HPXML < Object
     def related_hvac_system
       return if @related_hvac_idref.nil?
 
-      @parent_object.hvac_systems.each do |hvac_system|
-        next unless hvac_system.id == @related_hvac_idref
-
-        return hvac_system
-      end
-      fail "RelatedHVACSystem '#{@related_hvac_idref}' not found for water heating system '#{@id}'."
+      return @parent_object.hvac_systems.find { |hvac_system| hvac_system.id == @related_hvac_idref }
     end
 
     # Deletes the current object from the array.
@@ -8887,7 +8445,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; related_hvac_system; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -9320,12 +8877,7 @@ class HPXML < Object
     def water_heating_system
       return if @water_heating_system_idref.nil?
 
-      @parent_object.water_heating_systems.each do |water_heater|
-        next unless water_heater.id == @water_heating_system_idref
-
-        return water_heater
-      end
-      fail "Attached water heating system '#{@water_heating_system_idref}' not found for solar thermal system '#{@id}'."
+      return @parent_object.water_heating_systems.find { |water_heater| water_heater.id == @water_heating_system_idref }
     end
 
     # Deletes the current object from the array.
@@ -9340,7 +8892,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; water_heating_system; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -9445,12 +8996,7 @@ class HPXML < Object
     def inverter
       return if @inverter_idref.nil?
 
-      @parent_object.inverters.each do |inv|
-        next unless inv.id == @inverter_idref
-
-        return inv
-      end
-      fail "Attached inverter '#{@inverter_idref}' not found for pv system '#{@id}'."
+      return @parent_object.inverters.find { |inv| inv.id == @inverter_idref }
     end
 
     # Deletes the current object from the array.
@@ -9465,7 +9011,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; inverter; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -9569,10 +9114,6 @@ class HPXML < Object
         list << pv
       end
 
-      if list.size == 0
-        fail "Inverter '#{@id}' found but no PV systems attached to it."
-      end
-
       return list
     end
 
@@ -9591,7 +9132,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; pv_systems; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -9878,12 +9418,7 @@ class HPXML < Object
     def ev_charger
       return if @ev_charger_idref.nil?
 
-      @parent_object.ev_chargers.each do |ev_charger|
-        next unless ev_charger.id == @ev_charger_idref
-
-        return ev_charger
-      end
-      fail "Connected charger '#{@ev_charger_idref}' not found for vehicle '#{@id}'."
+      return @parent_object.ev_chargers.find { |ev_charger| ev_charger.id == @ev_charger_idref }
     end
   end
 
@@ -9933,17 +9468,6 @@ class HPXML < Object
              :capacity_headroom_amps]  # [Array<Double>] extension/Outputs/Capacity/HeadroomAmps
     attr_reader(*CLASS_ATTRS)
     attr_accessor(*ATTRS)
-
-    # Returns the electric panels attached to branch circuits.
-    #
-    # @return [Array<HPXML::ElectricPanel>] The list of attached electric panels
-    def sub_panels
-      list = []
-      branch_circuits.each do |branch_circuit|
-        list << branch_circuit.electric_panel
-      end
-      return list
-    end
 
     # Calculate the sum of OccupiedSpaces across BranchCircuits.
     #
@@ -10091,20 +9615,6 @@ class HPXML < Object
       return list
     end
 
-    # Returns the panel connected to the branch circuit.
-    #
-    # @return [HPXML::ElectricPanel] The attached electric panel object
-    def electric_panel
-      return if @panel_idref.nil?
-
-      @parent_object.electric_panels.each do |electric_panel|
-        next unless electric_panel.id == @panel_idref
-
-        return electric_panel
-      end
-      fail "Attached electric panel '#{@panel_idref}' not found for branch circuit '#{@id}'."
-    end
-
     # Deletes the current object from the array.
     #
     # @return [nil]
@@ -10220,28 +9730,6 @@ class HPXML < Object
       plug_load_vehicles = @parent_object.plug_loads.select { |plug_load| @component_idrefs.include?(plug_load.id) && plug_load.plug_load_type == HPXML::PlugLoadTypeElectricVehicleCharging }
       ev_chargers = @parent_object.ev_chargers.select { |ev_charger| @component_idrefs.include?(ev_charger.id) }
 
-      {
-        heating_systems => [HPXML::ElectricPanelLoadTypeHeating],
-        cooling_systems => [HPXML::ElectricPanelLoadTypeCooling],
-        heat_pumps => [HPXML::ElectricPanelLoadTypeHeating, HPXML::ElectricPanelLoadTypeCooling],
-        water_heating_systems => [HPXML::ElectricPanelLoadTypeWaterHeater],
-        clothes_dryers => [HPXML::ElectricPanelLoadTypeClothesDryer],
-        dishwashers => [HPXML::ElectricPanelLoadTypeDishwasher],
-        cooking_ranges => [HPXML::ElectricPanelLoadTypeRangeOven],
-        ventilation_fans => [HPXML::ElectricPanelLoadTypeMechVent],
-        permanent_spa_pumps => [HPXML::ElectricPanelLoadTypePermanentSpaPump],
-        permanent_spa_heaters => [HPXML::ElectricPanelLoadTypePermanentSpaHeater],
-        pool_pumps => [HPXML::ElectricPanelLoadTypePoolPump],
-        pool_heaters => [HPXML::ElectricPanelLoadTypePoolHeater],
-        plug_load_well_pumps => [HPXML::ElectricPanelLoadTypeWellPump],
-        plug_load_vehicles => [HPXML::ElectricPanelLoadTypeElectricVehicleCharging],
-        ev_chargers => [HPXML::ElectricPanelLoadTypeElectricVehicleCharging],
-      }.each do |hpxml_objects, load_types|
-        if !hpxml_objects.empty? && !load_types.include?(@type)
-          fail "One or more referenced components '#{@component_idrefs.join("', '")}' not valid for service feeder '#{@id}' with LoadType '#{@type}'."
-        end
-      end
-
       list = (heating_systems + cooling_systems + heat_pumps + water_heating_systems + clothes_dryers + dishwashers + cooking_ranges + ventilation_fans +
               permanent_spa_pumps + permanent_spa_heaters + pool_pumps + pool_heaters + plug_load_well_pumps + plug_load_vehicles + ev_chargers)
 
@@ -10262,7 +9750,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; components; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -10558,12 +10045,7 @@ class HPXML < Object
     def water_heating_system
       return if @water_heating_system_idref.nil?
 
-      @parent_object.water_heating_systems.each do |water_heater|
-        next unless water_heater.id == @water_heating_system_idref
-
-        return water_heater
-      end
-      fail "Attached water heating system '#{@water_heating_system_idref}' not found for clothes washer '#{@id}'."
+      return @parent_object.water_heating_systems.find { |water_heater| water_heater.id == @water_heating_system_idref }
     end
 
     # Returns the hot water distribution system connected to the clothes washer.
@@ -10572,12 +10054,7 @@ class HPXML < Object
     def hot_water_distribution
       return if @hot_water_distribution_idref.nil?
 
-      @parent_object.hot_water_distributions.each do |hot_water_distribution|
-        next unless hot_water_distribution.id == @hot_water_distribution_idref
-
-        return hot_water_distribution
-      end
-      fail "Attached hot water distribution '#{@hot_water_distribution_idref}' not found for clothes washer '#{@id}'."
+      return @parent_object.hot_water_distributions.find { |hot_water_distribution| hot_water_distribution.id == @hot_water_distribution_idref }
     end
 
     # Deletes the current object from the array.
@@ -10592,8 +10069,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; water_heating_system; rescue StandardError => e; errors << e.message; end
-      begin; hot_water_distribution; rescue StandardError => e; errors << e.message; end
       return errors
     end
 
@@ -10859,12 +10334,7 @@ class HPXML < Object
     def water_heating_system
       return if @water_heating_system_idref.nil?
 
-      @parent_object.water_heating_systems.each do |water_heater|
-        next unless water_heater.id == @water_heating_system_idref
-
-        return water_heater
-      end
-      fail "Attached water heating system '#{@water_heating_system_idref}' not found for dishwasher '#{@id}'."
+      return @parent_object.water_heating_systems.find { |water_heater| water_heater.id == @water_heating_system_idref }
     end
 
     # Returns the hot water distribution system connected to the dishwasher.
@@ -10873,12 +10343,7 @@ class HPXML < Object
     def hot_water_distribution
       return if @hot_water_distribution_idref.nil?
 
-      @parent_object.hot_water_distributions.each do |hot_water_distribution|
-        next unless hot_water_distribution.id == @hot_water_distribution_idref
-
-        return hot_water_distribution
-      end
-      fail "Attached hot water distribution '#{@hot_water_distribution_idref}' not found for dishwasher '#{@id}'."
+      return @parent_object.hot_water_distributions.find { |hot_water_distribution| hot_water_distribution.id == @hot_water_distribution_idref }
     end
 
     # Deletes the current object from the array.
@@ -10893,8 +10358,6 @@ class HPXML < Object
     # @return [Array<String>] List of error messages
     def check_for_errors
       errors = []
-      begin; water_heating_system; rescue StandardError => e; errors << e.message; end
-      begin; hot_water_distribution; rescue StandardError => e; errors << e.message; end
       return errors
     end
 

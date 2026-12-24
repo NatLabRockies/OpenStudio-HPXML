@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 1d46e30fa88da2c2e6d9d05dec476551393da22b2dbc55e8bd4b671b310e3a22 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): acade0c1e10999c977871f3825c34439b6dcd12f5997c3e988f7f8c20cd02344 -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -233,15 +233,19 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Zones/h:Zone">
       <sch:assert role="ERROR" test="count(h:ZoneType) = 1">Expected ZoneType</sch:assert>
       <sch:assert role="ERROR" test="count(h:Spaces) = 1">Expected Spaces</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:Enclosure/*/*[h:AttachedToSpace/@idref = current()/h:Spaces/h:Space/h:SystemIdentifier/@id and not(h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot;]) and not(h:ExteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot;])]) = 0 or not(h:ZoneType=&quot;conditioned&quot;)">Expected all surfaces attached to a Zone[ZoneType="conditioned"] to be adjacent to conditioned space</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Systems/h:HVAC/h:HVACPlant/h:HeatingSystem">
       <sch:assert role="ERROR" test="count(h:AttachedToZone) = 1">Expected AttachedToZone for each HVAC system if there is a Zone[ZoneType="conditioned"]</sch:assert>
+      <sch:assert role="ERROR" test="../../../../h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:SystemIdentifier/@id = h:AttachedToZone/@idref or not(h:AttachedToZone/@idref = ../../../../h:Zones/h:Zone/h:SystemIdentifier/@id)">Expected AttachedToZone to reference a Zone[ZoneType="conditioned"]</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem">
       <sch:assert role="ERROR" test="count(h:AttachedToZone) = 1">Expected AttachedToZone for each HVAC system if there is a Zone[ZoneType="conditioned"]</sch:assert>
+      <sch:assert role="ERROR" test="../../../../h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:SystemIdentifier/@id = h:AttachedToZone/@idref or not(h:AttachedToZone/@idref = ../../../../h:Zones/h:Zone/h:SystemIdentifier/@id)">Expected AttachedToZone to reference a Zone[ZoneType="conditioned"]</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump">
       <sch:assert role="ERROR" test="count(h:AttachedToZone) = 1">Expected AttachedToZone for each HVAC system if there is a Zone[ZoneType="conditioned"]</sch:assert>
+      <sch:assert role="ERROR" test="../../../../h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:SystemIdentifier/@id = h:AttachedToZone/@idref or not(h:AttachedToZone/@idref = ../../../../h:Zones/h:Zone/h:SystemIdentifier/@id)">Expected AttachedToZone to reference a Zone[ZoneType="conditioned"]</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:Spaces/h:Space">
       <sch:assert role="ERROR" test="count(h:FloorArea) = 1">Expected FloorArea</sch:assert>
@@ -265,7 +269,21 @@
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Attics/h:Attic[h:AtticType/h:Attic[h:Vented=&quot;true&quot;]]/h:VentilationRate">
       <sch:assert role="ERROR" test="h:UnitofMeasure[text()=&quot;SLA&quot; or text()=&quot;ACHnatural&quot;]">Expected UnitofMeasure to be 'SLA' or 'ACHnatural'</sch:assert>
     </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Attics/h:Attic">
+      <sch:assert role="ERROR" test="count(h:AttachedToRoof[not(@idref = current()/../../h:Roofs/h:Roof/h:SystemIdentifier/@id)]) = 0">Expected AttachedToRoof to reference a Roof</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToWall[not(@idref = current()/../../h:Walls/h:Wall/h:SystemIdentifier/@id)]) = 0">Expected AttachedToWall to reference a Wall</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToFloor[not(@idref = current()/../../h:Floors/h:Floor/h:SystemIdentifier/@id)]) = 0">Expected AttachedToFloor to reference a Floor</sch:assert>
+    </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Foundations/h:Foundation">
+      <sch:assert role="ERROR" test="count(h:AttachedToRimJoist[not(@idref = current()/../../h:RimJoists/h:RimJoist/h:SystemIdentifier/@id)]) = 0">Expected AttachedToRimJoist to reference a RimJoist</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToWall[not(@idref = current()/../../h:Walls/h:Wall/h:SystemIdentifier/@id)]) = 0">Expected AttachedToWall to reference a Wall</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToFoundationWall[not(@idref = current()/../../h:FoundationWalls/h:FoundationWall/h:SystemIdentifier/@id)]) = 0">Expected AttachedToFoundationWall to reference a FoundationWall</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToFloor[not(@idref = current()/../../h:Floors/h:Floor/h:SystemIdentifier/@id)]) = 0">Expected AttachedToFloor to reference a Floor</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToSlab[not(@idref = current()/../../h:Slabs/h:Slab/h:SystemIdentifier/@id)]) = 0">Expected AttachedToSlab to reference a Slab</sch:assert>
+    </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Roofs/h:Roof">
+      <sch:assert role="ERROR" test="sum(../../h:Skylights/h:Skylight[h:AttachedToRoof/@idref = current()/h:SystemIdentifier/@id]/h:Area) &lt;= number(h:Area) or not(h:Area)">Expected sum(Skylight/Area) for attached skylights to be less than or equal to Area</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;conditioned space&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'attic - vented' or 'attic - unvented' or 'conditioned space' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Area) = 1">Expected Area</sch:assert>
       <sch:assert role="ERROR" test="count(h:RoofType[h:WoodFrame | h:StructuralInsulatedPanel | h:SteelFrame | h:SolidConcrete]) = 1">Expected RoofType[WoodFrame | StructuralInsulatedPanel | SteelFrame | SolidConcrete]</sch:assert>
@@ -275,6 +293,7 @@
       <sch:assert role="ERROR" test="count(h:Insulation/h:AssemblyEffectiveRValue) = 1">Expected Insulation/AssemblyEffectiveRValue</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:RimJoists/h:RimJoist[not(h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;])]">
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:ExteriorAdjacentTo[text()=&quot;outside&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;]">Expected ExteriorAdjacentTo to be 'outside' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'conditioned space' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Area) = 1">Expected Area</sch:assert>
@@ -282,6 +301,8 @@
       <sch:assert role="ERROR" test="count(h:Insulation/h:AssemblyEffectiveRValue) = 1">Expected Insulation/AssemblyEffectiveRValue</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Walls/h:Wall[not(h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;])]">
+      <sch:assert role="ERROR" test="sum(../../h:Windows/h:Window[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) + sum(../../h:Doors/h:Door[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) &lt;= number(h:Area) or not(h:Area)">Expected sum(Window/Area) and sum(Door/Area) for attached windows and doors to be less than or equal to Area</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:ExteriorAdjacentTo[text()=&quot;outside&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;]">Expected ExteriorAdjacentTo to be 'outside' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'conditioned space' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:WallType[h:WoodStud | h:DoubleWoodStud | h:ConcreteMasonryUnit | h:StructuralInsulatedPanel | h:InsulatedConcreteForms | h:SteelFrame | h:SolidConcrete | h:StructuralBrick | h:StrawBale | h:Stone | h:LogWall | h:Adobe]) = 1">Expected WallType[WoodStud | DoubleWoodStud | ConcreteMasonryUnit | StructuralInsulatedPanel | InsulatedConcreteForms | SteelFrame | SolidConcrete | StructuralBrick | StrawBale | Stone | LogWall | Adobe]</sch:assert>
@@ -291,6 +312,9 @@
       <sch:assert role="ERROR" test="count(h:Insulation/h:AssemblyEffectiveRValue) = 1">Expected Insulation/AssemblyEffectiveRValue</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:FoundationWalls/h:FoundationWall[not(h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;])]">
+      <sch:assert role="ERROR" test="sum(../../h:Windows/h:Window[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) + sum(../../h:Doors/h:Door[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) &lt;= number(h:Area) or not(h:Area)">Expected sum(Window/Area) and sum(Door/Area) for attached windows and doors to be less than or equal to Area</sch:assert>
+      <sch:assert role="ERROR" test="sum(../../h:Windows/h:Window[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) + sum(../../h:Doors/h:Door[h:AttachedToWall/@idref = current()/h:SystemIdentifier/@id]/h:Area) &lt;= number(h:Length) * number(h:Height) or h:Area or not(h:Length) or not(h:Height)">Expected sum(Window/Area) and sum(Door/Area) for attached windows and doors to be less than or equal to Length * Height</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:ExteriorAdjacentTo[text()=&quot;ground&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;]">Expected ExteriorAdjacentTo to be 'ground' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Height) = 1">Expected Height</sch:assert>
@@ -317,6 +341,8 @@
       <sch:assert role="ERROR" test="count(h:extension/h:DistanceToBottomOfInsulation) = 0">extension/DistanceToBottomOfInsulation has been replaced by DistanceToBottomOfInsulation</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Floors/h:Floor[not(h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation[text()=&quot;true&quot;])]">
+      <sch:assert role="ERROR" test="sum(../../h:Skylights/h:Skylight[h:AttachedToFloor/@idref = current()/h:SystemIdentifier/@id]/h:Area) &lt;= number(h:Area) or not(h:Area)">Expected sum(Skylight/Area) for attached skylights to be less than or equal to Area</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:ExteriorAdjacentTo[text()=&quot;outside&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot; or text()=&quot;manufactured home underbelly&quot;]">Expected ExteriorAdjacentTo to be 'outside' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'manufactured home underbelly'</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'conditioned space' or 'attic - vented' or 'attic - unvented' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:FloorType[h:WoodFrame | h:StructuralInsulatedPanel | h:SteelFrame | h:SolidConcrete]) = 1">Expected FloorType[WoodFrame | StructuralInsulatedPanel | SteelFrame | SolidConcrete]</sch:assert>
@@ -327,6 +353,7 @@
       <sch:assert role="ERROR" test="count(h:extension/h:OtherSpaceAboveOrBelow) = 0">extension/OtherSpaceAboveOrBelow has been replaced by FloorOrCeiling</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Slabs/h:Slab">
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace)">Expected AttachedToSpace to reference a Space</sch:assert>
       <sch:assert role="ERROR" test="h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;garage&quot;]">Expected InteriorAdjacentTo to be 'conditioned space' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'garage'</sch:assert>
       <sch:assert role="ERROR" test="count(h:Area) = 1">Expected Area</sch:assert>
       <sch:assert role="ERROR" test="count(h:ExposedPerimeter) = 1">Expected ExposedPerimeter</sch:assert>
@@ -358,6 +385,7 @@
       <sch:assert role="ERROR" test="count(h:InteriorShading) &lt;= 1">Expected at most one InteriorShading</sch:assert>
       <sch:assert role="ERROR" test="h:StormWindow/h:GlassType[text()=&quot;clear&quot; or text()=&quot;low-e&quot;] or not(h:StormWindow/h:GlassType)">Expected StormWindow/GlassType to be 'clear' or 'low-e'</sch:assert>
       <sch:assert role="ERROR" test="count(h:AttachedToWall) = 1">Expected AttachedToWall</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Walls/h:Wall/h:SystemIdentifier/@id = h:AttachedToWall/@idref or ../../h:FoundationWalls/h:FoundationWall/h:SystemIdentifier/@id = h:AttachedToWall/@idref or not(h:AttachedToWall)">Expected AttachedToWall to reference a Wall or FoundationWall</sch:assert>
       <!-- Warnings -->
       <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;external overhangs&quot;] and count(h:Overhangs) &gt; 0">Exterior shading type is 'external overhangs', but overhangs are explicitly defined; exterior shading type will be ignored.</sch:report>
       <sch:report role="WARN" test="h:ExteriorShading/h:Type[text()=&quot;awnings&quot;] and count(h:Overhangs) &gt; 0">Exterior shading type is 'awnings', but overhangs are explicitly defined; exterior shading type will be ignored.</sch:report>
@@ -376,6 +404,9 @@
       <sch:assert role="ERROR" test="count(h:ExteriorShading) &lt;= 1">Expected at most one ExteriorShading</sch:assert>
       <sch:assert role="ERROR" test="h:StormWindow/h:GlassType[text()=&quot;clear&quot; or text()=&quot;low-e&quot;] or not(h:StormWindow/h:GlassType)">Expected StormWindow/GlassType to be 'clear' or 'low-e'</sch:assert>
       <sch:assert role="ERROR" test="count(h:AttachedToRoof) = 1">Expected AttachedToRoof</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Roofs/h:Roof/h:SystemIdentifier/@id = h:AttachedToRoof/@idref or not(h:AttachedToRoof)">Expected AttachedToRoof to reference a Roof</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Floors/h:Floor/h:SystemIdentifier/@id = h:AttachedToFloor/@idref or not(h:AttachedToFloor)">Expected AttachedToFloor to reference a Floor</sch:assert>
+      <sch:assert role="ERROR" test="(h:AttachedToFloor and (../../h:Floors/h:Floor[h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;other housing unit&quot;]]/h:SystemIdentifier/@id = h:AttachedToFloor/@idref or not(h:AttachedToFloor/@idref = ../../h:Floors/h:Floor/h:SystemIdentifier/@id))) or (not(h:AttachedToFloor) and (../../h:Roofs/h:Roof[h:InteriorAdjacentTo[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;other housing unit&quot;]]/h:SystemIdentifier/@id = h:AttachedToRoof/@idref or not(h:AttachedToRoof/@idref = ../../h:Roofs/h:Roof/h:SystemIdentifier/@id)))">Expected skylight to be connected to conditioned space; if it's a skylight with a shaft, use AttachedToFloor to connect it to conditioned space</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:Curb) &lt;= 1">Expected at most one Curb</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:Shaft) &lt;= 1">Expected at most one Shaft</sch:assert>
     </sch:rule>
@@ -394,6 +425,7 @@
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Enclosure/h:Doors/h:Door">
       <sch:assert role="ERROR" test="count(h:AttachedToWall) = 1">Expected AttachedToWall</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Walls/h:Wall/h:SystemIdentifier/@id = h:AttachedToWall/@idref or ../../h:FoundationWalls/h:FoundationWall/h:SystemIdentifier/@id = h:AttachedToWall/@idref or not(h:AttachedToWall)">Expected AttachedToWall to reference a Wall or FoundationWall</sch:assert>
       <sch:assert role="ERROR" test="count(h:Area) = 1">Expected Area</sch:assert>
       <sch:assert role="ERROR" test="count(h:RValue) = 1">Expected RValue</sch:assert>
     </sch:rule>
@@ -417,6 +449,7 @@
       <sch:assert role="ERROR" test="count(h:CoolingSystem[not(h:SystemIdentifier/@sameas or h:SystemIdentifier/@id = /h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*/h:SystemIdentifier/@sameas) and number(h:IntegratedHeatingSystemFractionHeatLoadServed) &gt; 0]) = 0">Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:GeothermalLoop">
+      <sch:assert role="ERROR" test="count(../h:HeatPump[h:AttachedToGeothermalLoop/@idref = current()/h:SystemIdentifier/@id]) &gt;= 1">Expected GeothermalLoop to be referenced by a HeatPump (via AttachedToGeothermalLoop)</sch:assert>
       <sch:assert role="ERROR" test="h:LoopConfiguration[text()=&quot;vertical&quot;]">Expected LoopConfiguration to be 'vertical'</sch:assert>
       <sch:assert role="ERROR" test="number(h:BoreholesOrTrenches/h:Count) &gt;= 1 or not(h:BoreholesOrTrenches/h:Count)">Expected BoreholesOrTrenches/Count to be greater than or equal to 1</sch:assert>
       <sch:assert role="ERROR" test="number(h:BoreholesOrTrenches/h:Count) &lt;= 15 or not(h:BoreholesOrTrenches/h:Count)">Expected BoreholesOrTrenches/Count to be less than or equal to 15</sch:assert>
@@ -523,6 +556,7 @@
       <sch:assert role="ERROR" test="number(h:FractionVentilationCoolLoadServed) &lt;= 1 or not(h:FractionVentilationCoolLoadServed)">Expected FractionVentilationCoolLoadServed to be less than or equal to 1</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:WaterHeating/h:WaterHeatingSystem">
+      <sch:assert role="ERROR" test="count(../h:WaterHeatingSystem[h:RelatedHVACSystem/@idref = current()/h:RelatedHVACSystem/@idref]) &lt;= 1">Expected RelatedHVACSystem to not also be referenced by another WaterHeatingSystem</sch:assert>
       <sch:assert role="ERROR" test="count(../h:HotWaterDistribution) = 1">Expected ../HotWaterDistribution</sch:assert>
       <sch:assert role="ERROR" test="count(../h:WaterFixture) &gt;= 1">Expected ../WaterFixture</sch:assert>
       <sch:assert role="ERROR" test="h:WaterHeaterType[text()=&quot;storage water heater&quot; or text()=&quot;instantaneous water heater&quot; or text()=&quot;heat pump water heater&quot; or text()=&quot;space-heating boiler with storage tank&quot; or text()=&quot;space-heating boiler with tankless coil&quot;]">Expected WaterHeaterType to be 'storage water heater' or 'instantaneous water heater' or 'heat pump water heater' or 'space-heating boiler with storage tank' or 'space-heating boiler with tankless coil'</sch:assert>
@@ -581,11 +615,13 @@
       <sch:assert role="ERROR" test="count(../h:extension/h:WaterFixturesMonthlyScheduleMultipliers) &lt;= 1">Expected at most one ../extension/WaterFixturesMonthlyScheduleMultipliers</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:SolarThermal/h:SolarThermalSystem">
+      <sch:assert role="ERROR" test="../../h:WaterHeating/h:WaterHeatingSystem/h:SystemIdentifier/@id = h:ConnectedTo/@idref or not(h:ConnectedTo)">Expected ConnectedTo to reference a WaterHeatingSystem</sch:assert>
       <sch:assert role="ERROR" test="h:SystemType[text()=&quot;hot water&quot;]">Expected SystemType to be 'hot water'</sch:assert>
       <sch:assert role="ERROR" test="count(h:CollectorArea) + count(h:SolarFraction) = 1">Expected CollectorArea or SolarFraction but not both</sch:assert>
       <sch:assert role="ERROR" test="number(h:SolarFraction) &lt;= 0.99 or not(h:SolarFraction)">Expected SolarFraction to be less than or equal to 0.99</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Photovoltaics/h:PVSystem">
+      <sch:assert role="ERROR" test="../h:Inverter/h:SystemIdentifier/@id = h:AttachedToInverter/@idref or not(h:AttachedToInverter)">Expected AttachedToInverter to reference an Inverter</sch:assert>
       <sch:assert role="ERROR" test="h:Location[text()=&quot;ground&quot; or text()=&quot;roof&quot;] or not(h:Location)">Expected Location to be 'ground' or 'roof'</sch:assert>
       <sch:assert role="ERROR" test="count(h:ArrayAzimuth) + count(h:ArrayOrientation) &gt;= 1">Expected ArrayAzimuth or ArrayOrientation</sch:assert>
       <sch:assert role="ERROR" test="count(h:ArrayTilt) = 1">Expected ArrayTilt</sch:assert>
@@ -595,17 +631,23 @@
       <!-- Warnings -->
       <sch:report role="WARN" test="number(h:MaxPowerOutput) &lt;= 500 and number(h:MaxPowerOutput) &gt; 0">Max power output should typically be greater than or equal to 500 W.</sch:report>
     </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Photovoltaics/h:Inverter">
+      <sch:assert role="ERROR" test="count(../h:PVSystem[h:AttachedToInverter/@idref = current()/h:SystemIdentifier/@id or not(h:AttachedToInverter)]) &gt;= 1">Expected Inverter to be referenced by a PVSystem (via AttachedToInverter)</sch:assert>
+    </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:ElectricPanels/h:ElectricPanel">
       <!-- Warnings -->
       <sch:report role="WARN" test="number(h:MaxCurrentRating) &gt; 400">MaxCurrentRating should typically be less than or equal to 400.</sch:report>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:ElectricPanels/h:ElectricPanel/h:BranchCircuits/h:BranchCircuit">
+      <sch:assert role="ERROR" test="count(h:AttachedToComponent[not(@idref = current()/../../../../..//h:SystemIdentifier/@id)]) = 0">Expected AttachedToComponent to reference an element in the same Building</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:ElectricPanel/h:SystemIdentifier/@id = h:AttachedToSubPanel/@idref or not(h:AttachedToSubPanel)">Expected AttachedToSubPanel to reference an ElectricPanel</sch:assert>
       <sch:assert role="ERROR" test="count(h:Voltage[text()=&quot;240&quot;]) + count(../../../h:ElectricPanel[h:Voltage[text()=&quot;120&quot;]]) &lt; 2">Expected ../../../ElectricPanel/Voltage to be '240'</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:ElectricPanels/h:ElectricPanel/h:ServiceFeeders/h:ServiceFeeder">
       <sch:assert role="ERROR" test="h:LoadType[text()=&quot;heating&quot; or text()=&quot;cooling&quot; or text()=&quot;hot water&quot; or text()=&quot;clothes dryer&quot; or text()=&quot;dishwasher&quot; or text()=&quot;range/oven&quot; or text()=&quot;mech vent&quot; or text()=&quot;permanent spa heater&quot; or text()=&quot;permanent spa pump&quot; or text()=&quot;pool heater&quot; or text()=&quot;pool pump&quot; or text()=&quot;well pump&quot; or text()=&quot;electric vehicle charging&quot; or text()=&quot;lighting&quot; or text()=&quot;kitchen&quot; or text()=&quot;laundry&quot; or text()=&quot;other&quot;]">Expected LoadType to be 'heating' or 'cooling' or 'hot water' or 'clothes dryer' or 'dishwasher' or 'range/oven' or 'mech vent' or 'permanent spa heater' or 'permanent spa pump' or 'pool heater' or 'pool pump' or 'well pump' or 'electric vehicle charging' or 'lighting' or 'kitchen' or 'laundry' or 'other'</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Batteries/h:Battery">
+      <sch:assert role="ERROR" test="count(h:UsableCapacity[h:Units=&quot;kWh&quot;]) = count(h:NominalCapacity[h:Units=&quot;kWh&quot;]) or not(h:UsableCapacity) or not(h:NominalCapacity)">Expected UsableCapacity and NominalCapacity to be in the same units</sch:assert>
       <sch:assert role="ERROR" test="h:BatteryType[text()=&quot;Li-ion&quot;]">Expected BatteryType to be 'Li-ion'</sch:assert>
       <sch:assert role="ERROR" test="h:Location[text()=&quot;conditioned space&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;garage&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot; or text()=&quot;outside&quot;] or not(h:Location)">Expected Location to be 'conditioned space' or 'basement - conditioned' or 'basement - unconditioned' or 'crawlspace - vented' or 'crawlspace - unvented' or 'attic - vented' or 'attic - unvented' or 'garage' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space' or 'outside'</sch:assert>
       <sch:assert role="ERROR" test="number(h:UsableCapacity[h:Units=&quot;kWh&quot;]/h:Value) &lt; number(h:NominalCapacity[h:Units=&quot;kWh&quot;]/h:Value) or not(h:UsableCapacity[h:Units=&quot;kWh&quot;]/h:Value) or not(h:NominalCapacity[h:Units=&quot;kWh&quot;]/h:Value)">Expected UsableCapacity to be less than NominalCapacity</sch:assert>
@@ -621,6 +663,8 @@
       <sch:assert role="ERROR" test="count(h:VehicleType) = 1">Expected VehicleType</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Vehicles/h:Vehicle/h:VehicleType/h:BatteryElectricVehicle">
+      <sch:assert role="ERROR" test="count(h:Battery/h:UsableCapacity[h:Units=&quot;kWh&quot;]) = count(h:Battery/h:NominalCapacity[h:Units=&quot;kWh&quot;]) or not(h:Battery/h:UsableCapacity) or not(h:Battery/h:NominalCapacity)">Expected Battery/UsableCapacity and Battery/NominalCapacity to be in the same units</sch:assert>
+      <sch:assert role="ERROR" test="../../../../h:ElectricVehicleChargers/h:ElectricVehicleCharger/h:SystemIdentifier/@id = h:ConnectedCharger/@idref or not(h:ConnectedCharger)">Expected ConnectedCharger to reference an ElectricVehicleCharger</sch:assert>
       <sch:assert role="ERROR" test="h:Battery/h:BatteryType[text()=&quot;Li-ion&quot;] or not(h:Battery/h:BatteryType)">Expected Battery/BatteryType to be 'Li-ion'</sch:assert>
       <sch:assert role="ERROR" test="number(h:Battery/h:UsableCapacity[h:Units=&quot;kWh&quot;]/h:Value) &lt; number(h:Battery/h:NominalCapacity[h:Units=&quot;kWh&quot;]/h:Value) or not(h:Battery/h:UsableCapacity[h:Units=&quot;kWh&quot;]/h:Value) or not(h:Battery/h:NominalCapacity[h:Units=&quot;kWh&quot;]/h:Value)">Expected UsableCapacity to be less than NominalCapacity</sch:assert>
       <sch:assert role="ERROR" test="number(h:Battery/h:UsableCapacity[h:Units=&quot;Ah&quot;]/h:Value) &lt; number(h:Battery/h:NominalCapacity[h:Units=&quot;Ah&quot;]/h:Value) or not(h:Battery/h:UsableCapacity[h:Units=&quot;Ah&quot;]/h:Value) or not(h:Battery/h:NominalCapacity[h:Units=&quot;Ah&quot;]/h:Value)">Expected UsableCapacity to be less than NominalCapacity</sch:assert>
@@ -649,6 +693,8 @@
       <sch:assert role="ERROR" test="number(h:AnnualConsumptionkBtu) &gt; (number(h:AnnualOutputkWh) * 3.412) or not(h:AnnualConsumptionkBtu) or not(h:AnnualOutputkWh)">Expected AnnualConsumptionkBtu to be greater than AnnualOutputkWh*3.412</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:ClothesWasher">
+      <sch:assert role="ERROR" test="../../h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:SystemIdentifier/@id = h:AttachedToWaterHeatingSystem/@idref or not(h:AttachedToWaterHeatingSystem)">Expected AttachedToWaterHeatingSystem to reference a WaterHeatingSystem</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Systems/h:WaterHeating/h:HotWaterDistribution/h:SystemIdentifier/@id = h:AttachedToHotWaterDistribution/@idref or not(h:AttachedToHotWaterDistribution)">Expected AttachedToHotWaterDistribution to reference a HotWaterDistribution</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:Systems/h:WaterHeating/h:HotWaterDistribution) = 1">Expected ../../Systems/WaterHeating/HotWaterDistribution</sch:assert>
       <sch:assert role="ERROR" test="h:Location[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;] or not(h:Location)">Expected Location to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
       <sch:assert role="ERROR" test="count(h:IntegratedModifiedEnergyFactor) + count(h:ModifiedEnergyFactor) &lt;= 1">Expected not both IntegratedModifiedEnergyFactor and ModifiedEnergyFactor</sch:assert>
@@ -675,6 +721,8 @@
       <sch:assert role="ERROR" test="count(h:extension/h:VentedFlowRate) = 0">extension/VentedFlowRate has been replaced by VentedFlowRate</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Appliances/h:Dishwasher">
+      <sch:assert role="ERROR" test="../../h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:SystemIdentifier/@id = h:AttachedToWaterHeatingSystem/@idref or not(h:AttachedToWaterHeatingSystem)">Expected AttachedToWaterHeatingSystem to reference a WaterHeatingSystem</sch:assert>
+      <sch:assert role="ERROR" test="../../h:Systems/h:WaterHeating/h:HotWaterDistribution/h:SystemIdentifier/@id = h:AttachedToHotWaterDistribution/@idref or not(h:AttachedToHotWaterDistribution)">Expected AttachedToHotWaterDistribution to reference a HotWaterDistribution</sch:assert>
       <sch:assert role="ERROR" test="h:Location[text()=&quot;conditioned space&quot; or text()=&quot;basement - unconditioned&quot; or text()=&quot;basement - conditioned&quot; or text()=&quot;attic - unvented&quot; or text()=&quot;attic - vented&quot; or text()=&quot;garage&quot; or text()=&quot;crawlspace - unvented&quot; or text()=&quot;crawlspace - vented&quot; or text()=&quot;other housing unit&quot; or text()=&quot;other heated space&quot; or text()=&quot;other multifamily buffer space&quot; or text()=&quot;other non-freezing space&quot;] or not(h:Location)">Expected Location to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'</sch:assert>
       <sch:assert role="ERROR" test="count(h:RatedAnnualkWh) + count(h:EnergyFactor) &lt;= 1">Expected not both RatedAnnualkWh and EnergyFactor</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:UsageMultiplier) &lt;= 1">Expected at most one extension/UsageMultiplier</sch:assert>
@@ -835,6 +883,16 @@
       <sch:assert role="ERROR" test="count(h:BeginDayOfMonth) = 1">Expected BeginDayOfMonth</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails">
+      <sch:assert role="ERROR" test="sum(h:Systems/h:HVAC/h:HVACDistribution[h:DistributionSystemType/h:AirDistribution and h:SystemIdentifier/@id = ../h:HVACPlant/*[(self::h:HeatingSystem or self::h:HeatPump) and number(h:FractionHeatLoadServed) &gt; 0]/h:DistributionSystem/@idref]/h:ConditionedFloorAreaServed) &lt;= number(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea) + 1 or not(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea)">Expected sum(HVACDistribution/ConditionedFloorAreaServed) for air distribution systems serving heating to be less than or equal to BuildingSummary/BuildingConstruction/ConditionedFloorArea</sch:assert>
+      <sch:assert role="ERROR" test="sum(h:Systems/h:HVAC/h:HVACDistribution[h:DistributionSystemType/h:AirDistribution and h:SystemIdentifier/@id = ../h:HVACPlant/*[(self::h:CoolingSystem or self::h:HeatPump) and number(h:FractionCoolLoadServed) &gt; 0]/h:DistributionSystem/@idref]/h:ConditionedFloorAreaServed) &lt;= number(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea) + 1 or not(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea)">Expected sum(HVACDistribution/ConditionedFloorAreaServed) for air distribution systems serving cooling to be less than or equal to BuildingSummary/BuildingConstruction/ConditionedFloorArea</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Appliances/h:Refrigerator[h:PrimaryIndicator=&quot;true&quot;]) &lt;= 1">Expected at most one Refrigerator with PrimaryIndicator="true"</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Appliances/h:Refrigerator[h:PrimaryIndicator=&quot;true&quot;]) &gt;= 1 or count(h:Appliances/h:Refrigerator) &lt;= 1">Expected a Refrigerator with PrimaryIndicator="true" if there are multiple Refrigerators</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Systems/h:HVAC/h:HVACPlant/*[(self::h:HeatingSystem or self::h:HeatPump) and h:IsSharedSystem=&quot;true&quot;]) &lt;= 1 or /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;">Expected at most one shared heating system</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Systems/h:HVAC/h:HVACPlant/*[(self::h:CoolingSystem or self::h:HeatPump) and h:IsSharedSystem=&quot;true&quot;]) &lt;= 1 or /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;">Expected at most one shared cooling system</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Appliances/h:Dehumidifier[number(h:DehumidistatSetpoint) != number(current()/h:Appliances/h:Dehumidifier[1]/h:DehumidistatSetpoint)]) = 0">Expected all Dehumidifiers to have the same DehumidistatSetpoint</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Appliances/h:Dehumidifier) = 0 or not(number(h:BuildingSummary/h:BuildingConstruction/h:NumberofUnits) &gt; 1)">Expected NumberofUnits to be 1 when there are Dehumidifiers</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[h:HeatPumpType=&quot;ground-to-air&quot;]) = 0 or not(number(h:BuildingSummary/h:BuildingConstruction/h:NumberofUnits) &gt; 1)">Expected NumberofUnits to be 1 when there are ground-to-air heat pumps</sch:assert>
+      <sch:assert role="ERROR" test="count(h:Systems/h:MechanicalVentilation/h:VentilationFans/h:VentilationFan[h:UsedForWholeBuildingVentilation=&quot;true&quot; and not(h:SystemIdentifier/@id = ../h:VentilationFan[h:FanType=&quot;central fan integrated supply&quot;]/h:CFISControls/h:SupplementalFan/@idref)]) &lt;= 1 or count(h:Systems/h:MechanicalVentilation/h:VentilationFans/h:VentilationFan[h:UsedForWholeBuildingVentilation=&quot;true&quot; and not(h:IsSharedSystem=&quot;true&quot;) and not(h:RatedFlowRate or h:TestedFlowRate or h:CalculatedFlowRate or h:DeliveredVentilation)]) = 0">Expected RatedFlowRate, TestedFlowRate, CalculatedFlowRate, or DeliveredVentilation for each VentilationFan[UsedForWholeBuildingVentilation="true"] when there are multiple whole-building ventilation systems</sch:assert>
       <sch:assert role="ERROR" test="count(h:BuildingSummary/h:BuildingConstruction) = 1">Expected BuildingSummary/BuildingConstruction</sch:assert>
       <sch:assert role="ERROR" test="count(h:ClimateandRiskZones/h:ClimateZoneIECC) &lt;= 1">Expected at most one ClimateandRiskZones/ClimateZoneIECC</sch:assert>
       <sch:assert role="ERROR" test="count(h:Enclosure/h:AirInfiltration/h:extension/h:HasFlueOrChimneyInConditionedSpace) &lt;= 1">Expected at most one Enclosure/AirInfiltration/extension/HasFlueOrChimneyInConditionedSpace</sch:assert>
@@ -937,6 +995,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:CoolingAutosizingLimit) &gt; 0 or not (h:extension/h:CoolingAutosizingLimit)">Expected CoolingAutosizingLimit to be greater than 0</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[not(h:SystemIdentifier/@sameas)]">
+      <sch:assert role="ERROR" test="../h:GeothermalLoop/h:SystemIdentifier/@id = h:AttachedToGeothermalLoop/@idref or not(h:AttachedToGeothermalLoop)">Expected AttachedToGeothermalLoop to reference a GeothermalLoop</sch:assert>
       <sch:assert role="ERROR" test="h:HeatPumpType[text()=&quot;air-to-air&quot; or text()=&quot;mini-split&quot; or text()=&quot;ground-to-air&quot; or text()=&quot;water-loop-to-air&quot; or text()=&quot;packaged terminal heat pump&quot; or text()=&quot;room air conditioner with reverse cycle&quot;]">Expected HeatPumpType to be 'air-to-air' or 'mini-split' or 'ground-to-air' or 'water-loop-to-air' or 'packaged terminal heat pump' or 'room air conditioner with reverse cycle'</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:CoolingAutosizingFactor) &lt;= 1">Expected at most one extension/CoolingAutosizingFactor</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:HeatingAutosizingFactor) &lt;= 1">Expected at most one extension/HeatingAutosizingFactor</sch:assert>
@@ -984,12 +1043,11 @@
       <sch:report role="WARN" test="number(h:SetpointTempHeatingSeason) &lt; 58">Heating setpoint should typically be greater than or equal to 58 deg-F.</sch:report>
       <sch:report role="WARN" test="number(h:SetpointTempHeatingSeason) &gt; 76">Heating setpoint should typically be less than or equal to 76 deg-F.</sch:report>
     </sch:rule>
-    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACDistribution[h:DistributionSystemType[h:Other=&quot;DSE&quot;]]">
-      <sch:assert role="ERROR" test="count(h:AnnualHeatingDistributionSystemEfficiency) = 1">Expected AnnualHeatingDistributionSystemEfficiency</sch:assert>
-      <sch:assert role="ERROR" test="count(h:AnnualCoolingDistributionSystemEfficiency) = 1">Expected AnnualCoolingDistributionSystemEfficiency</sch:assert>
-      <!-- Warnings -->
-      <sch:report role="WARN" test="number(h:AnnualHeatingDistributionSystemEfficiency) &lt; 0.5">Heating DSE should typically be greater than or equal to 0.5.</sch:report>
-      <sch:report role="WARN" test="number(h:AnnualCoolingDistributionSystemEfficiency) &lt; 0.5">Cooling DSE should typically be greater than or equal to 0.5.</sch:report>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACDistribution">
+      <sch:assert role="ERROR" test="count(../h:HVACPlant/*[h:DistributionSystem/@idref = current()/h:SystemIdentifier/@id]) &gt;= 1">Expected HVACDistribution to be referenced by an HVAC system (via DistributionSystem)</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:HVACPlant/*[h:DistributionSystem/@idref = current()/h:SystemIdentifier/@id and (self::h:HeatingSystem or self::h:HeatPump) and number(h:FractionHeatLoadServed) &gt; 0]) &lt;= 1 or /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;">Expected at most one heating system attached to the HVACDistribution</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:HVACPlant/*[h:DistributionSystem/@idref = current()/h:SystemIdentifier/@id and (self::h:CoolingSystem or self::h:HeatPump) and number(h:FractionCoolLoadServed) &gt; 0]) &lt;= 1 or /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;">Expected at most one cooling system attached to the HVACDistribution</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:HVACPlant/*[h:DistributionSystem/@idref = current()/h:SystemIdentifier/@id and h:AttachedToZone/@idref != ../*[h:DistributionSystem/@idref = current()/h:SystemIdentifier/@id and h:AttachedToZone][1]/h:AttachedToZone/@idref]) = 0">Expected all HVAC systems attached to the HVACDistribution to be attached to the same Zone</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACDistribution/h:DistributionSystemType/h:AirDistribution[h:AirDistributionType[text()=&quot;regular velocity&quot; or text()=&quot;gravity&quot;]]">
       <sch:assert role="ERROR" test="count(h:DuctLeakageMeasurement[h:DuctType=&quot;supply&quot;]/h:DuctLeakage[(h:Units=&quot;CFM25&quot; or h:Units=&quot;CFM50&quot; or h:Units=&quot;Percent&quot;) and h:TotalOrToOutside=&quot;to outside&quot;]) = 1">Expected DuctLeakageMeasurement[DuctType="supply"]/DuctLeakage[(Units="CFM25" or Units="CFM50" or Units="Percent") and TotalOrToOutside="to outside"]</sch:assert>
@@ -1025,6 +1083,7 @@
       <sch:assert role="ERROR" test="count(h:CollectorRatedOpticalEfficiency) = 1">Expected CollectorRatedOpticalEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:CollectorRatedThermalLosses) = 1">Expected CollectorRatedThermalLosses</sch:assert>
       <sch:assert role="ERROR" test="count(h:ConnectedTo) = 1">Expected ConnectedTo</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:WaterHeating/h:WaterHeatingSystem[h:SystemIdentifier/@id = current()/h:ConnectedTo/@idref and (h:WaterHeaterType[text()=&quot;space-heating boiler with storage tank&quot; or text()=&quot;space-heating boiler with tankless coil&quot;] or h:UsesDesuperheater=&quot;true&quot;)]) = 0">Expected ConnectedTo to reference a WaterHeatingSystem that is not of type space-heating boiler nor connected to a desuperheater</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Photovoltaics/h:PVSystem[h:IsSharedSystem=&quot;true&quot;]">
       <sch:assert role="ERROR" test="count(../../../h:BuildingSummary/h:BuildingConstruction[h:ResidentialFacilityType[text()=&quot;single-family attached&quot; or text()=&quot;apartment unit&quot;]]) = 1">Expected ../../../BuildingSummary/BuildingConstruction[ResidentialFacilityType="single-family attached" or "apartment unit"]</sch:assert>
@@ -1033,6 +1092,7 @@
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:ElectricPanels/h:ElectricPanel/h:ServiceFeeders/h:ServiceFeeder[h:LoadType[text()=&quot;heating&quot; or text()=&quot;cooling&quot; or text()=&quot;hot water&quot; or text()=&quot;clothes dryer&quot; or text()=&quot;dishwasher&quot; or text()=&quot;range/oven&quot; or text()=&quot;mech vent&quot; or text()=&quot;permanent spa heater&quot; or text()=&quot;permanent spa pump&quot; or text()=&quot;pool heater&quot; or text()=&quot;pool pump&quot; or text()=&quot;well pump&quot; or text()=&quot;electric vehicle charging&quot;]]">
       <sch:assert role="ERROR" test="count(h:AttachedToComponent) = 1">Expected AttachedToComponent</sch:assert>
+      <sch:assert role="ERROR" test="(h:LoadType=&quot;heating&quot; and h:AttachedToComponent/@idref = ../../../../h:HVAC/h:HVACPlant/*[self::h:HeatingSystem or self::h:HeatPump]/h:SystemIdentifier/@id) or (h:LoadType=&quot;cooling&quot; and h:AttachedToComponent/@idref = ../../../../h:HVAC/h:HVACPlant/*[self::h:CoolingSystem or self::h:HeatPump]/h:SystemIdentifier/@id) or (h:LoadType=&quot;hot water&quot; and h:AttachedToComponent/@idref = ../../../../h:WaterHeating/h:WaterHeatingSystem/h:SystemIdentifier/@id) or (h:LoadType=&quot;clothes dryer&quot; and h:AttachedToComponent/@idref = ../../../../../h:Appliances/h:ClothesDryer/h:SystemIdentifier/@id) or (h:LoadType=&quot;dishwasher&quot; and h:AttachedToComponent/@idref = ../../../../../h:Appliances/h:Dishwasher/h:SystemIdentifier/@id) or (h:LoadType=&quot;range/oven&quot; and h:AttachedToComponent/@idref = ../../../../../h:Appliances/h:CookingRange/h:SystemIdentifier/@id) or (h:LoadType=&quot;mech vent&quot; and h:AttachedToComponent/@idref = ../../../../h:MechanicalVentilation/h:VentilationFans/h:VentilationFan/h:SystemIdentifier/@id) or (h:LoadType=&quot;permanent spa heater&quot; and h:AttachedToComponent/@idref = ../../../../../h:Spas/h:PermanentSpa/h:Heater/h:SystemIdentifier/@id) or (h:LoadType=&quot;permanent spa pump&quot; and h:AttachedToComponent/@idref = ../../../../../h:Spas/h:PermanentSpa/h:Pumps/h:Pump/h:SystemIdentifier/@id) or (h:LoadType=&quot;pool heater&quot; and h:AttachedToComponent/@idref = ../../../../../h:Pools/h:Pool/h:Heater/h:SystemIdentifier/@id) or (h:LoadType=&quot;pool pump&quot; and h:AttachedToComponent/@idref = ../../../../../h:Pools/h:Pool/h:Pumps/h:Pump/h:SystemIdentifier/@id) or (h:LoadType=&quot;well pump&quot; and h:AttachedToComponent/@idref = ../../../../../h:MiscLoads/h:PlugLoad[h:PlugLoadType=&quot;well pump&quot;]/h:SystemIdentifier/@id) or (h:LoadType=&quot;electric vehicle charging&quot; and h:AttachedToComponent/@idref = ../../../../../h:MiscLoads/h:PlugLoad[h:PlugLoadType=&quot;electric vehicle charging&quot;]/h:SystemIdentifier/@id) or (h:LoadType=&quot;electric vehicle charging&quot; and h:AttachedToComponent/@idref = ../../../../h:ElectricVehicleChargers/h:ElectricVehicleCharger/h:SystemIdentifier/@id) or not(h:AttachedToComponent)">Expected AttachedToComponent to reference a component that is valid for the LoadType</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:Batteries/h:Battery[h:IsSharedSystem=&quot;true&quot;]">
       <sch:assert role="ERROR" test="count(../../../h:BuildingSummary/h:BuildingConstruction[h:ResidentialFacilityType[text()=&quot;single-family attached&quot; or text()=&quot;apartment unit&quot;]]) = 1">Expected ../../../BuildingSummary/BuildingConstruction[ResidentialFacilityType="single-family attached" or "apartment unit"]</sch:assert>
@@ -1246,6 +1306,13 @@
       <sch:assert role="ERROR" test="number(h:extension/h:SetbackStartHourHeating) &gt;= 0 or not(h:extension/h:SetbackStartHourHeating)">Expected extension/SetbackStartHourHeating to be greater than or equal to 0</sch:assert>
       <sch:assert role="ERROR" test="number(h:extension/h:SetbackStartHourHeating) &lt;= 23 or not(h:extension/h:SetbackStartHourHeating)">Expected extension/SetbackStartHourHeating to be less than or equal to 23</sch:assert>
     </sch:rule>
+    <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACDistribution[h:DistributionSystemType[h:Other=&quot;DSE&quot;]]">
+      <sch:assert role="ERROR" test="count(h:AnnualHeatingDistributionSystemEfficiency) = 1">Expected AnnualHeatingDistributionSystemEfficiency</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AnnualCoolingDistributionSystemEfficiency) = 1">Expected AnnualCoolingDistributionSystemEfficiency</sch:assert>
+      <!-- Warnings -->
+      <sch:report role="WARN" test="number(h:AnnualHeatingDistributionSystemEfficiency) &lt; 0.5">Heating DSE should typically be greater than or equal to 0.5.</sch:report>
+      <sch:report role="WARN" test="number(h:AnnualCoolingDistributionSystemEfficiency) &lt; 0.5">Cooling DSE should typically be greater than or equal to 0.5.</sch:report>
+    </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACDistribution/h:DistributionSystemType/h:AirDistribution[h:AirDistributionType[text()=&quot;fan coil&quot;]]">
       <sch:assert role="ERROR" test="count(h:DuctLeakageMeasurement[h:DuctType=&quot;supply&quot;]/h:DuctLeakage[(h:Units=&quot;CFM25&quot; or h:Units=&quot;CFM50&quot; or h:Units=&quot;Percent&quot;) and h:TotalOrToOutside=&quot;to outside&quot;]) &lt;= 1">Expected at most one DuctLeakageMeasurement[DuctType="supply"]/DuctLeakage[(Units="CFM25" or Units="CFM50" or Units="Percent") and TotalOrToOutside="to outside"]</sch:assert>
       <sch:assert role="ERROR" test="count(h:DuctLeakageMeasurement[h:DuctType=&quot;return&quot;]/h:DuctLeakage[(h:Units=&quot;CFM25&quot; or h:Units=&quot;CFM50&quot; or h:Units=&quot;Percent&quot;) and h:TotalOrToOutside=&quot;to outside&quot;]) &lt;= 1">Expected at most one DuctLeakageMeasurement[DuctType="return"]/DuctLeakage[(Units="CFM25" or Units="CFM50" or Units="Percent") and TotalOrToOutside="to outside"]</sch:assert>
@@ -1325,6 +1392,7 @@
       <sch:report role="WARN" test="number(h:HeatingCapacity) &lt; 1000 and number(h:HeatingCapacity) &gt; 0 and h:HeatingCapacity">Heating capacity should typically be greater than or equal to 1000 Btu/hr.</sch:report>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:CoolingSystem[h:CoolingSystemType=&quot;room air conditioner&quot; or h:CoolingSystemType=&quot;packaged terminal air conditioner&quot;]">
+      <sch:assert role="ERROR" test="count(../../h:HVACDistribution[h:SystemIdentifier/@id = current()/h:DistributionSystem/@idref]/h:DistributionSystemType[h:Other=&quot;DSE&quot;]/../*[(self::h:AnnualHeatingDistributionSystemEfficiency or self::h:AnnualCoolingDistributionSystemEfficiency) and number(text()) != 1]) = 0">Expected DistributionSystem to reference an HVACDistribution with AnnualHeatingDistributionSystemEfficiency and AnnualCoolingDistributionSystemEfficiency equal to 1</sch:assert>
       <sch:assert role="ERROR" test="h:DistributionSystem/@idref = ../../h:HVACDistribution[h:DistributionSystemType/h:Other[text()=&quot;DSE&quot;]]/h:SystemIdentifier/@id or not(h:DistributionSystem/@idref = ../../h:HVACDistribution/h:SystemIdentifier/@id)">Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/Other="DSE"</sch:assert>
       <sch:assert role="ERROR" test="count(h:DistributionSystem) &lt;= 1">Expected at most one DistributionSystem</sch:assert>
       <sch:assert role="ERROR" test="h:CoolingSystemFuel[text()=&quot;electricity&quot;]">Expected CoolingSystemFuel to be 'electricity'</sch:assert>
@@ -1591,6 +1659,7 @@
       <sch:assert role="ERROR" test="count(h:SensibleRecoveryEfficiency) = 0">Expected no SensibleRecoveryEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:AdjustedSensibleRecoveryEfficiency) = 0">Expected no AdjustedSensibleRecoveryEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:AttachedToHVACDistributionSystem) = 1">Expected AttachedToHVACDistributionSystem</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:HVAC/h:HVACDistribution[h:DistributionSystemType/h:AirDistribution or h:DistributionSystemType/h:Other[text()=&quot;DSE&quot;]]/h:SystemIdentifier/@id = h:AttachedToHVACDistributionSystem/@idref or not(h:AttachedToHVACDistributionSystem)">Expected AttachedToHVACDistributionSystem to reference an HVACDistribution with DistributionSystemType/AirDistribution or DistributionSystemType/Other="DSE"</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:WaterHeating/h:WaterHeatingSystem[h:WaterHeaterType=&quot;heat pump water heater&quot; and (h:HPWHVoltage=&quot;240V&quot; or not(h:HPWHVoltage))]">
       <sch:assert role="ERROR" test="h:HPWHOperatingMode[text()=&quot;hybrid/auto&quot; or text()=&quot;heat pump only&quot;] or not(h:HPWHOperatingMode)">Expected HPWHOperatingMode to be 'hybrid/auto' or 'heat pump only'</sch:assert>
@@ -1686,6 +1755,7 @@
       <sch:assert role="ERROR" test="number(h:extension/h:FanCoilWatts) &gt;= 0 or not(h:extension/h:FanCoilWatts)">Expected extension/FanCoilWatts to be greater than or equal to 0</sch:assert>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/h:HeatPump[h:HeatPumpType=&quot;packaged terminal heat pump&quot; or h:HeatPumpType=&quot;room air conditioner with reverse cycle&quot;]">
+      <sch:assert role="ERROR" test="count(../../h:HVACDistribution[h:SystemIdentifier/@id = current()/h:DistributionSystem/@idref]/h:DistributionSystemType[h:Other=&quot;DSE&quot;]/../*[(self::h:AnnualHeatingDistributionSystemEfficiency or self::h:AnnualCoolingDistributionSystemEfficiency) and number(text()) != 1]) = 0">Expected DistributionSystem to reference an HVACDistribution with AnnualHeatingDistributionSystemEfficiency and AnnualCoolingDistributionSystemEfficiency equal to 1</sch:assert>
       <sch:assert role="ERROR" test="h:DistributionSystem/@idref = ../../h:HVACDistribution[h:DistributionSystemType/h:Other[text()=&quot;DSE&quot;]]/h:SystemIdentifier/@id or not(h:DistributionSystem/@idref = ../../h:HVACDistribution/h:SystemIdentifier/@id)">Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/Other="DSE"</sch:assert>
       <sch:assert role="ERROR" test="count(h:DistributionSystem) &lt;= 1">Expected at most one DistributionSystem</sch:assert>
       <sch:assert role="ERROR" test="h:HeatPumpFuel[text()=&quot;electricity&quot;]">Expected HeatPumpFuel to be 'electricity'</sch:assert>
@@ -1764,6 +1834,8 @@
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:MechanicalVentilation/h:VentilationFans/h:VentilationFan[h:UsedForWholeBuildingVentilation=&quot;true&quot; and h:FanType=&quot;central fan integrated supply&quot; and h:CFISControls/h:AdditionalRuntimeOperatingMode=&quot;supplemental fan&quot;]">
       <sch:assert role="ERROR" test="count(h:CFISControls/h:SupplementalFan) = 1">Expected CFISControls/SupplementalFan if CFISControls/AdditionalRuntimeOperatingMode="supplemental fan"</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:VentilationFan[h:SystemIdentifier/@id = current()/h:CFISControls/h:SupplementalFan/@idref and h:UsedForWholeBuildingVentilation=&quot;true&quot; and not(h:IsSharedSystem=&quot;true&quot;) and h:FanType[text()=&quot;exhaust only&quot; or text()=&quot;supply only&quot;]]) = 1 or not(h:CFISControls/h:SupplementalFan)">Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:VentilationFan[h:SystemIdentifier/@id = current()/h:CFISControls/h:SupplementalFan/@idref]/h:HoursInOperation) = 0">Expected CFISControls/SupplementalFan to reference a VentilationFan without HoursInOperation</sch:assert>
       <sch:assert role="ERROR" test="count(h:CFISControls/h:extension/h:SupplementalFanRunsWithAirHandlerFan) &lt;= 1">Expected at most one CFISControls/extension/SupplementalFanRunsWithAirHandlerFan</sch:assert>
       <sch:assert role="ERROR" test="h:CFISControls/h:extension/h:SupplementalFanRunsWithAirHandlerFan[text()=&quot;true&quot; or text()=&quot;false&quot;] or not(h:CFISControls/h:extension/h:SupplementalFanRunsWithAirHandlerFan)">Expected CFISControls/extension/SupplementalFanRunsWithAirHandlerFan to be 'true' or 'false'</sch:assert>
       <sch:assert role="ERROR" test="count(h:FanPower) = 0">Expected no FanPower if CFISControls/AdditionalRuntimeOperatingMode="supplemental fan"</sch:assert>
@@ -1777,7 +1849,7 @@
       <sch:assert role="ERROR" test="count(h:RecoveryEfficiency) = 0">Expected no RecoveryEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:HeatingSystemType/h:Boiler or (h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;))]) = 1 or not(h:RelatedHVACSystem)">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem=&quot;true&quot; or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)">RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
@@ -1836,7 +1908,7 @@
       <sch:assert role="ERROR" test="count(h:StandbyLoss[h:Units=&quot;F/hr&quot;]/h:Value) = 0">Expected no StandbyLoss[Units="F/hr"]/Value</sch:assert>
       <sch:assert role="ERROR" test="count(h:UsesDesuperheater[text()=&quot;true&quot;]) = 0">Expected no UsesDesuperheater=true</sch:assert>
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem</sch:assert>
-      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and not(h:HeatingSystemType/h:Boiler) and not(self::h:HeatingSystem and h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)]) = 0">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:HeatingSystemType/h:Boiler or (h:SystemIdentifier/@sameas and /h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;))]) = 1 or not(h:RelatedHVACSystem)">Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler</sch:assert>
       <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/h:HeatingSystem[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and (h:IsSharedSystem=&quot;true&quot; or h:SystemIdentifier/@sameas)]) = 0 or not(/h:HPXML/h:SoftwareInfo/h:extension/h:WholeSFAorMFBuildingSimulation=&quot;true&quot;)">RelatedHVACSystem cannot currently reference a shared boiler in a whole building model</sch:assert>
     </sch:rule>
   </sch:pattern>
@@ -1861,6 +1933,8 @@
       <sch:assert role="ERROR" test="sum(../*/h:FractionHeatLoadServed) &lt;= 1.01 and sum(../*/h:FractionHeatLoadServed) &gt;= 0.99">Expected sum(FractionHeatLoadServed) to be 1</sch:assert>
       <sch:assert role="ERROR" test="h:BackupType[text()=&quot;separate&quot;]">Expected BackupType to be 'separate'</sch:assert>
       <sch:assert role="ERROR" test="count(h:BackupSystem) = 1">Expected BackupSystem</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:HeatingSystem[h:SystemIdentifier/@id = current()/h:BackupSystem/@idref]) = 1 or not(h:BackupSystem)">Expected BackupSystem to reference a HeatingSystem</sch:assert>
+      <sch:assert role="ERROR" test="count(../h:HeatingSystem[h:SystemIdentifier/@id = current()/h:BackupSystem/@idref]/h:FractionHeatLoadServed) = 0">Expected BackupSystem to reference a HeatingSystem without FractionHeatLoadServed</sch:assert>
       <sch:assert role="ERROR" test="count(h:BackupSystemFuel) = 0">Expected no BackupSystemFuel</sch:assert>
       <sch:assert role="ERROR" test="count(h:BackupAnnualHeatingEfficiency) = 0">Expected no BackupAnnualHeatingEfficiency</sch:assert>
       <sch:assert role="ERROR" test="count(h:BackupHeatingCapacity) = 0">Expected no BackupHeatingCapacity</sch:assert>
@@ -1870,6 +1944,7 @@
       <sch:report role="WARN" test="count(h:extension/h:BackupHeatingActiveDuringDefrost[text()=&quot;true&quot;]) &gt; 0">BackupHeatingActiveDuringDefrost does not apply when system has separate backup heating.</sch:report>
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:MechanicalVentilation/h:VentilationFans/h:VentilationFan[h:UsedForWholeBuildingVentilation=&quot;true&quot; and h:IsSharedSystem=&quot;true&quot;]">
+      <sch:assert role="ERROR" test="number(h:FractionRecirculation) = 0 or not(h:FanType=&quot;exhaust only&quot;) or not(h:FractionRecirculation)">Expected FractionRecirculation to be 0 for FanType="exhaust only"</sch:assert>
       <sch:assert role="ERROR" test="count(h:FractionRecirculation) = 1">Expected FractionRecirculation</sch:assert>
       <sch:assert role="ERROR" test="count(h:RatedFlowRate) + count(h:TestedFlowRate) + count(h:CalculatedFlowRate) + count(h:DeliveredVentilation) &gt;= 1">Expected RatedFlowRate or TestedFlowRate or CalculatedFlowRate or DeliveredVentilation</sch:assert>
       <sch:assert role="ERROR" test="count(h:extension/h:InUnitFlowRate) = 1">Expected extension/InUnitFlowRate</sch:assert>
@@ -1912,6 +1987,7 @@
     </sch:rule>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:WaterHeating/h:WaterHeatingSystem[h:UsesDesuperheater=&quot;true&quot;]">
       <sch:assert role="ERROR" test="count(h:RelatedHVACSystem) = 1">Expected RelatedHVACSystem if UsesDesuperheater="true"</sch:assert>
+      <sch:assert role="ERROR" test="count(../../h:HVAC/h:HVACPlant/*[h:SystemIdentifier/@id = current()/h:RelatedHVACSystem/@idref and ((self::h:HeatPump and h:HeatPumpType[text()=&quot;air-to-air&quot; or text()=&quot;mini-split&quot; or text()=&quot;ground-to-air&quot;]) or (self::h:CoolingSystem and h:CoolingSystemType[text()=&quot;central air conditioner&quot; or text()=&quot;mini-split&quot;]))]) = 1 or not(h:RelatedHVACSystem)">Expected RelatedHVACSystem to reference a HeatPump[HeatPumpType="air-to-air" or "mini-split" or "ground-to-air"] or CoolingSystem[CoolingSystemType="central air conditioner" or "mini-split"]</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
@@ -1986,6 +2062,7 @@
     <sch:title>[Merged 20]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails[h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]]/h:Enclosure/*/*[(h:InteriorAdjacentTo=&quot;conditioned space&quot; or h:InteriorAdjacentTo=&quot;basement - conditioned&quot;) and (not(h:ExteriorAdjacentTo) or h:ExteriorAdjacentTo!=&quot;other housing unit&quot;)]">
       <sch:assert role="ERROR" test="count(h:AttachedToSpace) = 1">Expected AttachedToSpace for a surface adjacent to conditioned space if there is a Zone[ZoneType="conditioned"]</sch:assert>
+      <sch:assert role="ERROR" test="../../../h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:Spaces/h:Space/h:SystemIdentifier/@id = h:AttachedToSpace/@idref or not(h:AttachedToSpace/@idref = ../../../h:Zones/h:Zone/h:Spaces/h:Space/h:SystemIdentifier/@id)">Expected AttachedToSpace to reference a Space in a Zone[ZoneType="conditioned"]</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>
@@ -1998,6 +2075,8 @@
     <sch:title>[Merged 22]</sch:title>
     <sch:rule context="/h:HPXML/h:Building/h:BuildingDetails/h:Systems/h:HVAC/h:HVACPlant/*[self::h:HeatingSystem or self::h:CoolingSystem or self::h:HeatPump]">
       <sch:assert role="ERROR" test="count(../../h:HVACControl) = 1">Expected ../../HVACControl</sch:assert>
+      <sch:assert role="ERROR" test="count(h:DistributionSystem[not(@idref = current()/../../h:HVACDistribution/h:SystemIdentifier/@id)]) = 0">Expected DistributionSystem to reference an HVACDistribution</sch:assert>
+      <sch:assert role="ERROR" test="count(h:AttachedToZone[not(@idref = current()/../../../../h:Zones/h:Zone/h:SystemIdentifier/@id)]) = 0">Expected AttachedToZone to reference a Zone</sch:assert>
     </sch:rule>
   </sch:pattern>
   <sch:pattern>

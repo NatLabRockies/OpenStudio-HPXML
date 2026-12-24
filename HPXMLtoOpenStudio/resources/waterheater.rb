@@ -318,9 +318,6 @@ module Waterheater
 
     # Apply the space-heating boiler's fuel type, capacity, and efficiency to the water heater
     boiler = model.getBoilerHotWaters.find { |b| b.additionalProperties.getFeatureAsString('HPXML_ID').to_s == water_heating_system.related_hvac_idref }
-    if boiler.nil?
-      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' must be a boiler."
-    end
 
     water_heater.setHeaterFuelType(boiler.fuelType)
     water_heater.setHeaterMaximumCapacity(boiler.nominalCapacity.get)
@@ -446,13 +443,6 @@ module Waterheater
 
     solar_thermal_system = hpxml_bldg.solar_thermal_systems[0]
     return if solar_thermal_system.collector_area.nil? # Return if simple (not detailed) solar water heater type
-
-    if [HPXML::WaterHeaterTypeCombiStorage, HPXML::WaterHeaterTypeCombiTankless].include? solar_thermal_system.water_heating_system.water_heater_type
-      fail "Water heating system '#{solar_thermal_system.water_heating_system.id}' connected to solar thermal system '#{solar_thermal_system.id}' cannot be a space-heating boiler."
-    end
-    if solar_thermal_system.water_heating_system.uses_desuperheater
-      fail "Water heating system '#{solar_thermal_system.water_heating_system.id}' connected to solar thermal system '#{solar_thermal_system.id}' cannot be attached to a desuperheater."
-    end
 
     loc_space, loc_schedule = Geometry.get_space_or_schedule_from_location(solar_thermal_system.water_heating_system.location, model, spaces)
     dhw_loop = plantloop_map[solar_thermal_system.water_heating_system.id]
@@ -1332,9 +1322,6 @@ module Waterheater
       if sys_id.is_initialized && sys_id.get == water_heating_system.related_hvac_idref
         desuperheater_clg_coil = clg_coil
       end
-    end
-    if desuperheater_clg_coil.nil?
-      fail "RelatedHVACSystem '#{water_heating_system.related_hvac_idref}' for water heating system '#{water_heating_system.id}' is not currently supported for desuperheaters."
     end
 
     reclaimed_efficiency = 0.25 # default

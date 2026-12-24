@@ -103,8 +103,6 @@ module HVAC
       cooling_system = hvac_system[:cooling]
       heating_system = hvac_system[:heating]
 
-      check_distribution_system(cooling_system, cooling_system.cooling_system_type)
-
       hvac_sequential_load_fracs = {}
 
       # Calculate cooling sequential load fractions
@@ -160,8 +158,6 @@ module HVAC
       cooling_system = hvac_system[:cooling]
       heating_system = hvac_system[:heating]
 
-      check_distribution_system(heating_system, heating_system.heating_system_type)
-
       if (heating_system.heating_system_type == HPXML::HVACTypeFurnace) && (not cooling_system.nil?)
         next # Already processed combined AC+furnace
       end
@@ -173,9 +169,6 @@ module HVAC
         # Heating system will be last in the EquipmentList and should meet entirety of
         # remaining load during the heating season.
         hvac_sequential_load_fracs[:htg] = hvac_season_days[:htg].map(&:to_f)
-        if not heating_system.fraction_heat_load_served.nil?
-          fail 'Heat pump backup system cannot have a fraction heat load served specified.'
-        end
       else
         hvac_sequential_load_fracs[:htg] = calc_sequential_load_fractions(heating_system.fraction_heat_load_served, hvac_remaining_load_fracs[:htg], hvac_season_days[:htg])
         hvac_remaining_load_fracs[:htg] -= heating_system.fraction_heat_load_served
@@ -227,8 +220,6 @@ module HVAC
       next unless hvac_system[:cooling].is_a? HPXML::HeatPump
 
       heat_pump = hvac_system[:cooling]
-
-      check_distribution_system(heat_pump, heat_pump.heat_pump_type)
 
       hvac_sequential_load_fracs = {}
 
@@ -601,11 +592,6 @@ module HVAC
                                          hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
 
     unit_multiplier = hpxml_bldg.building_construction.number_of_units
-    if unit_multiplier > 1
-      # FUTURE: Figure out how to allow this. If we allow it, update docs and hpxml_translator_test.rb too.
-      # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      fail 'NumberofUnits greater than 1 is not supported for ground-to-air heat pumps.'
-    end
 
     obj_name = Constants::ObjectTypeGroundSourceHeatPump
 
@@ -1553,16 +1539,6 @@ module HVAC
     unit_multiplier = hpxml_bldg.building_construction.number_of_units
 
     dehumidifier_id = dehumidifiers[0].id # Syncs with the ReportSimulationOutput measure, which only looks at first dehumidifier ID
-
-    if dehumidifiers.map { |d| d.rh_setpoint }.uniq.size > 1
-      fail 'All dehumidifiers must have the same setpoint but multiple setpoints were specified.'
-    end
-
-    if unit_multiplier > 1
-      # FUTURE: Figure out how to allow this. If we allow it, update docs and hpxml_translator_test.rb too.
-      # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      fail 'NumberofUnits greater than 1 is not supported for dehumidifiers.'
-    end
 
     # Dehumidifier coefficients
     # Generic model coefficients from Winkler, Christensen, and Tomerlin (2011)
@@ -5576,7 +5552,6 @@ module HVAC
     obj_name = Constants::ObjectTypeBoiler
 
     # Get distribution system
-    check_distribution_system(hpxml_boilers[0], HPXML::HVACTypeBoiler)
     distribution_system = hpxml_boilers[0].distribution_system
     supply_temp = distribution_system.hydronic_supply_temp # deg-F
     return_temp = distribution_system.hydronic_return_temp # deg-F
@@ -6201,44 +6176,6 @@ module HVAC
   # @return [Double] EER value (Btu/Wh)
   def self.calc_eer_from_ceer(cooling_system)
     return cooling_system.cooling_efficiency_ceer * 1.01
-  end
-
-  # Check provided HVAC system and distribution types against what is allowed.
-  #
-  # @param hvac_system [HPXML::HeatingSystem or HPXML::CoolingSystem or HPXML::HeatPump] The HPXML HVAC system of interest
-  # @param system_type [String] the HVAC system type of interest
-  # @return [nil]
-  def self.check_distribution_system(hvac_system, system_type)
-    hvac_distribution = hvac_system.distribution_system
-    return if hvac_distribution.nil?
-
-    hvac_distribution_type_map = {
-      HPXML::HVACTypeFurnace => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeBoiler => [HPXML::HVACDistributionTypeHydronic, HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeCentralAirConditioner => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeEvaporativeCooler => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeMiniSplitAirConditioner => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeRoomAirConditioner => [HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypePTAC => [HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpAirToAir => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpMiniSplit => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpGroundToAir => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpWaterLoopToAir => [HPXML::HVACDistributionTypeAir, HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpPTHP => [HPXML::HVACDistributionTypeDSE],
-      HPXML::HVACTypeHeatPumpRoom => [HPXML::HVACDistributionTypeDSE],
-    }
-
-    if not hvac_distribution_type_map[system_type].include? hvac_distribution.distribution_system_type
-      fail "Incorrect HVAC distribution system type for HVAC type: '#{system_type}'. Should be one of: #{hvac_distribution_type_map[system_type]}"
-    end
-
-    # Also check that DSE=1 if PTAC/PTHP/RoomAC/RoomHP, since it is only used to attach a CFIS system
-    if is_room_dx_hvac_system(hvac_system)
-      if ((not hvac_distribution.annual_cooling_dse.nil?) && (hvac_distribution.annual_cooling_dse != 1)) ||
-         ((not hvac_distribution.annual_heating_dse.nil?) && (hvac_distribution.annual_heating_dse != 1))
-        fail "HVAC type '#{system_type}' must have a heating and/or cooling DSE of 1."
-      end
-    end
   end
 
   # Returns whether the HVAC system is a DX system that serves a room (e.g., room/window air conditioner
