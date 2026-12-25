@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>2df6d1b7-97b8-48dd-ac83-add535e4396b</version_id>
-  <version_modified>2026-12-24T21:16:37Z</version_modified>
+  <version_id>e3fac853-88ee-48e4-bcf3-43d7f02fc53a</version_id>
+  <version_modified>2026-12-25T03:45:47Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -211,13 +211,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>EA63982C</checksum>
+      <checksum>08DE7FA5</checksum>
     </file>
     <file>
       <filename>airflow.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>1A265CAA</checksum>
+      <checksum>FCB6BD25</checksum>
     </file>
     <file>
       <filename>battery.rb</filename>
@@ -241,7 +241,7 @@
       <filename>constructions.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>069AA57B</checksum>
+      <checksum>EDD4F5F1</checksum>
     </file>
     <file>
       <filename>data/Xing_okstate_0664D_13659_Table_A-3.csv</filename>
@@ -391,7 +391,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>0874D70F</checksum>
+      <checksum>E2F900A0</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
@@ -403,7 +403,7 @@
       <filename>hpxml.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>CDC2DABB</checksum>
+      <checksum>DC12DD28</checksum>
     </file>
     <file>
       <filename>hpxml_schema/HPXML.xsd</filename>
@@ -445,7 +445,7 @@
       <filename>hvac.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>EF497577</checksum>
+      <checksum>8E677A3B</checksum>
     </file>
     <file>
       <filename>hvac_sizing.rb</filename>
@@ -457,13 +457,13 @@
       <filename>internal_gains.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>042CF899</checksum>
+      <checksum>5B456759</checksum>
     </file>
     <file>
       <filename>lighting.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>991A8F2B</checksum>
+      <checksum>25799045</checksum>
     </file>
     <file>
       <filename>location.rb</filename>
@@ -499,19 +499,19 @@
       <filename>misc_loads.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>5EE4D28A</checksum>
+      <checksum>47E83581</checksum>
     </file>
     <file>
       <filename>model.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>C82EAE56</checksum>
+      <checksum>1967BD00</checksum>
     </file>
     <file>
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>B5811219</checksum>
+      <checksum>FB53FC88</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>
@@ -775,7 +775,7 @@
       <filename>test_enclosure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>3E65ADE5</checksum>
+      <checksum>61DC1B74</checksum>
     </file>
     <file>
       <filename>test_generator.rb</filename>
@@ -805,7 +805,7 @@
       <filename>test_lighting.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>E498CCC5</checksum>
+      <checksum>2471AD7C</checksum>
     </file>
     <file>
       <filename>test_location.rb</filename>

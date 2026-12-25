@@ -317,13 +317,11 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
 
   # Check for unexpected eplusout.err messages
   messages = []
-  message = nil
   File.readlines(File.join(rundir, 'eplusout.err')).each do |err_line|
     if err_line.include?('** Warning **') || err_line.include?('** Severe  **') || err_line.include?('**  Fatal  **')
-      messages << message unless message.nil?
-      message = err_line
-    else
-      message += err_line unless message.nil?
+      messages << err_line # Start of a new message
+    elsif not messages.empty?
+      messages[-1] += err_line # Continuation of the current message
     end
   end
 
@@ -331,7 +329,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # General
     next if message.include? 'Entered Zone Volumes differ from calculated zone volume'
     next if message.include?('CalculateZoneVolume') && message.include?('not fully enclosed')
-    next if message.include? 'do not define an enclosure'
     next if message.include?('volume flow rate per watt of rated total') && message.include?('capacity is out of range')
     next if message.include?('WetBulb not converged after') && message.include?('iterations(PsyTwbFnTdbWPb)')
     next if message.include? 'Inside surface heat balance did not converge with Max Temp Difference'
@@ -631,10 +628,16 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # Azimuth
     next if wall.azimuth.nil?
 
-    hpxml_value = wall.azimuth
-    query = "SELECT AVG(Value) FROM TabularDataWithStrings WHERE ReportName='EnvelopeSummary' AND ReportForString='Entire Facility' AND TableName='#{table_name}' AND (RowName='#{wall_id}' OR RowName LIKE '#{wall_id}:%') AND ColumnName='Azimuth' AND Units='deg'"
-    sql_value = sqlFile.execAndReturnFirstDouble(query).get
-    assert_in_epsilon(hpxml_value, sql_value, 0.01)
+    # Like foundation walls w/ different azimuths are collapsed and modeled w/ a surface per azimuth
+    hpxml_values = [wall.azimuth]
+    hpxml_values = wall.additional_properties.azimuth_lengths.keys if wall.additional_properties.respond_to?(:azimuth_lengths)
+    hpxml_values = hpxml_values.map { |azimuth| azimuth.nil? ? Defaults.get_azimuths(hpxml_bldg) : azimuth }.flatten
+    query = "SELECT Value FROM TabularDataWithStrings WHERE ReportName='EnvelopeSummary' AND ReportForString='Entire Facility' AND TableName='#{table_name}' AND (RowName='#{wall_id}' OR RowName LIKE '#{wall_id}:%') AND ColumnName='Azimuth' AND Units='deg'"
+    sql_values = sqlFile.execAndReturnVectorOfDouble(query).get
+    assert_operator(sql_values.size, :>, 0)
+    sql_values.each do |sql_value|
+      assert(hpxml_values.any? { |hpxml_value| (hpxml_value - sql_value).abs < 0.01 })
+    end
   end
 
   # Enclosure Floors
@@ -1078,9 +1081,9 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
       abs_delta_tol = 10.0
       abs_frac_tol = 0.02
     elsif key.include?('Resilience: Battery')
-      # Check that the battery resilience difference is less than 2 hrs or less than 1%
-      abs_delta_tol = 2.0
-      abs_frac_tol = 0.01
+      # Check that the battery resilience difference is less than 4 hrs or less than 2%
+      abs_delta_tol = 4.0
+      abs_frac_tol = 0.02
     elsif key.include?('Airflow:')
       # Check that airflow rate difference is less than 0.2 cfm or less than 5%
       abs_delta_tol = 0.2

@@ -219,7 +219,7 @@ module Geometry
   def self.apply_foundation_walls_slabs(runner, model, spaces, weather, hpxml_bldg, hpxml_header, schedules_file)
     return if hpxml_bldg.slabs.empty?
 
-    Constructions.apply_kiva_settings(model, hpxml_bldg)
+    Constructions.apply_kiva_settings(model, hpxml_bldg, hpxml_header)
 
     default_azimuths = Defaults.get_azimuths(hpxml_bldg)
 
@@ -357,12 +357,26 @@ module Geometry
     modeled_height, modeled_depth_below_grade = get_foundation_wall_modeled_dimensions(foundation_wall)
     z_origin = -1 * modeled_depth_below_grade
 
-    # Model a single surface (even for like foundation walls w/ different orientations that were collapsed).
-    # Kiva ignores orientation; solar incidence is applied as an orientation average to the above grade portion of the wall.
-    azimuth = foundation_wall.azimuth.nil? ? default_azimuths[0] : foundation_wall.azimuth
-    surface = create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, foundation_wall,
-                                  name: foundation_wall.id, length: exposed_length, height: modeled_height, z_origin: z_origin,
-                                  azimuth: azimuth, surface_type: 'FoundationWall')
+    # Model a surface for each azimuth, all sharing a single Kiva foundation (Kiva ignores orientation; solar incidence
+    # is applied as an orientation average to the above grade portion of the wall). Length w/o an orientation is divided
+    # equally among the default azimuths so that the walls exchange interior radiation with each other (EnergyPlus'
+    # approximate view factors assume surfaces with the same azimuth cannot see each other).
+    azimuth_lengths = Hash.new(0.0)
+    get_foundation_wall_azimuth_fractions(foundation_wall).each do |azimuth, frac|
+      azimuths = azimuth.nil? ? default_azimuths : [azimuth]
+      azimuths.each { |az| azimuth_lengths[az] += exposed_length * frac / azimuths.size }
+    end
+
+    # Avoid short surfaces; the remaining surfaces are scaled up to preserve the exposed length
+    long_lengths = azimuth_lengths.select { |_azimuth, length| length >= 0.1 }
+    long_lengths = azimuth_lengths.max_by(1) { |_azimuth, length| length }.to_h if long_lengths.empty?
+
+    surfaces = long_lengths.map do |azimuth, length|
+      name = (long_lengths.size > 1) ? "#{foundation_wall.id}:#{azimuth}" : foundation_wall.id
+      create_wall_surface(model, spaces, hpxml_bldg, hpxml_header, foundation_wall,
+                          name: name, length: length * exposed_length / long_lengths.values.sum, height: modeled_height,
+                          z_origin: z_origin, azimuth: azimuth, surface_type: 'FoundationWall')
+    end
 
     kiva_foundation = Model.add_foundation_kiva(
       model,
@@ -371,9 +385,21 @@ module Geometry
       wall_depth_below_slab: UnitConversions.convert(8.0, 'in', 'm')
     )
 
-    Constructions.apply_foundation_wall(runner, model, foundation_wall, [surface], kiva_foundation, modeled_height, modeled_depth_below_grade)
+    Constructions.apply_foundation_wall(runner, model, foundation_wall, surfaces, kiva_foundation, modeled_height, modeled_depth_below_grade)
 
     return kiva_foundation
+  end
+
+  # Returns the fraction of an HPXML Foundation Wall's length by orientation, which is preserved when like foundation
+  # walls are collapsed (see HPXML::Building.collapse_enclosure_surfaces).
+  #
+  # @param foundation_wall [HPXML::FoundationWall] The HPXML foundation wall of interest
+  # @return [Hash] Map of azimuth (nil if w/o an orientation) => fraction of length
+  def self.get_foundation_wall_azimuth_fractions(foundation_wall)
+    return { foundation_wall.azimuth => 1.0 } unless foundation_wall.additional_properties.respond_to?(:azimuth_lengths)
+
+    azimuth_lengths = foundation_wall.additional_properties.azimuth_lengths
+    return azimuth_lengths.transform_values { |length| length / azimuth_lengths.values.sum }
   end
 
   # Returns the modeled height and depth below grade of an exterior HPXML Foundation Wall. The wall is modeled at its
@@ -727,8 +753,9 @@ module Geometry
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_conditioned_floor_area(model, spaces, hpxml_bldg)
+  def self.apply_conditioned_floor_area(model, spaces, hpxml_bldg, hpxml_header)
     default_azimuths = Defaults.get_azimuths(hpxml_bldg)
     above_grade_floor_z = hpxml_bldg.additional_properties.above_grade_floor_z
 
@@ -752,26 +779,74 @@ module Geometry
 
     return unless addtl_cfa > 1.0 # Allow some rounding
 
-    floor_width = Math::sqrt(addtl_cfa)
-    floor_length = addtl_cfa / floor_width
+    # The additional floor area above a conditioned basement (i.e., the basement ceiling) is modeled as a floor/ceiling
+    # surface pair between the conditioned space and conditioned basement spaces, so that the two spaces exchange heat.
+    bsmt_ceiling_area = 0.0
+    bsmt_space = spaces[HPXML::LocationBasementConditioned]
+    if not bsmt_space.nil?
+      bsmt_floor_area = UnitConversions.convert(bsmt_space.floorArea, 'm^2', 'ft^2')
+      modeled_bsmt_ceiling_area = hpxml_bldg.floors.select { |floor|
+        floor.is_floor &&
+          floor.interior_adjacent_to == HPXML::LocationConditionedSpace &&
+          floor.exterior_adjacent_to == HPXML::LocationBasementConditioned
+      }.map { |floor| floor.area }.sum(0.0)
+      bsmt_ceiling_area = (bsmt_floor_area - modeled_bsmt_ceiling_area).clamp(0.0, addtl_cfa)
+    end
+    bsmt_ceiling_area = 0.0 if bsmt_ceiling_area <= 1.0 # Allow some rounding
+
+    if bsmt_ceiling_area > 0
+      floor_surface = add_inferred_conditioned_floor(model, spaces, hpxml_bldg, 'inferred conditioned basement ceiling',
+                                                     bsmt_ceiling_area, above_grade_floor_z, default_azimuths)
+      ceiling_surface = floor_surface.createAdjacentSurface(bsmt_space).get
+      ceiling_surface.setName("#{floor_surface.name} reversed")
+      ceiling_surface.setSunExposure(EPlus::SurfaceSunExposureNo)
+      ceiling_surface.setWindExposure(EPlus::SurfaceWindExposureNo)
+      ceiling_surface.additionalProperties.setFeature('SurfaceType', 'InferredCeiling')
+      ceiling_surface.additionalProperties.setFeature('Tilt', 0.0)
+
+      # Apply Construction
+      Constructions.apply_inferred_basement_ceiling_construction(model, floor_surface, hpxml_header)
+    end
+
+    addtl_cfa -= bsmt_ceiling_area
+    return unless addtl_cfa > 1.0 # Allow some rounding
+
+    # The remaining additional floor area (e.g., between the first and second story) is modeled as an adiabatic floor
     top_story_floor_z = hpxml_bldg.additional_properties.walls_top_z - hpxml_bldg.building_construction.average_ceiling_height
     z_origin = [top_story_floor_z, above_grade_floor_z].max
+    floor_surface = add_inferred_conditioned_floor(model, spaces, hpxml_bldg, 'inferred conditioned floor',
+                                                   addtl_cfa, z_origin, default_azimuths)
+    floor_surface.setOutsideBoundaryCondition(EPlus::BoundaryConditionAdiabatic)
 
-    # Add floor surface
+    # Apply Construction
+    Constructions.apply_adiabatic_construction(model, [floor_surface], 'floor')
+  end
+
+  # Adds an inferred floor surface (i.e., one w/o an associated HPXML Floor) to the conditioned space.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param name [String] Name for the OpenStudio surface
+  # @param area [Double] Floor area (ft^2)
+  # @param z_origin [Double] The z-coordinate of the floor (ft)
+  # @param default_azimuths [Array<Double>] Default azimuths for the four sides of the home
+  # @return [OpenStudio::Model::Surface] The OpenStudio surface
+  def self.add_inferred_conditioned_floor(model, spaces, hpxml_bldg, name, area, z_origin, default_azimuths)
+    floor_width = Math::sqrt(area)
+    floor_length = area / floor_width
     vertices = create_floor_vertices(floor_length, floor_width, z_origin, default_azimuths)
     floor_surface = OpenStudio::Model::Surface.new(vertices, model)
 
     floor_surface.setSunExposure(EPlus::SurfaceSunExposureNo)
     floor_surface.setWindExposure(EPlus::SurfaceWindExposureNo)
-    floor_surface.setName('inferred conditioned floor')
+    floor_surface.setName(name)
     floor_surface.setSurfaceType(EPlus::SurfaceTypeFloor)
     floor_surface.setSpace(create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg))
-    floor_surface.setOutsideBoundaryCondition(EPlus::BoundaryConditionAdiabatic)
     floor_surface.additionalProperties.setFeature('SurfaceType', 'InferredFloor')
     floor_surface.additionalProperties.setFeature('Tilt', 0.0)
 
-    # Apply Construction
-    Constructions.apply_adiabatic_construction(model, [floor_surface], 'floor')
+    return floor_surface
   end
 
   # Calls construction methods for applying partition walls and furniture to the OpenStudio model.
@@ -863,6 +938,12 @@ module Geometry
   # Creates a space and zone based on contents of spaces and value of location.
   # Sets a "dwelling unit multiplier" equal to the number of similar units represented.
   #
+  # A conditioned basement is created as a separate space within the conditioned space's thermal zone, rather
+  # than as its own thermal zone. It shares the zone's air node, thermostat, and HVAC, but its surfaces form a
+  # separate radiant/solar enclosure (e.g., the basement surfaces don't exchange radiation with the above-grade
+  # surfaces, and solar transmitted through above-grade windows doesn't reach the basement floor). See
+  # create_conditioned_spaces for when the conditioned basement is instead modeled as the conditioned space.
+  #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
   # @param location [String] The location of interest (HPXML::LocationXXX)
@@ -872,14 +953,19 @@ module Geometry
     zone_multiplier = hpxml_bldg.building_construction.number_of_units
     building_id = hpxml_bldg.building_id
     if not spaces.keys.include? location
-      thermal_zone = OpenStudio::Model::ThermalZone.new(model)
-      thermal_zone.setName(location)
-      thermal_zone.additionalProperties.setFeature('ObjectType', location)
-      thermal_zone.additionalProperties.setFeature('BuildingID', building_id) # Used by reporting measure
-      thermal_zone.setMultiplier(zone_multiplier)
+      if HPXML::conditioned_below_grade_locations.include? location
+        thermal_zone = create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg).thermalZone.get
+      else
+        thermal_zone = OpenStudio::Model::ThermalZone.new(model)
+        thermal_zone.setName(location)
+        thermal_zone.additionalProperties.setFeature('ObjectType', location)
+        thermal_zone.additionalProperties.setFeature('BuildingID', building_id) # Used by reporting measure
+        thermal_zone.setMultiplier(zone_multiplier)
+      end
 
       space = OpenStudio::Model::Space.new(model)
       space.setName(location)
+      space.additionalProperties.setFeature('ObjectType', location)
 
       space.setThermalZone(thermal_zone)
       spaces[location] = space
@@ -1042,10 +1128,12 @@ module Geometry
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
   def self.set_zone_volumes(spaces, hpxml_bldg, hpxml_header)
-    # Conditioned space
+    # Conditioned space; the zone volume is apportioned to its spaces (e.g., any conditioned basement) by floor area
     volume = UnitConversions.convert(hpxml_bldg.building_construction.conditioned_building_volume, 'ft^3', 'm^3')
     spaces[HPXML::LocationConditionedSpace].thermalZone.get.setVolume(volume)
-    spaces[HPXML::LocationConditionedSpace].setVolume(volume)
+    get_conditioned_space_fractions(spaces).each do |space, frac, _obj_name|
+      space.setVolume(volume * frac)
+    end
 
     # Basement, crawlspace, garage
     spaces.keys.each do |location|
@@ -1509,11 +1597,7 @@ module Geometry
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [nil]
   def self.set_surface_interior(model, spaces, surface, hpxml_surface, hpxml_bldg)
-    if HPXML::conditioned_below_grade_locations.include? hpxml_surface.interior_adjacent_to
-      surface.setSpace(create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg))
-    else
-      surface.setSpace(create_or_get_space(model, spaces, hpxml_surface.interior_adjacent_to, hpxml_bldg))
-    end
+    surface.setSpace(create_or_get_space(model, spaces, hpxml_surface.interior_adjacent_to, hpxml_bldg))
   end
 
   # For a given OpenStudio Surface, set either an outside boundary condition or adjacent OpenStudio Surface based on the adjacent exterior location of an HPXML Surface.
@@ -1539,9 +1623,6 @@ module Geometry
     elsif [HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace,
            HPXML::LocationOtherNonFreezingSpace, HPXML::LocationOtherHousingUnit].include? exterior_adjacent_to
       set_surface_otherside_coefficients(surface, exterior_adjacent_to, model, spaces)
-    elsif HPXML::conditioned_below_grade_locations.include? exterior_adjacent_to
-      adjacent_surface = surface.createAdjacentSurface(create_or_get_space(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg)).get
-      adjacent_surface.additionalProperties.setFeature('SurfaceType', surface.additionalProperties.getFeatureAsString('SurfaceType').get)
     else
       adjacent_surface = surface.createAdjacentSurface(create_or_get_space(model, spaces, exterior_adjacent_to, hpxml_bldg)).get
       adjacent_surface.additionalProperties.setFeature('SurfaceType', surface.additionalProperties.getFeatureAsString('SurfaceType').get)
@@ -1741,11 +1822,29 @@ module Geometry
     return if location == HPXML::LocationOutside
     return if HPXML::scheduled_locations.include? location
 
-    if HPXML::conditioned_locations.include? location
-      location = HPXML::LocationConditionedSpace
-    end
+    # A conditioned basement w/o its own space is modeled as the conditioned space (see create_conditioned_spaces)
+    location = HPXML::LocationConditionedSpace if HPXML::conditioned_below_grade_locations.include?(location) && spaces[location].nil?
 
     return spaces[location]
+  end
+
+  # Returns the conditioned OpenStudio Spaces (i.e., the conditioned space and any conditioned basement), each with
+  # its fraction of the conditioned floor area and a name for an object added to it. Used to distribute loads that
+  # aren't associated with a specific location (e.g., plug loads, interior lighting, occupants) across the conditioned
+  # spaces by floor area. The object in the conditioned space retains the original name.
+  #
+  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
+  # @param obj_name [String] Name for the OpenStudio object distributed across the conditioned spaces
+  # @return [Array<Array>] List of [OpenStudio::Model::Space, fraction of conditioned floor area, OpenStudio object name]
+  def self.get_conditioned_space_fractions(spaces, obj_name = nil)
+    locations = HPXML::conditioned_locations_this_unit.select { |location| !spaces[location].nil? }
+    cfas = locations.map { |location| spaces[location].floorArea }
+    fail 'Conditioned spaces have no floor area; floor surfaces must be added first.' if cfas.sum <= 0
+
+    return locations.zip(cfas).select { |_location, cfa| cfa > 0 }.map { |location, cfa|
+      space_obj_name = (location == HPXML::LocationConditionedSpace) ? obj_name : "#{obj_name} #{spaces[location].name}"
+      [spaces[location], cfa / cfas.sum, space_obj_name]
+    }
   end
 
   # Calculates the minimum buffer distance that the parent surface
@@ -1760,6 +1859,26 @@ module Geometry
     return 0.5 * (((length + width)**2 + 4.0 * min_surface_area)**0.5 - length - width)
   end
 
+  # Creates the conditioned space and, if there's a conditioned basement, a separate conditioned basement space in the
+  # same thermal zone (see create_space_and_zone). The conditioned basement is instead modeled as the conditioned space
+  # (see get_space_from_location) if the latter would otherwise have no surfaces (e.g., a dwelling unit entirely within
+  # a conditioned basement) or no floor area (e.g., the conditioned floor area only includes the basement floor).
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
+  # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @return [nil]
+  def self.create_conditioned_spaces(model, spaces, hpxml_bldg)
+    create_space_and_zone(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg)
+    return unless hpxml_bldg.has_location(HPXML::LocationBasementConditioned)
+    return unless hpxml_bldg.has_location(HPXML::LocationConditionedSpace)
+
+    bsmt_slab_area = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::LocationBasementConditioned }.map { |slab| slab.area }.sum(0.0)
+    return unless hpxml_bldg.building_construction.conditioned_floor_area - bsmt_slab_area > 1.0 # Allow some rounding
+
+    create_space_and_zone(model, spaces, HPXML::LocationBasementConditioned, hpxml_bldg)
+  end
+
   # For a provided HPXML Location, create an OpenStudio Space and Thermal Zone if the provided spaces hash doesn't already contain the OpenStudio Space.
   # Otherwise, return the already-created OpenStudio Space for the provided HPXML Location.
   #
@@ -1769,9 +1888,10 @@ module Geometry
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
   # @return [OpenStudio::Model::Space] the OpenStudio::Model::Space object corresponding to HPXML::LocationXXX
   def self.create_or_get_space(model, spaces, location, hpxml_bldg)
-    if spaces[location].nil?
-      create_space_and_zone(model, spaces, location, hpxml_bldg)
-    end
+    space = get_space_from_location(location, spaces)
+    return space unless space.nil?
+
+    create_space_and_zone(model, spaces, location, hpxml_bldg)
     return spaces[location]
   end
 end

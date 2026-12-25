@@ -419,18 +419,18 @@ module Airflow
       comp_type_and_control: EPlus::EMSActuatorElectricEquipmentPower
     )
 
-    # Assume located in attic floor if attic zone exists; otherwise assume it's through roof/wall.
-    whf_zone = nil
+    # Assume located in attic floor if attic space exists; otherwise assume it's through roof/wall.
+    whf_space = nil
     if not spaces[HPXML::LocationAtticVented].nil?
-      whf_zone = spaces[HPXML::LocationAtticVented].thermalZone.get
+      whf_space = spaces[HPXML::LocationAtticVented]
     elsif not spaces[HPXML::LocationAtticUnvented].nil?
-      whf_zone = spaces[HPXML::LocationAtticUnvented].thermalZone.get
+      whf_space = spaces[HPXML::LocationAtticUnvented]
     end
-    if not whf_zone.nil?
-      # Air from conditioned space to WHF zone (attic)
-      zone_mixing = OpenStudio::Model::ZoneMixing.new(whf_zone)
+    if not whf_space.nil?
+      # Air from conditioned space to WHF space (attic)
+      zone_mixing = OpenStudio::Model::ZoneMixing.new(whf_space)
       zone_mixing.setName("#{Constants::ObjectTypeWholeHouseFan} mix")
-      zone_mixing.setSourceZone(conditioned_zone)
+      zone_mixing.setSourceSpace(conditioned_space)
 
       cond_to_zone_flow_rate_actuator = Model.add_ems_actuator(
         name: "#{zone_mixing.name} act",
@@ -487,7 +487,7 @@ module Airflow
     vent_program.addLine("Set ClgSsnAvail = #{clg_season_sensor.name}")
     vent_program.addLine('Set Qnv = 0') # Init
     vent_program.addLine('Set Qwhf = 0') # Init
-    vent_program.addLine("Set #{cond_to_zone_flow_rate_actuator.name} = 0") unless whf_zone.nil? # Init
+    vent_program.addLine("Set #{cond_to_zone_flow_rate_actuator.name} = 0") unless whf_space.nil? # Init
     vent_program.addLine("Set #{whf_elec_actuator.name} = 0") # Init
     infil_constraints = 'If ((Wout < MaxHR) && (Tin > Tout) && (Tin > Tnvsp) && (ClgSsnAvail > 0))'
     if not clg_avail_sensor.nil?
@@ -506,7 +506,7 @@ module Airflow
     vent_program.addLine('  Set Adj = (@Max Adj 0)')
     vent_program.addLine('  If (WHF_Flow > 0)') # If available, prioritize whole house fan
     vent_program.addLine('    Set Qwhf = WHF_Flow*Adj')
-    vent_program.addLine("    Set #{cond_to_zone_flow_rate_actuator.name} = WHF_Flow*Adj") unless whf_zone.nil?
+    vent_program.addLine("    Set #{cond_to_zone_flow_rate_actuator.name} = WHF_Flow*Adj") unless whf_space.nil?
     vent_program.addLine('    Set WHF_W = 0')
     if hpxml_bldg.building_occupancy.number_of_residents != 0 # If operational calculation w/ zero occupants, zero out whole house fan
       vent_fans[:whf].each do |vent_whf|
@@ -1240,14 +1240,15 @@ module Airflow
     # Two objects are required to model the air exchange between the duct zone and the conditioned space since
     # ZoneMixing objects can not account for direction of air flow (both are controlled by EMS)
 
-    # List of: [Var name, object name, destination zone, source zone]
+    # List of: [Var name, object name, destination space, source space]
     mix_act_infos = []
 
     if duct_location.is_a? OpenStudio::Model::ThermalZone
+      duct_space = duct_location.spaces[0]
       # Accounts for leaks from the duct zone to the conditioned zone
-      mix_act_infos << ['dz_to_cond_flow_rate', 'ZoneMixDZToCond', conditioned_zone, duct_location]
+      mix_act_infos << ['dz_to_cond_flow_rate', 'ZoneMixDZToCond', conditioned_space, duct_space]
       # Accounts for leaks from the conditioned zone to the duct zone
-      mix_act_infos << ['cond_to_dz_flow_rate', 'ZoneMixCondToDZ', duct_location, conditioned_zone]
+      mix_act_infos << ['cond_to_dz_flow_rate', 'ZoneMixCondToDZ', duct_space, conditioned_space]
     end
 
     [false, true].each do |is_cfis|
@@ -1261,8 +1262,8 @@ module Airflow
       mix_act_infos.each do |act_info|
         var_name = "#{prefix}#{act_info[0]}"
         object_name = "#{object_name_idx} #{prefix}#{act_info[1]}"
-        dest_zone = act_info[2]
-        source_zone = act_info[3]
+        dest_space = act_info[2]
+        source_space = act_info[3]
 
         if not is_cfis
           duct_vars[var_name] = Model.add_ems_global_var(
@@ -1270,9 +1271,9 @@ module Airflow
             var_name: object_name
           )
         end
-        zone_mixing = OpenStudio::Model::ZoneMixing.new(dest_zone)
+        zone_mixing = OpenStudio::Model::ZoneMixing.new(dest_space)
         zone_mixing.setName("#{object_name} mix")
-        zone_mixing.setSourceZone(source_zone)
+        zone_mixing.setSourceSpace(source_space)
         zone_mixing.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeDuctLoad)
 
         duct_actuators[var_name] = Model.add_ems_actuator(

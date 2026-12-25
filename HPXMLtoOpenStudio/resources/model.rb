@@ -1419,15 +1419,18 @@ module Model
       adjacent_unit_number = surface.additionalProperties.getFeatureAsInteger('adjacentUnitNumber').get
       adjacent_space_type = surface.additionalProperties.getFeatureAsString('adjacentSpaceType').get
       adjacent_hpxml_id = make_unit_variable_name(surface.additionalProperties.getFeatureAsString('adjacentHpxmlID').get, adjacent_unit_number)
-      adjacent_space_type = HPXML::LocationConditionedSpace if HPXML::conditioned_locations_this_unit.include?(adjacent_space_type)
 
       unit_model = hpxml_osm_map.values[adjacent_unit_number]
-      unit_adjacent_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == adjacent_space_type }
-      if unit_adjacent_zone.nil?
+      unit_spaces = unit_model.getSpaces.to_h { |s| [s.additionalProperties.getFeatureAsString('ObjectType').to_s, s] }
+      unit_adjacent_space = unit_spaces[adjacent_space_type]
+      if unit_adjacent_space.nil? && HPXML::conditioned_locations_this_unit.include?(adjacent_space_type)
+        # Conditioned basement modeled as the conditioned space (see Geometry.create_conditioned_spaces)
+        unit_adjacent_space = unit_spaces[HPXML::LocationConditionedSpace]
+      end
+      if unit_adjacent_space.nil?
         fail "Could not find adjacent space type ('#{adjacent_space_type}') in unit #{adjacent_unit_number}."
       end
 
-      unit_adjacent_space = unit_adjacent_zone.spaces[0]
       adjacent_space = merged_spaces.find { |s| s.name.to_s == unit_adjacent_space.name.to_s }.to_Space.get
 
       # Create/assign adjacent surface
