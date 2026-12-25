@@ -90,6 +90,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'boiler-shared-whole-building-different-distributions' => ['Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]',
                                                                                        'Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem2"]'],
                             'boiler-shared-whole-building-fan-coil' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/HydronicDistribution[HydronicDistributionType="radiator" or "baseboard" or "radiant floor" or "radiant ceiling"] [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]'],
+                            'boiler-shared-whole-building-fraction-heat-load-served' => ['Expected no FractionHeatLoadServed [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]'],
                             'cfis-invalid-supplemental-fan' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
                             'cfis-invalid-supplemental-fan2' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
                             'cfis-invalid-supplemental-fan3' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
@@ -409,6 +410,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'net-area-negative-wall' => ['Expected sum(Window/Area) and sum(Door/Area) for attached windows and doors to be less than or equal to Area'],
                             'orphaned-geothermal-loop' => ['Expected GeothermalLoop to be referenced by a HeatPump (via AttachedToGeothermalLoop)'],
                             'orphaned-hvac-distribution' => ['Expected HVACDistribution to be referenced by an HVAC system (via DistributionSystem)'],
+                            'orphaned-hvac-distribution-sameas' => ['Expected HVACDistribution to be referenced by an HVAC system (via DistributionSystem) [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution, id: "HVACDistribution1_1b"]'],
                             'orphaned-inverter' => ['Expected Inverter to be referenced by a PVSystem (via AttachedToInverter)'],
                             'panel-wrong-system-type' => ['Expected AttachedToComponent to reference a component that is valid for the LoadType'],
                             'panel-zero-total-breaker-spaces' => ["Element 'RatedTotalSpaces': [facet 'minExclusive'] The value '0' must be greater than '0'."],
@@ -485,8 +487,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'water-heater-location-other' => ["Expected Location to be 'conditioned space' or 'basement - unconditioned' or 'basement - conditioned' or 'attic - unvented' or 'attic - vented' or 'garage' or 'crawlspace - unvented' or 'crawlspace - vented' or 'other exterior' or 'other housing unit' or 'other heated space' or 'other multifamily buffer space' or 'other non-freezing space'"],
                             'water-heater-recovery-efficiency' => ['Expected RecoveryEfficiency to be greater than EnergyFactor'],
                             'water-heater-recovery-efficiency-high' => ['Expected RecoveryEfficiency to be less than or equal to 1'],
-                            'whole-mf-building-dehumidifiers-unit-multiplier' => ['Expected NumberofUnits to be 1 when there are Dehumidifiers'],
-                            'whole-mf-building-gshps-unit-multiplier' => ['Expected NumberofUnits to be 1 when there are ground-to-air heat pumps'],
                             'wrong-infiltration-method-blower-door' => ['Expected Enclosure/AirInfiltration/AirInfiltrationMeasurement[BuildingAirLeakage/AirLeakage | EffectiveLeakageArea | SpecificLeakageArea]'],
                             'wrong-infiltration-method-default-table' => ['Expected Enclosure/AirInfiltration/AirInfiltrationMeasurement[LeakinessDescription]'] }
 
@@ -516,6 +516,10 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
           hpxml_bldg.hvac_distributions[0].distribution_system_type = HPXML::HVACDistributionTypeAir
           hpxml_bldg.hvac_distributions[0].air_type = HPXML::AirTypeFanCoil
         end
+      when 'boiler-shared-whole-building-fraction-heat-load-served'
+        # Shared boilers in a whole building model serve 100% of each connected unit's heating load
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.heating_systems[0].fraction_heat_load_served = 1.0
       when 'cfis-invalid-supplemental-fan'
         hpxml, hpxml_bldg = _create_hpxml('base-mechvent-cfis-supplemental-fan-exhaust.xml')
         suppl_fan = hpxml_bldg.ventilation_fans.find { |f| f.is_cfis_supplemental_fan }
@@ -1454,6 +1458,10 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-furnace-gas-room-ac.xml')
         hpxml_bldg.heating_systems[0].delete
         hpxml_bldg.hvac_controls[0].heating_setpoint_temp = nil
+      when 'orphaned-hvac-distribution-sameas'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml.buildings[1].hvac_distributions.add(id: 'HVACDistribution1_1b',
+                                                  sameas_id: 'HVACDistribution1')
       when 'orphaned-inverter'
         hpxml, hpxml_bldg = _create_hpxml('base-pv-inverters.xml')
         hpxml_bldg.pv_systems[1].inverter_idref = hpxml_bldg.pv_systems[0].inverter_idref
@@ -1757,12 +1765,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'water-heater-recovery-efficiency-high'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-tank-gas-ef.xml')
         hpxml_bldg.water_heating_systems[0].recovery_efficiency = 1.1
-      when 'whole-mf-building-dehumidifiers-unit-multiplier'
-        hpxml, hpxml_bldg = _create_hpxml('base-appliances-dehumidifier.xml')
-        hpxml_bldg.building_construction.number_of_units = 2
-      when 'whole-mf-building-gshps-unit-multiplier'
-        hpxml, hpxml_bldg = _create_hpxml('base-hvac-ground-to-air-heat-pump-1-speed.xml')
-        hpxml_bldg.building_construction.number_of_units = 2
       when 'wrong-infiltration-method-blower-door'
         hpxml, hpxml_bldg = _create_hpxml('base-enclosure-infil-leakiness-description.xml')
         hpxml_bldg.header.manualj_infiltration_method = HPXML::ManualJInfiltrationMethodBlowerDoor

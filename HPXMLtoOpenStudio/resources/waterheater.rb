@@ -529,10 +529,16 @@ module Waterheater
       schedule: dhw_setpoint_manager.schedule
     )
 
-    pump = Model.add_pump_constant_speed(model,
-                                         name: "#{obj_name} pump",
-                                         rated_power: pump_power,
-                                         rated_flow_rate: UnitConversions.convert(coll_flow, 'cfm', 'm^3/s'))
+    pump = Model.add_pump(
+      model,
+      name: "#{obj_name} pump",
+      variable_speed: false,
+      rated_power: pump_power,
+      rated_flow_rate: UnitConversions.convert(coll_flow, 'cfm', 'm^3/s'),
+      rated_pump_head: 90000,
+      motor_efficiency: 0.3,
+      fraction_motor_losses_to_fluid: 0.2
+    )
     pump.addToNode(plant_loop.supplyInletNode)
     pump.additionalProperties.setFeature('HPXML_ID', solar_thermal_system.water_heating_system.id) # Used by reporting measure
     pump.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSolarHotWater) # Used by reporting measure
@@ -1944,9 +1950,10 @@ module Waterheater
     plant_loop.addSupplyBranchForComponent(bypass_pipe)
     out_pipe.addToNode(plant_loop.supplyOutletNode)
 
-    pump = Model.add_pump_variable_speed(
+    pump = Model.add_pump(
       model,
       name: "#{name} pump",
+      variable_speed: true,
       rated_power: 0
     )
     pump.addToNode(plant_loop.supplyInletNode)

@@ -415,9 +415,9 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
       hpxml_bldg.building_construction.unit_height_above_grade = 10
     elsif hpxml_file.include? 'base-bldgtype-mf-whole-building-common-spaces'
       hpxml_bldg.building_construction.average_ceiling_height = { 1 => 8.0, 2 => 8.0, 3 => 8.0, 4 => 8.0, 5 => 8.0, 6 => 8.0, 7 => 2.0, 8 => 2.0 }[hpxml_bldg_index + 1]
-      hpxml_bldg.building_construction.unit_height_above_grade = { 1 => -7.0, 2 => -7.0, 3 => 1.0, 4 => 1.0, 5 => 9.0, 6 => 9.0, 7 => 17.0, 8 => 17.0 }[hpxml_bldg_index + 1]
+      hpxml_bldg.building_construction.unit_height_above_grade = { 1 => -7.0, 2 => -7.0, 3 => 1.75, 4 => 1.75, 5 => 9.75, 6 => 9.75, 7 => 17.75, 8 => 17.75 }[hpxml_bldg_index + 1]
     elsif hpxml_file.include? 'base-bldgtype-mf-whole-building'
-      hpxml_bldg.building_construction.unit_height_above_grade = { 1 => 0.0, 2 => 0.0, 3 => 10.0, 4 => 10.0, 5 => 20.0, 6 => 20.0 }[hpxml_bldg_index + 1]
+      hpxml_bldg.building_construction.unit_height_above_grade = { 1 => 1.75, 2 => 1.75, 3 => 11.75, 4 => 11.75, 5 => 21.75, 6 => 21.75 }[hpxml_bldg_index + 1]
     end
     if hpxml_file.include? 'compartmentalization-test'
       hpxml_bldg.air_infiltration_measurements[0].infiltration_type = HPXML::InfiltrationTypeUnitTotal
@@ -1842,7 +1842,7 @@ def apply_hpxml_modification_sample_files(hpxml_path, hpxml)
                                      fan_watts: 0.0)
       hpxml_bldg.cooling_systems[0].distribution_system_idref = hpxml_bldg.hvac_distributions[1].id
       hpxml_bldg.cooling_systems[0].fraction_cool_load_served = 0.1333
-      hpxml_bldg.cooling_systems[0].cooling_capacity *= 0.1333
+      hpxml_bldg.cooling_systems[0].cooling_capacity = (hpxml_bldg.cooling_systems[0].cooling_capacity * 0.1333).round
       hpxml_bldg.cooling_systems[0].primary_system = false
       hpxml_bldg.cooling_systems.add(id: "CoolingSystem#{hpxml_bldg.cooling_systems.size + 1}",
                                      cooling_system_type: HPXML::HVACTypeRoomAirConditioner,

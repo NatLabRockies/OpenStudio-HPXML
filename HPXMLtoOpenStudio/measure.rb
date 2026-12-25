@@ -361,6 +361,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     Geometry.apply_rim_joists(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_floors(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_foundation_walls_slabs(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file)
+    Geometry.apply_interzonal_foundation_walls(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_windows(runner, model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_doors(model, spaces, hpxml_bldg, hpxml.header)
     Geometry.apply_skylights(runner, model, spaces, hpxml_bldg, hpxml.header)
@@ -419,8 +420,8 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     # Store the fraction of windows operable before we collapse surfaces
     hpxml_bldg.additional_properties.initial_frac_windows_operable = hpxml_bldg.fraction_of_windows_operable()
 
-    # Calculate foundation/walls top before we collapse surfaces (which may average foundation wall depths)
-    Geometry.apply_foundation_and_walls_top(hpxml_bldg, hpxml_header)
+    # Calculate above-grade floor/walls top before we collapse surfaces (which may average foundation wall depths)
+    Geometry.apply_above_grade_floor_and_walls_top(hpxml_bldg, hpxml_header)
 
     # Make adjustments for modeling purposes
     hpxml_bldg.collapse_enclosure_surfaces() # Speeds up simulation

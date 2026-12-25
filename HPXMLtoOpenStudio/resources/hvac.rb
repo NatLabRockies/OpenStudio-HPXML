@@ -591,8 +591,6 @@ module HVAC
   def self.apply_ground_source_heat_pump(runner, model, weather, hpxml_bldg, hpxml_header, heat_pump,
                                          hvac_sequential_load_fracs, control_zone, hvac_unavailable_periods)
 
-    unit_multiplier = hpxml_bldg.building_construction.number_of_units
-
     obj_name = Constants::ObjectTypeGroundSourceHeatPump
 
     geothermal_loop = heat_pump.geothermal_loop
@@ -608,10 +606,6 @@ module HVAC
       gl_ap.fluid_type = EPlus::FluidWater
       runner.registerWarning("Specified #{gl_ap.fluid_type} fluid type and 0 fraction of glycol, so assuming #{EPlus::FluidWater} fluid type.")
     end
-
-    # Apply unit multiplier
-    geothermal_loop.loop_flow *= unit_multiplier
-    geothermal_loop.num_bore_holes *= unit_multiplier
 
     # Water flow for this heat pump's coils. When several heat pumps share the geothermal
     # loop, each gets a share of the loop flow in proportion to its capacity.
@@ -653,10 +647,10 @@ module HVAC
       clg_coil.setRatioofInitialMoistureEvaporationRateandSteadyStateLatentCapacity(1.5)
       clg_coil.setRatedAirFlowRate(clg_air_flow_rated)
       clg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # clg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(77, 'F', 'C'))
-      clg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(80, 'F', 'C'))
-      clg_coil.setRatedEnteringAirWetBulbTemperature(UnitConversions.convert(67, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      clg_coil.setRatedEnteringWaterTemperature(25.0)
+      clg_coil.setRatedEnteringAirDryBulbTemperature(27.0)
+      clg_coil.setRatedEnteringAirWetBulbTemperature(19.0)
       clg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :clg, heat_pump.cooling_capacity)
       clg_coil.setRatedTotalCoolingCapacity(UnitConversions.convert(clg_gross_capacity, 'Btu/hr', 'W'))
       clg_coil.setRatedSensibleCoolingCapacity(UnitConversions.convert(clg_gross_capacity * hp_ap.cool_rated_shr_gross, 'Btu/hr', 'W'))
@@ -683,9 +677,9 @@ module HVAC
       htg_coil.setRatedHeatingCoefficientofPerformance(hp_ap.heat_rated_cops[0])
       htg_coil.setRatedAirFlowRate(htg_air_flow_rated)
       htg_coil.setRatedWaterFlowRate(hp_loop_vfr)
-      # RatedEnteringWaterTemperature is not impacting results, only used in E+ sizing
-      # htg_coil.setRatedEnteringWaterTemperature(UnitConversions.convert(32, 'F', 'C'))
-      htg_coil.setRatedEnteringAirDryBulbTemperature(UnitConversions.convert(70, 'F', 'C'))
+      # Rated entering temperatures must match the curve fit reference point (see defaults.rb); E+ checks that curves = 1.0 there
+      htg_coil.setRatedEnteringWaterTemperature(0.0)
+      htg_coil.setRatedEnteringAirDryBulbTemperature(20.0)
       htg_gross_capacity, = convert_ground_source_net_to_gross_capacity_cop(heat_pump, :htg, heat_pump.heating_capacity)
       htg_coil.setRatedHeatingCapacity(UnitConversions.convert(htg_gross_capacity, 'Btu/hr', 'W'))
     elsif [HPXML::GroundToAirHeatPumpModelTypeExperimental].include? hpxml_header.ground_to_air_heat_pump_model_type
@@ -975,9 +969,10 @@ module HVAC
         end
       end
       pump_w = [pump_w, 1.0].max # prevent error if zero
-      pump = Model.add_pump_variable_speed(
+      pump = Model.add_pump(
         model,
         name: "#{obj_name} pump",
+        variable_speed: true,
         rated_power: pump_w
       )
       pump.addToNode(plant_loop.supplyInletNode)
@@ -1044,12 +1039,14 @@ module HVAC
     constant_biquadratic = Model.add_curve_biquadratic(
       model,
       name: 'ConstantBiquadratic',
-      coeff: [1, 0, 0, 0, 0, 0]
+      coeff: [1, 0, 0, 0, 0, 0],
+      min_x: -100, max_x: 100, min_y: -100, max_y: 100
     )
     constant_quadratic = Model.add_curve_quadratic(
       model,
       name: 'ConstantQuadratic',
-      coeff: [1, 0, 0]
+      coeff: [1, 0, 0],
+      min_x: 0, max_x: 2
     )
     htg_coil = OpenStudio::Model::CoilHeatingDXSingleSpeed.new(model, model.alwaysOnDiscreteSchedule, constant_biquadratic, constant_quadratic, constant_biquadratic, constant_quadratic, constant_quadratic)
     htg_coil.setName(obj_name + ' htg coil')
@@ -1057,7 +1054,7 @@ module HVAC
     htg_coil.setDefrostTimePeriodFraction(0.00001) # Disable defrost; avoid E+ warning w/ value of zero
     htg_coil.setMinimumOutdoorDryBulbTemperatureforCompressorOperation(-40)
     htg_coil.setRatedTotalHeatingCapacity(UnitConversions.convert(heat_pump.heating_capacity, 'Btu/hr', 'W'))
-    htg_coil.setRatedAirFlowRate(htg_cfm)
+    htg_coil.setRatedAirFlowRate(UnitConversions.convert(htg_cfm, 'cfm', 'm^3/s'))
     htg_coil.additionalProperties.setFeature('HPXML_ID', heat_pump.id) # Used by reporting measure
 
     # Supplemental Heating Coil
@@ -1226,26 +1223,14 @@ module HVAC
     # TODO: Revisit need for pump power EMS program
     pump_w = get_pump_power_watts(heating_system)
     pump_w = [pump_w, 1.0].max # prevent error if zero
-    if heating_system.distribution_system.hydronic_variable_speed_pump == false
-      # Match the existing variable-speed pump's design flow and head for the EMS power adjustment.
-      pump_head = 20000.0 # Pa
-      pump_flow = [0.75 * pump_w / pump_head, 0.00001].max # m^3/s
-      pump = Model.add_pump_constant_speed(
-        model,
-        name: "#{obj_name} hydronic pump",
-        rated_power: pump_w,
-        rated_flow_rate: pump_flow,
-        rated_pump_head: pump_head,
-        motor_efficiency: 0.85
-      )
-      pump.setFractionofMotorInefficienciestoFluidStream(0)
-    else
-      pump = Model.add_pump_variable_speed(
-        model,
-        name: "#{obj_name} hydronic pump",
-        rated_power: pump_w
-      )
-    end
+    # Fan coil boilers have air distribution, so VariableSpeedPump is nil; use a variable speed pump for them
+    variable_speed_pump = (heating_system.distribution_system.hydronic_variable_speed_pump != false)
+    pump = Model.add_pump(
+      model,
+      name: "#{obj_name} hydronic pump",
+      variable_speed: variable_speed_pump,
+      rated_power: pump_w
+    )
     pump.addToNode(plant_loop.supplyInletNode)
 
     # Boiler
@@ -1616,8 +1601,10 @@ module HVAC
     dehumidifier.addToThermalZone(control_zone)
     dehumidifier.additionalProperties.setFeature('HPXML_ID', dehumidifier_id) # Used by reporting measure
 
-    if total_fraction_served < 1.0
-      add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, total_fraction_served, conditioned_space)
+    # FUTURE: Remove the unit_multiplier condition when https://github.com/NatLabRockies/EnergyPlus/pull/12041
+    # is available, so that the EMS program is only added when total_fraction_served < 1.
+    if (total_fraction_served < 1.0) || (unit_multiplier > 1)
+      add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, total_fraction_served, unit_multiplier, conditioned_space)
     end
   end
 
@@ -2357,15 +2344,23 @@ module HVAC
     end
   end
 
-  # Adjusts the HVAC load to the space when a dehumidifier serves less than 100% dehumidification load, since
-  # the EnergyPlus dehumidifier object can only model 100% dehumidification.
+  # Adjusts the dehumidifier sensible heat gain to the conditioned space for two situations:
+  #
+  # 1. When the dehumidifier serves less than 100% of the dehumidification load, since the EnergyPlus
+  #    dehumidifier object can only model 100% dehumidification.
+  # 2. When the dwelling unit has a unit multiplier (i.e., NumberofUnits > 1). The EnergyPlus dehumidifier
+  #    is sized for all N units, but its sensible heat is added directly to the zone air heat balance (via
+  #    SysDepZoneLoads) without being divided by the zone multiplier, so the zone would otherwise receive N
+  #    times the heat it should. FUTURE: This E+ bug is fixed by https://github.com/NatLabRockies/EnergyPlus/pull/12041;
+  #    when it is available, this situation no longer applies (see the EMS program below for the required change).
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param dehumidifier [OpenStudio::Model::ZoneHVACDehumidifierDX] The dehumidifier model object
   # @param fraction_served [Double] Fraction of dehumidification load served
+  # @param unit_multiplier [Integer] Number of similar dwelling units
   # @param conditioned_space [OpenStudio::Model::Space] Conditioned space model object
   # @return [nil]
-  def self.add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, fraction_served, conditioned_space)
+  def self.add_dehumidifier_load_adjustment_ems_program(model, dehumidifier, fraction_served, unit_multiplier, conditioned_space)
     # sensor
     dehumidifier_sens_htg = Model.add_ems_sensor(
       model,
@@ -2403,7 +2398,13 @@ module HVAC
       name: "#{dehumidifier.name} load adj program"
     )
     program.addLine("If #{dehumidifier_sens_htg.name} > 0")
-    program.addLine("  Set #{dehumidifier_load_adj_act.name} = - (#{dehumidifier_sens_htg.name} - #{dehumidifier_power.name}) * (1 - #{fraction_served})")
+    # Sensible heat gain for all N units, w/ the latent portion (i.e., sensible heat minus electricity) reduced by the fraction served
+    program.addLine("  Set sens_htg_desired = #{dehumidifier_sens_htg.name} - (#{dehumidifier_sens_htg.name} - #{dehumidifier_power.name}) * (1 - #{fraction_served})")
+    # The OtherEquipment applies to a single unit, while EnergyPlus applies the full N-unit dehumidifier sensible heat to the single unit
+    # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will apply only 1/N of the dehumidifier
+    # sensible heat to the single unit, so this should change to (sens_htg_desired - sens_htg) / N. Note that this is not simply a
+    # revert to the original formula (which assumed N=1); the unit_multiplier argument is still needed.
+    program.addLine("  Set #{dehumidifier_load_adj_act.name} = sens_htg_desired / #{unit_multiplier} - #{dehumidifier_sens_htg.name}")
     program.addLine('Else')
     program.addLine("  Set #{dehumidifier_load_adj_act.name} = 0")
     program.addLine('EndIf')
@@ -5582,50 +5583,19 @@ module HVAC
     # motor efficiency is applied separately when EnergyPlus autosizes electric power.
     pump_head = 179352.0 # Pa
     shaft_power_factor = 1.0 / 0.75
-    if distribution_system.hydronic_variable_speed_pump
-      pump = Model.add_pump_variable_speed(
-        model,
-        name: "#{obj_name} hydronic pump",
-        rated_power: nil,
-        rated_pump_head: pump_head,
-        motor_efficiency: motor_efficiency,
-        design_shaft_power_per_unit_flow_rate_per_unit_head: shaft_power_factor
-      )
-    else
-      pump = Model.add_pump_constant_speed(
-        model,
-        name: "#{obj_name} hydronic pump",
-        rated_power: nil,
-        rated_pump_head: pump_head,
-        motor_efficiency: motor_efficiency,
-        design_shaft_power_per_unit_flow_rate_per_unit_head: shaft_power_factor
-      )
-    end
+    pump = Model.add_pump(
+      model,
+      name: "#{obj_name} hydronic pump",
+      variable_speed: distribution_system.hydronic_variable_speed_pump,
+      rated_power: nil,
+      rated_pump_head: pump_head,
+      motor_efficiency: motor_efficiency,
+      shaft_power_sizing_factor: shaft_power_factor
+    )
     pump.addToNode(plant_loop.supplyInletNode)
     # Note: All pump power associated with first shared boiler
     pump.additionalProperties.setFeature('HPXML_ID', hpxml_boilers[0].id) # Used by reporting measure
     pump.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeFanPumpDisaggregatePrimaryHeat) # Used by reporting measure
-
-    # Hot Water Boilers
-    total_heating_capacity = 0
-    hpxml_boilers.each do |hpxml_boiler|
-      heating_efficiency = hpxml_boiler.heating_efficiency_afue
-      heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
-      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler, return_temp)
-      boiler = Model.add_boiler_hot_water(
-        model,
-        name: obj_name,
-        fuel_type: hpxml_boiler.heating_system_fuel,
-        efficiency: heating_efficiency,
-        efficiency_curve: boiler_eff_curve,
-        capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
-        off_cycle_fuel_load: UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W')
-      )
-      plant_loop.addSupplyBranchForComponent(boiler)
-      boiler.additionalProperties.setFeature('HPXML_ID', hpxml_boiler.id) # Used by reporting measure
-
-      total_heating_capacity += hpxml_boiler.heating_capacity
-    end
 
     supply_setpoint = Model.add_schedule_constant(
       model,
@@ -5633,6 +5603,43 @@ module HVAC
       value: UnitConversions.convert(supply_temp, 'F', 'C'),
       limits: EPlus::ScheduleTypeLimitsTemperature
     )
+
+    # Hot Water Boilers
+    total_heating_capacity = 0
+    hpxml_boilers.each do |hpxml_boiler|
+      heating_efficiency = hpxml_boiler.heating_efficiency_afue
+      heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
+      boiler_eff_curve = get_boiler_eff_curve(model, hpxml_boiler, return_temp)
+      # LeavingSetpointModulated so that each boiler only requests the flow needed for its dispatched load. An idle
+      # boiler then gets no flow, so the SequentialLoad/UniformLoad distribution scheme works as intended. (With
+      # NotModulated, the pump flow is split across all boilers regardless of their dispatched loads.)
+      boiler = Model.add_boiler_hot_water(
+        model,
+        name: obj_name,
+        fuel_type: hpxml_boiler.heating_system_fuel,
+        efficiency: heating_efficiency,
+        efficiency_curve: boiler_eff_curve,
+        capacity: UnitConversions.convert(hpxml_boiler.heating_capacity, 'Btu/hr', 'W'),
+        off_cycle_fuel_load: UnitConversions.convert(hpxml_boiler.pilot_light_btuh.to_f, 'Btu/hr', 'W'),
+        flow_mode: EPlus::BoilerFlowModeLeavingSetpointModulated
+      )
+      plant_loop.addSupplyBranchForComponent(boiler)
+      boiler.additionalProperties.setFeature('HPXML_ID', hpxml_boiler.id) # Used by reporting measure
+
+      # Boiler outlet setpoint, used by the LeavingSetpointModulated flow mode (avoids an E+ missing setpoint warning)
+      boiler_setpoint_manager = Model.add_setpoint_manager_scheduled(
+        model,
+        name: "#{boiler.name} outlet setpoint manager",
+        schedule: supply_setpoint
+      )
+      boiler_setpoint_manager.addToNode(boiler.outletModelObject.get.to_Node.get)
+
+      total_heating_capacity += hpxml_boiler.heating_capacity
+    end
+
+    # The boiler outlet setpoint managers cause OpenStudio to add a component setpoint operation scheme, which would
+    # override the load-based dispatch (SequentialLoad/UniformLoad); disable it.
+    plant_loop.setComponentSetpointOperationSchemeSchedule(model.alwaysOffDiscreteSchedule)
 
     setpoint_manager_scheduled = Model.add_setpoint_manager_scheduled(
       model,
@@ -5997,6 +6004,14 @@ module HVAC
       hp_sys.cooling_detailed_performance_data.each do |dp|
         dp.capacity *= unit_multiplier unless dp.capacity.nil?
       end
+      hp_sys.shared_loop_watts *= unit_multiplier unless hp_sys.shared_loop_watts.nil?
+    end
+    hpxml_bldg.geothermal_loops.each do |geothermal_loop|
+      # Scale the loop flow and number of boreholes so that the per-borehole flow and heat
+      # transfer (and therefore the loop temperatures) are unchanged. This is done per loop,
+      # rather than per heat pump, since multiple heat pumps can be attached to the same loop.
+      geothermal_loop.loop_flow *= unit_multiplier
+      geothermal_loop.num_bore_holes *= unit_multiplier
     end
   end
 
