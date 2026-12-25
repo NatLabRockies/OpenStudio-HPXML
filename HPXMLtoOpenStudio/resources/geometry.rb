@@ -1860,9 +1860,9 @@ module Geometry
   end
 
   # Creates the conditioned space and, if there's a conditioned basement, a separate conditioned basement space in the
-  # same thermal zone (see create_space_and_zone). If there are no above-grade conditioned surfaces (e.g., a dwelling
-  # unit entirely within a conditioned basement), the conditioned basement is instead modeled as the conditioned space,
-  # since the latter would otherwise have no surfaces (see get_space_from_location).
+  # same thermal zone (see create_space_and_zone). The conditioned basement is instead modeled as the conditioned space
+  # (see get_space_from_location) if the latter would otherwise have no surfaces (e.g., a dwelling unit entirely within
+  # a conditioned basement) or no floor area (e.g., the conditioned floor area only includes the basement floor).
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param spaces [Hash] Map of HPXML locations => OpenStudio Space objects
@@ -1872,6 +1872,9 @@ module Geometry
     create_space_and_zone(model, spaces, HPXML::LocationConditionedSpace, hpxml_bldg)
     return unless hpxml_bldg.has_location(HPXML::LocationBasementConditioned)
     return unless hpxml_bldg.has_location(HPXML::LocationConditionedSpace)
+
+    bsmt_slab_area = hpxml_bldg.slabs.select { |slab| slab.interior_adjacent_to == HPXML::LocationBasementConditioned }.map { |slab| slab.area }.sum(0.0)
+    return unless hpxml_bldg.building_construction.conditioned_floor_area - bsmt_slab_area > 1.0 # Allow some rounding
 
     create_space_and_zone(model, spaces, HPXML::LocationBasementConditioned, hpxml_bldg)
   end

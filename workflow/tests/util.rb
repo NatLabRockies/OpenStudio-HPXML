@@ -317,13 +317,11 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
 
   # Check for unexpected eplusout.err messages
   messages = []
-  message = nil
   File.readlines(File.join(rundir, 'eplusout.err')).each do |err_line|
     if err_line.include?('** Warning **') || err_line.include?('** Severe  **') || err_line.include?('**  Fatal  **')
-      messages << message unless message.nil?
-      message = err_line
-    else
-      message += err_line unless message.nil?
+      messages << err_line # Start of a new message
+    elsif not messages.empty?
+      messages[-1] += err_line # Continuation of the current message
     end
   end
 

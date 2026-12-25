@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>b235a40f-edc2-474f-91cb-2235ace9f5f1</version_id>
-  <version_modified>2026-12-24T23:02:36Z</version_modified>
+  <version_id>e3fac853-88ee-48e4-bcf3-43d7f02fc53a</version_id>
+  <version_modified>2026-12-25T03:45:47Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -391,7 +391,7 @@
       <filename>geometry.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>A4B20A78</checksum>
+      <checksum>E2F900A0</checksum>
     </file>
     <file>
       <filename>hotwater_appliances.rb</filename>
