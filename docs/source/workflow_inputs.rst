@@ -75,6 +75,22 @@ These features may require shorter timesteps, allow more sophisticated simulatio
                         If not provided, the heat pump backup is modeled with a single stage.
   .. [#simctl_gshpmodel] Only GroundToAirHeatPumpModelType choice is "standard"; "experimental", a model intended to better account for coil staging, is under development and currently disabled.
 
+.. _shared_hvac_sizing_control:
+
+HPXML Shared HVAC Sizing Control
+********************************
+
+When modeling :ref:`bldg_type_whole_mf_buildings`, HVAC equipment sizing controls for shared systems (serving multiple dwelling units) are entered in ``/HPXML/SoftwareInfo/extension/SharedHVACSizingControl``.
+
+  ================================  ========  =====  =====================  ========  =========  ========================================================
+  Element                           Type      Units  Constraints            Required  Default    Notes
+  ================================  ========  =====  =====================  ========  =========  ========================================================
+  ``SharedBoilerOperation``         string           See [#whboiler_oper]_  No        sequenced  How shared boilers operate when there are multiple [#whboiler_oper]_
+  ================================  ========  =====  =====================  ========  =========  ========================================================
+
+  .. [#whboiler_oper] SharedBoilerOperation choices are "sequenced" and "simultaneous".
+                      It only applies when there are more than one :ref:`hvac_heating_shared_boiler_whole_building`.
+
 .. _hpxml_emissions_scenarios:
 
 HPXML Emissions Scenarios
@@ -367,8 +383,8 @@ In either case, each residential dwelling unit is entered as a ``/HPXML/Building
 
 .. _bldg_type_dwelling_units:
 
-Dwelling Units
-**************
+Individual Dwelling Units
+*************************
 
 OpenStudio-HPXML can model individual residential dwelling units -- either a single-family detached (SFD) building, or a single unit of a single-family attached (SFA) or multifamily (MF) building.
 This approach:
@@ -380,7 +396,7 @@ For these simulations:
 
 - Surfaces can be defined adjacent to generic SFA/MF spaces (e.g., "other housing unit" or "other multifamily buffer space") with assumed temperature profiles (see :ref:`hpxml_locations`).
 - Various building components (e.g., ducts, water heaters, appliances) can be located in these SFA/MF spaces.
-- Shared systems (HVAC, water heating, mechanical ventilation, etc.) serving multiple dwelling units can be defined, in which these systems are approximated as individual systems with efficiency adjustments to estimate the energy use attributed to the unit.
+- Shared systems (HVAC, water heating, mechanical ventilation, etc.) serving multiple dwelling units can be defined, in which these systems are approximated as in-unit systems with efficiency adjustments to estimate the energy use attributed to the unit.
 - Energy use attributed only to the dwelling unit is calculated.
 
 .. _bldg_type_whole_mf_buildings:
@@ -406,7 +422,10 @@ For these simulations:
 - Unit multipliers (using the ``NumberofUnits`` element; see :ref:`building_construction`) can be specified to model *unique* dwelling units, rather than *all* dwelling units, reducing simulation runtime.
 - Inter-unit heat transfer can be modeled by using the ``SystemIdentifier/@sameas`` attribute on a wall, foundation wall, rim joist, or floor that points to the other corresponding surface. For example, the wall of the second dwelling unit may reference a wall of the first dwelling unit. When the ``@sameas`` attribute is used, no other properties should be specified for that surface. See the ``base-bldgtype-mf-whole-building-inter-unit-heat-transfer.xml`` sample file for an example.
 - Adjacent SFA/MF common spaces are still modeled using assumed temperature profiles, not as separate thermal zones. This may change in the future. (As a workaround, common spaces can be modeled as separate thermal zones by describing them as separate dwelling units -- i.e., ``Building`` elements -- and describing them as "conditioned space" or "basement - conditioned". Each common space can then be described with the full detail allowed for dwelling units -- i.e., HVAC systems, infiltration, lighting, plug loads, etc. Inter-unit heat transfer, particularly between common space units and dwelling units, should be specified as described above. See the ``base-bldgtype-mf-whole-building-common-spaces.xml`` sample file for an example.)
-- Shared systems are still modeled as individual systems, not shared systems connected to multiple dwelling unit. This may change in the future.
+- Shared systems are typically approximated using in-unit system models (as described in :ref:`bldg_type_dwelling_units`). This may change in the future. The only exceptions where shared systems are explicitly modeled and connected to multiple dwelling units are:
+
+  - :ref:`hvac_heating_shared_boiler_whole_building`
+  - Note: The explicitly modeled shared systems are assumed to serve 100% of the heating and/or cooling load of each dwelling unit they're connected to, so they cannot currently be combined with an in-unit HVAC system serving the same load.
 - Energy use for the entire building is calculated; you cannot get energy use for individual dwelling units. This may change in the future.
 
 Notes/caveats about this approach:
@@ -1159,13 +1178,15 @@ The presence of a flue or chimney with combustion air from conditioned space can
   ``extension/HasFlueOrChimneyInConditionedSpace``  boolean                      No        See [#flue_condspace]_  Flue or chimney with combustion air from conditioned space
   ================================================  =======  =====  ===========  ========  ======================  ===============================================
 
-  .. [#flue_condspace] If HasFlueOrChimneyInConditionedSpace not provided, defaults to true if any of the following conditions are met, otherwise false:
+  .. [#flue_condspace] If HasFlueOrChimneyInConditionedSpace not provided, defaults to true if any non-electric heating system or water heater located in conditioned space meets the following condition, otherwise false:
 
-                       \- heating system is non-electric Furnace, Boiler, WallFurnace, FloorFurnace, Stove, or SpaceHeater located in conditioned space and AFUE/Percent is less than 0.89,
+                       \- **Boiler**: CondensingSystem is not true
 
-                       \- heating system is non-electric Fireplace located in conditioned space, or
+                       \- **Furnace, WallFurnace, FloorFurnace, Stove, or SpaceHeater**: CondensingSystem is not true, and either AtmosphericBurner/PowerBurner is true or AFUE/Percent < 0.89
 
-                       \- water heater is non-electric with energy factor (or equivalent calculated from uniform energy factor) less than 0.63 and located in conditioned space.
+                       \- **Fireplace**: Always
+
+                       \- **Water heater**: EF (or equivalent calculated from UEF) < 0.63
 
 HPXML Attics
 ************
@@ -2105,7 +2126,8 @@ The following heating system types can be modeled:
 - :ref:`hvac_heating_wall_furnace`
 - :ref:`hvac_heating_floor_furnace`
 - :ref:`hvac_heating_boiler`
-- :ref:`hvac_heating_shared_boiler`
+- :ref:`hvac_heating_shared_boiler_dwelling_unit`
+- :ref:`hvac_heating_shared_boiler_whole_building`
 - :ref:`hvac_heating_stove`
 - :ref:`hvac_heating_space_heater`
 - :ref:`hvac_heating_fireplace`
@@ -2255,24 +2277,25 @@ Boiler (In-Unit)
 
 Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 
-  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
-  Element                                                       Type     Units   Constraints                              Required                 Default                                 Notes
-  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
-  ``SystemIdentifier``                                          id                                                        Yes                                                              Unique identifier
-  ``AttachedToZone``                                            idref            ``Zone`` (conditioned)                   See [#boiler_zone]_                                              ID of attached zone
-  ``UnitLocation``                                              string           See [#boiler_unitloc]_                   No                       See [#boiler_unitloc]_                  Location of boiler
-  ``DistributionSystem``                                        idref            ``HVACDistribution`` [#boiler_distsys]_  Yes                                                              ID of attached distribution system
-  ``HeatingSystemType/Boiler``                                  element                                                   Yes                                                              Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                       boolean                                                   No                       false                                   Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``         double   Btu/hr  >= 0                                     No                       500                                     Pilot light burn rate
-  ``HeatingSystemFuel``                                         string           See [#boiler_fuel]_                      Yes                                                              Fuel type
-  ``HeatingCapacity``                                           double   Btu/hr  >= 0                                     No                       :ref:`autosized <hvac_sizing_control>`  Heating output capacity
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac    > 0, <= 1                                Yes                                                              Rated heating efficiency
-  ``FractionHeatLoadServed``                                    double   frac    >= 0, <= 1 [#boiler_fracheat]_           See [#boiler_fracheat]_                                          Fraction of heating load served
-  ``ElectricAuxiliaryEnergy``                                   double   kWh/yr  >= 0                                     No                       See [#boiler_elecaux]_                  Electric auxiliary energy
-  ``extension/HeatingAutosizingFactor``                         double   frac    > 0                                      No                       1.0                                     Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                          double   Btu/hr  > 0                                      No                       <none>                                  Heating autosizing capacity limit
-  ============================================================  =======  ======  =======================================  =======================  ======================================  =========================================
+  ================================================================================  =======  ======  =======================================  =======================  ======================================  =========================================
+  Element                                                                           Type     Units   Constraints                              Required                 Default                                 Notes
+  ================================================================================  =======  ======  =======================================  =======================  ======================================  =========================================
+  ``SystemIdentifier``                                                              id                                                        Yes                                                              Unique identifier
+  ``AttachedToZone``                                                                idref            ``Zone`` (conditioned)                   See [#boiler_zone]_                                              ID of attached zone
+  ``UnitLocation``                                                                  string           See [#boiler_unitloc]_                   No                       See [#boiler_unitloc]_                  Location of boiler
+  ``DistributionSystem``                                                            idref            ``HVACDistribution`` [#boiler_distsys]_  Yes                                                              ID of attached distribution system
+  ``HeatingSystemType/Boiler``                                                      element                                                   Yes                                                              Type of heating system
+  ``HeatingSystemType/Boiler[CondensingSystem | PowerBurner | AtmosphericBurner]``  boolean          See [#boiler_type]_                      No                       See [#boiler_type]_                     Condensing, forced draft, or natural draft?
+  ``HeatingSystemType/Boiler/PilotLight``                                           boolean                                                   No                       false                                   Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``                             double   Btu/hr  >= 0                                     No                       500                                     Pilot light burn rate
+  ``HeatingSystemFuel``                                                             string           See [#boiler_fuel]_                      Yes                                                              Fuel type
+  ``HeatingCapacity``                                                               double   Btu/hr  >= 0                                     No                       :ref:`autosized <hvac_sizing_control>`  Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``                      double   frac    > 0, <= 1                                Yes                                                              Rated heating efficiency
+  ``FractionHeatLoadServed``                                                        double   frac    >= 0, <= 1 [#boiler_fracheat]_           See [#boiler_fracheat]_                                          Fraction of heating load served
+  ``ElectricAuxiliaryEnergy``                                                       double   kWh/yr  >= 0                                     No                       See [#boiler_elecaux]_                  Electric auxiliary energy
+  ``extension/HeatingAutosizingFactor``                                             double   frac    > 0                                      No                       1.0                                     Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                                              double   Btu/hr  > 0                                      No                       <none>                                  Heating autosizing capacity limit
+  ================================================================================  =======  ======  =======================================  =======================  ======================================  =========================================
 
   .. [#boiler_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#boiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
@@ -2282,8 +2305,17 @@ Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HV
 
                        \- **DSE**: "conditioned space" if ``AnnualHeatingDistributionSystemEfficiency`` is 1, otherwise "unconditioned space"
 
+  .. [#boiler_type]  At most one of the ``CondensingSystem``, ``AtmosphericBurner``, and ``PowerBurner`` properties can be true.
+                     For a non-electric boiler, they cannot all be false.
+                     If none of the inputs are true, defaults as follows for a non-electric boiler (excluding any inputs set to false):
+
+                     \- **Efficiency >= 90%**: CondensingSystem
+
+                     \- **Efficiency >= 80%**: PowerBurner
+
+                     \- **Efficiency < 80%**: AtmosphericBurner
+
   .. [#boiler_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", or "radiant ceiling") or :ref:`hvac_distribution_dse`.
-                       Note: The choice of hydronic distribution type does not currently affect simulation results.
   .. [#boiler_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#boiler_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                         FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2294,40 +2326,51 @@ Each in-unit boiler is entered as a ``/HPXML/Building/BuildingDetails/Systems/HV
 
                        \- **Gas boiler**: 170 kWh/yr
 
-.. _hvac_heating_shared_boiler:
+.. _hvac_heating_shared_boiler_dwelling_unit:
 
-Boiler (Shared)
-~~~~~~~~~~~~~~~
+Boiler (Shared, Dwelling Unit)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
+When modeling :ref:`bldg_type_dwelling_units`, each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
 Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
+The shared boiler will be approximated using an in-unit HVAC model.
 
-  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
-  Element                                                       Type     Units        Constraints                                Required                   Default                   Notes
-  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
-  ``SystemIdentifier``                                          id                                                               Yes                                                  Unique identifier
-  ``AttachedToZone``                                            idref                 ``Zone`` (conditioned)                     See [#shboiler_zone]_                                ID of attached zone
-  ``UnitLocation``                                              string                See [#shboiler_unitloc]_                   No                         other heated space        Location of boiler
-  ``DistributionSystem``                                        idref                 ``HVACDistribution`` [#shboiler_distsys]_  Yes                                                  ID of attached distribution system
-  ``IsSharedSystem``                                            boolean               true                                       Yes                                                  Whether it serves multiple dwelling units
-  ``NumberofUnitsServed``                                       integer               > 1                                        Yes                                                  Number of dwelling units served
-  ``HeatingSystemType/Boiler``                                  element                                                          Yes                                                  Type of heating system
-  ``HeatingSystemType/Boiler/PilotLight``                       boolean                                                          No                         false                     Presence of standing pilot light (older, non-electric systems)
-  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``         double   Btu/hr       >= 0                                       No                         500                       Pilot light burn rate
-  ``HeatingSystemFuel``                                         string                See [#shboiler_fuel]_                      Yes                                                  Fuel type
-  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``  double   frac         > 0, <= 1                                  Yes                                                  Rated heating efficiency
-  ``FractionHeatLoadServed``                                    double   frac         >= 0, <= 1 [#shboiler_fracheat]_           See [#shboiler_fracheat]_                            Fraction of heating load served
-  ``ElectricAuxiliaryEnergy`` or ``extension/SharedLoopWatts``  double   kWh/yr or W  >= 0                                       No                         See [#shboiler_loopaux]_  Electric auxiliary energy or shared loop power
-  ``ElectricAuxiliaryEnergy`` or ``extension/FanCoilWatts``     double   kWh/yr or W  >= 0                                       No [#shboiler_fcaux]_                                Electric auxiliary energy or fan coil power
-  ``extension/HeatingAutosizingFactor``                         double   frac         > 0                                        No                         1.0                       Heating autosizing capacity multiplier
-  ``extension/HeatingAutosizingLimit``                          double   Btu/hr       > 0                                        No                         <none>                    Heating autosizing capacity limit
-  ============================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  ================================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  Element                                                                           Type     Units        Constraints                                Required                   Default                   Notes
+  ================================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
+  ``SystemIdentifier``                                                              id                                                               Yes                                                  Unique identifier
+  ``AttachedToZone``                                                                idref                 ``Zone`` (conditioned)                     See [#shboiler_zone]_                                ID of attached zone
+  ``UnitLocation``                                                                  string                See [#shboiler_unitloc]_                   No                         other heated space        Location of boiler
+  ``DistributionSystem``                                                            idref                 ``HVACDistribution`` [#shboiler_distsys]_  Yes                                                  ID of attached distribution system
+  ``IsSharedSystem``                                                                boolean               true                                       Yes                                                  Whether it serves multiple dwelling units
+  ``NumberofUnitsServed``                                                           integer               > 1                                        Yes                                                  Number of dwelling units served
+  ``HeatingSystemType/Boiler``                                                      element                                                          Yes                                                  Type of heating system
+  ``HeatingSystemType/Boiler[CondensingSystem | PowerBurner | AtmosphericBurner]``  boolean               See [#shboiler_type]_                      No                         See [#shboiler_type]_     Condensing, forced draft, or natural draft?
+  ``HeatingSystemType/Boiler/PilotLight``                                           boolean                                                          No                         false                     Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``                             double   Btu/hr       >= 0                                       No                         500                       Pilot light burn rate
+  ``HeatingSystemFuel``                                                             string                See [#shboiler_fuel]_                      Yes                                                  Fuel type
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``                      double   frac         > 0, <= 1                                  Yes                                                  Rated heating efficiency
+  ``FractionHeatLoadServed``                                                        double   frac         >= 0, <= 1 [#shboiler_fracheat]_           See [#shboiler_fracheat]_                            Fraction of heating load served
+  ``ElectricAuxiliaryEnergy`` or ``extension/SharedLoopWatts``                      double   kWh/yr or W  >= 0                                       No                         See [#shboiler_loopaux]_  Electric auxiliary energy or shared loop power
+  ``ElectricAuxiliaryEnergy`` or ``extension/FanCoilWatts``                         double   kWh/yr or W  >= 0                                       No [#shboiler_fcaux]_                                Electric auxiliary energy or fan coil power
+  ``extension/HeatingAutosizingFactor``                                             double   frac         > 0                                        No                         1.0                       Heating autosizing capacity multiplier
+  ``extension/HeatingAutosizingLimit``                                              double   Btu/hr       > 0                                        No                         <none>                    Heating autosizing capacity limit
+  ================================================================================  =======  ===========  =========================================  =========================  ========================  =========================================
 
   .. [#shboiler_zone] AttachedToZone only required if conditioned zones are specified (see :ref:`zones_spaces`).
   .. [#shboiler_unitloc] UnitLocation choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", "other non-freezing space", "roof deck", "manufactured home belly", or "unconditioned space".
   .. [#shboiler_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop") or :ref:`hvac_distribution_air` (type: "fan coil").
                          If the shared boiler has "water loop" distribution, a :ref:`hvac_hp_water_loop` must also be specified.
-                         Note: The choice of hydronic distribution type does not currently affect simulation results; it is currently only used to know if there's an attached water loop heat pump or not.
+  .. [#shboiler_type] At most one of the ``CondensingSystem``, ``AtmosphericBurner``, and ``PowerBurner`` properties can be true.
+                      For a non-electric boiler, they cannot all be false.
+                      If none of the inputs are true, defaults as follows for a non-electric boiler (excluding any inputs set to false):
+
+                      \- **Efficiency >= 90%**: CondensingSystem
+
+                      \- **Efficiency >= 80%**: PowerBurner
+
+                      \- **Efficiency < 80%**: AtmosphericBurner
+
   .. [#shboiler_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
   .. [#shboiler_fracheat] The sum of all ``FractionHeatLoadServed`` (across all HVAC systems) must be less than or equal to 1.
                           FractionHeatLoadServed is required unless the heating system is a heat pump backup system (i.e., referenced by a ``HeatPump[BackupType="separate"]/BackupSystem``; see :ref:`hvac_heatpump`), in which case it is not allowed.
@@ -2342,6 +2385,67 @@ Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family
                          \- **Shared boiler w/ fan coil**: 438 kWh/yr
 
   .. [#shboiler_fcaux] FanCoilWatts only used if boiler connected to fan coil and SharedLoopWatts provided.
+
+.. _hvac_heating_shared_boiler_whole_building:
+
+Boiler (Shared, Whole Building)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When modeling :ref:`bldg_type_whole_mf_buildings`, each shared boiler (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem``.
+Shared boilers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
+
+  ================================================================================  =======  ===========  =========================================  ========  =====================  =========================================
+  Element                                                                           Type     Units        Constraints                                Required  Default                Notes
+  ================================================================================  =======  ===========  =========================================  ========  =====================  =========================================
+  ``SystemIdentifier``                                                              id                                                               Yes                              Unique identifier
+  ``DistributionSystem``                                                            idref                 ``HVACDistribution`` [#whboiler_distsys]_  Yes                              ID of attached distribution system
+  ``IsSharedSystem``                                                                boolean               true                                       Yes                              Whether it serves multiple dwelling units
+  ``HeatingSystemType/Boiler``                                                      element                                                          Yes                              Type of heating system
+  ``HeatingSystemType/Boiler[CondensingSystem | PowerBurner | AtmosphericBurner]``  boolean               See [#whboiler_type]_                      No        See [#whboiler_type]_  Condensing, forced draft, or natural draft?
+  ``HeatingSystemType/Boiler/PilotLight``                                           boolean                                                          No        false                  Presence of standing pilot light (older, non-electric systems)
+  ``HeatingSystemType/Boiler/extension/PilotLightBtuh``                             double   Btu/hr       >= 0                                       No        500                    Pilot light burn rate
+  ``HeatingSystemFuel``                                                             string                See [#whboiler_fuel]_                      Yes                              Fuel type
+  ``HeatingCapacity``                                                               double   Btu/hr       >= 0                                       Yes                              Heating output capacity
+  ``AnnualHeatingEfficiency[Units="AFUE" or "Percent"]/Value``                      double   frac         > 0, <= 1                                  Yes                              Rated heating efficiency
+  ================================================================================  =======  ===========  =========================================  ========  =====================  =========================================
+
+  .. [#whboiler_distsys] HVACDistribution type must be :ref:`hvac_distribution_hydronic` (type: "radiator", "baseboard", "radiant floor", or "radiant ceiling").
+                         If there are multiple shared boilers, they must all reference the same HVACDistribution since they are modeled on a single hydronic loop.
+  .. [#whboiler_type] At most one of the ``CondensingSystem``, ``AtmosphericBurner``, and ``PowerBurner`` properties can be true.
+                      For a non-electric boiler, they cannot all be false.
+                      If none of the inputs are true, defaults as follows for a non-electric boiler (excluding any inputs set to false):
+
+                      \- **Efficiency >= 90%**: CondensingSystem
+
+                      \- **Efficiency >= 80%**: PowerBurner
+
+                      \- **Efficiency < 80%**: AtmosphericBurner
+  .. [#whboiler_fuel] HeatingSystemFuel choices are "electricity", "natural gas", "fuel oil", "fuel oil 1", "fuel oil 2", "fuel oil 4", "fuel oil 5/6", "diesel", "propane", "kerosene", "coal", "coke", "bituminous coal", "wood", or "wood pellets".
+
+The shared boilers (and :ref:`hvac_distribution_hydronic`) should be described once in the first dwelling unit they serve. They are assumed to serve 100% of each connected unit's heating load and cannot be combined with an in-unit heating system.
+
+For subsequent dwelling units served by the shared boiler, the ``sameas`` attribute should be used to point to the fully defined elements like so:
+
+.. code-block:: xml
+
+  <HeatingSystem>
+    <SystemIdentifier id='ThisBoiler' sameas='FirstBoiler'/>
+    <DistributionSystem idref='ThisBoilerDistribution'/>
+  </HeatingSystem>
+
+  ...
+
+  <HVACDistribution>
+    <SystemIdentifier id='ThisBoilerDistribution' sameas='FirstDistribution'/>
+  </HVACDistribution>
+
+If there are multiple shared boilers, their operation can be defined under :ref:`shared_hvac_sizing_control`.
+
+The shared boiler(s) only serve a given dwelling unit during that dwelling unit's heating season, as defined in :ref:`hvac_control`.
+
+The shared-loop pump flow and electric power are autosized using an assumed pump head of 60 ft of water and an impeller efficiency of 75%. Motor efficiency is specified separately on the hydronic distribution system.
+
+See the ``base-bldgtype-mf-whole-building-shared-boilers.xml``, ``base-bldgtype-mf-whole-building-shared-boilers-seasons.xml``, and ``base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml`` sample files for examples.
 
 .. _hvac_heating_stove:
 
@@ -2446,8 +2550,8 @@ The following cooling system types can be modeled:
 - :ref:`hvac_cooling_ptac`
 - :ref:`hvac_cooling_evap_cooler`
 - :ref:`hvac_cooling_minisplit_ac`
-- :ref:`hvac_cooling_shared_chiller`
-- :ref:`hvac_cooling_shared_tower`
+- :ref:`hvac_cooling_shared_chiller_dwelling_unit`
+- :ref:`hvac_cooling_shared_tower_dwelling_unit`
 
 .. _hvac_cooling_central_ac:
 
@@ -2681,13 +2785,14 @@ Each mini-split air conditioner is entered as a ``/HPXML/Building/BuildingDetail
                        See `ANSI/RESNET/ACCA 310-2025 <https://codes.iccsafe.org/content/ICC3102025P1>`_ for more information.
   .. [#msac_crankcase] If CrankcaseHeaterPowerWatts not provided, defaults to 10 W per ton of rated cooling capacity per `RESNET HERS Addendum 82 <https://www.resnet.us/wp-content/uploads/Addendum-82-HPAC-Modeling.pdf>`_.
 
-.. _hvac_cooling_shared_chiller:
+.. _hvac_cooling_shared_chiller_dwelling_unit:
 
-Chiller (Shared)
-~~~~~~~~~~~~~~~~
+Chiller (Shared, Dwelling Unit)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Each shared chiller (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+When modeling :ref:`bldg_type_dwelling_units`, each shared chiller (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 Shared chillers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
+The shared chiller will be approximated using an in-unit HVAC model.
 
   =================================================  =======  ======  ========================================  ========================  =======  =========================================
   Element                                            Type     Units   Constraints                               Required                  Default  Notes
@@ -2718,13 +2823,14 @@ Shared chillers are only allowed if ``ResidentialFacilityType`` is "single-famil
 
   Chillers are modeled as central air conditioners with a SEER equivalent based on `ANSI/RESNET/ICC 301-2025 Section 404.1.4.2 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec404.1.4.2>`_.
 
-.. _hvac_cooling_shared_tower:
+.. _hvac_cooling_shared_tower_dwelling_unit:
 
-Cooling Tower (Shared)
-~~~~~~~~~~~~~~~~~~~~~~
+Cooling Tower (Shared, Dwelling Unit)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Each shared cooling tower (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
+When modeling :ref:`bldg_type_dwelling_units`, each shared cooling tower (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/CoolingSystem``.
 Shared cooling towers are only allowed if ``ResidentialFacilityType`` is "single-family attached" or "apartment unit".
+The shared cooling tower will be approximated using an in-unit HVAC model.
 
   =====================================  =======  ======  ======================================  ==================  =======  =========================================
   Element                                Type     Units   Constraints                             Required            Default  Notes
@@ -3185,7 +3291,7 @@ Each water-loop-to-air heat pump is entered as a ``/HPXML/Building/BuildingDetai
 
 .. note::
 
-  If a water loop heat pump is specified, there must be at least one shared heating system (i.e., :ref:`hvac_heating_shared_boiler`) and/or one shared cooling system (i.e., :ref:`hvac_cooling_shared_chiller` or :ref:`hvac_cooling_shared_tower`) specified with water loop distribution.
+  If a water loop heat pump is specified, there must be at least one shared heating system (i.e., :ref:`hvac_heating_shared_boiler_dwelling_unit`) and/or one shared cooling system (i.e., :ref:`hvac_cooling_shared_chiller_dwelling_unit` or :ref:`hvac_cooling_shared_tower_dwelling_unit`) specified with water loop distribution.
 
 .. _hvac_hp_backup:
 
@@ -3653,16 +3759,23 @@ Hydronic Distribution
 
 Each hydronic distribution system is entered as a ``/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution``.
 
-  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
-  Element                                                                                     Type     Units   Constraints            Required  Default  Notes
-  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
-  ``SystemIdentifier``                                                                        id                                      Yes                Unique identifier
-  ``DistributionSystemType/HydronicDistribution``                                             element                                 Yes                Type of distribution system
-  ``DistributionSystemType/HydronicDistribution/HydronicDistributionType``                    string           See [#hydronic_type]_  Yes                Type of hydronic distribution system
-  ``DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh``  double   Btu/hr  >= 0                   No        0        Piping load for ACCA Manual J design loads [#hydronic_piping]_
-  ==========================================================================================  =======  ======  =====================  ========  =======  ====================================
+  ==========================================================================================  =======  ======  ==========================  ========  =======================  ====================================
+  Element                                                                                     Type     Units   Constraints                 Required  Default                  Notes
+  ==========================================================================================  =======  ======  ==========================  ========  =======================  ====================================
+  ``SystemIdentifier``                                                                        id                                           Yes                                Unique identifier
+  ``DistributionSystemType/HydronicDistribution``                                             element                                      Yes                                Type of distribution system
+  ``DistributionSystemType/HydronicDistribution/HydronicDistributionType``                    string           See [#hydronic_type]_       Yes                                Type of hydronic distribution system
+  ``DistributionSystemType/HydronicDistribution/SupplyTemperature``                           double   F       >= 90, <= 200               No        See [#hydronic_supply]_  Supply water temperature
+  ``DistributionSystemType/HydronicDistribution/ReturnTemperature``                           double   F       >= 40, < SupplyTemperature  No        See [#hydronic_return]_  Return water temperature
+  ``DistributionSystemType/HydronicDistribution/PumpandZoneValve/VariableSpeedPump``          boolean                                      No        False                    Whether the pump is variable or constant speed
+  ``DistributionSystemType/HydronicDistribution/extension/PumpMotorEfficiency``               double   frac    > 0, <= 1                   No        0.9                      Pump motor efficiency [#hydronic_pump_motor]_
+  ``DistributionSystemType/HydronicDistribution/extension/ManualJInputs/HotWaterPipingBtuh``  double   Btu/hr  >= 0                        No        0                        Piping load for ACCA Manual J design loads [#hydronic_piping]_
+  ==========================================================================================  =======  ======  ==========================  ========  =======================  ====================================
 
   .. [#hydronic_type] HydronicDistributionType choices are "radiator", "baseboard", "radiant floor", "radiant ceiling", or "water loop".
+  .. [#hydronic_supply] If SupplyTemperature not provided, defaults to min(max(ReturnTemperature + 20F, 90), 200) if ReturnTemperature provided, otherwise 120F for a condensing boiler with radiant floor/ceiling distribution, 140F for other condensing boilers, or 180F for non-condensing boilers.
+  .. [#hydronic_return] If ReturnTemperature not provided, defaults to max(SupplyTemperature - 20F, 40).
+  .. [#hydronic_pump_motor] PumpMotorEfficiency currently only applies to a shared boiler serving multiple dwelling units when modeling a whole MF building. It describes the motor alone, not the combined pump and motor efficiency.
   .. [#hydronic_piping] HotWaterPipingBtuh should only be provided when hydronic distribution pipes run through unconditioned spaces.
                         When provided, it can be calculated according to Manual J Section 26.
 
@@ -4191,23 +4304,23 @@ Combi Boiler w/ Storage
 
 Each combination boiler w/ storage tank (sometimes referred to as an indirect water heater) is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem``.
 
-  =============================================  =======  ============  ======================================  ======================  ======================  ==================================================
-  Element                                        Type     Units         Constraints                             Required                Default                 Notes
-  =============================================  =======  ============  ======================================  ======================  ======================  ==================================================
-  ``SystemIdentifier``                           id                                                             Yes                                             Unique identifier
-  ``WaterHeaterType``                            string                 space-heating boiler with storage tank  Yes                                             Type of water heater
-  ``Location``                                   string                 See [#combi_location]_                  No                      See [#combi_location]_  Water heater location
-  ``IsSharedSystem``                             boolean                                                        No                      false                   Whether it serves multiple dwelling units or shared laundry room
-  ``TankVolume``                                 double   gal           > 0                                     No                      See [#combi_tankvol]_   Nominal volume of the storage tank
-  ``FractionDHWLoadServed``                      double   frac          >= 0, <= 1 [#combi_fracdhw]_            Yes                                             Fraction of hot water load served
-  ``WaterHeaterInsulation/Jacket/JacketRValue``  double   F-ft2-hr/Btu  >= 0                                    No                      0                       R-value of additional storage tank insulation wrap
-  ``StandbyLoss[Units="F/hr"]/Value``            double   F/hr          > 0                                     No                      See [#combi_standby]_   Storage tank standby losses
-  ``HotWaterTemperature``                        double   F             >= 105                                  No                      125                     Water heater setpoint [#combi_hwtemp]_
-  ``HasMixingValve``                             boolean                                                        No                      See [#combi_mixvalve]_  Presence of a water heater mixing valve?
-  ``MixingValveSetpoint``                        double   F             >= 105, <= HotWaterTemperature          No                      See [#combi_mixsetpt]_  Temperature setpoint for the mixing valve
-  ``RelatedHVACSystem``                          idref                  ``HeatingSystem`` (Boiler)              Yes                                             ID of boiler
-  ``extension/NumberofBedroomsServed``           integer                > NumberofBedrooms                      See [#combi_bedrooms]_                          Number of bedrooms served directly or indirectly
-  =============================================  =======  ============  ======================================  ======================  ======================  ==================================================
+  =============================================  =======  ============  ========================================  ======================  ======================  ==================================================
+  Element                                        Type     Units         Constraints                               Required                Default                 Notes
+  =============================================  =======  ============  ========================================  ======================  ======================  ==================================================
+  ``SystemIdentifier``                           id                                                               Yes                                             Unique identifier
+  ``WaterHeaterType``                            string                 space-heating boiler with storage tank    Yes                                             Type of water heater
+  ``Location``                                   string                 See [#combi_location]_                    No                      See [#combi_location]_  Water heater location
+  ``IsSharedSystem``                             boolean                                                          No                      false                   Whether it serves multiple dwelling units or shared laundry room
+  ``TankVolume``                                 double   gal           > 0                                       No                      See [#combi_tankvol]_   Nominal volume of the storage tank
+  ``FractionDHWLoadServed``                      double   frac          >= 0, <= 1 [#combi_fracdhw]_              Yes                                             Fraction of hot water load served
+  ``WaterHeaterInsulation/Jacket/JacketRValue``  double   F-ft2-hr/Btu  >= 0                                      No                      0                       R-value of additional storage tank insulation wrap
+  ``StandbyLoss[Units="F/hr"]/Value``            double   F/hr          > 0                                       No                      See [#combi_standby]_   Storage tank standby losses
+  ``HotWaterTemperature``                        double   F             >= 105                                    No                      125                     Water heater setpoint [#combi_hwtemp]_
+  ``HasMixingValve``                             boolean                                                          No                      See [#combi_mixvalve]_  Presence of a water heater mixing valve?
+  ``MixingValveSetpoint``                        double   F             >= 105, <= HotWaterTemperature            No                      See [#combi_mixsetpt]_  Temperature setpoint for the mixing valve
+  ``RelatedHVACSystem``                          idref                  ``HeatingSystem`` (Boiler) [#combi_rel]_  Yes                                             ID of boiler
+  ``extension/NumberofBedroomsServed``           integer                > NumberofBedrooms                        See [#combi_bedrooms]_                          Number of bedrooms served directly or indirectly
+  =============================================  =======  ============  ========================================  ======================  ======================  ==================================================
 
   .. [#combi_location] Location choices are "conditioned space", "basement - unconditioned", "basement - conditioned", "attic - unvented", "attic - vented", "garage", "crawlspace - unvented", "crawlspace - vented", "other exterior", "other housing unit", "other heated space", "other multifamily buffer space", or "other non-freezing space".
                        See :ref:`hpxml_locations` for descriptions.
@@ -4225,6 +4338,7 @@ Each combination boiler w/ storage tank (sometimes referred to as an indirect wa
   .. [#combi_hwtemp] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
   .. [#combi_mixvalve] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#combi_mixsetpt] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
+  .. [#combi_rel] When modeling :ref:`bldg_type_whole_mf_buildings`, the combi boiler cannot currently reference a :ref:`hvac_heating_shared_boiler_whole_building`.
   .. [#combi_bedrooms] NumberofBedroomsServed only required if IsSharedSystem is true.
                        Tank losses will be apportioned to the dwelling unit using its number of bedrooms divided by the total number of bedrooms served by the water heating system per `ANSI/RESNET/ICC 301-2025 Table 402.2(1) note s <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2_Tbl402.2_1a_b1>`_.
                        Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
@@ -4236,19 +4350,19 @@ Combi Boiler w/ Tankless Coil
 
 Each combination boiler w/ tankless coil is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem``.
 
-  ====================================  =======  =====  =======================================  ==========================  ==========================  ==================================================
-  Element                               Type     Units  Constraints                              Required                    Default                     Notes
-  ====================================  =======  =====  =======================================  ==========================  ==========================  ==================================================
-  ``SystemIdentifier``                  id                                                       Yes                                                     Unique identifier
-  ``WaterHeaterType``                   string          space-heating boiler with tankless coil  Yes                                                     Type of water heater
-  ``IsSharedSystem``                    boolean                                                  No                          false                       Whether it serves multiple dwelling units or shared laundry room
-  ``FractionDHWLoadServed``             double   frac   >= 0, <= 1 [#combicoil_fracdhw]_         Yes                                                     Fraction of hot water load served
-  ``HotWaterTemperature``               double   F      >= 105                                   No                          125                         Water heater setpoint [#combicoil_hwtemp]_
-  ``HasMixingValve``                    boolean                                                  No                          See [#combicoil_mixvalve]_  Presence of a water heater mixing valve?
-  ``MixingValveSetpoint``               double   F      >= 105, <= HotWaterTemperature           No                          See [#combicoil_mixsetpt]_  Temperature setpoint for the mixing valve
-  ``RelatedHVACSystem``                 idref           ``HeatingSystem`` (Boiler)               Yes                                                     ID of boiler
-  ``extension/NumberofBedroomsServed``  integer         > NumberofBedrooms                       See [#combicoil_bedrooms]_                              Number of bedrooms served directly or indirectly
-  ====================================  =======  =====  =======================================  ==========================  ==========================  ==================================================
+  ====================================  =======  =====  ============================================  ==========================  ==========================  ==================================================
+  Element                               Type     Units  Constraints                                   Required                    Default                     Notes
+  ====================================  =======  =====  ============================================  ==========================  ==========================  ==================================================
+  ``SystemIdentifier``                  id                                                            Yes                                                     Unique identifier
+  ``WaterHeaterType``                   string          space-heating boiler with tankless coil       Yes                                                     Type of water heater
+  ``IsSharedSystem``                    boolean                                                       No                          false                       Whether it serves multiple dwelling units or shared laundry room
+  ``FractionDHWLoadServed``             double   frac   >= 0, <= 1 [#combicoil_fracdhw]_              Yes                                                     Fraction of hot water load served
+  ``HotWaterTemperature``               double   F      >= 105                                        No                          125                         Water heater setpoint [#combicoil_hwtemp]_
+  ``HasMixingValve``                    boolean                                                       No                          See [#combicoil_mixvalve]_  Presence of a water heater mixing valve?
+  ``MixingValveSetpoint``               double   F      >= 105, <= HotWaterTemperature                No                          See [#combicoil_mixsetpt]_  Temperature setpoint for the mixing valve
+  ``RelatedHVACSystem``                 idref           ``HeatingSystem`` (Boiler) [#combicoil_rel]_  Yes                                                     ID of boiler
+  ``extension/NumberofBedroomsServed``  integer         > NumberofBedrooms                            See [#combicoil_bedrooms]_                              Number of bedrooms served directly or indirectly
+  ====================================  =======  =====  ============================================  ==========================  ==========================  ==================================================
 
   .. [#combicoil_fracdhw] The sum of all ``FractionDHWLoadServed`` (across all WaterHeatingSystems) must equal 1.
                           FractionDHWLoadServed represents only the fraction of the hot water load associated with the hot water **fixtures**.
@@ -4256,6 +4370,7 @@ Each combination boiler w/ tankless coil is entered as a ``/HPXML/Building/Build
   .. [#combicoil_hwtemp] The water heater setpoint can alternatively be defined using :ref:`schedules_detailed`.
   .. [#combicoil_mixvalve] If HasMixingValve not provided, defaults to true if MixingValveSetpoint is provided or HotWaterTemperature (or the maximum value of the detailed water heater setpoint schedule) is greater than 140F, otherwise false.
   .. [#combicoil_mixsetpt] If MixingValveSetpoint not provided and HasMixingValve=true, defaults to the lesser of 125 deg-F and HotWaterTemperature.
+  .. [#combicoil_rel] When modeling :ref:`bldg_type_whole_mf_buildings`, the combi boiler cannot currently reference a :ref:`hvac_heating_shared_boiler_whole_building`.
   .. [#combicoil_bedrooms] NumberofBedroomsServed only required if IsSharedSystem is true.
                            Each dwelling unit w/zero bedrooms should be counted as 1 bedroom -- e.g., a value of 3 should be entered for a shared system serving 3 studio (zero bedroom) apartments.
 
@@ -4286,7 +4401,7 @@ If any water heating systems are provided, a single hot water distribution syste
 
 - :ref:`hot_water_dist_standard`
 - :ref:`hot_water_dist_recirc`
-- :ref:`hot_water_dist_recirc_shared`
+- :ref:`hot_water_dist_recirc_shared_dwelling_unit`
 
 Hot water distribution systems are modeled according to the Energy Rating Rated Home in `ANSI/RESNET/ICC 301-2025 Section 402.2.8.2.11 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.11>`_.
 If NumberofResidents is provided, then hot water distribution use from Equation 14 of `Estimating Daily Domestic Hot-Water Use in North American Homes <http://www.fsec.ucf.edu/en/publications/pdf/fsec-pf-464-15.pdf>`_ is substituted into the ANSI/RESNET/ICC 301 equations.
@@ -4358,12 +4473,12 @@ An in-unit recirculation hot water distribution system is entered as a ``/HPXML/
   .. [#recirc_pumppower] PumpPower default based on `ANSI/RESNET/ICC 301-2025 Section 402.2.8.2.11.2 <https://codes.iccsafe.org/content/RESNET3012025V1.0/chapter-4-energy-rating-calculation-procedures#RESNET3012025V1.0_Ch04_Sec402.2.8.2.11.2>`_.
   .. [#recirc_sch] If not provided (and :ref:`schedules_detailed` not used), then :ref:`schedules_default` are used.
 
-.. _hot_water_dist_recirc_shared:
+.. _hot_water_dist_recirc_shared_dwelling_unit:
 
-Recirculation (Shared)
-~~~~~~~~~~~~~~~~~~~~~~
+Recirculation (Shared, Dwelling Unit)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A shared recirculation hot water distribution system (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/HotWaterDistribution``.
+When modeling :ref:`bldg_type_dwelling_units`, a shared recirculation hot water distribution system (serving multiple dwelling units) is entered as a ``/HPXML/Building/BuildingDetails/Systems/WaterHeating/HotWaterDistribution``.
 
   =========================================================  =======  ============  =========================  =========================  ==========================  =====================
   Element                                                    Type     Units         Constraints                Required                   Default                     Notes

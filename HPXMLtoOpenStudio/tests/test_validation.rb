@@ -86,6 +86,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
   def test_schema_schematron_error_messages
     # Test case => Error message(s)
     all_expected_errors = { 'boiler-invalid-afue' => ['Expected AnnualHeatingEfficiency[Units="AFUE"]/Value to be less than or equal to 1'],
+                            'boiler-multiple-burner-types' => ['At most one of the CondensingSystem, PowerBurner, and AtmosphericBurner properties can be true'],
+                            'boiler-shared-whole-building-different-distributions' => ['Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]',
+                                                                                       'Expected all shared boilers in the same Building to reference the same DistributionSystem [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem2"]'],
+                            'boiler-shared-whole-building-fan-coil' => ['Expected DistributionSystem to reference an HVACDistribution with DistributionSystemType/HydronicDistribution[HydronicDistributionType="radiator" or "baseboard" or "radiant floor" or "radiant ceiling"] [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]'],
+                            'boiler-shared-whole-building-fraction-heat-load-served' => ['Expected no FractionHeatLoadServed [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/HeatingSystem[HeatingSystemType/Boiler and IsSharedSystem="true" and /HPXML/SoftwareInfo/extension/WholeSFAorMFBuildingSimulation="true"], id: "HeatingSystem1"]'],
                             'cfis-invalid-supplemental-fan' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
                             'cfis-invalid-supplemental-fan2' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
                             'cfis-invalid-supplemental-fan3' => ['Expected CFISControls/SupplementalFan to reference a VentilationFan with UsedForWholeBuildingVentilation="true", IsSharedSystem="false", and FanType="exhaust only" or "supply only"'],
@@ -93,6 +98,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'cfis-with-hydronic-distribution' => ['Expected AttachedToHVACDistributionSystem to reference an HVACDistribution with DistributionSystemType/AirDistribution or DistributionSystemType/Other="DSE"'],
                             'clothes-dryer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'clothes-washer-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
+                            'combi-shared-boiler-whole-building' => ['RelatedHVACSystem cannot currently reference a shared boiler in a whole building model'],
+                            'combi-shared-boiler-whole-building-sameas' => ['RelatedHVACSystem cannot currently reference a shared boiler in a whole building model'],
                             'cooking-range-location' => ['A location is specified as "garage" but no surfaces were found adjacent to this space type.'],
                             'dehumidifier-fraction-served' => ['Expected sum(FractionDehumidificationLoadServed) to be less than or equal to 1 [context: /HPXML/Building/BuildingDetails, id: "MyBuilding"]'],
                             'dehumidifier-setpoints' => ['Expected all Dehumidifiers to have the same DehumidistatSetpoint'],
@@ -234,6 +241,14 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'hvac-control-setback-hours' => ['Expected TotalSetbackHoursperWeekHeating to be greater than or equal to 0'],
                             'hvac-control-setup-hours' => ['Expected TotalSetupHoursperWeekCooling to be greater than or equal to 0'],
                             'hvac-negative-crankcase-heater-watts' => ['Expected extension/CrankcaseHeaterPowerWatts to be greater than or equal to 0.'],
+                            'hydronic-pump-motor-efficiency-negative' => ['Expected extension/PumpMotorEfficiency to be greater than 0'],
+                            'hydronic-pump-motor-efficiency-high' => ['Expected extension/PumpMotorEfficiency to be less than or equal to 1'],
+                            'hydronic-pump-motor-efficiency-duplicate' => ['Expected at most one extension/PumpMotorEfficiency'],
+                            'hydronic-supply-temp-low' => ['Expected SupplyTemperature to be greater than or equal to 90'],
+                            'hydronic-supply-temp-high' => ['Expected SupplyTemperature to be less than or equal to 200'],
+                            'hydronic-return-temp-low' => ['Expected ReturnTemperature to be greater than or equal to 40'],
+                            'hydronic-return-temp-high' => ['Expected ReturnTemperature to be less than SupplyTemperature'],
+                            'hydronic-return-temp-high-no-supply-temp' => ['Expected ReturnTemperature to be less than 200'],
                             'incomplete-integrated-heating' => ['Expected IntegratedHeatingSystemFractionHeatLoadServed'],
                             'inconsistent-cond-zone-assignment' => ['Expected all surfaces attached to a Zone[ZoneType="conditioned"] to be adjacent to conditioned space'],
                             'invalid-airflow-defect-ratio' => ['Expected extension/AirflowDefectRatio to be 0'],
@@ -317,6 +332,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'invalid-pthp-dse' => ['Expected DistributionSystem to reference an HVACDistribution with AnnualHeatingDistributionSystemEfficiency and AnnualCoolingDistributionSystemEfficiency equal to 1'],
                             'invalid-relatedhvac-desuperheater' => ['Expected RelatedHVACSystem to reference a HeatPump[HeatPumpType="air-to-air" or "mini-split" or "ground-to-air"] or CoolingSystem[CoolingSystemType="central air conditioner" or "mini-split"]'],
                             'invalid-relatedhvac-dhw-indirect' => ['Expected RelatedHVACSystem to reference a HeatingSystem of type Boiler'],
+                            'invalid-shared-boiler-operation' => ["Expected SharedBoilerOperation to be 'sequenced' or 'simultaneous' [context: /HPXML/SoftwareInfo/extension/SharedHVACSizingControl]"],
                             'invalid-shared-vent-in-unit-flowrate' => ['Expected RatedFlowRate to be greater than extension/InUnitFlowRate [context: /HPXML/Building/BuildingDetails/Systems/MechanicalVentilation/VentilationFans/VentilationFan[UsedForWholeBuildingVentilation="true" and IsSharedSystem="true"], id: "VentilationFan1"]'],
                             'invalid-shared-vent-in-unit-flowrate2' => ['Expected extension/InUnitFlowRate to be greater than or equal to 0'],
                             'invalid-shared-vent-precooling-cop' => ['Expected AnnualCoolingEfficiency[Units="COP"]/Value to be greater than 0'],
@@ -368,6 +384,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'missing-epw-filepath-and-zipcode' => ['Expected Site/Address/ZipCode or BuildingDetails/ClimateandRiskZones/WeatherStation/extension/EPWFilePath'],
                             'missing-freezer-temperature-coefficients' => ['Expected extension/TemperatureScheduleCoefficients'],
                             'missing-hpwh-containment-volume' => ['Expected HPWHContainmentVolume if HPWHInConfinedSpaceWithoutMitigation="true" [context: /HPXML/Building/BuildingDetails/Systems/WaterHeating/WaterHeatingSystem[WaterHeaterType="heat pump water heater"]/extension[HPWHInConfinedSpaceWithoutMitigation="true"], id: "WaterHeatingSystem1"]'],
+                            'missing-hvac-control' => ['Expected ../../HVACControl [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/*[self::HeatingSystem or self::CoolingSystem or self::HeatPump], id: "HeatingSystem1_1"]',
+                                                       'Expected ../../HVACControl [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/*[self::HeatingSystem or self::CoolingSystem or self::HeatPump], id: "HeatingSystem2_1"]',
+                                                       'Expected ../../HVACControl [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACPlant/*[self::HeatingSystem or self::CoolingSystem or self::HeatPump], id: "CoolingSystem1_2"]'],
                             'missing-inverter-idref' => ['Expected AttachedToInverter if multiple Inverters are specified [context: /HPXML/Building/BuildingDetails/Systems/Photovoltaics/PVSystem[count(../Inverter) > 1], id: "PVSystem1"]',
                                                          'Expected AttachedToInverter if multiple Inverters are specified [context: /HPXML/Building/BuildingDetails/Systems/Photovoltaics/PVSystem[count(../Inverter) > 1], id: "PVSystem2"]'],
                             'missing-skylight-floor' => ['Expected ../../AttachedToFloor',
@@ -391,6 +410,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'net-area-negative-wall' => ['Expected sum(Window/Area) and sum(Door/Area) for attached windows and doors to be less than or equal to Area'],
                             'orphaned-geothermal-loop' => ['Expected GeothermalLoop to be referenced by a HeatPump (via AttachedToGeothermalLoop)'],
                             'orphaned-hvac-distribution' => ['Expected HVACDistribution to be referenced by an HVAC system (via DistributionSystem)'],
+                            'orphaned-hvac-distribution-sameas' => ['Expected HVACDistribution to be referenced by an HVAC system (via DistributionSystem) [context: /HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution, id: "HVACDistribution1_1b"]'],
                             'orphaned-inverter' => ['Expected Inverter to be referenced by a PVSystem (via AttachedToInverter)'],
                             'panel-wrong-system-type' => ['Expected AttachedToComponent to reference a component that is valid for the LoadType'],
                             'panel-zero-total-breaker-spaces' => ["Element 'RatedTotalSpaces': [facet 'minExclusive'] The value '0' must be greater than '0'."],
@@ -410,6 +430,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                      'Expected RelatedHVACSystem to not also be referenced by another WaterHeatingSystem'],
                             'repeated-relatedhvac-dhw-indirect' => ['Expected RelatedHVACSystem to not also be referenced by another WaterHeatingSystem',
                                                                     'Expected RelatedHVACSystem to not also be referenced by another WaterHeatingSystem'],
+                            'shared-boiler-whole-building-with-cooling-system-integrated-heating' => ['Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems'],
+                            'shared-boiler-whole-building-with-heat-pump' => ['Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems'],
+                            'shared-boiler-whole-building-with-heating-system' => ['Dwelling units served by a shared heating system in a whole building model cannot also have in-unit heating systems'],
+                            'shared-cooling-whole-building-with-cooling-system' => ['Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems'],
+                            'shared-cooling-whole-building-with-heat-pump' => ['Dwelling units served by a shared cooling system in a whole building model cannot also have in-unit cooling systems'],
                             'shared-exhaust-fan-with-recirculation' => ['Expected FractionRecirculation to be 0 for FanType="exhaust only"'],
                             'skylight-not-connected-to-cond-space' => ["Expected skylight to be connected to conditioned space; if it's a skylight with a shaft, use AttachedToFloor to connect it to conditioned space"],
                             'solar-fraction-one' => ['Expected SolarFraction to be less than or equal to 0.99 [context: /HPXML/Building/BuildingDetails/Systems/SolarThermal/SolarThermalSystem, id: "SolarThermalSystem1"]'],
@@ -472,6 +497,29 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'boiler-invalid-afue'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-oil-only.xml')
         hpxml_bldg.heating_systems[0].heating_efficiency_afue *= 100.0
+      when 'boiler-multiple-burner-types'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.heating_systems[0].condensing_system = true
+        hpxml_bldg.heating_systems[0].power_burner = true
+      when 'boiler-shared-whole-building-different-distributions', 'boiler-shared-whole-building-fan-coil'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        if error_case == 'boiler-shared-whole-building-different-distributions'
+          hpxml_bldg.hvac_distributions.add(id: "HVACDistribution#{hpxml_bldg.hvac_distributions.size + 1}",
+                                            distribution_system_type: HPXML::HVACDistributionTypeHydronic,
+                                            hydronic_type: HPXML::HydronicTypeRadiantFloor)
+          hpxml_bldg.heating_systems[1].distribution_system_idref = hpxml_bldg.hvac_distributions[-1].id
+        else
+          # Single shared boiler attached to a fan coil, which is not allowed in a whole building model
+          hpxml.buildings.each do |bldg|
+            bldg.heating_systems.select { |h| [h.id, h.sameas_id].include? 'HeatingSystem2' }.each { |h| h.delete }
+          end
+          hpxml_bldg.hvac_distributions[0].distribution_system_type = HPXML::HVACDistributionTypeAir
+          hpxml_bldg.hvac_distributions[0].air_type = HPXML::AirTypeFanCoil
+        end
+      when 'boiler-shared-whole-building-fraction-heat-load-served'
+        # Shared boilers in a whole building model serve 100% of each connected unit's heating load
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.heating_systems[0].fraction_heat_load_served = 1.0
       when 'cfis-invalid-supplemental-fan'
         hpxml, hpxml_bldg = _create_hpxml('base-mechvent-cfis-supplemental-fan-exhaust.xml')
         suppl_fan = hpxml_bldg.ventilation_fans.find { |f| f.is_cfis_supplemental_fan }
@@ -503,6 +551,18 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'clothes-washer-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.clothes_washers[0].location = HPXML::LocationGarage
+      when 'combi-shared-boiler-whole-building', 'combi-shared-boiler-whole-building-sameas'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        if error_case == 'combi-shared-boiler-whole-building'
+          hpxml_bldg = hpxml.buildings[0] # Building w/ shared boiler
+        else
+          hpxml_bldg = hpxml.buildings[1] # Building w/ shared boiler via sameas
+        end
+        water_heating_system = hpxml_bldg.water_heating_systems[0]
+        water_heating_system.water_heater_type = HPXML::WaterHeaterTypeCombiStorage
+        water_heating_system.fuel_type = nil
+        water_heating_system.uniform_energy_factor = nil
+        water_heating_system.related_hvac_idref = hpxml_bldg.heating_systems[0].id
       when 'cooking-range-location'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.cooking_ranges[0].location = HPXML::LocationGarage
@@ -986,6 +1046,29 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'hvac-negative-crankcase-heater-watts'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.cooling_systems[0].crankcase_heater_watts = -10
+      when 'hydronic-pump-motor-efficiency-negative', 'hydronic-pump-motor-efficiency-high', 'hydronic-pump-motor-efficiency-duplicate'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_pump_motor_efficiency = {
+          'hydronic-pump-motor-efficiency-negative' => -0.1,
+          'hydronic-pump-motor-efficiency-high' => 1.01,
+          'hydronic-pump-motor-efficiency-duplicate' => 0.8,
+        }[error_case]
+      when 'hydronic-supply-temp-low'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 80
+      when 'hydronic-supply-temp-high'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 205
+      when 'hydronic-return-temp-low'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 35
+      when 'hydronic-return-temp-high'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_supply_temp = 140
+        hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 141
+      when 'hydronic-return-temp-high-no-supply-temp'
+        hpxml, hpxml_bldg = _create_hpxml('base-hvac-boiler-gas-only.xml')
+        hpxml_bldg.hvac_distributions[0].hydronic_return_temp = 200
       when 'incomplete-integrated-heating'
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-ptac-with-heating-electricity.xml')
         hpxml_bldg.cooling_systems[0].integrated_heating_system_fraction_heat_load_served = nil
@@ -1176,6 +1259,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'invalid-relatedhvac-dhw-indirect'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-indirect.xml')
         hpxml_bldg.water_heating_systems[0].related_hvac_idref = 'HeatingSystem_bad'
+      when 'invalid-shared-boiler-operation'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml.header.shared_boiler_operation = 'foobar'
       when 'invalid-shared-vent-in-unit-flowrate'
         hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-mechvent.xml')
         hpxml_bldg.ventilation_fans[0].rated_flow_rate = 80
@@ -1312,6 +1398,10 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'missing-hpwh-containment-volume'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-tank-heat-pump-confined-space.xml')
         hpxml_bldg.water_heating_systems[0].hpwh_containment_volume = nil
+      when 'missing-hvac-control'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg = hpxml.buildings[1] # Building with shared boiler (via sameas) and in-unit cooling
+        hpxml_bldg.hvac_controls[0].delete
       when 'missing-inverter-idref'
         hpxml, hpxml_bldg = _create_hpxml('base-pv.xml')
         hpxml_bldg.inverters.add(id: 'Inverter1')
@@ -1368,6 +1458,10 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml, hpxml_bldg = _create_hpxml('base-hvac-furnace-gas-room-ac.xml')
         hpxml_bldg.heating_systems[0].delete
         hpxml_bldg.hvac_controls[0].heating_setpoint_temp = nil
+      when 'orphaned-hvac-distribution-sameas'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml.buildings[1].hvac_distributions.add(id: 'HVACDistribution1_1b',
+                                                  sameas_id: 'HVACDistribution1')
       when 'orphaned-inverter'
         hpxml, hpxml_bldg = _create_hpxml('base-pv-inverters.xml')
         hpxml_bldg.pv_systems[1].inverter_idref = hpxml_bldg.pv_systems[0].inverter_idref
@@ -1443,6 +1537,59 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.water_heating_systems[0].fraction_dhw_load_served = 0.5
         hpxml_bldg.water_heating_systems << hpxml_bldg.water_heating_systems[0].dup
         hpxml_bldg.water_heating_systems[1].id = "WaterHeatingSystem#{hpxml_bldg.water_heating_systems.size}"
+      when 'shared-boiler-whole-building-with-cooling-system-integrated-heating'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.cooling_systems[0].integrated_heating_system_fuel = HPXML::FuelTypeElectricity
+        hpxml_bldg.cooling_systems[0].integrated_heating_system_efficiency_percent = 1.0
+        hpxml_bldg.cooling_systems[0].integrated_heating_system_fraction_heat_load_served = 0.5
+      when 'shared-boiler-whole-building-with-heat-pump'
+        hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg.cooling_systems[0].delete
+        hpxml_bldg.heat_pumps.add(id: 'HeatPump1',
+                                  heat_pump_type: HPXML::HVACTypeHeatPumpRoom,
+                                  heat_pump_fuel: HPXML::FuelTypeElectricity,
+                                  backup_type: HPXML::HeatPumpBackupTypeIntegrated,
+                                  backup_heating_fuel: HPXML::FuelTypeElectricity,
+                                  backup_heating_efficiency_percent: 1.0,
+                                  fraction_heat_load_served: 0.5,
+                                  fraction_cool_load_served: 1.0,
+                                  cooling_efficiency_ceer: 11.8,
+                                  heating_efficiency_cop: 3.6)
+      when 'shared-boiler-whole-building-with-heating-system'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg = hpxml.buildings[1] # Building served by shared boiler via sameas
+        hpxml_bldg.heating_systems.add(id: 'HeatingSystem3_1',
+                                       heating_system_type: HPXML::HVACTypeElectricResistance,
+                                       heating_system_fuel: HPXML::FuelTypeElectricity,
+                                       heating_efficiency_percent: 1.0,
+                                       fraction_heat_load_served: 0.5)
+      when 'shared-cooling-whole-building-with-cooling-system'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg = hpxml.buildings[1]
+        hpxml_bldg.cooling_systems[0].delete
+        hpxml_bldg.cooling_systems.add(id: 'CoolingSystem1_2',
+                                       sameas_id: hpxml.buildings[0].cooling_systems[0].id)
+        hpxml_bldg.cooling_systems.add(id: 'CoolingSystem2_2',
+                                       cooling_system_type: HPXML::HVACTypeRoomAirConditioner,
+                                       cooling_system_fuel: HPXML::FuelTypeElectricity,
+                                       cooling_efficiency_ceer: 8.4,
+                                       fraction_cool_load_served: 0.5)
+      when 'shared-cooling-whole-building-with-heat-pump'
+        hpxml, _hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-shared-boilers.xml')
+        hpxml_bldg = hpxml.buildings[1]
+        hpxml_bldg.cooling_systems[0].delete
+        hpxml_bldg.cooling_systems.add(id: 'CoolingSystem1_2',
+                                       sameas_id: hpxml.buildings[0].cooling_systems[0].id)
+        hpxml_bldg.heat_pumps.add(id: 'HeatPump1_2',
+                                  heat_pump_type: HPXML::HVACTypeHeatPumpRoom,
+                                  heat_pump_fuel: HPXML::FuelTypeElectricity,
+                                  backup_type: HPXML::HeatPumpBackupTypeIntegrated,
+                                  backup_heating_fuel: HPXML::FuelTypeElectricity,
+                                  backup_heating_efficiency_percent: 1.0,
+                                  fraction_heat_load_served: 0.0,
+                                  fraction_cool_load_served: 0.5,
+                                  cooling_efficiency_ceer: 11.8,
+                                  heating_efficiency_cop: 3.6)
       when 'shared-exhaust-fan-with-recirculation'
         hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit-shared-mechvent.xml')
         hpxml_bldg.ventilation_fans[0].fan_type = HPXML::MechVentTypeExhaust
@@ -1642,6 +1789,9 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         distribution_system = XMLHelper.get_element(heat_pump, 'DistributionSystem')
         distribution_system2 = XMLHelper.insert_element(heat_pump, 'DistributionSystem', heat_pump.children.index(distribution_system) + 1)
         XMLHelper.add_attribute(distribution_system2, 'idref', XMLHelper.get_attribute_value(distribution_system, 'idref'))
+      elsif error_case == 'hydronic-pump-motor-efficiency-duplicate'
+        extension = XMLHelper.get_element(hpxml_doc, '/HPXML/Building/BuildingDetails/Systems/HVAC/HVACDistribution/DistributionSystemType/HydronicDistribution/extension')
+        XMLHelper.add_element(extension, 'PumpMotorEfficiency', 0.9, :float)
       end
 
       # Test against schematron
@@ -2346,7 +2496,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.hot_water_distributions[0].dwhr_facilities_connected = HPXML::DWHRFacilitiesConnectedOne
         hpxml_bldg.hot_water_distributions[0].dwhr_equal_flow = true
         hpxml_bldg.hot_water_distributions[0].dwhr_efficiency = 0.55
-        hpxml_bldg.building_construction.number_of_units = 2
       when 'multifamily-inter-unit-heat-transfer-wrong-sameas-object-floor'
         hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-whole-building-inter-unit-heat-transfer.xml')
         hpxml_bldg.floors.add(id: 'Floor4_1', sameas_id: 'Wall1_2')
