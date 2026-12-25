@@ -477,7 +477,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
   ``Soil/MoistureType``           string                See [#site_moisttype]_  No        mixed                   Soil moisture type
   ``Soil/Conductivity``           double   Btu/hr-ft-F  > 0                     No        See [#site_conduct]_    Soil thermal conductivity
   ``Soil/extension/Diffusivity``  double   ft2/hr       > 0                     No        See [#site_diffus]_     Soil thermal diffusivity
-  ``extension/Neighbors``         element                                       No        <none>                  Presence of neighboring buildings for solar shading
+  ``Neighbors``                   element                                       No        <none>                  Presence of neighboring buildings for solar shading
   ==============================  =======  ===========  ======================  ========  ======================  ============================================================
 
   .. [#site_sitetype] SiteType choices are "rural", "suburban", or "urban".
@@ -559,7 +559,7 @@ Site information is entered in ``/HPXML/Building/BuildingDetails/BuildingSummary
 HPXML Neighbor Buildings
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-For each neighboring building defined, additional information is entered in a ``extension/Neighbors/NeighborBuilding``.
+For each neighboring building defined, additional information is entered in a ``Neighbors/NeighborBuilding``.
 
   ==============================  =================  ================  =======================================  ========  =======================  =============================================
   Element                         Type               Units             Constraints                              Required  Default                  Notes
@@ -1268,9 +1268,10 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
   ``InteriorAdjacentTo``                  string                               See [#roof_intadj]_                   Yes                                                 Interior adjacent space type
   ``Area``                                double             ft2               > 0                                   Yes                                                 Gross area (including skylights)
   ``Azimuth`` or ``Orientation``          integer or string  deg or direction  >= 0, <= 359 or See [#roof_orient]_   No                  See [#roof_orient]_             Direction (clockwise from North)
-  ``RoofType``                            string                               See [#roof_rooftype]_                 No                  asphalt or fiberglass shingles  Roof type
+  ``RoofType``                            element                              See [#roof_type]_                     Yes                                                 Roof type (for thermal mass)
+  ``RoofMaterial``                        string                               See [#roof_mat]_                      No                  asphalt or fiberglass shingles  Roofing material
   ``CoolRoof``                            boolean                                                                    No                                                  Only used to default roof color
-  ``RoofColor`` or ``SolarAbsorptance``   string or double                     See [#roof_roofcolor]_ or >= 0, <= 1  No                  medium (or white if cool roof)  Roof color or solar absorptance of outermost material
+  ``RoofColor`` or ``SolarAbsorptance``   string or double                     See [#roof_color]_ or >= 0, <= 1      No                  medium (or white if cool roof)  Roof color or solar absorptance of outermost material
   ``Emittance``                           double                               >= 0, <= 1                            No                  0.90                            Emittance of outermost material
   ``InteriorFinish/Type``                 string                               See [#roof_finish]_                   No                  See [#roof_finish]_             Interior finish material
   ``InteriorFinish/Thickness``            double             in                >= 0                                  No                  0.5                             Interior finish thickness
@@ -1287,9 +1288,10 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
   .. [#roof_orient] Orientation choices are "northeast", "east", "southeast", "south", "southwest", "west", "northwest", or "north".
                     If neither Azimuth nor Orientation provided, and it's a *pitched* roof, modeled as four surfaces of equal area facing every direction.
                     Azimuth/Orientation is irrelevant for *flat* roofs.
-  .. [#roof_rooftype] RoofType choices are "asphalt or fiberglass shingles", "wood shingles or shakes", "shingles", "slate or tile shingles", "metal surfacing", "plastic/rubber/synthetic sheeting", "expanded polystyrene sheathing", or "concrete".
-  .. [#roof_roofcolor] RoofColor choices are "dark", "medium dark", "medium", "medium light", "light", "white", or "reflective".
-                       If SolarAbsorptance not provided, defaults based on RoofType and RoofColor:
+  .. [#roof_type] RoofType child element choices are ``WoodFrame``, ``StructuralInsulatedPanel``, ``SteelFrame``, or ``SolidConcrete``.
+  .. [#roof_mat] RoofMaterial choices are "asphalt or fiberglass shingles", "wood shingles or shakes", "shingles", "slate or tile shingles", "metal surfacing", "plastic/rubber/synthetic sheeting", or "concrete tiles".
+  .. [#roof_color] RoofColor choices are "dark", "medium dark", "medium", "medium light", "light", "white", or "reflective".
+                   If SolarAbsorptance not provided, defaults based on RoofMaterial and RoofColor:
 
                        \- **asphalt or fiberglass shingles**: dark=0.92, medium dark=0.89, medium=0.85, medium light=0.80, light=0.75, white=0.75, reflective=0.25
 
@@ -1303,9 +1305,7 @@ For a multifamily building where the dwelling unit has another dwelling unit abo
 
                        \- **plastic/rubber/synthetic sheeting**: dark=0.90, medium dark=0.78, medium=0.65, medium light=0.53, light=0.40, white=0.30, reflective=0.25
 
-                       \- **expanded polystyrene sheathing**: dark=0.92, medium dark=0.89, medium=0.85, medium light=0.80, light=0.75, white=0.75, reflective=0.25
-
-                       \- **concrete**: dark=0.85, medium dark=0.80, medium=0.75, medium light=0.65, light=0.40, white=0.30, reflective=0.25
+                       \- **concrete tiles**: dark=0.85, medium dark=0.80, medium=0.75, medium light=0.65, light=0.40, white=0.30, reflective=0.25
 
   .. [#roof_finish] InteriorFinish/Type choices are "gypsum board", "gypsum composite board", "plaster", "wood", or "not present".
                     Defaults to "gypsum board" if adjacent to conditioned space, otherwise "not present".
