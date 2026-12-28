@@ -720,23 +720,14 @@ module Outputs
 
       # EMS Sensors: Ducts
       ducts_sensors = []
-      ducts_mix_gain_sensor = nil
-      ducts_mix_loss_sensor = nil
-      conditioned_zone.zoneMixing.each do |zone_mix|
-        object_type = zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s
-        next unless object_type == Constants::ObjectTypeDuctLoad
-
-        ducts_mix_gain_sensor = Model.add_ems_sensor(
+      iz_hb_sensor = nil
+      if conditioned_zone.zoneMixing.any? { |zone_mix| zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeDuctLoad }
+        # Use the interzone air transfer in the zone air heat balance, which (unlike the zone mixing output variables)
+        # uses the source zone temperature from the previous timestep.
+        iz_hb_sensor = Model.add_ems_sensor(
           model,
-          name: 'duct_mix_gain',
-          output_var_or_meter_name: 'Zone Mixing Sensible Heat Gain Energy',
-          key_name: conditioned_zone.name
-        )
-
-        ducts_mix_loss_sensor = Model.add_ems_sensor(
-          model,
-          name: 'duct_mix_loss',
-          output_var_or_meter_name: 'Zone Mixing Sensible Heat Loss Energy',
+          name: 'iz_air',
+          output_var_or_meter_name: 'Zone Air Heat Balance Interzone Air Transfer Rate',
           key_name: conditioned_zone.name
         )
       end
@@ -928,8 +919,8 @@ module Outputs
         off_loss, on_loss, rtf_sensor = vals
         program.addLine("Set hr_intgains = hr_intgains + #{sensor.name} * (#{off_loss}*(1-#{rtf_sensor.name}) + #{on_loss}*#{rtf_sensor.name})") # Water heater tank losses to zone
       end
-      if (not ducts_mix_loss_sensor.nil?) && (not ducts_mix_gain_sensor.nil?)
-        program.addLine("Set hr_ducts = hr_ducts + (#{ducts_mix_loss_sensor.name} - #{ducts_mix_gain_sensor.name})")
+      if not iz_hb_sensor.nil?
+        program.addLine("Set hr_ducts = hr_ducts - #{iz_hb_sensor.name} * ZoneTimestep * 3600")
       end
 
       # EMS Sensors: Indoor temperature, setpoints
