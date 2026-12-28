@@ -994,6 +994,13 @@ module Outputs
       program.addLine('  EndIf')
       program.addLine('EndIf')
 
+      # Exclude warmup timesteps; the EnergyTransfer meters (and thus the total delivered loads) are not updated during warmup.
+      # (Otherwise the last warmup timestep shows up in the first reported timestep because of the EMS reporting lag.)
+      program.addLine('If WarmupFlag == 1')
+      program.addLine('  Set htg_mode = 0')
+      program.addLine('  Set clg_mode = 0')
+      program.addLine('EndIf')
+
       unit_multiplier = hpxml_bldg.building_construction.number_of_units
       [:htg, :clg].each do |mode|
         if mode == :htg
