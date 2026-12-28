@@ -516,6 +516,24 @@ module Outputs
                   'roofs', 'windows_conduction', 'windows_solar', 'doors', 'skylights_conduction',
                   'skylights_solar', 'internal_mass']
 
+    # Output variables
+    surf_conv_var = 'Surface Inside Face Convection Heat Gain Energy'
+    surf_vars = [surf_conv_var,
+                 'Surface Inside Face Internal Gains Radiation Heat Gain Energy',
+                 'Surface Inside Face Net Surface Thermal Radiation Heat Gain Energy',
+                 'Surface Inside Face Solar Radiation Heat Gain Energy',
+                 'Surface Inside Face Lights Radiation Heat Gain Energy']
+    fenestration_vars = surf_vars[0..2] # Windows, skylights
+    ee_vars = ['Electric Equipment Convective Heating Energy',
+               'Electric Equipment Radiant Heating Energy']
+    oe_vars = ['Other Equipment Convective Heating Energy',
+               'Other Equipment Radiant Heating Energy']
+    lights_vars = ['Lights Convective Heating Energy',
+                   'Lights Radiant Heating Energy',
+                   'Lights Visible Radiation Heating Energy']
+    people_vars = ['People Convective Heating Energy',
+                   'People Radiant Heating Energy']
+
     # EMS program
     program = Model.add_ems_program(
       model,
@@ -523,13 +541,11 @@ module Outputs
     )
     program.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeComponentLoadsProgram)
 
-    # Initialize
+    # EMS program: Initialize component loads, since they are summed across dwelling units and only calculated
+    # for the current mode (heating or cooling)
     [:htg, :clg].each do |mode|
-      surf_names.each do |surf_name|
-        program.addLine("Set loads_#{mode}_#{surf_name} = 0")
-      end
-      nonsurf_names.each do |nonsurf_name|
-        program.addLine("Set loads_#{mode}_#{nonsurf_name} = 0")
+      (surf_names + nonsurf_names).each do |name|
+        program.addLine("Set loads_#{mode}_#{name} = 0")
       end
     end
 
@@ -546,13 +562,14 @@ module Outputs
          Constants::ObjectTypeLatentDegradationSensibleLoad].include? o.additionalProperties.getFeatureAsString('ObjectType').to_s
       end
 
-      # EMS Sensors: Surfaces, SubSurfaces, InternalMass
-      surfaces_sensors = {}
-      surf_names.each do |surf_name|
-        surfaces_sensors[surf_name.to_sym] = []
-      end
+      # Each load component is calculated as the heat loss from the conditioned zone. Most of its terms are
+      # summed by custom meters, which is much faster than using an EMS sensor for every output variable.
+      meter_key_vars = Hash.new { |h, k| h[k] = [] } # [load component, '+' (zone heat loss) or '-' (zone heat gain)] => [[key, var], ...]
+      comp_terms = Hash.new { |h, k| h[k] = [] } # load component => other terms
+      rate_sensors = Hash.new { |h, k| h[k] = [] } # load component => sensors for zone heat losses with no energy output variable
       surfaces_areas = Hash.new(0.0) # Used to allocate the inside face convection correction below
 
+      # Surfaces, SubSurfaces, InternalMass
       unit_model.getSurfaces.sort.each do |s|
         next unless s.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
@@ -565,46 +582,24 @@ module Outputs
 
         s.subSurfaces.each do |ss|
           # Conduction (windows, skylights, doors)
-          key = { 'Window' => :windows_conduction,
-                  'Door' => :doors,
-                  'Skylight' => :skylights_conduction }[surface_type]
+          key = { 'Window' => 'windows_conduction',
+                  'Door' => 'doors',
+                  'Skylight' => 'skylights_conduction' }[surface_type]
           fail "Unexpected subsurface for component loads: '#{ss.name}'." if key.nil?
 
-          if (surface_type == 'Window') || (surface_type == 'Skylight')
-            vars = { 'Surface Inside Face Convection Heat Gain Energy' => 'ss_conv',
-                     'Surface Inside Face Internal Gains Radiation Heat Gain Energy' => 'ss_ig',
-                     'Surface Inside Face Net Surface Thermal Radiation Heat Gain Energy' => 'ss_surf' }
-          else
-            vars = { 'Surface Inside Face Solar Radiation Heat Gain Energy' => 'ss_sol',
-                     'Surface Inside Face Lights Radiation Heat Gain Energy' => 'ss_lgt',
-                     'Surface Inside Face Convection Heat Gain Energy' => 'ss_conv',
-                     'Surface Inside Face Internal Gains Radiation Heat Gain Energy' => 'ss_ig',
-                     'Surface Inside Face Net Surface Thermal Radiation Heat Gain Energy' => 'ss_surf' }
-          end
-
-          vars.each do |var, name|
-            surfaces_sensors[key] << []
-            surfaces_sensors[key][-1] << Model.add_ems_sensor(
-              model,
-              name: name,
-              output_var_or_meter_name: var,
-              key_name: ss.name
-            )
-          end
+          vars = (surface_type == 'Door') ? surf_vars : fenestration_vars
+          meter_key_vars[[key, '+']] += vars.map { |var| [ss.name.to_s, var] }
           surfaces_areas[key] += ss.netArea
 
           # Solar (windows, skylights)
           next unless (surface_type == 'Window') || (surface_type == 'Skylight')
 
-          key = { 'Window' => :windows_solar,
-                  'Skylight' => :skylights_solar }[surface_type]
-          vars = { 'Surface Window Transmitted Solar Radiation Rate' => 'ss_trans_in',
-                   'Surface Window Shortwave from Zone Back Out Window Heat Transfer Rate' => 'ss_back_out',
-                   'Surface Inside Face Initial Transmitted Diffuse Transmitted Out Window Solar Radiation Rate' => 'ss_trans_out' }
-
-          surfaces_sensors[key] << []
-          vars.each do |var, name|
-            surfaces_sensors[key][-1] << Model.add_ems_sensor(
+          key = { 'Window' => 'windows_solar',
+                  'Skylight' => 'skylights_solar' }[surface_type]
+          meter_key_vars[[key, '-']] << [ss.name.to_s, 'Surface Window Transmitted Solar Radiation Energy']
+          { 'Surface Window Shortwave from Zone Back Out Window Heat Transfer Rate' => 'ss_back_out',
+            'Surface Inside Face Initial Transmitted Diffuse Transmitted Out Window Solar Radiation Rate' => 'ss_trans_out' }.each do |var, name|
+            rate_sensors[key] << Model.add_ems_sensor(
               model,
               name: name,
               output_var_or_meter_name: var,
@@ -615,113 +610,57 @@ module Outputs
 
         next if s.netArea < area_tolerance # Skip parent surfaces (of subsurfaces) that have near zero net area
 
-        key = { 'FoundationWall' => :foundation_walls,
-                'RimJoist' => :rim_joists,
-                'Wall' => :walls,
-                'Slab' => :slabs,
-                'Floor' => :floors,
-                'Ceiling' => :ceilings,
-                'Roof' => :roofs,
-                'Skylight' => :skylights_conduction, # Skylight curb/shaft
-                'InferredCeiling' => :internal_mass,
-                'InferredFloor' => :internal_mass }[surface_type]
+        key = { 'FoundationWall' => 'foundation_walls',
+                'RimJoist' => 'rim_joists',
+                'Wall' => 'walls',
+                'Slab' => 'slabs',
+                'Floor' => 'floors',
+                'Ceiling' => 'ceilings',
+                'Roof' => 'roofs',
+                'Skylight' => 'skylights_conduction', # Skylight curb/shaft
+                'InferredCeiling' => 'internal_mass',
+                'InferredFloor' => 'internal_mass' }[surface_type]
         fail "Unexpected surface for component loads: '#{s.name}'." if key.nil?
 
-        surfaces_sensors[key] << []
-        { 'Surface Inside Face Convection Heat Gain Energy' => 's_conv',
-          'Surface Inside Face Internal Gains Radiation Heat Gain Energy' => 's_ig',
-          'Surface Inside Face Solar Radiation Heat Gain Energy' => 's_sol',
-          'Surface Inside Face Lights Radiation Heat Gain Energy' => 's_lgt',
-          'Surface Inside Face Net Surface Thermal Radiation Heat Gain Energy' => 's_surf' }.each do |var, name|
-          surfaces_sensors[key][-1] << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: s.name
-          )
-        end
+        meter_key_vars[[key, '+']] += surf_vars.map { |var| [s.name.to_s, var] }
         surfaces_areas[key] += s.netArea
       end
 
       unit_model.getInternalMasss.sort.each do |m|
         next unless m.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        surfaces_sensors[:internal_mass] << []
-        { 'Surface Inside Face Convection Heat Gain Energy' => 'im_conv',
-          'Surface Inside Face Internal Gains Radiation Heat Gain Energy' => 'im_ig',
-          'Surface Inside Face Solar Radiation Heat Gain Energy' => 'im_sol',
-          'Surface Inside Face Lights Radiation Heat Gain Energy' => 'im_lgt',
-          'Surface Inside Face Net Surface Thermal Radiation Heat Gain Energy' => 'im_surf' }.each do |var, name|
-          surfaces_sensors[:internal_mass][-1] << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: m.name
-          )
-        end
-        surfaces_areas[:internal_mass] += m.surfaceArea.get
+        meter_key_vars[['internal_mass', '+']] += surf_vars.map { |var| [m.name.to_s, var] }
+        surfaces_areas['internal_mass'] += m.surfaceArea.get
       end
 
-      # EMS Sensors: Infiltration, Natural Ventilation, Whole House Fan
-      infil_sensors, natvent_sensors, whf_sensors = [], [], []
+      # Infiltration, Natural Ventilation, Whole House Fan
       unit_model.getSpaceInfiltrationDesignFlowRates.sort.each do |i|
         next unless i.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        object_type = i.additionalProperties.getFeatureAsString('ObjectType').get
+        key = { Constants::ObjectTypeInfiltration => 'infil',
+                Constants::ObjectTypeNaturalVentilation => 'natvent',
+                Constants::ObjectTypeWholeHouseFan => 'whf' }[i.additionalProperties.getFeatureAsString('ObjectType').to_s]
+        next if key.nil?
 
-        { 'Infiltration Sensible Heat Gain Energy' => 'airflow_gain',
-          'Infiltration Sensible Heat Loss Energy' => 'airflow_loss' }.each do |var, name|
-          airflow_sensor = Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: i.name
-          )
-
-          if object_type == Constants::ObjectTypeInfiltration
-            infil_sensors << airflow_sensor
-          elsif object_type == Constants::ObjectTypeNaturalVentilation
-            natvent_sensors << airflow_sensor
-          elsif object_type == Constants::ObjectTypeWholeHouseFan
-            whf_sensors << airflow_sensor
-          end
-        end
+        meter_key_vars[[key, '+']] << [i.name.to_s, 'Infiltration Sensible Heat Loss Energy']
+        meter_key_vars[[key, '-']] << [i.name.to_s, 'Infiltration Sensible Heat Gain Energy']
       end
 
-      # EMS Sensors: Mechanical Ventilation
-      mechvents_sensors = []
+      # Mechanical Ventilation
       unit_model.getElectricEquipments.sort.each do |o|
         next unless o.endUseSubcategory == Constants::ObjectTypeMechVent
 
         objects_already_processed << o
-        { 'Electric Equipment Convective Heating Energy' => 'mv_conv',
-          'Electric Equipment Radiant Heating Energy' => 'mv_rad' }.each do |var, name|
-          mechvents_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: o.name
-          )
-        end
+        meter_key_vars[['mechvent', '-']] += ee_vars.map { |var| [o.name.to_s, var] }
       end
       unit_model.getOtherEquipments.sort.each do |o|
         next unless o.endUseSubcategory == Constants::ObjectTypeMechVentHouseFan
 
         objects_already_processed << o
-        { 'Other Equipment Convective Heating Energy' => 'mv_conv',
-          'Other Equipment Radiant Heating Energy' => 'mv_rad' }.each do |var, name|
-          mechvents_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: o.name
-          )
-        end
+        meter_key_vars[['mechvent', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
       end
 
-      # EMS Sensors: Ducts
-      ducts_sensors = []
-      iz_hb_sensor = nil
+      # Ducts
       if conditioned_zone.zoneMixing.any? { |zone_mix| zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeDuctLoad }
         # Use the interzone air transfer in the zone air heat balance, which (unlike the zone mixing output variables)
         # uses the source zone temperature from the previous timestep.
@@ -731,84 +670,42 @@ module Outputs
           output_var_or_meter_name: 'Zone Air Heat Balance Interzone Air Transfer Rate',
           key_name: conditioned_zone.name
         )
+        comp_terms['ducts'] << "- #{iz_hb_sensor.name} * ZoneTimestep * 3600"
       end
       unit_model.getOtherEquipments.sort.each do |o|
         next if objects_already_processed.include? o
         next unless o.endUseSubcategory == Constants::ObjectTypeDuctLoad
 
         objects_already_processed << o
-        { 'Other Equipment Convective Heating Energy' => 'ducts_conv',
-          'Other Equipment Radiant Heating Energy' => 'ducts_rad' }.each do |var, name|
-          ducts_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: o.name
-          )
-        end
+        meter_key_vars[['ducts', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
       end
 
-      # EMS Sensors: Lighting
-      lightings_sensors = []
+      # Lighting
       unit_model.getLightss.sort.each do |e|
         next unless e.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        { 'Lights Convective Heating Energy' => 'ig_lgt_conv',
-          'Lights Radiant Heating Energy' => 'ig_lgt_rad',
-          'Lights Visible Radiation Heating Energy' => 'ig_lgt_vis' }.each do |var, name|
-          lightings_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: e.name
-          )
-        end
+        meter_key_vars[['lighting', '-']] += lights_vars.map { |var| [e.name.to_s, var] }
       end
 
-      # EMS Sensors: Internal Gains
-      intgains_sensors = []
+      # Internal Gains
       unit_model.getElectricEquipments.sort.each do |o|
         next if objects_already_processed.include? o
         next unless o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        { 'Electric Equipment Convective Heating Energy' => 'ig_ee_conv',
-          'Electric Equipment Radiant Heating Energy' => 'ig_ee_rad' }.each do |var, name|
-          intgains_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: o.name
-          )
-        end
+        meter_key_vars[['intgains', '-']] += ee_vars.map { |var| [o.name.to_s, var] }
       end
 
       unit_model.getOtherEquipments.sort.each do |o|
         next if objects_already_processed.include? o
         next unless o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        { 'Other Equipment Convective Heating Energy' => 'ig_oe_conv',
-          'Other Equipment Radiant Heating Energy' => 'ig_oe_rad' }.each do |var, name|
-          intgains_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: o.name
-          )
-        end
+        meter_key_vars[['intgains', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
       end
 
       unit_model.getPeoples.sort.each do |e|
         next unless e.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        { 'People Convective Heating Energy' => 'ig_ppl_conv',
-          'People Radiant Heating Energy' => 'ig_ppl_rad' }.each do |var, name|
-          intgains_sensors << Model.add_ems_sensor(
-            model,
-            name: name,
-            output_var_or_meter_name: var,
-            key_name: e.name
-          )
-        end
+        meter_key_vars[['intgains', '-']] += people_vars.map { |var| [e.name.to_s, var] }
       end
 
       if not dehumidifier_global_vars[unit].nil?
@@ -816,10 +713,8 @@ module Outputs
         # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will add only 1/N of the
         # (N-unit) dehumidifier sensible heat to the zone air heat balance, so this value will need to be divided by the
         # unit multiplier here. (Do not divide it in apply_total_loads_ems_program, where the N-unit value is correct.)
-        intgains_sensors << dehumidifier_global_vars[unit]
+        comp_terms['intgains'] << "- #{dehumidifier_global_vars[unit].name}"
       end
-
-      intgains_dhw_sensors = {}
 
       (unit_model.getWaterHeaterMixeds + unit_model.getWaterHeaterStratifieds).sort.each do |wh|
         next unless wh.ambientTemperatureThermalZone.is_initialized
@@ -847,7 +742,15 @@ module Outputs
           key_name: wh.name
         )
 
-        intgains_dhw_sensors[dhw_sensor] = [offcycle_loss, oncycle_loss, dhw_rtf_sensor]
+        # Water heater tank losses to zone
+        comp_terms['intgains'] << "+ #{dhw_sensor.name} * (#{offcycle_loss}*(1-#{dhw_rtf_sensor.name}) + #{oncycle_loss}*#{dhw_rtf_sensor.name})"
+      end
+
+      # Custom meters, and EMS sensors to read them
+      meter_sensors = {}
+      meter_key_vars.each do |(name, sign), key_vars|
+        meter_sensors[[name, sign]] = add_component_loads_meter_sensor(model, "comp_loads_#{name}_#{{ '+' => 'loss', '-' => 'gain' }[sign]}_unit#{unit}", key_vars)
+        comp_terms[name].unshift("#{sign} #{meter_sensors[[name, sign]].name}")
       end
 
       # EMS program: Inside face convection correction
@@ -860,12 +763,13 @@ module Outputs
         output_var_or_meter_name: 'Zone Air Heat Balance Surface Convection Rate',
         key_name: conditioned_zone.name
       )
-      conv_sensors = surfaces_sensors.values.flatten.select { |sensor| sensor.name.to_s.start_with?('s_conv', 'ss_conv', 'im_conv') }
-      program.addLine("Set conv_corr = 0 - #{conv_hb_sensor.name} * ZoneTimestep * 3600")
-      conv_sensors.each_slice(10) do |sensors| # Split into separate lines to fix https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2210
-        program.addLine("Set conv_corr = conv_corr - (#{sensors.map(&:name).join(' + ')})")
-      end
+      conv_key_vars = meter_key_vars.values.flatten(1).select { |_key, var| var == surf_conv_var }
+      conv_meter_sensor = add_component_loads_meter_sensor(model, "comp_loads_surfaces_convection_unit#{unit}", conv_key_vars)
+      conv_corr_line = "Set conv_corr = 0 - #{conv_hb_sensor.name} * ZoneTimestep * 3600 - #{conv_meter_sensor.name}"
       total_surfaces_area = surfaces_areas.values.sum
+      surfaces_areas.each do |name, area|
+        comp_terms[name] << "+ conv_corr * #{(area / total_surfaces_area).round(6)}" if area > 0
+      end
 
       # EMS program: Zone air heat storage
       # Assigned to internal mass, since the temperature capacitance multiplier increases the zone air capacitance to
@@ -884,68 +788,21 @@ module Outputs
         num_timesteps_logged: 3
       )
       zone_air_vol = conditioned_zone.volume.get * hpxml_header.temperature_capacitance_multiplier # m^3
-      (1..3).each do |i|
-        program.addLine("Set tin_#{i} = @TrendValue #{tin_prev_trend.name} #{i}")
-      end
-      program.addLine("Set zone_air_stor = (@RhoAirFnPbTdbW #{pbar_sensor.name} tin_1 #{win_sensor.name}) * (@CpAirFnW #{win_sensor.name}) * #{zone_air_vol.round(4)}")
-      program.addLine("Set zone_air_stor = zone_air_stor * (11 / 6 * #{tin_sensor.name} - 3 * tin_1 + 1.5 * tin_2 - tin_3 / 3)")
+      stor_lines = (1..3).map { |i| "Set tin_#{i} = @TrendValue #{tin_prev_trend.name} #{i}" }
+      stor_lines << "Set zone_air_stor = (@RhoAirFnPbTdbW #{pbar_sensor.name} tin_1 #{win_sensor.name}) * (@CpAirFnW #{win_sensor.name}) * #{zone_air_vol.round(4)}"
+      stor_lines << "Set zone_air_stor = zone_air_stor * (11 / 6 * #{tin_sensor.name} - 3 * tin_1 + 1.5 * tin_2 - tin_3 / 3)"
+      comp_terms['internal_mass'] << '+ zone_air_stor'
 
-      # EMS program: Surfaces
-      surfaces_sensors.each do |k, surface_sensors|
-        program.addLine("Set hr_#{k} = 0")
-        if surfaces_areas[k] > 0
-          program.addLine("Set hr_#{k} = hr_#{k} + conv_corr * #{(surfaces_areas[k] / total_surfaces_area).round(6)}")
-        end
-        surface_sensors.each do |sensors|
-          s = "Set hr_#{k} = hr_#{k}"
-          sensors.each do |sensor|
-            if sensor.name.to_s.start_with?('ss_trans_in', 'ss_infra', 'ss_glaz')
-              s += " - #{sensor.name} * ZoneTimestep * 3600"
-            elsif sensor.name.to_s.start_with?('ss_trans_out', 'ss_back_out')
-              s += " + #{sensor.name} * ZoneTimestep * 3600"
-            else
-              s += " + #{sensor.name}"
-            end
-          end
-          program.addLine(s) if sensors.size > 0
-        end
-      end
-      program.addLine('Set hr_internal_mass = hr_internal_mass + zone_air_stor')
+      # Load component expressions, to be summed
+      # Split into separate lines to fix https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2210
+      comp_exprs = {} # load component => expressions
+      (surf_names + nonsurf_names).each do |name|
+        exprs = comp_terms[name].each_slice(10).map { |terms| terms.join(' ') }
+        exprs += rate_sensors[name].each_slice(10).map { |sensors| "+ (#{sensors.map(&:name).join(' + ')}) * ZoneTimestep * 3600" }
+        next if exprs.empty?
 
-      # EMS program: Internal Gains, Lighting, Infiltration, Natural Ventilation, Mechanical Ventilation, Ducts
-      { 'intgains' => intgains_sensors,
-        'lighting' => lightings_sensors,
-        'infil' => infil_sensors,
-        'natvent' => natvent_sensors,
-        'whf' => whf_sensors,
-        'mechvent' => mechvents_sensors,
-        'ducts' => ducts_sensors }.each do |loadtype, sensors|
-        program.addLine("Set hr_#{loadtype} = 0")
-        next if sensors.empty?
-
-        s = "Set hr_#{loadtype} = hr_#{loadtype}"
-        sensors.each_with_index do |sensor, i|
-          if ['intgains', 'lighting', 'mechvent', 'ducts'].include? loadtype
-            s += " - #{sensor.name}"
-          elsif sensor.name.to_s.include? 'gain'
-            s += " - #{sensor.name}"
-          elsif sensor.name.to_s.include? 'loss'
-            s += " + #{sensor.name}"
-          end
-          next unless (i + 1) % 10 == 0
-
-          # Split into separate lines to fix https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2210
-          program.addLine(s)
-          s = "Set hr_#{loadtype} = hr_#{loadtype}"
-        end
-        program.addLine(s)
-      end
-      intgains_dhw_sensors.each do |sensor, vals|
-        off_loss, on_loss, rtf_sensor = vals
-        program.addLine("Set hr_intgains = hr_intgains + #{sensor.name} * (#{off_loss}*(1-#{rtf_sensor.name}) + #{on_loss}*#{rtf_sensor.name})") # Water heater tank losses to zone
-      end
-      if not iz_hb_sensor.nil?
-        program.addLine("Set hr_ducts = hr_ducts - #{iz_hb_sensor.name} * ZoneTimestep * 3600")
+        exprs[0] = exprs[0].start_with?('+ ') ? exprs[0][2..] : "0 #{exprs[0]}"
+        comp_exprs[name] = exprs
       end
 
       # EMS Sensors: Setpoints
@@ -995,9 +852,9 @@ module Outputs
         program.addLine('    Set htg_season = 1')
         program.addLine('  EndIf')
       end
-      program.addLine("  If ((#{natvent_sensors[0].name} <> 0) || (#{natvent_sensors[1].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if natural ventilation is operating
+      program.addLine("  If ((#{meter_sensors[['natvent', '-']].name} <> 0) || (#{meter_sensors[['natvent', '+']].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if natural ventilation is operating
       program.addLine("    Set clg_mode = #{total_cool_load_serveds[unit]}")
-      program.addLine("  ElseIf ((#{whf_sensors[0].name} <> 0) || (#{whf_sensors[1].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if whole house fan is operating
+      program.addLine("  ElseIf ((#{meter_sensors[['whf', '-']].name} <> 0) || (#{meter_sensors[['whf', '+']].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if whole house fan is operating
       program.addLine("    Set clg_mode = #{total_cool_load_serveds[unit]}")
       if (not htg_sp_sensor.nil?) && (not clg_sp_sensor.nil?)
         # Indoor temperature floating between setpoints; determine assignment by comparing to average of the normal heating/cooling
@@ -1024,20 +881,26 @@ module Outputs
       program.addLine('  Set clg_mode = 0')
       program.addLine('EndIf')
 
+      # EMS program: Component loads (summed across dwelling units), only calculated for the current mode
       unit_multiplier = hpxml_bldg.building_construction.number_of_units
       [:htg, :clg].each do |mode|
-        if mode == :htg
-          sign = ''
-        else
-          sign = '-'
+        program.addLine("#{mode == :htg ? 'If' : 'ElseIf'} #{mode}_mode > 0")
+        program.addLine("  #{conv_corr_line}")
+        stor_lines.each do |line|
+          program.addLine("  #{line}")
         end
-        surf_names.each do |surf_name|
-          program.addLine("Set loads_#{mode}_#{surf_name} = loads_#{mode}_#{surf_name} + (#{sign}hr_#{surf_name} * #{mode}_mode * #{unit_multiplier})")
-        end
-        nonsurf_names.each do |nonsurf_name|
-          program.addLine("Set loads_#{mode}_#{nonsurf_name} = loads_#{mode}_#{nonsurf_name} + (#{sign}hr_#{nonsurf_name} * #{mode}_mode * #{unit_multiplier})")
+        comp_exprs.each do |name, exprs|
+          expr = exprs[0]
+          exprs[1..].each do |next_expr|
+            program.addLine("  Set comp_load = #{expr}")
+            expr = "comp_load #{next_expr}"
+          end
+          term = "(#{expr}) * #{mode}_mode"
+          term += " * #{unit_multiplier}" if unit_multiplier > 1
+          program.addLine("  Set loads_#{mode}_#{name} = loads_#{mode}_#{name} #{mode == :htg ? '+' : '-'} #{term}")
         end
       end
+      program.addLine('EndIf')
       program.addLine("Set #{tin_prev_var.name} = #{tin_sensor.name}") # Logged by the trend variable for use in the next timestep
     end
 
@@ -1046,6 +909,28 @@ module Outputs
     # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available and the adjusted values are
     # removed, this ordering dependency goes away, so this program can go back to its own calling manager (or stay here).
     total_loads_calling_manager.addProgram(program)
+  end
+
+  # Adds a custom meter that sums the given output variables, as well as an EMS sensor to read it. This
+  # is much faster than using an EMS sensor for every output variable.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param name [String] Name for the custom meter and EMS sensor
+  # @param key_var_pairs [Array<Array<String>>] List of (key value, variable name) pairs to be included
+  # @return [OpenStudio::Model::EnergyManagementSystemSensor] The EMS sensor for the custom meter
+  def self.add_component_loads_meter_sensor(model, name, key_var_pairs)
+    Model.add_meter_custom(
+      model,
+      name: name,
+      fuel_type: EPlus::FuelTypeGeneric,
+      key_var_pairs: key_var_pairs
+    )
+    return Model.add_ems_sensor(
+      model,
+      name: name,
+      output_var_or_meter_name: name,
+      key_name: nil
+    )
   end
 
   # Creates airflow outputs (for infiltration, ventilation, etc.) that sum across all individual dwelling
