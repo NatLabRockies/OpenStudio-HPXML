@@ -8,7 +8,7 @@ __Features__
 - Allows ground-to-air heat pumps when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
 - Allows dehumidifiers when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
 - BuildResidentialHPXML measure: Added white siding options.
-- Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up component loads.
+- Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up the calculations.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
 - Documentation improvements and corrections throughout the HPXML inputs page.
