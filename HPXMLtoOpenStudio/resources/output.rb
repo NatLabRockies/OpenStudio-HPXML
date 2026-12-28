@@ -43,7 +43,7 @@ module Outputs
     apply_unmet_driving_hours_ems_program(model, hpxml_osm_map)
     loads_data = apply_total_loads_ems_program(model, hpxml_osm_map, hpxml_header)
     if add_component_loads
-      apply_component_loads_ems_program(model, hpxml_osm_map, loads_data, season_day_nums)
+      apply_component_loads_ems_program(model, hpxml_osm_map, hpxml_header, loads_data, season_day_nums)
     end
     apply_total_airflows_ems_program(model, hpxml_osm_map)
   end
@@ -498,10 +498,11 @@ module Outputs
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @param loads_data [Array] Misc collection of things from the total loads EMS program
   # @param season_day_nums [Hash] Mapping of unit index => heating/cooling season begin and end dates
   # @return [nil]
-  def self.apply_component_loads_ems_program(model, hpxml_osm_map, loads_data, season_day_nums)
+  def self.apply_component_loads_ems_program(model, hpxml_osm_map, hpxml_header, loads_data, season_day_nums)
     htg_net_load_vars, clg_net_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, total_loads_calling_manager = loads_data
 
     # Output diagnostics needed for some output variables used below
@@ -866,6 +867,29 @@ module Outputs
       end
       total_surfaces_area = surfaces_areas.values.sum
 
+      # EMS program: Zone air heat storage
+      # Assigned to internal mass, since the temperature capacitance multiplier increases the zone air capacitance to
+      # account for, e.g., furniture. Uses the same third order backward difference as the EnergyPlus zone air heat
+      # balance, with the indoor temperatures from the previous three timesteps.
+      tin_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
+      win_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirHR }
+      pbar_sensor = hpxml_osm_map.values.map { |m| m.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorSiteOutdoorAirBarPressure } }.compact[0] # Site sensors are shared across dwelling units
+      tin_prev_var = Model.add_ems_global_var(
+        model,
+        var_name: "comp_loads_tin_prev_unit#{unit}"
+      )
+      tin_prev_trend = Model.add_ems_trend_var(
+        model,
+        ems_object: tin_prev_var,
+        num_timesteps_logged: 3
+      )
+      zone_air_vol = conditioned_zone.volume.get * hpxml_header.temperature_capacitance_multiplier # m^3
+      (1..3).each do |i|
+        program.addLine("Set tin_#{i} = @TrendValue #{tin_prev_trend.name} #{i}")
+      end
+      program.addLine("Set zone_air_stor = (@RhoAirFnPbTdbW #{pbar_sensor.name} tin_1 #{win_sensor.name}) * (@CpAirFnW #{win_sensor.name}) * #{zone_air_vol.round(4)}")
+      program.addLine("Set zone_air_stor = zone_air_stor * (11 / 6 * #{tin_sensor.name} - 3 * tin_1 + 1.5 * tin_2 - tin_3 / 3)")
+
       # EMS program: Surfaces
       surfaces_sensors.each do |k, surface_sensors|
         program.addLine("Set hr_#{k} = 0")
@@ -886,6 +910,7 @@ module Outputs
           program.addLine(s) if sensors.size > 0
         end
       end
+      program.addLine('Set hr_internal_mass = hr_internal_mass + zone_air_stor')
 
       # EMS program: Internal Gains, Lighting, Infiltration, Natural Ventilation, Mechanical Ventilation, Ducts
       { 'intgains' => intgains_sensors,
@@ -923,9 +948,7 @@ module Outputs
         program.addLine("Set hr_ducts = hr_ducts - #{iz_hb_sensor.name} * ZoneTimestep * 3600")
       end
 
-      # EMS Sensors: Indoor temperature, setpoints
-      tin_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
-
+      # EMS Sensors: Setpoints
       htg_sp_sensor, clg_sp_sensor = nil, nil
       if conditioned_zone.thermostatSetpointDualSetpoint.is_initialized
         htg_sp_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorHeatingSetpointTemp }
@@ -1015,6 +1038,7 @@ module Outputs
           program.addLine("Set loads_#{mode}_#{nonsurf_name} = loads_#{mode}_#{nonsurf_name} + (#{sign}hr_#{nonsurf_name} * #{mode}_mode * #{unit_multiplier})")
         end
       end
+      program.addLine("Set #{tin_prev_var.name} = #{tin_sensor.name}") # Logged by the trend variable for use in the next timestep
     end
 
     # Add to the total loads program's calling manager so that this program is guaranteed to
