@@ -550,6 +550,7 @@ module Outputs
       surf_names.each do |surf_name|
         surfaces_sensors[surf_name.to_sym] = []
       end
+      surfaces_areas = Hash.new(0.0) # Used to allocate the inside face convection correction below
 
       unit_model.getSurfaces.sort.each do |s|
         next unless s.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
@@ -589,6 +590,7 @@ module Outputs
               key_name: ss.name
             )
           end
+          surfaces_areas[key] += ss.netArea
 
           # Solar (windows, skylights)
           next unless (surface_type == 'Window') || (surface_type == 'Skylight')
@@ -637,6 +639,7 @@ module Outputs
             key_name: s.name
           )
         end
+        surfaces_areas[key] += s.netArea
       end
 
       unit_model.getInternalMasss.sort.each do |m|
@@ -655,6 +658,7 @@ module Outputs
             key_name: m.name
           )
         end
+        surfaces_areas[:internal_mass] += m.surfaceArea.get
       end
 
       # EMS Sensors: Infiltration, Natural Ventilation, Whole House Fan
@@ -854,9 +858,29 @@ module Outputs
         intgains_dhw_sensors[dhw_sensor] = [offcycle_loss, oncycle_loss, dhw_rtf_sensor]
       end
 
+      # EMS program: Inside face convection correction
+      # EnergyPlus solves the surface heat balance before the zone air heat balance, so the reported inside face
+      # convection uses the zone air temperature from the previous timestep. Correct the total to the surface
+      # convection in the zone air heat balance, and allocate the correction to surface types by area.
+      conv_hb_sensor = Model.add_ems_sensor(
+        model,
+        name: 'surf_conv_air',
+        output_var_or_meter_name: 'Zone Air Heat Balance Surface Convection Rate',
+        key_name: conditioned_zone.name
+      )
+      conv_sensors = surfaces_sensors.values.flatten.select { |sensor| sensor.name.to_s.start_with?('s_conv', 'ss_conv', 'im_conv') }
+      program.addLine("Set conv_corr = 0 - #{conv_hb_sensor.name} * ZoneTimestep * 3600")
+      conv_sensors.each_slice(10) do |sensors| # Split into separate lines to fix https://github.com/NatLabRockies/OpenStudio-HPXML/issues/2210
+        program.addLine("Set conv_corr = conv_corr - (#{sensors.map(&:name).join(' + ')})")
+      end
+      total_surfaces_area = surfaces_areas.values.sum
+
       # EMS program: Surfaces
       surfaces_sensors.each do |k, surface_sensors|
         program.addLine("Set hr_#{k} = 0")
+        if surfaces_areas[k] > 0
+          program.addLine("Set hr_#{k} = hr_#{k} + conv_corr * #{(surfaces_areas[k] / total_surfaces_area).round(6)}")
+        end
         surface_sensors.each do |sensors|
           s = "Set hr_#{k} = hr_#{k}"
           sensors.each do |sensor|
