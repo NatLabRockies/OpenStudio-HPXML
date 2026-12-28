@@ -259,7 +259,7 @@ module Outputs
     htg_cond_load_sensors, clg_cond_load_sensors = {}, {}
     htg_duct_load_sensors, clg_duct_load_sensors = {}, {}
     total_heat_load_serveds, total_cool_load_serveds = {}, {}
-    dehumidifier_global_vars, dehumidifier_sensors, defrost_load_oe_sensors = {}, {}, {}
+    dehumidifier_global_vars, dehumidifier_sensors, dehumidifier_air_sensors, defrost_load_oe_sensors = {}, {}, {}, {}
     unit_multipliers = {}
 
     hpxml_osm_map.each_with_index do |(hpxml_bldg, unit_model), unit|
@@ -356,6 +356,23 @@ module Outputs
         calling_point: 'BeginTimestepBeforePredictor',
         ems_programs: [timestep_offset_program]
       )
+
+      # E+ also adds the dehumidifier supply air to the zone air heat balance (and the EnergyTransfer meters) as
+      # m*cp*(T_outlet - T_zone), but the reported dehumidifier sensible heat (from the previous timestep, above)
+      # does not include it. Sensors to calculate this term so it can also be removed from the meters.
+      dh_outlet_node = dehumidifier[0].outletNode.get
+      dehumidifier_air_sensors[unit] = {}
+      { 'System Node Temperature' => ['dh_out_t', dh_outlet_node],
+        'System Node Mass Flow Rate' => ['dh_out_mfr', dh_outlet_node],
+        'System Node Humidity Ratio' => ['dh_zone_w', unit_model.getThermalZoneByName(conditioned_zone_name).get.zoneAirNode] }.each do |var, (name, node)|
+        dehumidifier_air_sensors[unit][name] = Model.add_ems_sensor(
+          model,
+          name: name,
+          output_var_or_meter_name: var,
+          key_name: node.name
+        )
+      end
+      dehumidifier_air_sensors[unit]['zone_t'] = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
     end
 
     # EMS program
@@ -370,17 +387,17 @@ module Outputs
     for unit in 0..hpxml_osm_map.size - 1
       htg_cond_load_vars[unit] = htg_cond_load_sensors[unit].name.to_s
       clg_cond_load_vars[unit] = clg_cond_load_sensors[unit].name.to_s
-      next unless (not dehumidifier_global_vars[unit].nil?) && (unit_multipliers[unit] > 1)
+      next if dehumidifier_global_vars[unit].nil?
 
-      # E+ adds the dehumidifier sensible heat (for all N units) to the zone air heat balance without dividing
+      # The EnergyTransfer meters include the dehumidifier sensible heat, which is not a heating/cooling load. So we
+      # remove it from the meters here, before determining whether the unit is heating or cooling; this can shift energy
+      # from the heating meter to the cooling meter (e.g., when the dehumidifier heat exceeds the AC's sensible cooling).
+      # Note that E+ adds the dehumidifier sensible heat (for all N units) to the zone air heat balance without dividing
       # by the zone multiplier, and the EnergyTransfer meters then apply the zone multiplier. (The excess heat is
       # removed from the zone air heat balance via the HVAC.add_dehumidifier_load_adjustment_ems_program.) So we
-      # remove the excess (N-1) * dehumidifier sensible heat from the meters here, which can also shift energy from
-      # the heating meter to the cooling meter. This makes them equivalent to N times a single unit.
-      # FUTURE: Remove this adjustment when https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available,
-      # since E+ will then divide the dehumidifier sensible heat by the zone multiplier. The htg/clg_cond_load_vars
-      # can then be removed in favor of using the htg/clg_cond_load_sensors directly again (here, in loads_data, and
-      # in apply_component_loads_ems_program).
+      # remove N * dehumidifier sensible heat from the meters.
+      # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will divide the dehumidifier
+      # sensible heat by the zone multiplier, so only 1 * dehumidifier sensible heat should be removed here.
       htg_cond_load_vars[unit] = Model.add_ems_global_var(
         model,
         var_name: "#{htg_cond_load_sensors[unit].name} adj"
@@ -389,11 +406,22 @@ module Outputs
         model,
         var_name: "#{clg_cond_load_sensors[unit].name} adj"
       ).name.to_s
-      program.addLine("Set #{htg_cond_load_vars[unit]} = #{htg_cond_load_sensors[unit].name} - #{dehumidifier_global_vars[unit].name} * #{unit_multipliers[unit] - 1}")
+      # Also remove the dehumidifier supply air term. E+ sets the dehumidifier outlet air to the inlet (i.e., previous
+      # timestep zone) temperature and adds the sensible heat separately, so the zone air heat balance (and the meters) also
+      # see m*cp*(T_outlet - T_zone). No unit multiplier is needed: E+ divides system air terms by the zone multiplier and
+      # the meters multiply them back.
+      dh_s = dehumidifier_air_sensors[unit]
+      program.addLine("Set dh_air = #{dh_s['dh_out_mfr'].name} * (@CpAirFnW #{dh_s['dh_zone_w'].name}) * (#{dh_s['dh_out_t'].name} - #{dh_s['zone_t'].name}) * ZoneTimestep * 3600")
+      program.addLine("Set #{htg_cond_load_vars[unit]} = #{htg_cond_load_sensors[unit].name} - #{dehumidifier_global_vars[unit].name} * #{unit_multipliers[unit]} - dh_air")
       program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_sensors[unit].name}")
       program.addLine("If #{htg_cond_load_vars[unit]} < 0")
       program.addLine("  Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}")
       program.addLine("  Set #{htg_cond_load_vars[unit]} = 0")
+      program.addLine('EndIf')
+      # Anything left below 1 W is numerical noise from the dehumidifier terms, not HVAC
+      program.addLine("If (#{htg_cond_load_vars[unit]} + #{clg_cond_load_vars[unit]}) < (#{unit_multipliers[unit]} * ZoneTimestep * 3600)")
+      program.addLine("  Set #{htg_cond_load_vars[unit]} = 0")
+      program.addLine("  Set #{clg_cond_load_vars[unit]} = 0")
       program.addLine('EndIf')
     end
     for unit in 0..hpxml_osm_map.size - 1
@@ -401,9 +429,6 @@ module Outputs
       program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_cond_load_vars[unit]} - #{clg_cond_load_vars[unit]}) * #{total_heat_load_serveds[unit]}")
       for i in 0..htg_duct_load_sensors[unit].size - 1
         program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_duct_load_sensors[unit][i].name} - #{clg_duct_load_sensors[unit][i].name}) * #{total_heat_load_serveds[unit]}")
-      end
-      if not dehumidifier_global_vars[unit].nil?
-        program.addLine("  Set loads_htg_tot = loads_htg_tot - #{dehumidifier_global_vars[unit].name}")
       end
       defrost_load_oe_sensors[unit].each do |defrost_ss|
         program.addLine("  Set loads_htg_tot = loads_htg_tot + #{defrost_ss.name} * #{unit_multipliers[unit]}")
@@ -416,9 +441,6 @@ module Outputs
       program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}) * #{total_cool_load_serveds[unit]}")
       for i in 0..clg_duct_load_sensors[unit].size - 1
         program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_duct_load_sensors[unit][i].name} - #{htg_duct_load_sensors[unit][i].name}) * #{total_cool_load_serveds[unit]}")
-      end
-      if not dehumidifier_global_vars[unit].nil?
-        program.addLine("  Set loads_clg_tot = loads_clg_tot + #{dehumidifier_global_vars[unit].name}")
       end
       program.addLine('EndIf')
     end
