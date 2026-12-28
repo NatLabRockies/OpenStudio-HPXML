@@ -6274,12 +6274,6 @@ module Defaults
       system_airflows = []
 
       hvac_distribution.hvac_systems.each do |hvac_system|
-        airflow_defect_ratio = 0.0
-
-        if hvac_system.respond_to?(:airflow_defect_ratio)
-          airflow_defect_ratio = hvac_system.airflow_defect_ratio || 0.0
-        end
-
         [:heating_design_airflow_cfm,
          :cooling_design_airflow_cfm].each do |airflow_attr|
           next unless hvac_system.respond_to?(airflow_attr)
@@ -6287,8 +6281,7 @@ module Defaults
           design_airflow = hvac_system.public_send(airflow_attr)
           next if design_airflow.nil? || design_airflow <= 0
 
-          actual_airflow = design_airflow * (1.0 + airflow_defect_ratio)
-          system_airflows << actual_airflow
+          system_airflows << design_airflow
         end
       end
 
