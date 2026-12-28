@@ -451,25 +451,33 @@ module Outputs
       latdeg_load = latdeg_load_oe_sensors[unit].map { |s| s.name.to_s }.join(' + ')
       program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_vars[unit]} - (#{latdeg_load}) * #{unit_multipliers[unit]}")
     end
+    # Net heating/cooling delivered to each unit, also used by the component loads program to determine heating vs cooling
+    htg_net_load_vars, clg_net_load_vars = {}, {}
     for unit in 0..hpxml_osm_map.size - 1
+      htg_net_load_vars[unit] = Model.add_ems_global_var(model, var_name: "htg_load_net_unit#{unit}").name.to_s
+      program.addLine("Set #{htg_net_load_vars[unit]} = 0")
       program.addLine("If #{htg_cond_load_vars[unit]} > 0")
-      program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_cond_load_vars[unit]} - #{clg_cond_load_vars[unit]}) * #{total_heat_load_serveds[unit]}")
+      program.addLine("  Set #{htg_net_load_vars[unit]} = (#{htg_cond_load_vars[unit]} - #{clg_cond_load_vars[unit]}) * #{total_heat_load_serveds[unit]}")
       for i in 0..htg_duct_load_sensors[unit].size - 1
-        program.addLine("  Set loads_htg_tot = loads_htg_tot + (#{htg_duct_load_sensors[unit][i].name} - #{clg_duct_load_sensors[unit][i].name}) * #{total_heat_load_serveds[unit]}")
+        program.addLine("  Set #{htg_net_load_vars[unit]} = #{htg_net_load_vars[unit]} + (#{htg_duct_load_sensors[unit][i].name} - #{clg_duct_load_sensors[unit][i].name}) * #{total_heat_load_serveds[unit]}")
       end
       defrost_load_oe_sensors[unit].each do |defrost_ss|
-        program.addLine("  Set loads_htg_tot = loads_htg_tot + #{defrost_ss.name} * #{unit_multipliers[unit]}")
+        program.addLine("  Set #{htg_net_load_vars[unit]} = #{htg_net_load_vars[unit]} + #{defrost_ss.name} * #{unit_multipliers[unit]}")
       end
       program.addLine('EndIf')
+      program.addLine("Set loads_htg_tot = loads_htg_tot + #{htg_net_load_vars[unit]}")
     end
     program.addLine('Set loads_htg_tot = (@Max loads_htg_tot 0)')
     for unit in 0..hpxml_osm_map.size - 1
+      clg_net_load_vars[unit] = Model.add_ems_global_var(model, var_name: "clg_load_net_unit#{unit}").name.to_s
+      program.addLine("Set #{clg_net_load_vars[unit]} = 0")
       program.addLine("If #{clg_cond_load_vars[unit]} > 0")
-      program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}) * #{total_cool_load_serveds[unit]}")
+      program.addLine("  Set #{clg_net_load_vars[unit]} = (#{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}) * #{total_cool_load_serveds[unit]}")
       for i in 0..clg_duct_load_sensors[unit].size - 1
-        program.addLine("  Set loads_clg_tot = loads_clg_tot + (#{clg_duct_load_sensors[unit][i].name} - #{htg_duct_load_sensors[unit][i].name}) * #{total_cool_load_serveds[unit]}")
+        program.addLine("  Set #{clg_net_load_vars[unit]} = #{clg_net_load_vars[unit]} + (#{clg_duct_load_sensors[unit][i].name} - #{htg_duct_load_sensors[unit][i].name}) * #{total_cool_load_serveds[unit]}")
       end
       program.addLine('EndIf')
+      program.addLine("Set loads_clg_tot = loads_clg_tot + #{clg_net_load_vars[unit]}")
     end
     program.addLine('Set loads_clg_tot = (@Max loads_clg_tot 0)')
 
@@ -481,7 +489,7 @@ module Outputs
       ems_programs: [program]
     )
 
-    loads_data = [htg_cond_load_vars, clg_cond_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, calling_manager]
+    loads_data = [htg_net_load_vars, clg_net_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, calling_manager]
     return loads_data
   end
 
@@ -494,7 +502,7 @@ module Outputs
   # @param season_day_nums [Hash] Mapping of unit index => heating/cooling season begin and end dates
   # @return [nil]
   def self.apply_component_loads_ems_program(model, hpxml_osm_map, loads_data, season_day_nums)
-    htg_cond_load_vars, clg_cond_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, total_loads_calling_manager = loads_data
+    htg_net_load_vars, clg_net_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, total_loads_calling_manager = loads_data
 
     # Output diagnostics needed for some output variables used below
     output_diagnostics = model.getOutputDiagnostics
@@ -912,9 +920,9 @@ module Outputs
       # EMS program: Heating vs Cooling logic
       program.addLine('Set htg_mode = 0')
       program.addLine('Set clg_mode = 0')
-      program.addLine("If (#{htg_cond_load_vars[unit]} > 0)") # Assign hour to heating if heating load
+      program.addLine("If (#{htg_net_load_vars[unit]} > 0)") # Assign hour to heating if net heating load
       program.addLine("  Set htg_mode = #{total_heat_load_serveds[unit]}")
-      program.addLine("ElseIf (#{clg_cond_load_vars[unit]} > 0)") # Assign hour to cooling if cooling load
+      program.addLine("ElseIf (#{clg_net_load_vars[unit]} > 0)") # Assign hour to cooling if net cooling load
       program.addLine("  Set clg_mode = #{total_cool_load_serveds[unit]}")
       program.addLine('Else')
       program.addLine('  Set htg_season = 0')
