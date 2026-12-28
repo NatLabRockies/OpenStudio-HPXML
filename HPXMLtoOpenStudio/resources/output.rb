@@ -481,6 +481,11 @@ module Outputs
       # Prevent certain objects (e.g., OtherEquipment) from being counted towards both, e.g., ducts and internal gains
       objects_already_processed = []
 
+      # Exclude HP defrost heat load, since it is already included in the total delivered heating load
+      objects_already_processed += unit_model.getOtherEquipments.select do |o|
+        o.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeHPDefrostHeatLoad
+      end
+
       # EMS Sensors: Surfaces, SubSurfaces, InternalMass
       surfaces_sensors = {}
       surf_names.each do |surf_name|
