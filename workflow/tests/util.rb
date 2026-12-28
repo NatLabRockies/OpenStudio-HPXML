@@ -206,9 +206,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.start_with? 'Executing command'
     next if message.include? 'Could not find state average'
 
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.clothes_dryers.empty? }
-      next if message.include? 'No clothes dryer specified, the model will not include clothes dryer energy use.'
-    end
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.refrigerators.empty? }
       next if message.include? 'No refrigerator specified, the model will not include refrigerator energy use.'
     end
