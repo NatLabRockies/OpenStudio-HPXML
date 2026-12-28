@@ -915,6 +915,19 @@ module Outputs
       if conditioned_zone.thermostatSetpointDualSetpoint.is_initialized
         htg_sp_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorHeatingSetpointTemp }
         clg_sp_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorCoolingSetpointTemp }
+
+        # Trend variables used to determine the normal (i.e., non-setback/setup) setpoints over the past 24 hours
+        n_sp_logged = 24 * model.getTimestep.numberOfTimestepsPerHour - 1
+        htg_sp_trend = Model.add_ems_trend_var(
+          model,
+          ems_object: model.getEnergyManagementSystemSensorByName(htg_sp_sensor.name.to_s).get,
+          num_timesteps_logged: n_sp_logged
+        )
+        clg_sp_trend = Model.add_ems_trend_var(
+          model,
+          ems_object: model.getEnergyManagementSystemSensorByName(clg_sp_sensor.name.to_s).get,
+          num_timesteps_logged: n_sp_logged
+        )
       end
 
       # EMS program: Heating vs Cooling logic
@@ -949,8 +962,14 @@ module Outputs
       program.addLine("  ElseIf ((#{whf_sensors[0].name} <> 0) || (#{whf_sensors[1].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if whole house fan is operating
       program.addLine("    Set clg_mode = #{total_cool_load_serveds[unit]}")
       if (not htg_sp_sensor.nil?) && (not clg_sp_sensor.nil?)
-        program.addLine('  Else') # Indoor temperature floating between setpoints; determine assignment by comparing to average of heating/cooling setpoints
-        program.addLine("    Set Tmid_setpoint = (#{htg_sp_sensor.name} + #{clg_sp_sensor.name}) / 2")
+        # Indoor temperature floating between setpoints; determine assignment by comparing to average of the normal heating/cooling
+        # setpoints (i.e., the max heating and min cooling setpoints over the past 24 hours), so that setbacks/setups don't move the midpoint
+        program.addLine('  Else')
+        program.addLine("    Set htg_sp_normal = @TrendMax #{htg_sp_trend.name} #{n_sp_logged}")
+        program.addLine("    Set htg_sp_normal = (@Max htg_sp_normal #{htg_sp_sensor.name})")
+        program.addLine("    Set clg_sp_normal = @TrendMin #{clg_sp_trend.name} #{n_sp_logged}")
+        program.addLine("    Set clg_sp_normal = (@Min clg_sp_normal #{clg_sp_sensor.name})")
+        program.addLine('    Set Tmid_setpoint = (htg_sp_normal + clg_sp_normal) / 2')
         program.addLine("    If (#{tin_sensor.name} > Tmid_setpoint) && (clg_season == 1)")
         program.addLine("      Set clg_mode = #{total_cool_load_serveds[unit]}")
         program.addLine("    ElseIf (#{tin_sensor.name} < Tmid_setpoint) && (htg_season == 1)")
