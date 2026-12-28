@@ -253,24 +253,29 @@ module Outputs
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
-  # @return [Array] Misc collection of things for use in the component loads EMS program
+  # @return [Hash] Misc collection of things for use in the component loads EMS program
   def self.apply_total_loads_ems_program(model, hpxml_osm_map, hpxml_header)
-    # Create sensors and gather data
-    htg_cond_load_sensors, clg_cond_load_sensors = {}, {}
-    htg_duct_load_sensors, clg_duct_load_sensors = {}, {}
+    # EMS program
+    program = Model.add_ems_program(
+      model,
+      name: 'total loads program'
+    )
+    program.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeTotalLoadsProgram)
+    program.addLine('Set loads_htg_tot = 0')
+    program.addLine('Set loads_clg_tot = 0')
+
+    htg_net_load_vars, clg_net_load_vars = {}, {}
     total_heat_load_serveds, total_cool_load_serveds = {}, {}
-    dehumidifier_global_vars, dehumidifier_sensors, dehumidifier_air_sensors, defrost_load_oe_sensors = {}, {}, {}, {}
-    latdeg_load_oe_sensors = {}
-    unit_multipliers = {}
+    dehumidifier_global_vars = {}
 
     hpxml_osm_map.each_with_index do |(hpxml_bldg, unit_model), unit|
       # Retrieve objects
-      conditioned_zone_name = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }.name.to_s
-      duct_zone_names = unit_model.getThermalZones.select { |z| z.isPlenum }.map { |z| z.name.to_s }
-      dehumidifier = unit_model.getZoneHVACDehumidifierDXs
-      dehumidifier_name = dehumidifier[0].name.to_s unless dehumidifier.empty?
+      conditioned_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }
+      duct_zones = unit_model.getThermalZones.select { |z| z.isPlenum }
+      dehumidifier = unit_model.getZoneHVACDehumidifierDXs[0]
       defrost_load_oes = unit_model.getOtherEquipments.select { |o| o.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeHPDefrostHeatLoad }
       latdeg_load_oes = unit_model.getOtherEquipments.select { |o| o.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeLatentDegradationSensibleLoad }
+      unit_multiplier = hpxml_bldg.building_construction.number_of_units
 
       # Fraction heat/cool load served
       if hpxml_header.apply_ashrae140_assumptions
@@ -282,42 +287,34 @@ module Outputs
       end
 
       # Energy transferred in conditioned zone, used for determining heating (winter) vs cooling (summer)
-      htg_cond_load_sensors[unit] = Model.add_ems_sensor(
+      htg_cond_load_sensor = Model.add_ems_sensor(
         model,
         name: 'htg_load_cond',
-        output_var_or_meter_name: "Heating:EnergyTransfer:Zone:#{conditioned_zone_name.upcase}",
+        output_var_or_meter_name: "Heating:EnergyTransfer:Zone:#{conditioned_zone.name.to_s.upcase}",
         key_name: nil
       )
 
-      clg_cond_load_sensors[unit] = Model.add_ems_sensor(
+      clg_cond_load_sensor = Model.add_ems_sensor(
         model,
         name: 'clg_load_cond',
-        output_var_or_meter_name: "Cooling:EnergyTransfer:Zone:#{conditioned_zone_name.upcase}",
+        output_var_or_meter_name: "Cooling:EnergyTransfer:Zone:#{conditioned_zone.name.to_s.upcase}",
         key_name: nil
       )
 
       # Energy transferred in duct zone(s)
-      htg_duct_load_sensors[unit] = []
-      clg_duct_load_sensors[unit] = []
-      duct_zone_names.each do |duct_zone_name|
-        htg_duct_load_sensors[unit] << Model.add_ems_sensor(
-          model,
-          name: 'htg_load_duct',
-          output_var_or_meter_name: "Heating:EnergyTransfer:Zone:#{duct_zone_name.upcase}",
-          key_name: nil
-        )
-
-        clg_duct_load_sensors[unit] << Model.add_ems_sensor(
-          model,
-          name: 'clg_load_duct',
-          output_var_or_meter_name: "Cooling:EnergyTransfer:Zone:#{duct_zone_name.upcase}",
-          key_name: nil
-        )
+      duct_load_sensors = duct_zones.map do |duct_zone|
+        { 'htg' => 'Heating', 'clg' => 'Cooling' }.map do |mode, load_type|
+          Model.add_ems_sensor(
+            model,
+            name: "#{mode}_load_duct",
+            output_var_or_meter_name: "#{load_type}:EnergyTransfer:Zone:#{duct_zone.name.to_s.upcase}",
+            key_name: nil
+          )
+        end
       end
 
-      defrost_load_oe_sensors[unit] = []
-      defrost_load_oes.sort.each_with_index do |o, i|
-        defrost_load_oe_sensors[unit] << Model.add_ems_sensor(
+      defrost_load_oe_sensors = defrost_load_oes.sort.each_with_index.map do |o, i|
+        Model.add_ems_sensor(
           model,
           name: "ig_defrost_#{i}",
           output_var_or_meter_name: 'Other Equipment Total Heating Energy',
@@ -325,95 +322,68 @@ module Outputs
         )
       end
 
-      latdeg_load_oe_sensors[unit] = []
-      latdeg_load_oes.sort.each_with_index do |o, i|
-        latdeg_load_oe_sensors[unit] << Model.add_ems_sensor(
+      latdeg_load_oe_sensors = latdeg_load_oes.sort.each_with_index.map do |o, i|
+        Model.add_ems_sensor(
           model,
           name: "clg_latdeg_#{i}",
           output_var_or_meter_name: 'Other Equipment Total Heating Energy',
           key_name: o.name.to_s
         )
       end
-      unit_multipliers[unit] = hpxml_bldg.building_construction.number_of_units
-      next if dehumidifier_name.nil?
-
-      # Need to adjust E+ EnergyTransfer meters for dehumidifier internal gains.
-      # E+ adds the dehumidifier sensible heat to the zone air heat balance with a one timestep lag, so
-      # we use the dehumidifier sensible heat from the previous timestep so that it aligns with the
-      # EnergyTransfer meters.
-      dehumidifier_sensors[unit] = Model.add_ems_sensor(
-        model,
-        name: 'ig_dehumidifier',
-        output_var_or_meter_name: 'Zone Dehumidifier Sensible Heating Energy',
-        key_name: dehumidifier_name
-      )
-
-      # Global Variable
-      dehumidifier_global_vars[unit] = Model.add_ems_global_var(
-        model,
-        var_name: "prev #{dehumidifier_name}"
-      )
-
-      # Store the dehumidifier sensible heat from the previous timestep at the beginning of the timestep,
-      # so that it is available to all EMS programs called at the end of the timestep.
-      timestep_offset_program = Model.add_ems_program(
-        model,
-        name: "#{dehumidifier_name} timestep offset program"
-      )
-      timestep_offset_program.addLine("Set #{dehumidifier_global_vars[unit].name} = #{dehumidifier_sensors[unit].name}")
-
-      Model.add_ems_program_calling_manager(
-        model,
-        name: "#{timestep_offset_program.name} manager",
-        calling_point: 'BeginTimestepBeforePredictor',
-        ems_programs: [timestep_offset_program]
-      )
-
-      # E+ also adds the dehumidifier supply air to the zone air heat balance (and the EnergyTransfer meters) as
-      # m*cp*(T_outlet - T_zone), but the reported dehumidifier sensible heat (from the previous timestep, above)
-      # does not include it. Sensors to calculate this term so it can also be removed from the meters.
-      dh_outlet_node = dehumidifier[0].outletNode.get
-      dehumidifier_air_sensors[unit] = {}
-      { 'System Node Temperature' => ['dh_out_t', dh_outlet_node],
-        'System Node Mass Flow Rate' => ['dh_out_mfr', dh_outlet_node],
-        'System Node Humidity Ratio' => ['dh_zone_w', unit_model.getThermalZoneByName(conditioned_zone_name).get.zoneAirNode] }.each do |var, (name, node)|
-        dehumidifier_air_sensors[unit][name] = Model.add_ems_sensor(
-          model,
-          name: name,
-          output_var_or_meter_name: var,
-          key_name: node.name
-        )
-      end
-      dehumidifier_air_sensors[unit]['zone_t'] = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
-    end
-
-    # EMS program
-    program = Model.add_ems_program(
-      model,
-      name: 'total loads program'
-    )
-    program.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeTotalLoadsProgram)
-    program.addLine('Set loads_htg_tot = 0')
-    program.addLine('Set loads_clg_tot = 0')
-    htg_cond_load_vars, clg_cond_load_vars = {}, {}
-    for unit in 0..hpxml_osm_map.size - 1
-      htg_cond_load_vars[unit] = htg_cond_load_sensors[unit].name.to_s
-      clg_cond_load_vars[unit] = clg_cond_load_sensors[unit].name.to_s
-      next if dehumidifier_global_vars[unit].nil? && latdeg_load_oe_sensors[unit].empty?
 
       # Adjust the EnergyTransfer meters before determining whether the unit is heating or cooling
-      htg_cond_load_vars[unit] = Model.add_ems_global_var(
-        model,
-        var_name: "#{htg_cond_load_sensors[unit].name} adj"
-      ).name.to_s
-      clg_cond_load_vars[unit] = Model.add_ems_global_var(
-        model,
-        var_name: "#{clg_cond_load_sensors[unit].name} adj"
-      ).name.to_s
-      if dehumidifier_global_vars[unit].nil?
-        program.addLine("Set #{htg_cond_load_vars[unit]} = #{htg_cond_load_sensors[unit].name}")
-        program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_sensors[unit].name}")
-      else
+      htg_cond_load = htg_cond_load_sensor.name.to_s
+      clg_cond_load = clg_cond_load_sensor.name.to_s
+      if not dehumidifier.nil?
+        # Need to adjust E+ EnergyTransfer meters for dehumidifier internal gains.
+        # E+ adds the dehumidifier sensible heat to the zone air heat balance with a one timestep lag, so
+        # we use the dehumidifier sensible heat from the previous timestep so that it aligns with the
+        # EnergyTransfer meters.
+        dehumidifier_sensor = Model.add_ems_sensor(
+          model,
+          name: 'ig_dehumidifier',
+          output_var_or_meter_name: 'Zone Dehumidifier Sensible Heating Energy',
+          key_name: dehumidifier.name.to_s
+        )
+
+        # Global Variable
+        dehumidifier_global_vars[unit] = Model.add_ems_global_var(
+          model,
+          var_name: "prev #{dehumidifier.name}"
+        )
+
+        # Store the dehumidifier sensible heat from the previous timestep at the beginning of the timestep,
+        # so that it is available to all EMS programs called at the end of the timestep.
+        timestep_offset_program = Model.add_ems_program(
+          model,
+          name: "#{dehumidifier.name} timestep offset program"
+        )
+        timestep_offset_program.addLine("Set #{dehumidifier_global_vars[unit].name} = #{dehumidifier_sensor.name}")
+
+        Model.add_ems_program_calling_manager(
+          model,
+          name: "#{timestep_offset_program.name} manager",
+          calling_point: 'BeginTimestepBeforePredictor',
+          ems_programs: [timestep_offset_program]
+        )
+
+        # E+ also adds the dehumidifier supply air to the zone air heat balance (and the EnergyTransfer meters) as
+        # m*cp*(T_outlet - T_zone), but the reported dehumidifier sensible heat (from the previous timestep, above)
+        # does not include it. Sensors to calculate this term so it can also be removed from the meters.
+        dh_outlet_node = dehumidifier.outletNode.get
+        dh_s = {}
+        { 'System Node Temperature' => ['dh_out_t', dh_outlet_node],
+          'System Node Mass Flow Rate' => ['dh_out_mfr', dh_outlet_node],
+          'System Node Humidity Ratio' => ['dh_zone_w', conditioned_zone.zoneAirNode] }.each do |var, (name, node)|
+          dh_s[name] = Model.add_ems_sensor(
+            model,
+            name: name,
+            output_var_or_meter_name: var,
+            key_name: node.name
+          )
+        end
+        dh_s['zone_t'] = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
+
         # The EnergyTransfer meters include the dehumidifier sensible heat, which is not a heating/cooling load. So we
         # remove it from the meters here; this can shift energy from the heating meter to the cooling meter (e.g., when
         # the dehumidifier heat exceeds the AC's sensible cooling).
@@ -427,58 +397,55 @@ module Outputs
         # timestep zone) temperature and adds the sensible heat separately, so the zone air heat balance (and the meters) also
         # see m*cp*(T_outlet - T_zone). No unit multiplier is needed: E+ divides system air terms by the zone multiplier and
         # the meters multiply them back.
-        dh_s = dehumidifier_air_sensors[unit]
         program.addLine("Set dh_air = #{dh_s['dh_out_mfr'].name} * (@CpAirFnW #{dh_s['dh_zone_w'].name}) * (#{dh_s['dh_out_t'].name} - #{dh_s['zone_t'].name}) * ZoneTimestep * 3600")
-        program.addLine("Set #{htg_cond_load_vars[unit]} = #{htg_cond_load_sensors[unit].name} - #{dehumidifier_global_vars[unit].name} * #{unit_multipliers[unit]} - dh_air")
-        program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_sensors[unit].name}")
-        program.addLine("If #{htg_cond_load_vars[unit]} < 0")
-        program.addLine("  Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}")
-        program.addLine("  Set #{htg_cond_load_vars[unit]} = 0")
+        program.addLine("Set htg_cond = #{htg_cond_load} - #{dehumidifier_global_vars[unit].name} * #{unit_multiplier} - dh_air")
+        program.addLine("Set clg_cond = #{clg_cond_load}")
+        program.addLine('If htg_cond < 0')
+        program.addLine('  Set clg_cond = clg_cond - htg_cond')
+        program.addLine('  Set htg_cond = 0')
         program.addLine('EndIf')
         # Anything left below 1 W is numerical noise from the dehumidifier terms, not HVAC
-        program.addLine("If (#{htg_cond_load_vars[unit]} + #{clg_cond_load_vars[unit]}) < (#{unit_multipliers[unit]} * ZoneTimestep * 3600)")
-        program.addLine("  Set #{htg_cond_load_vars[unit]} = 0")
-        program.addLine("  Set #{clg_cond_load_vars[unit]} = 0")
+        program.addLine("If (htg_cond + clg_cond) < (#{unit_multiplier} * ZoneTimestep * 3600)")
+        program.addLine('  Set htg_cond = 0')
+        program.addLine('  Set clg_cond = 0')
         program.addLine('EndIf')
+        htg_cond_load, clg_cond_load = 'htg_cond', 'clg_cond'
       end
-      next if latdeg_load_oe_sensors[unit].empty?
+      if not latdeg_load_oe_sensors.empty?
+        # The latent degradation model adds the AC's additional sensible cooling, and the blower off delay fan heat, to the
+        # conditioned space via OtherEquipment objects, which the EnergyTransfer meters don't include. So we add their net heat
+        # removal to the cooling meter. The OtherEquipment objects apply to a single unit, so we add N * their heat removal.
+        # Note that the OtherEquipment objects lag the cooling coil by one timestep, so a timestep with no cooling can be left
+        # with a (small) negative cooling meter value; it is then only counted if the unit is heating.
+        latdeg_load = latdeg_load_oe_sensors.map { |s| s.name.to_s }.join(' + ')
+        program.addLine("Set clg_cond = #{clg_cond_load} - (#{latdeg_load}) * #{unit_multiplier}")
+        clg_cond_load = 'clg_cond'
+      end
 
-      # The latent degradation model adds the AC's additional sensible cooling, and the blower off delay fan heat, to the
-      # conditioned space via OtherEquipment objects, which the EnergyTransfer meters don't include. So we add their net heat
-      # removal to the cooling meter. The OtherEquipment objects apply to a single unit, so we add N * their heat removal.
-      # Note that the OtherEquipment objects lag the cooling coil by one timestep, so a timestep with no cooling can be left
-      # with a (small) negative cooling meter value; it is then only counted if the unit is heating.
-      latdeg_load = latdeg_load_oe_sensors[unit].map { |s| s.name.to_s }.join(' + ')
-      program.addLine("Set #{clg_cond_load_vars[unit]} = #{clg_cond_load_vars[unit]} - (#{latdeg_load}) * #{unit_multipliers[unit]}")
-    end
-    # Net heating/cooling delivered to each unit, also used by the component loads program to determine heating vs cooling
-    htg_net_load_vars, clg_net_load_vars = {}, {}
-    for unit in 0..hpxml_osm_map.size - 1
+      # Net heating/cooling delivered to the unit, also used by the component loads program to determine heating vs cooling
+      net_load = "#{htg_cond_load} - #{clg_cond_load}"
+      duct_load_sensors.each do |htg_duct_load_sensor, clg_duct_load_sensor|
+        net_load += " + (#{htg_duct_load_sensor.name} - #{clg_duct_load_sensor.name})"
+      end
+      htg_net_load = "net_load * #{total_heat_load_serveds[unit]}"
+      defrost_load_oe_sensors.each do |defrost_load_oe_sensor|
+        htg_net_load += " + #{defrost_load_oe_sensor.name} * #{unit_multiplier}"
+      end
       htg_net_load_vars[unit] = Model.add_ems_global_var(model, var_name: "htg_load_net_unit#{unit}").name.to_s
+      clg_net_load_vars[unit] = Model.add_ems_global_var(model, var_name: "clg_load_net_unit#{unit}").name.to_s
+      program.addLine("Set net_load = #{net_load}")
       program.addLine("Set #{htg_net_load_vars[unit]} = 0")
-      program.addLine("If #{htg_cond_load_vars[unit]} > 0")
-      program.addLine("  Set #{htg_net_load_vars[unit]} = (#{htg_cond_load_vars[unit]} - #{clg_cond_load_vars[unit]}) * #{total_heat_load_serveds[unit]}")
-      for i in 0..htg_duct_load_sensors[unit].size - 1
-        program.addLine("  Set #{htg_net_load_vars[unit]} = #{htg_net_load_vars[unit]} + (#{htg_duct_load_sensors[unit][i].name} - #{clg_duct_load_sensors[unit][i].name}) * #{total_heat_load_serveds[unit]}")
-      end
-      defrost_load_oe_sensors[unit].each do |defrost_ss|
-        program.addLine("  Set #{htg_net_load_vars[unit]} = #{htg_net_load_vars[unit]} + #{defrost_ss.name} * #{unit_multipliers[unit]}")
-      end
+      program.addLine("If #{htg_cond_load} > 0")
+      program.addLine("  Set #{htg_net_load_vars[unit]} = #{htg_net_load}")
+      program.addLine('EndIf')
+      program.addLine("Set #{clg_net_load_vars[unit]} = 0")
+      program.addLine("If #{clg_cond_load} > 0")
+      program.addLine("  Set #{clg_net_load_vars[unit]} = (0 - net_load) * #{total_cool_load_serveds[unit]}")
       program.addLine('EndIf')
       program.addLine("Set loads_htg_tot = loads_htg_tot + #{htg_net_load_vars[unit]}")
-    end
-    program.addLine('Set loads_htg_tot = (@Max loads_htg_tot 0)')
-    for unit in 0..hpxml_osm_map.size - 1
-      clg_net_load_vars[unit] = Model.add_ems_global_var(model, var_name: "clg_load_net_unit#{unit}").name.to_s
-      program.addLine("Set #{clg_net_load_vars[unit]} = 0")
-      program.addLine("If #{clg_cond_load_vars[unit]} > 0")
-      program.addLine("  Set #{clg_net_load_vars[unit]} = (#{clg_cond_load_vars[unit]} - #{htg_cond_load_vars[unit]}) * #{total_cool_load_serveds[unit]}")
-      for i in 0..clg_duct_load_sensors[unit].size - 1
-        program.addLine("  Set #{clg_net_load_vars[unit]} = #{clg_net_load_vars[unit]} + (#{clg_duct_load_sensors[unit][i].name} - #{htg_duct_load_sensors[unit][i].name}) * #{total_cool_load_serveds[unit]}")
-      end
-      program.addLine('EndIf')
       program.addLine("Set loads_clg_tot = loads_clg_tot + #{clg_net_load_vars[unit]}")
     end
+    program.addLine('Set loads_htg_tot = (@Max loads_htg_tot 0)')
     program.addLine('Set loads_clg_tot = (@Max loads_clg_tot 0)')
 
     # EMS calling manager
@@ -489,8 +456,12 @@ module Outputs
       ems_programs: [program]
     )
 
-    loads_data = [htg_net_load_vars, clg_net_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, calling_manager]
-    return loads_data
+    return { htg_net_load_vars: htg_net_load_vars,
+             clg_net_load_vars: clg_net_load_vars,
+             total_heat_load_serveds: total_heat_load_serveds,
+             total_cool_load_serveds: total_cool_load_serveds,
+             dehumidifier_global_vars: dehumidifier_global_vars,
+             calling_manager: calling_manager }
   end
 
   # Creates an EMS program that calculates component heating and cooling loads (e.g., loads
@@ -499,12 +470,10 @@ module Outputs
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
   # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
-  # @param loads_data [Array] Misc collection of things from the total loads EMS program
+  # @param loads_data [Hash] Misc collection of things from the total loads EMS program
   # @param season_day_nums [Hash] Mapping of unit index => heating/cooling season begin and end dates
   # @return [nil]
   def self.apply_component_loads_ems_program(model, hpxml_osm_map, hpxml_header, loads_data, season_day_nums)
-    htg_net_load_vars, clg_net_load_vars, total_heat_load_serveds, total_cool_load_serveds, dehumidifier_global_vars, total_loads_calling_manager = loads_data
-
     # Output diagnostics needed for some output variables used below
     output_diagnostics = model.getOutputDiagnostics
     output_diagnostics.addKey('DisplayAdvancedReportVariables')
@@ -549,24 +518,16 @@ module Outputs
       end
     end
 
+    # Site sensors are shared across dwelling units
+    pbar_sensor = hpxml_osm_map.values.map { |m| m.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorSiteOutdoorAirBarPressure } }.compact[0]
+
     hpxml_osm_map.each_with_index do |(hpxml_bldg, unit_model), unit|
       conditioned_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }
 
-      # Prevent certain objects (e.g., OtherEquipment) from being counted towards both, e.g., ducts and internal gains
-      objects_already_processed = []
-
-      # Exclude HP defrost heat load and latent degradation sensible loads, since they are already included in the total
-      # delivered heating/cooling loads
-      objects_already_processed += unit_model.getOtherEquipments.select do |o|
-        [Constants::ObjectTypeHPDefrostHeatLoad,
-         Constants::ObjectTypeLatentDegradationSensibleLoad].include? o.additionalProperties.getFeatureAsString('ObjectType').to_s
-      end
-
       # Each load component is calculated as the heat loss from the conditioned zone. Most of its terms are
       # summed by custom meters, which is much faster than using an EMS sensor for every output variable.
-      meter_key_vars = Hash.new { |h, k| h[k] = [] } # [load component, '+' (zone heat loss) or '-' (zone heat gain)] => [[key, var], ...]
+      meter_key_vars = Hash.new { |h, k| h[k] = [] } # [load component, :loss (zone heat loss) or :gain (zone heat gain)] => [[key, var], ...]
       comp_terms = Hash.new { |h, k| h[k] = [] } # load component => other terms
-      rate_sensors = Hash.new { |h, k| h[k] = [] } # load component => sensors for zone heat losses with no energy output variable
       surfaces_areas = Hash.new(0.0) # Used to allocate the inside face convection correction below
 
       # Surfaces, SubSurfaces, InternalMass
@@ -588,7 +549,7 @@ module Outputs
           fail "Unexpected subsurface for component loads: '#{ss.name}'." if key.nil?
 
           vars = (surface_type == 'Door') ? surf_vars : fenestration_vars
-          meter_key_vars[[key, '+']] += vars.map { |var| [ss.name.to_s, var] }
+          meter_key_vars[[key, :loss]] += vars.map { |var| [ss.name.to_s, var] }
           surfaces_areas[key] += ss.netArea
 
           # Solar (windows, skylights)
@@ -596,16 +557,18 @@ module Outputs
 
           key = { 'Window' => 'windows_solar',
                   'Skylight' => 'skylights_solar' }[surface_type]
-          meter_key_vars[[key, '-']] << [ss.name.to_s, 'Surface Window Transmitted Solar Radiation Energy']
-          { 'Surface Window Shortwave from Zone Back Out Window Heat Transfer Rate' => 'ss_back_out',
-            'Surface Inside Face Initial Transmitted Diffuse Transmitted Out Window Solar Radiation Rate' => 'ss_trans_out' }.each do |var, name|
-            rate_sensors[key] << Model.add_ems_sensor(
+          meter_key_vars[[key, :gain]] << [ss.name.to_s, 'Surface Window Transmitted Solar Radiation Energy']
+          # Zone heat losses with no energy output variable
+          rate_sensors = { 'Surface Window Shortwave from Zone Back Out Window Heat Transfer Rate' => 'ss_back_out',
+                           'Surface Inside Face Initial Transmitted Diffuse Transmitted Out Window Solar Radiation Rate' => 'ss_trans_out' }.map do |var, name|
+            Model.add_ems_sensor(
               model,
               name: name,
               output_var_or_meter_name: var,
               key_name: ss.name
             )
           end
+          comp_terms[key] << "+ (#{rate_sensors.map(&:name).join(' + ')}) * ZoneTimestep * 3600"
         end
 
         next if s.netArea < area_tolerance # Skip parent surfaces (of subsurfaces) that have near zero net area
@@ -622,14 +585,14 @@ module Outputs
                 'InferredFloor' => 'internal_mass' }[surface_type]
         fail "Unexpected surface for component loads: '#{s.name}'." if key.nil?
 
-        meter_key_vars[[key, '+']] += surf_vars.map { |var| [s.name.to_s, var] }
+        meter_key_vars[[key, :loss]] += surf_vars.map { |var| [s.name.to_s, var] }
         surfaces_areas[key] += s.netArea
       end
 
       unit_model.getInternalMasss.sort.each do |m|
         next unless m.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        meter_key_vars[['internal_mass', '+']] += surf_vars.map { |var| [m.name.to_s, var] }
+        meter_key_vars[['internal_mass', :loss]] += surf_vars.map { |var| [m.name.to_s, var] }
         surfaces_areas['internal_mass'] += m.surfaceArea.get
       end
 
@@ -642,22 +605,8 @@ module Outputs
                 Constants::ObjectTypeWholeHouseFan => 'whf' }[i.additionalProperties.getFeatureAsString('ObjectType').to_s]
         next if key.nil?
 
-        meter_key_vars[[key, '+']] << [i.name.to_s, 'Infiltration Sensible Heat Loss Energy']
-        meter_key_vars[[key, '-']] << [i.name.to_s, 'Infiltration Sensible Heat Gain Energy']
-      end
-
-      # Mechanical Ventilation
-      unit_model.getElectricEquipments.sort.each do |o|
-        next unless o.endUseSubcategory == Constants::ObjectTypeMechVent
-
-        objects_already_processed << o
-        meter_key_vars[['mechvent', '-']] += ee_vars.map { |var| [o.name.to_s, var] }
-      end
-      unit_model.getOtherEquipments.sort.each do |o|
-        next unless o.endUseSubcategory == Constants::ObjectTypeMechVentHouseFan
-
-        objects_already_processed << o
-        meter_key_vars[['mechvent', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
+        meter_key_vars[[key, :loss]] << [i.name.to_s, 'Infiltration Sensible Heat Loss Energy']
+        meter_key_vars[[key, :gain]] << [i.name.to_s, 'Infiltration Sensible Heat Gain Energy']
       end
 
       # Ducts
@@ -672,48 +621,56 @@ module Outputs
         )
         comp_terms['ducts'] << "- #{iz_hb_sensor.name} * ZoneTimestep * 3600"
       end
-      unit_model.getOtherEquipments.sort.each do |o|
-        next if objects_already_processed.include? o
-        next unless o.endUseSubcategory == Constants::ObjectTypeDuctLoad
 
-        objects_already_processed << o
-        meter_key_vars[['ducts', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
+      # Equipment: Mechanical Ventilation, Ducts, Internal Gains
+      unit_model.getElectricEquipments.sort.each do |o|
+        if o.endUseSubcategory == Constants::ObjectTypeMechVent
+          key = 'mechvent'
+        elsif o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
+          key = 'intgains'
+        else
+          next
+        end
+
+        meter_key_vars[[key, :gain]] += ee_vars.map { |var| [o.name.to_s, var] }
+      end
+      unit_model.getOtherEquipments.sort.each do |o|
+        if [Constants::ObjectTypeHPDefrostHeatLoad,
+            Constants::ObjectTypeLatentDegradationSensibleLoad].include? o.additionalProperties.getFeatureAsString('ObjectType').to_s
+          next # Already included in the total delivered heating/cooling loads
+        elsif o.endUseSubcategory == Constants::ObjectTypeMechVentHouseFan
+          key = 'mechvent'
+        elsif o.endUseSubcategory == Constants::ObjectTypeDuctLoad
+          key = 'ducts'
+        elsif o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
+          key = 'intgains'
+        else
+          next
+        end
+
+        meter_key_vars[[key, :gain]] += oe_vars.map { |var| [o.name.to_s, var] }
       end
 
       # Lighting
       unit_model.getLightss.sort.each do |e|
         next unless e.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        meter_key_vars[['lighting', '-']] += lights_vars.map { |var| [e.name.to_s, var] }
+        meter_key_vars[['lighting', :gain]] += lights_vars.map { |var| [e.name.to_s, var] }
       end
 
       # Internal Gains
-      unit_model.getElectricEquipments.sort.each do |o|
-        next if objects_already_processed.include? o
-        next unless o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
-
-        meter_key_vars[['intgains', '-']] += ee_vars.map { |var| [o.name.to_s, var] }
-      end
-
-      unit_model.getOtherEquipments.sort.each do |o|
-        next if objects_already_processed.include? o
-        next unless o.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
-
-        meter_key_vars[['intgains', '-']] += oe_vars.map { |var| [o.name.to_s, var] }
-      end
-
       unit_model.getPeoples.sort.each do |e|
         next unless e.space.get.thermalZone.get.name.to_s == conditioned_zone.name.to_s
 
-        meter_key_vars[['intgains', '-']] += people_vars.map { |var| [e.name.to_s, var] }
+        meter_key_vars[['intgains', :gain]] += people_vars.map { |var| [e.name.to_s, var] }
       end
 
-      if not dehumidifier_global_vars[unit].nil?
+      if not loads_data[:dehumidifier_global_vars][unit].nil?
         # Use the dehumidifier sensible heat from the previous timestep, which is what E+ adds to the zone air heat balance
         # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available, E+ will add only 1/N of the
         # (N-unit) dehumidifier sensible heat to the zone air heat balance, so this value will need to be divided by the
         # unit multiplier here. (Do not divide it in apply_total_loads_ems_program, where the N-unit value is correct.)
-        comp_terms['intgains'] << "- #{dehumidifier_global_vars[unit].name}"
+        comp_terms['intgains'] << "- #{loads_data[:dehumidifier_global_vars][unit].name}"
       end
 
       (unit_model.getWaterHeaterMixeds + unit_model.getWaterHeaterStratifieds).sort.each do |wh|
@@ -748,9 +705,11 @@ module Outputs
 
       # Custom meters, and EMS sensors to read them
       meter_sensors = {}
-      meter_key_vars.each do |(name, sign), key_vars|
-        meter_sensors[[name, sign]] = add_component_loads_meter_sensor(model, "comp_loads_#{name}_#{{ '+' => 'loss', '-' => 'gain' }[sign]}_unit#{unit}", key_vars)
-        comp_terms[name].unshift("#{sign} #{meter_sensors[[name, sign]].name}")
+      meter_key_vars.each do |(name, loss_or_gain), key_vars|
+        meter_sensor = add_component_loads_meter_sensor(model, "comp_loads_#{name}_#{loss_or_gain}_unit#{unit}", key_vars)
+        meter_sensors[[name, loss_or_gain]] = meter_sensor
+        sign = (loss_or_gain == :loss) ? '+' : '-' # Load components are zone heat losses
+        comp_terms[name].unshift("#{sign} #{meter_sensor.name}")
       end
 
       # EMS program: Inside face convection correction
@@ -777,7 +736,6 @@ module Outputs
       # balance, with the indoor temperatures from the previous three timesteps.
       tin_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirDBTemp }
       win_sensor = unit_model.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorIndoorAirHR }
-      pbar_sensor = hpxml_osm_map.values.map { |m| m.getEnergyManagementSystemSensors.find { |s| s.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeSensorSiteOutdoorAirBarPressure } }.compact[0] # Site sensors are shared across dwelling units
       tin_prev_var = Model.add_ems_global_var(
         model,
         var_name: "comp_loads_tin_prev_unit#{unit}"
@@ -798,7 +756,6 @@ module Outputs
       comp_exprs = {} # load component => expressions
       (surf_names + nonsurf_names).each do |name|
         exprs = comp_terms[name].each_slice(10).map { |terms| terms.join(' ') }
-        exprs += rate_sensors[name].each_slice(10).map { |sensors| "+ (#{sensors.map(&:name).join(' + ')}) * ZoneTimestep * 3600" }
         next if exprs.empty?
 
         exprs[0] = exprs[0].start_with?('+ ') ? exprs[0][2..] : "0 #{exprs[0]}"
@@ -828,10 +785,10 @@ module Outputs
       # EMS program: Heating vs Cooling logic
       program.addLine('Set htg_mode = 0')
       program.addLine('Set clg_mode = 0')
-      program.addLine("If (#{htg_net_load_vars[unit]} > 0)") # Assign hour to heating if net heating load
-      program.addLine("  Set htg_mode = #{total_heat_load_serveds[unit]}")
-      program.addLine("ElseIf (#{clg_net_load_vars[unit]} > 0)") # Assign hour to cooling if net cooling load
-      program.addLine("  Set clg_mode = #{total_cool_load_serveds[unit]}")
+      program.addLine("If (#{loads_data[:htg_net_load_vars][unit]} > 0)") # Assign hour to heating if net heating load
+      program.addLine("  Set htg_mode = #{loads_data[:total_heat_load_serveds][unit]}")
+      program.addLine("ElseIf (#{loads_data[:clg_net_load_vars][unit]} > 0)") # Assign hour to cooling if net cooling load
+      program.addLine("  Set clg_mode = #{loads_data[:total_cool_load_serveds][unit]}")
       program.addLine('Else')
       program.addLine('  Set htg_season = 0')
       program.addLine('  Set clg_season = 0')
@@ -852,10 +809,12 @@ module Outputs
         program.addLine('    Set htg_season = 1')
         program.addLine('  EndIf')
       end
-      program.addLine("  If ((#{meter_sensors[['natvent', '-']].name} <> 0) || (#{meter_sensors[['natvent', '+']].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if natural ventilation is operating
-      program.addLine("    Set clg_mode = #{total_cool_load_serveds[unit]}")
-      program.addLine("  ElseIf ((#{meter_sensors[['whf', '-']].name} <> 0) || (#{meter_sensors[['whf', '+']].name} <> 0)) && (clg_season == 1)") # Assign hour to cooling if whole house fan is operating
-      program.addLine("    Set clg_mode = #{total_cool_load_serveds[unit]}")
+      # Assign hour to cooling if natural ventilation or whole house fan is operating
+      # (the heat loss and heat gain meters are never negative, so their sum is > 0 if either is operating)
+      natvent_loss, natvent_gain = meter_sensors[['natvent', :loss]].name, meter_sensors[['natvent', :gain]].name
+      whf_loss, whf_gain = meter_sensors[['whf', :loss]].name, meter_sensors[['whf', :gain]].name
+      program.addLine("  If ((#{natvent_loss} + #{natvent_gain} + #{whf_loss} + #{whf_gain}) > 0) && (clg_season == 1)")
+      program.addLine("    Set clg_mode = #{loads_data[:total_cool_load_serveds][unit]}")
       if (not htg_sp_sensor.nil?) && (not clg_sp_sensor.nil?)
         # Indoor temperature floating between setpoints; determine assignment by comparing to average of the normal heating/cooling
         # setpoints (i.e., the max heating and min cooling setpoints over the past 24 hours), so that setbacks/setups don't move the midpoint
@@ -866,9 +825,9 @@ module Outputs
         program.addLine("    Set clg_sp_normal = (@Min clg_sp_normal #{clg_sp_sensor.name})")
         program.addLine('    Set Tmid_setpoint = (htg_sp_normal + clg_sp_normal) / 2')
         program.addLine("    If (#{tin_sensor.name} > Tmid_setpoint) && (clg_season == 1)")
-        program.addLine("      Set clg_mode = #{total_cool_load_serveds[unit]}")
+        program.addLine("      Set clg_mode = #{loads_data[:total_cool_load_serveds][unit]}")
         program.addLine("    ElseIf (#{tin_sensor.name} < Tmid_setpoint) && (htg_season == 1)")
-        program.addLine("      Set htg_mode = #{total_heat_load_serveds[unit]}")
+        program.addLine("      Set htg_mode = #{loads_data[:total_heat_load_serveds][unit]}")
         program.addLine('    EndIf')
       end
       program.addLine('  EndIf')
@@ -908,7 +867,7 @@ module Outputs
     # run after it, since it uses (adjusted) EnergyTransfer values calculated there.
     # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/12041 is available and the adjusted values are
     # removed, this ordering dependency goes away, so this program can go back to its own calling manager (or stay here).
-    total_loads_calling_manager.addProgram(program)
+    loads_data[:calling_manager].addProgram(program)
   end
 
   # Adds a custom meter that sums the given output variables, as well as an EMS sensor to read it. This
