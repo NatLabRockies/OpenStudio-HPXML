@@ -10,6 +10,7 @@ __Features__
 - BuildResidentialHPXML measure: Added white siding options.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
+- Removes excessive warnings about missing HVAC/DHW systems as well as clothes washers/dryers, dishwashers, exterior/garage lighting, and windows.
 - Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__

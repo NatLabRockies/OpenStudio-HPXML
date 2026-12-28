@@ -524,12 +524,15 @@ class WorkflowOtherTest < Minitest::Test
     csv_output_path = File.join(run_dir, 'results_annual.csv')
     bills_csv_path = File.join(run_dir, 'results_bills.csv')
     run_log = File.join(run_dir, 'run.log')
-    dryer_warning_msg = 'Warning: No clothes dryer specified, the model will not include clothes dryer energy use.'
+    fridge_warning_msg = 'Warning: No refrigerator specified, the model will not include refrigerator energy use'
 
     [true, false].each do |whole_sfa_or_mf_building_sim|
       tmp_hpxml_path = File.join(sample_files_path, 'tmp.xml')
       hpxml = HPXML.new(hpxml_path: File.join(sample_files_path, 'base-bldgtype-mf-whole-building.xml'))
       hpxml.header.whole_sfa_or_mf_building_sim = whole_sfa_or_mf_building_sim
+      hpxml.buildings.each do |hpxml_bldg|
+        hpxml_bldg.refrigerators[0].delete
+      end
       XMLHelper.write_file(hpxml.to_doc, tmp_hpxml_path)
 
       # Check for when building-id argument is not provided
@@ -541,7 +544,7 @@ class WorkflowOtherTest < Minitest::Test
         assert_equal(true, File.exist?(bills_csv_path))
 
         # Check that we have multiple warnings, one for each Building element
-        assert_equal(6, File.readlines(run_log).count { |l| l.include? dryer_warning_msg })
+        assert_equal(6, File.readlines(run_log).count { |l| l.include? fridge_warning_msg })
       else
         # Simulation should be unsuccessful (building_id or WholeSFAorMFBuildingSimulation=true is required)
         assert_equal(false, File.exist?(csv_output_path))
@@ -565,7 +568,7 @@ class WorkflowOtherTest < Minitest::Test
         assert_equal(true, File.exist?(bills_csv_path))
 
         # Check that we have exactly one warning (i.e., check we are only validating a single Building element against schematron)
-        assert_equal(1, File.readlines(run_log).count { |l| l.include? dryer_warning_msg })
+        assert_equal(1, File.readlines(run_log).count { |l| l.include? fridge_warning_msg })
       end
 
       next unless not whole_sfa_or_mf_building_sim
