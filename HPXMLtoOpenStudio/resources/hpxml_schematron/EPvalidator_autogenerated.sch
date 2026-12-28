@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 7520d028750147d8b48912c713e8eaf605af1cd7be513b9d869193cd35570b6c -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 5654d51752bc4d52be1c41603964057ac08442e99e4a6017eeda52d8cc2cf0cb -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -928,6 +928,7 @@
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:InternalCombustionEngine]) &gt; 0">Vehicle type 'InternalCombustionEngine' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:FuelCellElectricVehicle]) &gt; 0">Vehicle type 'FuelCellElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:Other]) &gt; 0">Vehicle type 'Other' is not currently handled, the vehicle will not be modeled.</sch:report>
+      <sch:report role="WARN" test="sum(h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:FractionDHWLoadServed) = 0">No water heating specified, the model will not include water heating energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Appliances/h:Refrigerator) = 0">No refrigerator specified, the model will not include refrigerator energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Appliances/h:CookingRange) = 0">No cooking range specified, the model will not include cooking range/oven energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Lighting/h:LightingGroup[h:Location=&quot;interior&quot;]) = 0">No interior lighting specified, the model will not include interior lighting energy use.</sch:report>

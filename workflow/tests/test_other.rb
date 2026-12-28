@@ -531,7 +531,7 @@ class WorkflowOtherTest < Minitest::Test
       hpxml = HPXML.new(hpxml_path: File.join(sample_files_path, 'base-bldgtype-mf-whole-building.xml'))
       hpxml.header.whole_sfa_or_mf_building_sim = whole_sfa_or_mf_building_sim
       hpxml.buildings.each do |hpxml_bldg|
-        hpxml_bldg.refrigerators[0].delete
+        hpxml_bldg.refrigerators.reverse_each(&:delete)
       end
       XMLHelper.write_file(hpxml.to_doc, tmp_hpxml_path)
 

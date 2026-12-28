@@ -1696,6 +1696,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.'],
+                              'dhw-missing' => ['No water heating specified, the model will not include water heating energy use.'],
                               'erv-atre-low' => ['Adjusted total recovery efficiency should typically be at least half of the adjusted sensible recovery efficiency.'],
                               'erv-tre-low' => ['Total recovery efficiency should typically be at least half of the sensible recovery efficiency.'],
                               'ev-charging-methods' => ['Electric vehicle charging was specified as both a PlugLoad and a Vehicle, the latter will be ignored.'],
@@ -1805,6 +1806,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
             water_heating_system.energy_factor = 0.1
           end
         end
+      when 'dhw-missing'
+        hpxml, _hpxml_bldg = _create_hpxml('base-dhw-none.xml')
       when 'erv-atre-low'
         hpxml, hpxml_bldg = _create_hpxml('base-mechvent-erv-atre-asre.xml')
         hpxml_bldg.ventilation_fans[0].total_recovery_efficiency_adjusted = 0.1
@@ -1901,8 +1904,6 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'lighting-missing'
         hpxml, hpxml_bldg = _create_hpxml('base-enclosure-garage.xml')
         hpxml_bldg.lighting_groups.reverse_each do |lg|
-          next unless lg.location == HPXML::LocationInterior
-
           lg.delete
         end
       when 'missing-attached-surfaces'
