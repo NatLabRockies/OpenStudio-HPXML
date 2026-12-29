@@ -1134,6 +1134,17 @@ module HVAC
     return UnitConversions.convert(heating_capacity, 'Btu/hr', 'W') / UnitConversions.convert([avg_water_temp - avg_air_temp, min_delta_t].max, 'deltaF', 'deltaC') * ua_oversize_factor # W/K
   end
 
+  # Calculates water flow rate for a heating capacity and design water temperature difference.
+  #
+  # @param heating_capacity [Double] Heating capacity (Btu/hr)
+  # @param supply_temp [Double] Design hydronic supply water temperature (F)
+  # @param return_temp [Double] Design hydronic return water temperature (F)
+  # @return [Double] Water flow rate (m^3/s)
+  def self.calc_hydronic_design_water_flow(heating_capacity, supply_temp, return_temp)
+    water_flow_ft3_per_hr = heating_capacity / (Liquid.Water.cp * Liquid.Water.rho * (supply_temp - return_temp)) # ft^3/hr
+    return UnitConversions.convert(water_flow_ft3_per_hr, 'ft^3/hr', 'm^3/s')
+  end
+
   # Calculates the maximum water flow rate of a hydronic terminal unit (e.g., baseboard, fan coil heating coil) served by a boiler.
   #
   # @param heating_capacity [Double] Heating capacity of the terminal unit (Btu/hr)
@@ -1142,9 +1153,7 @@ module HVAC
   # @return [Double] Maximum water flow rate (m^3/s)
   def self.calc_hydronic_terminal_max_water_flow(heating_capacity, supply_temp, return_temp)
     flow_oversize_factor = 2.0 # ensures the terminal unit can deliver its design capacity
-    water_flow_ft3_per_hr = heating_capacity / (Liquid.Water.cp * Liquid.Water.rho * (supply_temp - return_temp)) # ft^3/hr
-    water_flow_m3_per_s = UnitConversions.convert(water_flow_ft3_per_hr, 'ft^3/hr', 'm^3/s') # m^3/s
-    return water_flow_m3_per_s * flow_oversize_factor
+    return calc_hydronic_design_water_flow(heating_capacity, supply_temp, return_temp) * flow_oversize_factor
   end
 
   # Returns the boiler's normalized efficiency curve (i.e., relative to its rated efficiency) as a function
@@ -5556,6 +5565,7 @@ module HVAC
     distribution_system = hpxml_boilers[0].distribution_system
     supply_temp = distribution_system.hydronic_supply_temp # deg-F
     return_temp = distribution_system.hydronic_return_temp # deg-F
+    total_heating_capacity = hpxml_boilers.map(&:heating_capacity).sum # Btu/hr
 
     # Plant Loop
     plant_loop = Model.add_plant_loop(
@@ -5579,19 +5589,22 @@ module HVAC
 
     # Pump
     motor_efficiency = distribution_system.hydronic_pump_motor_efficiency
-    # Assume 60 ft of water head and 75% impeller efficiency for the shared loop;
-    # motor efficiency is applied separately when EnergyPlus autosizes electric power.
+    # Size independently of the oversizing factor used for terminal maximum flows.
+    # Assume 60 ft of water head and 77% impeller efficiency for the shared loop.
     pump_head = 179352.0 # Pa
-    shaft_power_factor = 1.0 / 0.75
+    pump_efficiency = 0.77
+    pump_flow = calc_hydronic_design_water_flow(total_heating_capacity, supply_temp, return_temp)
+    pump_power = pump_flow * pump_head / (pump_efficiency * motor_efficiency)
     pump = Model.add_pump(
       model,
       name: "#{obj_name} hydronic pump",
       variable_speed: distribution_system.hydronic_variable_speed_pump,
-      rated_power: nil,
+      rated_power: pump_power,
+      rated_flow_rate: pump_flow,
       rated_pump_head: pump_head,
-      motor_efficiency: motor_efficiency,
-      shaft_power_sizing_factor: shaft_power_factor
+      motor_efficiency: motor_efficiency
     )
+    pump.setMinimumFlowRate(0.5 * pump_flow) if distribution_system.hydronic_variable_speed_pump
     pump.addToNode(plant_loop.supplyInletNode)
     # Note: All pump power associated with first shared boiler
     pump.additionalProperties.setFeature('HPXML_ID', hpxml_boilers[0].id) # Used by reporting measure
@@ -5605,7 +5618,6 @@ module HVAC
     )
 
     # Hot Water Boilers
-    total_heating_capacity = 0
     hpxml_boilers.each do |hpxml_boiler|
       heating_efficiency = hpxml_boiler.heating_efficiency_afue
       heating_efficiency = hpxml_boiler.heating_efficiency_percent if heating_efficiency.nil?
@@ -5613,6 +5625,7 @@ module HVAC
       # LeavingSetpointModulated so that each boiler only requests the flow needed for its dispatched load. An idle
       # boiler then gets no flow, so the SequentialLoad/UniformLoad distribution scheme works as intended. (With
       # NotModulated, the pump flow is split across all boilers regardless of their dispatched loads.)
+      # FIXME: Simulations show flow through idle boilers, especially with a variable-speed pump minimum flow.
       boiler = Model.add_boiler_hot_water(
         model,
         name: obj_name,
@@ -5633,8 +5646,6 @@ module HVAC
         schedule: supply_setpoint
       )
       boiler_setpoint_manager.addToNode(boiler.outletModelObject.get.to_Node.get)
-
-      total_heating_capacity += hpxml_boiler.heating_capacity
     end
 
     # The boiler outlet setpoint managers cause OpenStudio to add a component setpoint operation scheme, which would

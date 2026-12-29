@@ -2443,7 +2443,7 @@ If there are multiple shared boilers, their operation can be defined under :ref:
 
 The shared boiler(s) only serve a given dwelling unit during that dwelling unit's heating season, as defined in :ref:`hvac_control`.
 
-The shared-loop pump flow and electric power are autosized using an assumed pump head of 60 ft of water and an impeller efficiency of 75%. Motor efficiency is specified separately on the hydronic distribution system.
+The shared-loop pump motor efficiency is specified separately on the :ref:`hvac_distribution_hydronic`.
 
 See the ``base-bldgtype-mf-whole-building-shared-boilers.xml``, ``base-bldgtype-mf-whole-building-shared-boilers-seasons.xml``, and ``base-bldgtype-mf-whole-building-shared-boilers-pump-motor-efficiency.xml`` sample files for examples.
 

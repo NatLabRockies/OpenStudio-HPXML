@@ -847,12 +847,16 @@ class HPXMLtoOpenStudioHVACTest < Minitest::Test
         pump = pumps.find { |p| p.name.to_s.include? 'boiler hydronic pump' }
         refute_nil(pump)
         if whole_building
-          assert_in_delta(0.6, pump.motorEfficiency, 0.000001)
-          assert(pump.isRatedFlowRateAutosized)
-          assert(pump.isRatedPowerConsumptionAutosized)
+          motor_efficiency = 0.6
+          assert_in_delta(motor_efficiency, pump.motorEfficiency, 0.000001)
+          refute(pump.isRatedFlowRateAutosized)
+          refute(pump.isRatedPowerConsumptionAutosized)
           assert_in_delta(179352.0, pump.ratedPumpHead, 0.001)
-          assert_equal('PowerPerFlowPerPressure', pump.designPowerSizingMethod)
-          assert_in_delta(1.0 / 0.75, pump.designShaftPowerPerUnitFlowRatePerUnitHead, 0.000001)
+          capacity = UnitConversions.convert(model.getBoilerHotWaters.map { |b| b.nominalCapacity.get }.sum, 'W', 'Btu/hr')
+          delta_t = distribution.hydronic_supply_temp - distribution.hydronic_return_temp
+          expected_flow = UnitConversions.convert(capacity / (Liquid.Water.cp * Liquid.Water.rho * delta_t), 'ft^3/hr', 'm^3/s')
+          assert_in_delta(expected_flow, pump.ratedFlowRate.get, 0.000000001)
+          assert_in_delta(expected_flow * 179352.0 / (0.77 * motor_efficiency), pump.ratedPowerConsumption.get, 0.000001)
         else
           assert_in_delta(default_bldg.heating_systems[0].electric_auxiliary_energy / 2.08, pump.ratedPowerConsumption.get, 0.000001)
           assert_in_delta(20000.0, pump.ratedPumpHead, 0.001)

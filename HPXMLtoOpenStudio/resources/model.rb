@@ -623,25 +623,26 @@ module Model
   # @param rated_pump_head [Double] Design pump head (Pa)
   # @param motor_efficiency [Double] Motor efficiency (frac)
   # @param fraction_motor_losses_to_fluid [Double] Fraction of the motor inefficiencies added to the fluid stream (frac)
-  # @param shaft_power_sizing_factor [Double or nil] Design shaft power per unit flow rate per unit head, used when the design power is autosized (W/((m^3/s)-Pa))
   # @param control_type [String] Pump control type (EPlus::PumpControlTypeXXX)
+  # @param part_load_coefficients [Array<Double>] Constant through cubic coefficients of the variable-speed pump power curve; ignored for constant-speed pumps
   # @return [OpenStudio::Model::PumpVariableSpeed or OpenStudio::Model::PumpConstantSpeed] The model object
-  def self.add_pump(model, name:, variable_speed:, rated_power:, rated_flow_rate: nil, rated_pump_head: 20000, motor_efficiency: 0.85, fraction_motor_losses_to_fluid: 0.0, shaft_power_sizing_factor: nil, control_type: EPlus::PumpControlTypeIntermittent)
+  def self.add_pump(model, name:, variable_speed:, rated_power:, rated_flow_rate: nil, rated_pump_head: 20000, motor_efficiency: 0.85, fraction_motor_losses_to_fluid: 0.0, control_type: EPlus::PumpControlTypeIntermittent, part_load_coefficients: [0.0, 1.0, 0.0, 0.0])
     if variable_speed
+      unless part_load_coefficients.is_a?(Array) && part_load_coefficients.size == 4 && part_load_coefficients.all? { |c| c.is_a?(Numeric) }
+        fail 'Error: Variable-speed pump part-load coefficients must contain four numbers.'
+      end
+
       pump = OpenStudio::Model::PumpVariableSpeed.new(model)
-      # Pump power is proportional to flow rate
-      pump.setCoefficient1ofthePartLoadPerformanceCurve(0)
-      pump.setCoefficient2ofthePartLoadPerformanceCurve(1)
-      pump.setCoefficient3ofthePartLoadPerformanceCurve(0)
-      pump.setCoefficient4ofthePartLoadPerformanceCurve(0)
-      pump.setMinimumFlowRate(0)
+      pump.setCoefficient1ofthePartLoadPerformanceCurve(part_load_coefficients[0])
+      pump.setCoefficient2ofthePartLoadPerformanceCurve(part_load_coefficients[1])
+      pump.setCoefficient3ofthePartLoadPerformanceCurve(part_load_coefficients[2])
+      pump.setCoefficient4ofthePartLoadPerformanceCurve(part_load_coefficients[3])
     else
       pump = OpenStudio::Model::PumpConstantSpeed.new(model)
     end
     pump.setName(name)
     pump.setMotorEfficiency(motor_efficiency)
     pump.setFractionofMotorInefficienciestoFluidStream(fraction_motor_losses_to_fluid)
-    pump.setDesignShaftPowerPerUnitFlowRatePerUnitHead(shaft_power_sizing_factor) unless shaft_power_sizing_factor.nil?
     pump.setPumpControlType(control_type)
 
     if rated_power.nil?
