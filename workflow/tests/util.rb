@@ -256,7 +256,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.windows.any? { |w| w.exterior_shading_type == 'external overhangs' && w.overhangs_depth.to_f > 0 }) }
       next if message.include? "Exterior shading type is 'external overhangs', but overhangs are explicitly defined; exterior shading type will be ignored."
     end
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.windows.any? { |w| w.exterior_shading_type == 'building' } && hpxml_bldg.neighbor_buildings.size > 0) }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.windows.any? { |w| w.exterior_shading_type == 'building' } && hpxml_bldg.neighbor_buildings.any? }
       next if message.include? "Exterior shading type is 'building', but neighbor buildings are explicitly defined; exterior shading type will be ignored."
     end
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.inverters.map { |i| i.inverter_efficiency }.uniq.size > 1 }
@@ -280,7 +280,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     # FUTURE: Revert this eventually
     # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
     if hpxml_header.utility_bill_scenarios.has_detailed_electric_rates
-      uses_unit_multipliers = hpxml.buildings.count { |hpxml_bldg| hpxml_bldg.building_construction.number_of_units > 1 } > 0
+      uses_unit_multipliers = hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.building_construction.number_of_units > 1 }
       if uses_unit_multipliers || hpxml.buildings.size > 1
         next if message.include? 'Cannot currently calculate utility bills based on detailed electric rates for an HPXML with unit multipliers.'
       end
@@ -320,41 +320,38 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.include?('Maximum iterations') && message.include?('for all HVAC loops')
 
     # HPWHs
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.any? { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } }
       next if message.include? 'Recovery Efficiency and Energy Factor could not be calculated during the test for standard ratings'
       next if message.include? 'For object = Coil:WaterHeating:AirToWaterHeatPump:Wrapped'
       next if message.include?('CheckWarmupConvergence: Loads Initialization') && message.include?('did not converge after 25 warmup days')
     end
     # HPWHs outside
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump && wh.location == HPXML::LocationOtherExterior } > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.any? { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump && wh.location == HPXML::LocationOtherExterior } }
       next if message.include? 'Water heater tank set point temperature is greater than or equal to the cut-in temperature of the heat pump water heater.'
     end
     # Stratified tank WHs
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.count { |wh| wh.tank_model_type == HPXML::WaterHeaterTankModelTypeStratified } > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.any? { |wh| wh.tank_model_type == HPXML::WaterHeaterTankModelTypeStratified } }
       next if message.include? 'Recovery Efficiency and Energy Factor could not be calculated during the test for standard ratings'
     end
     # Evaporative coolers
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.cooling_systems.count { |c| c.cooling_system_type == HPXML::HVACTypeEvaporativeCooler } > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.cooling_systems.any? { |c| c.cooling_system_type == HPXML::HVACTypeEvaporativeCooler } }
       # "The only valid controller type for an AirLoopHVAC is Controller:WaterCoil.", evap cooler doesn't need one.
       next if message.include?('GetAirPathData: AirLoopHVAC') && message.include?('has no Controllers')
       # input "Autosize" for Fixed Minimum Air Flow Rate is added by OS translation, now set it to 0 to skip potential sizing process, though no way to prevent this warning.
       next if message.include? 'Since Zone Minimum Air Flow Input Method = CONSTANT, input for Fixed Minimum Air Flow Rate will be ignored'
     end
     # GSHPs
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.any? { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } }
       next if message.include? 'Actual air mass flow rate is smaller than 25% of water-to-air heat pump coil rated air flow rate.' # FUTURE: Remove this when https://github.com/NatLabRockies/EnergyPlus/issues/9125 is resolved
-    end
-    # GSHPs with only heating or cooling, or disproportionate hard-sized capacities
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir && (hp.fraction_heat_load_served == 0 || hp.fraction_cool_load_served == 0) } > 0 } || hpxml_path.include?('house052.xml')
-      next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # safe to ignore
+      next if message.include? 'heating capacity is disproportionate (> 20% different) to total cooling capacity' # Safe to ignore; many AHRI products have > 20% differences between heating/cooling capacities
     end
     # GSHPs or solar thermal systems
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0 || hpxml_bldg.solar_thermal_systems.size > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.heat_pumps.any? { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } || hpxml_bldg.solar_thermal_systems.any? }
       next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too low) for fluid')
       next if message.include?('Glycol') && message.include?('Temperature') && message.include?('out of range (too high) for fluid')
     end
     # Solar thermal systems
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.solar_thermal_systems.size > 0 }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.solar_thermal_systems.any? }
       next if message.include? 'Supply Side is storing excess heat the majority of the time.'
     end
     # Unavailability periods
@@ -917,7 +914,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
                   HPXML::CookingRange => Constants::ObjectTypeCookingRange }
 
   (hpxml_bldg.clothes_washers + hpxml_bldg.clothes_dryers + hpxml_bldg.refrigerators + hpxml_bldg.dishwashers + hpxml_bldg.cooking_ranges).each do |appliance|
-    next unless hpxml_bldg.water_heating_systems.size > 0
+    next unless hpxml_bldg.water_heating_systems.any?
 
     # Location
     hpxml_value = appliance.location
@@ -933,7 +930,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
   # Lighting
   ltg_energy = results.select { |k, _v| k.include? 'End Use: Electricity: Lighting' }.values.sum(0.0)
   if not (hpxml_path.include?('vacancy-year-round') || hpxml_path.include?('residents-0'))
-    assert_equal(hpxml_bldg.lighting_groups.size > 0, ltg_energy > 0)
+    assert_equal(hpxml_bldg.lighting_groups.any?, ltg_energy > 0)
   else
     assert_operator(hpxml_bldg.lighting_groups.size, :>, 0)
     assert_equal(0, ltg_energy)
@@ -992,7 +989,7 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
       assert_equal(0, energy_htg)
     end
     if htg_backup_fuels.include? fuel
-      has_ashp = hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type != HPXML::HVACTypeHeatPumpGroundToAir } > 0
+      has_ashp = hpxml_bldg.heat_pumps.any? { |hp| hp.heat_pump_type != HPXML::HVACTypeHeatPumpGroundToAir }
       if (not hpxml_path.include? 'autosize') && (not is_warm_climate) && has_ashp
         assert_operator(energy_hp_backup, :>, 0)
       end
@@ -1004,12 +1001,12 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     else
       assert_equal(0, energy_dhw)
     end
-    if (hpxml_bldg.clothes_dryers.size > 0) && (hpxml_bldg.clothes_dryers[0].fuel_type == fuel)
+    if hpxml_bldg.clothes_dryers.any? && (hpxml_bldg.clothes_dryers[0].fuel_type == fuel)
       assert_operator(energy_cd, :>, 0)
     else
       assert_equal(0, energy_cd)
     end
-    if (hpxml_bldg.cooking_ranges.size > 0) && (hpxml_bldg.cooking_ranges[0].fuel_type == fuel)
+    if hpxml_bldg.cooking_ranges.any? && (hpxml_bldg.cooking_ranges[0].fuel_type == fuel)
       assert_operator(energy_cr, :>, 0)
     else
       assert_equal(0, energy_cr)
@@ -1141,7 +1138,7 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
         end
 
         # FUTURE: Address these
-        if hpxml_bldg.water_heating_systems.count { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump } > 0
+        if hpxml_bldg.water_heating_systems.any? { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump }
           next if key.include?('Airflow:')
           next if key.include?('Peak')
         end
