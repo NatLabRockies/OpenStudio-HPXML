@@ -11,6 +11,7 @@ __Features__
 - Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up the calculations.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
+- Removes excessive warnings about missing HVAC systems, clothes washers/dryers, dishwashers, exterior/garage lighting, and windows.
 - Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__

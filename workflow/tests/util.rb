@@ -206,15 +206,6 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     next if message.start_with? 'Executing command'
     next if message.include? 'Could not find state average'
 
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.clothes_washers.empty? }
-      next if message.include? 'No clothes washer specified, the model will not include clothes washer energy use.'
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.clothes_dryers.empty? }
-      next if message.include? 'No clothes dryer specified, the model will not include clothes dryer energy use.'
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.dishwashers.empty? }
-      next if message.include? 'No dishwasher specified, the model will not include dishwasher energy use.'
-    end
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.refrigerators.empty? }
       next if message.include? 'No refrigerator specified, the model will not include refrigerator energy use.'
     end
@@ -224,25 +215,8 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.water_heating_systems.empty? }
       next if message.include? 'No water heating specified, the model will not include water heating energy use.'
     end
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.heating_systems + hpxml_bldg.heat_pumps).select { |h| h.fraction_heat_load_served.to_f > 0 }.empty? }
-      next if message.include? 'No space heating specified, the model will not include space heating energy use.'
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.cooling_systems + hpxml_bldg.heat_pumps).select { |c| c.fraction_cool_load_served.to_f > 0 }.empty? }
-      next if message.include? 'No space cooling specified, the model will not include space cooling energy use.'
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.plug_loads.select { |p| p.plug_load_type == HPXML::PlugLoadTypeOther }.empty? }
-      next if message.include? "No '#{HPXML::PlugLoadTypeOther}' plug loads specified, the model will not include misc plug load energy use."
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.plug_loads.select { |p| p.plug_load_type == HPXML::PlugLoadTypeTelevision }.empty? }
-      next if message.include? "No '#{HPXML::PlugLoadTypeTelevision}' plug loads specified, the model will not include television plug load energy use."
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.lighting_groups.empty? }
+    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.lighting_groups.none? { |lg| lg.location == HPXML::LocationInterior } }
       next if message.include? 'No interior lighting specified, the model will not include interior lighting energy use.'
-      next if message.include? 'No exterior lighting specified, the model will not include exterior lighting energy use.'
-      next if message.include? 'No garage lighting specified, the model will not include garage lighting energy use.'
-    end
-    if hpxml.buildings.any? { |hpxml_bldg| hpxml_bldg.windows.empty? }
-      next if message.include? 'No windows specified, the model will not include window heat transfer.'
     end
     if hpxml.buildings.any? { |hpxml_bldg| (hpxml_bldg.pv_systems.empty? && !hpxml_bldg.batteries.empty? && hpxml_bldg.header.schedules_filepaths.empty?) }
       next if message.include? 'Battery without PV specified, and no charging/discharging schedule provided; battery is assumed to operate as backup and will not be modeled.'

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AUTO-GENERATED from EPvalidator.sch; do not edit. -->
-<!-- Based on EPvalidator.sch checksum (SHA256): 729d9a91e103880adf39935a95be92bd5ff703145187409cbfe1bfb2a2f3c212 -->
+<!-- Based on EPvalidator.sch checksum (SHA256): 5654d51752bc4d52be1c41603964057ac08442e99e4a6017eeda52d8cc2cf0cb -->
 <sch:schema xmlns:sch='http://purl.oclc.org/dsdl/schematron'>
   <sch:ns uri="http://hpxmlonline.com/2025/12" prefix="h" />
   <sch:pattern>
@@ -923,23 +923,15 @@
       <sch:assert role="ERROR" test="sum(h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:Spaces/h:Space/h:FloorArea) &lt;= 1.01 * number(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea) or not(h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]/h:Spaces/h:Space/h:FloorArea) or not(h:BuildingSummary/h:BuildingConstruction/h:ConditionedFloorArea)">Expected sum(Zones/Zone[ZoneType="conditioned"]/Spaces/Space/FloorArea) to be equal to BuildingSummary/BuildingConstruction/ConditionedFloorArea</sch:assert>
       <!-- Warnings -->
       <sch:report role="WARN" test="count(h:Zones/h:Zone[h:ZoneType=&quot;conditioned&quot;]) &gt; 1">While multiple conditioned zones are specified, the EnergyPlus model will only include a single conditioned thermal zone.</sch:report>
-      <sch:report role="WARN" test="count(h:Enclosure/h:Windows/h:Window) = 0">No windows specified, the model will not include window heat transfer.</sch:report>
-      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionHeatLoadServed) + sum(h:Systems/h:HVAC/h:HVACPlant/*/h:IntegratedHeatingSystemFractionHeatLoadServed) = 0">No space heating specified, the model will not include space heating energy use.</sch:report>
-      <sch:report role="WARN" test="sum(h:Systems/h:HVAC/h:HVACPlant/*/h:FractionCoolLoadServed) = 0">No space cooling specified, the model will not include space cooling energy use.</sch:report>
-      <sch:report role="WARN" test="sum(h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:FractionDHWLoadServed) = 0">No water heating specified, the model will not include water heating energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:PlugInHybridElectricVehicle]) &gt; 0">Vehicle type 'PlugInHybridElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:HybridElectricVehicle]) &gt; 0">Vehicle type 'HybridElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:InternalCombustionEngine]) &gt; 0">Vehicle type 'InternalCombustionEngine' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:FuelCellElectricVehicle]) &gt; 0">Vehicle type 'FuelCellElectricVehicle' is not currently handled, the vehicle will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:Systems/h:Vehicles/h:Vehicle[h:VehicleType/h:Other]) &gt; 0">Vehicle type 'Other' is not currently handled, the vehicle will not be modeled.</sch:report>
-      <sch:report role="WARN" test="count(h:Appliances/h:ClothesWasher) = 0">No clothes washer specified, the model will not include clothes washer energy use.</sch:report>
-      <sch:report role="WARN" test="count(h:Appliances/h:ClothesDryer) = 0">No clothes dryer specified, the model will not include clothes dryer energy use.</sch:report>
-      <sch:report role="WARN" test="count(h:Appliances/h:Dishwasher) = 0">No dishwasher specified, the model will not include dishwasher energy use.</sch:report>
+      <sch:report role="WARN" test="sum(h:Systems/h:WaterHeating/h:WaterHeatingSystem/h:FractionDHWLoadServed) = 0">No water heating specified, the model will not include water heating energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Appliances/h:Refrigerator) = 0">No refrigerator specified, the model will not include refrigerator energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Appliances/h:CookingRange) = 0">No cooking range specified, the model will not include cooking range/oven energy use.</sch:report>
       <sch:report role="WARN" test="count(h:Lighting/h:LightingGroup[h:Location=&quot;interior&quot;]) = 0">No interior lighting specified, the model will not include interior lighting energy use.</sch:report>
-      <sch:report role="WARN" test="count(h:Lighting/h:LightingGroup[h:Location=&quot;exterior&quot;]) = 0">No exterior lighting specified, the model will not include exterior lighting energy use.</sch:report>
-      <sch:report role="WARN" test="count(h:Lighting/h:LightingGroup[h:Location=&quot;garage&quot;]) = 0 and count(h:Enclosure/h:Walls/h:Wall[h:InteriorAdjacentTo=&quot;garage&quot; or h:ExteriorAdjacentTo=&quot;garage&quot;]) &gt; 0">No garage lighting specified, the model will not include garage lighting energy use.</sch:report>
       <sch:report role="WARN" test="count(h:MiscLoads/h:PlugLoad[h:PlugLoadType[text()=&quot;sauna&quot;]]) &gt; 0">Plug load type 'sauna' is not currently handled, the plug load will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:MiscLoads/h:PlugLoad[h:PlugLoadType[text()=&quot;aquarium&quot;]]) &gt; 0">Plug load type 'aquarium' is not currently handled, the plug load will not be modeled.</sch:report>
       <sch:report role="WARN" test="count(h:MiscLoads/h:PlugLoad[h:PlugLoadType[text()=&quot;water bed&quot;]]) &gt; 0">Plug load type 'water bed' is not currently handled, the plug load will not be modeled.</sch:report>

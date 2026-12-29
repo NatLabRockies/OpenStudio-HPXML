@@ -1691,13 +1691,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                 'Max power output should typically be greater than or equal to 500 W.',
                                                                 'Rated power output should typically be greater than or equal to 1000 W.'],
                               'dhw-capacities-low' => ['Heating capacity should typically be greater than or equal to 1000 Btu/hr.',
-                                                       'Heating capacity should typically be greater than or equal to 1000 Btu/hr.',
-                                                       'No space cooling specified, the model will not include space cooling energy use.'],
+                                                       'Heating capacity should typically be greater than or equal to 1000 Btu/hr.'],
                               'dhw-efficiencies-low' => ['EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
-                                                         'EnergyFactor should typically be greater than or equal to 0.4.',
-                                                         'No space cooling specified, the model will not include space cooling energy use.'],
+                                                         'EnergyFactor should typically be greater than or equal to 0.4.'],
+                              'dhw-missing' => ['No water heating specified, the model will not include water heating energy use.'],
                               'erv-atre-low' => ['Adjusted total recovery efficiency should typically be at least half of the adjusted sensible recovery efficiency.'],
                               'erv-tre-low' => ['Total recovery efficiency should typically be at least half of the sensible recovery efficiency.'],
                               'ev-charging-methods' => ['Electric vehicle charging was specified as both a PlugLoad and a Vehicle, the latter will be ignored.'],
@@ -1746,9 +1745,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                        'Cooling setpoint should typically be greater than or equal to 68 deg-F.'],
                               'integrated-heating-efficiency-low' => ['Percent efficiency should typically be greater than or equal to 0.5.'],
                               'large-hpwh-containment-volume' => ['HPWHContainmentVolume should typically be less than 1500 cuft when the HPWH is in confined space'],
-                              'lighting-groups-missing' => ['No interior lighting specified, the model will not include interior lighting energy use.',
-                                                            'No exterior lighting specified, the model will not include exterior lighting energy use.',
-                                                            'No garage lighting specified, the model will not include garage lighting energy use.'],
+                              'lighting-missing' => ['No interior lighting specified, the model will not include interior lighting energy use.'],
                               'missing-attached-surfaces' => ['ResidentialFacilityType is "single-family attached" or "apartment unit", but no attached surfaces were found. This may result in erroneous results (e.g., for infiltration).'],
                               'panel-max-current-rating-high' => ['MaxCurrentRating should typically be less than or equal to 400.'],
                               'plug-load-type-sauna' => ["Plug load type 'sauna' is not currently handled, the plug load will not be modeled."],
@@ -1809,6 +1806,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
             water_heating_system.energy_factor = 0.1
           end
         end
+      when 'dhw-missing'
+        hpxml, _hpxml_bldg = _create_hpxml('base-dhw-none.xml')
       when 'erv-atre-low'
         hpxml, hpxml_bldg = _create_hpxml('base-mechvent-erv-atre-asre.xml')
         hpxml_bldg.ventilation_fans[0].total_recovery_efficiency_adjusted = 0.1
@@ -1902,7 +1901,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'large-hpwh-containment-volume'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-tank-heat-pump-confined-space.xml')
         hpxml_bldg.water_heating_systems[0].hpwh_containment_volume = 2000.0
-      when 'lighting-groups-missing'
+      when 'lighting-missing'
         hpxml, hpxml_bldg = _create_hpxml('base-enclosure-garage.xml')
         hpxml_bldg.lighting_groups.reverse_each do |lg|
           lg.delete
