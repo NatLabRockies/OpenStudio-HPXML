@@ -4569,6 +4569,7 @@ module HVAC
       fuel_type: HPXML::FuelTypeElectricity
     )
     fan_power_oe.additionalProperties.setFeature('HPXML_ID', cooling_system.id) # Used by reporting measure
+    fan_power_oe.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeLatentDegradationSensibleLoad) # Used by total/component loads
 
     latent_heat_oe = Model.add_other_equipment(
       model,
@@ -4589,6 +4590,7 @@ module HVAC
       frac_lost: 0,
       schedule: model.alwaysOnDiscreteSchedule
     )
+    sens_cool_oe.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeLatentDegradationSensibleLoad) # Used by total/component loads
 
     # Actuators
     fan_power_act = Model.add_ems_actuator(

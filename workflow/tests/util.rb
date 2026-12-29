@@ -419,9 +419,9 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
     if avg_clg_load > 0
       abs_clg_load_frac = abs_clg_load_delta / avg_clg_load
     end
-    # Check that the difference is less than 1.5 MBtu or less than 10%
-    assert((abs_htg_load_delta < 1.5 * unit_multiplier) || (!abs_htg_load_frac.nil? && abs_htg_load_frac < 0.1))
-    assert((abs_clg_load_delta < 1.5 * unit_multiplier) || (!abs_clg_load_frac.nil? && abs_clg_load_frac < 0.1))
+    # Check that the difference is less than 0.2 MBtu or less than 1%
+    assert((abs_htg_load_delta < 0.2 * unit_multiplier) || (!abs_htg_load_frac.nil? && abs_htg_load_frac < 0.01))
+    assert((abs_clg_load_delta < 0.2 * unit_multiplier) || (!abs_clg_load_frac.nil? && abs_clg_load_frac < 0.01))
   end
 
   return if (hpxml.buildings.size > 1) || (hpxml.buildings[0].building_construction.number_of_units > 1)

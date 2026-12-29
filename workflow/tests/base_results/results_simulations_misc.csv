@@ -2,8 +2,8 @@ HPXML,Unmet Hours: Heating (hr),Unmet Hours: Cooling (hr),Unmet Hours: EV Drivin
 base-appliances-coal.xml,0.0,73.0,0.0,1286.4,890.5,11468.5,3942.3,2178.3,3607.1,3607.1,2178.3,3607.1,3607.1,32843.0,23046.0,0.0
 base-appliances-dehumidifier-ef-portable.xml,0.0,0.0,0.0,1286.4,890.5,10049.5,3454.5,2002.0,3060.8,3060.8,2002.0,3060.8,3060.8,10433.0,16381.0,0.0
 base-appliances-dehumidifier-ef-whole-home.xml,0.0,0.0,0.0,1286.4,890.5,10049.5,3454.5,2214.4,3060.7,3060.7,2214.4,3060.7,3060.7,10432.0,16381.0,0.0
-base-appliances-dehumidifier-mechvent-latent-degradation-model-0s.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2050.2,3375.7,3375.7,2050.2,3375.7,3375.7,7769.0,16682.0,0.0
-base-appliances-dehumidifier-mechvent-latent-degradation-model-45s.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2017.8,3399.3,3399.3,2017.8,3399.3,3399.3,7768.0,16590.0,0.0
+base-appliances-dehumidifier-mechvent-latent-degradation-model-0s.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2050.2,3375.7,3375.7,2050.2,3375.7,3375.7,7769.0,16683.0,0.0
+base-appliances-dehumidifier-mechvent-latent-degradation-model-45s.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2017.8,3399.3,3399.3,2017.8,3399.3,3399.3,7768.0,16679.0,0.0
 base-appliances-dehumidifier-mechvent-latent-degradation-model-ashp.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2101.9,3050.4,3050.4,2101.9,3050.4,3050.4,7991.0,16692.0,0.0
 base-appliances-dehumidifier-mechvent.xml,0.0,0.0,0.0,1286.4,890.5,9734.7,3346.3,2027.0,3375.0,3375.0,2027.0,3375.0,3375.0,7769.0,16683.0,0.0
 base-appliances-dehumidifier-multiple.xml,0.0,0.0,0.0,1286.4,890.5,10049.5,3454.5,2059.9,3131.4,3131.4,2059.9,3131.4,3131.4,10438.0,16381.0,0.0
