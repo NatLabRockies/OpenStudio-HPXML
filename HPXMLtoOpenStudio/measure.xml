@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hpxml_to_openstudio</name>
   <uid>b1543b30-9465-45ff-ba04-1d1f85e763bc</uid>
-  <version_id>b3e98f6d-31ac-4673-b268-7676ee3dfefc</version_id>
-  <version_modified>2026-12-28T21:33:01Z</version_modified>
+  <version_id>ab1cf13f-084b-4e9f-8abc-419f55a7b476</version_id>
+  <version_modified>2026-12-29T00:00:35Z</version_modified>
   <xml_checksum>D8922A73</xml_checksum>
   <class_name>HPXMLToOpenStudio</class_name>
   <display_name>HPXML to OpenStudio Translator</display_name>
@@ -511,7 +511,7 @@
       <filename>output.rb</filename>
       <filetype>rb</filetype>
       <usage_type>resource</usage_type>
-      <checksum>00154C2C</checksum>
+      <checksum>22A63E57</checksum>
     </file>
     <file>
       <filename>psychrometrics.rb</filename>

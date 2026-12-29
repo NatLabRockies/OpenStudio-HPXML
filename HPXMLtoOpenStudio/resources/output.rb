@@ -266,7 +266,7 @@ module Outputs
 
     htg_net_load_vars, clg_net_load_vars = {}, {}
     total_heat_load_serveds, total_cool_load_serveds = {}, {}
-    dehumidifier_global_vars = {}
+    dehumidifier_global_vars, dehumidifier_supply_air_vars = {}, {}
 
     hpxml_osm_map.each_with_index do |(hpxml_bldg, unit_model), unit|
       # Retrieve objects
@@ -396,9 +396,15 @@ module Outputs
         # Also remove the dehumidifier supply air term. E+ sets the dehumidifier outlet air to the inlet (i.e., previous
         # timestep zone) temperature and adds the sensible heat separately, so the zone air heat balance (and the meters) also
         # see m*cp*(T_outlet - T_zone). No unit multiplier is needed: E+ divides system air terms by the zone multiplier and
-        # the meters multiply them back.
-        program.addLine("Set dh_air = #{dh_s['dh_out_mfr'].name} * (@CpAirFnW #{dh_s['dh_zone_w'].name}) * (#{dh_s['dh_out_t'].name} - #{dh_s['zone_t'].name}) * ZoneTimestep * 3600")
-        program.addLine("Set htg_cond = #{htg_cond_load} - #{dehumidifier_global_vars[unit].name} * #{unit_multiplier} - dh_air")
+        # the meters multiply them back. It's stored in a global variable so that the component loads program can add it to
+        # the Internal Gains component load.
+        dehumidifier_supply_air_vars[unit] = Model.add_ems_global_var(
+          model,
+          var_name: "#{dehumidifier.name} supply air"
+        )
+        dh_air = dehumidifier_supply_air_vars[unit].name
+        program.addLine("Set #{dh_air} = #{dh_s['dh_out_mfr'].name} * (@CpAirFnW #{dh_s['dh_zone_w'].name}) * (#{dh_s['dh_out_t'].name} - #{dh_s['zone_t'].name}) * ZoneTimestep * 3600")
+        program.addLine("Set htg_cond = #{htg_cond_load} - #{dehumidifier_global_vars[unit].name} * #{unit_multiplier} - #{dh_air}")
         program.addLine("Set clg_cond = #{clg_cond_load}")
         program.addLine('If htg_cond < 0')
         program.addLine('  Set clg_cond = clg_cond - htg_cond')
@@ -442,11 +448,19 @@ module Outputs
       program.addLine("If #{clg_cond_load} > 0")
       program.addLine("  Set #{clg_net_load_vars[unit]} = (0 - net_load) * #{total_cool_load_serveds[unit]}")
       program.addLine('EndIf')
-      program.addLine("Set loads_htg_tot = loads_htg_tot + #{htg_net_load_vars[unit]}")
-      program.addLine("Set loads_clg_tot = loads_clg_tot + #{clg_net_load_vars[unit]}")
+      # Exclude negative values so that, e.g., a unit with a net cooling load doesn't reduce the total heating load
+      # (consistent with the component loads, which are only assigned to heating if the net heating load is positive)
+      program.addLine("Set loads_htg_tot = loads_htg_tot + (@Max #{htg_net_load_vars[unit]} 0)")
+      program.addLine("Set loads_clg_tot = loads_clg_tot + (@Max #{clg_net_load_vars[unit]} 0)")
     end
-    program.addLine('Set loads_htg_tot = (@Max loads_htg_tot 0)')
-    program.addLine('Set loads_clg_tot = (@Max loads_clg_tot 0)')
+
+    # Exclude warmup timesteps; the EnergyTransfer meters are not updated during warmup, but the dehumidifier and latent
+    # degradation adjustments are. (Otherwise the last warmup timestep could show up in the first reported timestep because
+    # of the EMS reporting lag.)
+    program.addLine('If WarmupFlag == 1')
+    program.addLine('  Set loads_htg_tot = 0')
+    program.addLine('  Set loads_clg_tot = 0')
+    program.addLine('EndIf')
 
     # EMS calling manager
     calling_manager = Model.add_ems_program_calling_manager(
@@ -461,6 +475,7 @@ module Outputs
              total_heat_load_serveds: total_heat_load_serveds,
              total_cool_load_serveds: total_cool_load_serveds,
              dehumidifier_global_vars: dehumidifier_global_vars,
+             dehumidifier_supply_air_vars: dehumidifier_supply_air_vars,
              calling_manager: calling_manager }
   end
 
@@ -523,6 +538,7 @@ module Outputs
 
     hpxml_osm_map.each_with_index do |(hpxml_bldg, unit_model), unit|
       conditioned_zone = unit_model.getThermalZones.find { |z| z.additionalProperties.getFeatureAsString('ObjectType').to_s == HPXML::LocationConditionedSpace }
+      unit_multiplier = hpxml_bldg.building_construction.number_of_units
 
       # Each load component is calculated as the heat loss from the conditioned zone. Most of its terms are
       # summed by custom meters, which is much faster than using an EMS sensor for every output variable.
@@ -671,6 +687,12 @@ module Outputs
         # (N-unit) dehumidifier sensible heat to the zone air heat balance, so this value will need to be divided by the
         # unit multiplier here. (Do not divide it in apply_total_loads_ems_program, where the N-unit value is correct.)
         comp_terms['intgains'] << "- #{loads_data[:dehumidifier_global_vars][unit].name}"
+
+        # Also the dehumidifier supply air term that's removed from the total delivered loads; it's for all N units, so
+        # divide by the unit multiplier
+        dh_air_term = "- #{loads_data[:dehumidifier_supply_air_vars][unit].name}"
+        dh_air_term += " / #{unit_multiplier}" if unit_multiplier > 1
+        comp_terms['intgains'] << dh_air_term
       end
 
       (unit_model.getWaterHeaterMixeds + unit_model.getWaterHeaterStratifieds).sort.each do |wh|
@@ -841,7 +863,6 @@ module Outputs
       program.addLine('EndIf')
 
       # EMS program: Component loads (summed across dwelling units), only calculated for the current mode
-      unit_multiplier = hpxml_bldg.building_construction.number_of_units
       [:htg, :clg].each do |mode|
         program.addLine("#{mode == :htg ? 'If' : 'ElseIf'} #{mode}_mode > 0")
         program.addLine("  #{conv_corr_line}")
