@@ -1619,7 +1619,15 @@ module Geometry
     elsif exterior_adjacent_to == HPXML::LocationGround
       surface.setOutsideBoundaryCondition(EPlus::BoundaryConditionFoundation)
     elsif is_adiabatic
-      surface.setOutsideBoundaryCondition(EPlus::BoundaryConditionAdiabatic)
+      adjacent_space = get_space_from_location(exterior_adjacent_to, spaces)
+      if HPXML::conditioned_locations_this_unit.include?(exterior_adjacent_to) && (not adjacent_space.nil?) && (adjacent_space != surface.space.get)
+        # Surface between the conditioned space and a conditioned basement modeled as a separate space (e.g., the
+        # floor over the conditioned basement); the two spaces exchange heat through it
+        adjacent_surface = surface.createAdjacentSurface(adjacent_space).get
+        adjacent_surface.additionalProperties.setFeature('SurfaceType', surface.additionalProperties.getFeatureAsString('SurfaceType').get)
+      else
+        surface.setOutsideBoundaryCondition(EPlus::BoundaryConditionAdiabatic)
+      end
     elsif [HPXML::LocationOtherHeatedSpace, HPXML::LocationOtherMultifamilyBufferSpace,
            HPXML::LocationOtherNonFreezingSpace, HPXML::LocationOtherHousingUnit].include? exterior_adjacent_to
       set_surface_otherside_coefficients(surface, exterior_adjacent_to, model, spaces)
