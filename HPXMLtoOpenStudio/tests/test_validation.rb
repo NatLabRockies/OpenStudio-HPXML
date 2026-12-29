@@ -135,6 +135,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'enclosure-garage-missing-roof-ceiling' => ['There must be at least one roof or ceiling adjacent to "garage". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="garage" or ExteriorAdjacentTo="garage"]], id: "MyBuilding"]'],
                             'enclosure-garage-missing-slab' => ['There must be at least one slab adjacent to "garage". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="garage" or ExteriorAdjacentTo="garage"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-basement-only-missing-ceiling' => ['There must be at least one ceiling adjacent to "basement - conditioned" for a dwelling unit entirely within a conditioned basement. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - conditioned" or ExteriorAdjacentTo="basement - conditioned"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-basement-only-missing-ceiling2' => ['There must be at least one ceiling adjacent to "basement - conditioned" for a dwelling unit entirely within a conditioned basement. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - conditioned" or ExteriorAdjacentTo="basement - conditioned"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-ceiling-roof' => ['There must be at least one ceiling or roof adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]',
                                                                              'There must be at least one floor adjacent to "attic - unvented". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="attic - unvented" or ExteriorAdjacentTo="attic - unvented"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-exterior-wall' => ['There must be at least one exterior wall adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
@@ -633,6 +634,14 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.floors.reverse_each do |floor|
           floor.delete
         end
+      when 'enclosure-conditioned-basement-only-missing-ceiling2'
+        # Surfaces adjacent to "conditioned space" don't require a ceiling adjacent to conditioned space
+        # since the conditioned basement is modeled as the conditioned space
+        hpxml, hpxml_bldg = _create_hpxml('../real_homes/house053.xml')
+        hpxml_bldg.floors.reverse_each do |floor|
+          floor.delete
+        end
+        hpxml_bldg.walls[0].interior_adjacent_to = HPXML::LocationConditionedSpace
       when 'enclosure-conditioned-missing-ceiling-roof'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.floors.reverse_each do |floor|
