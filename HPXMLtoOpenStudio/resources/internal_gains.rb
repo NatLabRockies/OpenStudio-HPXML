@@ -48,20 +48,22 @@ module InternalGains
       value: activity_per_person # W/person
     )
 
-    # Add people definition for the occ
-    occ_def = OpenStudio::Model::PeopleDefinition.new(model)
-    occ = OpenStudio::Model::People.new(occ_def)
-    occ.setName(Constants::ObjectTypeOccupants)
-    occ.setSpace(spaces[HPXML::LocationConditionedSpace])
-    occ_def.setName(Constants::ObjectTypeOccupants)
-    occ_def.setNumberofPeople(n_occ)
-    occ_def.setFractionRadiant(0.558 * sens_frac) # Hard-coded radiative fraction
-    occ_def.setSensibleHeatFraction(sens_frac)
-    occ_def.setMeanRadiantTemperatureCalculationType('ZoneAveraged')
-    occ_def.setCarbonDioxideGenerationRate(0)
-    occ_def.setEnableASHRAE55ComfortWarnings(false)
-    occ.setActivityLevelSchedule(activity_sch)
-    occ.setNumberofPeopleSchedule(people_sch)
+    # Add people definition for the occ, distributed across the conditioned spaces by floor area
+    Geometry.get_conditioned_space_fractions(spaces, Constants::ObjectTypeOccupants).each do |space, frac, obj_name|
+      occ_def = OpenStudio::Model::PeopleDefinition.new(model)
+      occ = OpenStudio::Model::People.new(occ_def)
+      occ.setName(obj_name)
+      occ.setSpace(space)
+      occ_def.setName(obj_name)
+      occ_def.setNumberofPeople(n_occ * frac)
+      occ_def.setFractionRadiant(0.558 * sens_frac) # Hard-coded radiative fraction
+      occ_def.setSensibleHeatFraction(sens_frac)
+      occ_def.setMeanRadiantTemperatureCalculationType('ZoneAveraged')
+      occ_def.setCarbonDioxideGenerationRate(0)
+      occ_def.setEnableASHRAE55ComfortWarnings(false)
+      occ.setActivityLevelSchedule(activity_sch)
+      occ.setNumberofPeopleSchedule(people_sch)
+    end
   end
 
   # Adds general water use internal gains (floor mopping, shower evaporation, water films
@@ -106,29 +108,34 @@ module InternalGains
         runner.registerWarning("Both '#{water_col_name}' schedule file and monthly multipliers provided; the latter will be ignored.") if !building_occupancy.general_water_use_monthly_multipliers.nil?
       end
 
-      Model.add_other_equipment(
-        model,
-        name: Constants::ObjectTypeGeneralWaterUseSensible,
-        end_use: Constants::ObjectTypeGeneralWaterUseSensible,
-        space: spaces[HPXML::LocationConditionedSpace],
-        design_level: water_design_level_sens,
-        frac_radiant: 0.6,
-        frac_latent: 0,
-        frac_lost: 0,
-        schedule: water_schedule
-      )
+      # Distributed across the conditioned spaces by floor area
+      Geometry.get_conditioned_space_fractions(spaces, Constants::ObjectTypeGeneralWaterUseSensible).each do |space, frac, obj_name|
+        Model.add_other_equipment(
+          model,
+          name: obj_name,
+          end_use: Constants::ObjectTypeGeneralWaterUseSensible,
+          space: space,
+          design_level: water_design_level_sens * frac,
+          frac_radiant: 0.6,
+          frac_latent: 0,
+          frac_lost: 0,
+          schedule: water_schedule
+        )
+      end
 
-      Model.add_other_equipment(
-        model,
-        name: Constants::ObjectTypeGeneralWaterUseLatent,
-        end_use: Constants::ObjectTypeGeneralWaterUseLatent,
-        space: spaces[HPXML::LocationConditionedSpace],
-        design_level: water_design_level_lat,
-        frac_radiant: 0,
-        frac_latent: 1,
-        frac_lost: 0,
-        schedule: water_schedule
-      )
+      Geometry.get_conditioned_space_fractions(spaces, Constants::ObjectTypeGeneralWaterUseLatent).each do |space, frac, obj_name|
+        Model.add_other_equipment(
+          model,
+          name: obj_name,
+          end_use: Constants::ObjectTypeGeneralWaterUseLatent,
+          space: space,
+          design_level: water_design_level_lat * frac,
+          frac_radiant: 0,
+          frac_latent: 1,
+          frac_lost: 0,
+          schedule: water_schedule
+        )
+      end
     end
   end
 end

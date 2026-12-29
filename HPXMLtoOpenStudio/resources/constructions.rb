@@ -236,6 +236,10 @@ module Constructions
       elsif floor.is_exterior && hpxml_header.apply_ashrae140_assumptions
         mat_int_finish_or_covering = Material.CoveringBare(1.0)
       end
+      if (floor.exterior_adjacent_to == HPXML::LocationBasementConditioned) && (not hpxml_header.apply_ashrae140_assumptions)
+        # Assume drywall on the conditioned basement side, consistent w/ the inferred basement ceiling
+        mat_ext_finish = Material.InteriorFinish(HPXML::InteriorFinishGypsumBoard, 0.5)
+      end
       if floor.is_exterior
         interior_film = Material.AirFilmIndoorFloorAverage
         exterior_film = Material.AirFilmOutside(zero_wind)
@@ -246,7 +250,8 @@ module Constructions
     end
 
     apply_floor_ceiling_construction(runner, model, [surface], floor.id, floor.floor_type, floor.is_ceiling, floor.insulation_assembly_r_value,
-                                     mat_int_finish_or_covering, has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
+                                     mat_int_finish_or_covering, has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade,
+                                     mat_ext_finish)
   end
 
   # Applies a slab construction and Kiva foundation insulation to the OpenStudio surface.
@@ -1655,11 +1660,13 @@ module Constructions
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
+  # @param mat_ext_finish [Material] Material properties for the floor exterior finish (e.g., drywall on the underside of the joists), which encloses the cavity
   # @return [nil]
   def self.apply_wood_frame_floor_ceiling(model, surfaces, constr_name, is_ceiling, cavity_r, install_grade,
                                           framing_factor, joist_height_in, osb_thick_in,
                                           rigid_r, mat_int_finish_or_covering, has_radiant_barrier,
-                                          interior_film, exterior_film, radiant_barrier_grade = nil)
+                                          interior_film, exterior_film, radiant_barrier_grade = nil,
+                                          mat_ext_finish = nil)
 
     return if surfaces.empty?
 
@@ -1704,15 +1711,23 @@ module Constructions
         constr.add_layer(mat_int_finish_or_covering)
       end
       constr.add_layer(interior_film)
-    else # Floor: Open cavity below, floor covering above (e.g., crawlspace ceiling)
+    else # Floor: Open or closed cavity below, floor covering above (e.g., crawlspace ceiling)
       # Define materials
       if cavity_r == 0
-        mat_cavity = Material.AirCavityOpen(joist_height_in)
+        if mat_ext_finish.nil?
+          mat_cavity = Material.AirCavityOpen(joist_height_in)
+        else
+          mat_cavity = Material.AirCavityClosed(joist_height_in)
+        end
       else
         mat_cavity = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: joist_height_in / cavity_r)
       end
       mat_framing = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.Wood)
-      mat_gap = Material.AirCavityOpen(joist_height_in)
+      if mat_ext_finish.nil?
+        mat_gap = Material.AirCavityOpen(joist_height_in)
+      else
+        mat_gap = Material.AirCavityClosed(joist_height_in)
+      end
       mat_rigid = nil
       if rigid_r > 0
         rigid_thick_in = rigid_r * BaseMaterial.InsulationRigid.k_in
@@ -1731,6 +1746,9 @@ module Constructions
       # Define construction
       constr = Construction.new(constr_name, path_fracs)
       constr.add_layer(exterior_film)
+      if not mat_ext_finish.nil?
+        constr.add_layer(mat_ext_finish)
+      end
       constr.add_layer([mat_framing, mat_cavity, mat_gap], 'floor stud and cavity')
       if not mat_rigid.nil?
         constr.add_layer(mat_rigid)
@@ -1767,10 +1785,12 @@ module Constructions
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
+  # @param mat_ext_finish [Material] Material properties for the floor exterior finish (e.g., drywall on the underside of the joists), which encloses the cavity
   # @return [nil]
   def self.apply_steel_frame_floor_ceiling(model, surfaces, constr_name, is_ceiling, cavity_r, install_grade, corr_factor,
                                            joist_height_in, osb_thick_in, rigid_r, mat_int_finish_or_covering,
-                                           has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
+                                           has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade,
+                                           mat_ext_finish = nil)
 
     return if surfaces.empty?
 
@@ -1813,15 +1833,23 @@ module Constructions
         constr.add_layer(mat_int_finish_or_covering)
       end
       constr.add_layer(interior_film)
-    else # Floor: Open cavity below, floor covering above (e.g., crawlspace ceiling)
+    else # Floor: Open or closed cavity below, floor covering above (e.g., crawlspace ceiling)
       # Define materials
       effective_r = cavity_r * corr_factor # The effective R-value of the cavity insulation with steel stud framing
       if effective_r == 0
-        mat_cavity = Material.AirCavityOpen(joist_height_in)
+        if mat_ext_finish.nil?
+          mat_cavity = Material.AirCavityOpen(joist_height_in)
+        else
+          mat_cavity = Material.AirCavityClosed(joist_height_in)
+        end
       else
         mat_cavity = Material.new(thick_in: joist_height_in, mat_base: BaseMaterial.InsulationGenericDensepack, k_in: joist_height_in / effective_r)
       end
-      mat_gap = Material.AirCavityOpen(joist_height_in)
+      if mat_ext_finish.nil?
+        mat_gap = Material.AirCavityOpen(joist_height_in)
+      else
+        mat_gap = Material.AirCavityClosed(joist_height_in)
+      end
       mat_rigid = nil
       if rigid_r > 0
         rigid_thick_in = rigid_r * BaseMaterial.InsulationRigid.k_in
@@ -1839,6 +1867,9 @@ module Constructions
       # Define construction
       constr = Construction.new(constr_name, path_fracs)
       constr.add_layer(exterior_film)
+      if not mat_ext_finish.nil?
+        constr.add_layer(mat_ext_finish)
+      end
       constr.add_layer([mat_cavity, mat_gap], 'floor stud and cavity')
       if not mat_rigid.nil?
         constr.add_layer(mat_rigid)
@@ -2104,21 +2135,23 @@ module Constructions
     return if partition_wall_area <= 0
 
     # Add remaining partition walls within spaces (those without geometric representation)
-    # as internal mass object.
-    im = Model.add_internal_mass(
-      model,
-      name: 'partition wall mass',
-      space: spaces[HPXML::LocationConditionedSpace],
-      area: partition_wall_area,
-    )
-    imdef = im.internalMassDefinition
+    # as internal mass object, distributed across the conditioned spaces by floor area.
+    imdefs = Geometry.get_conditioned_space_fractions(spaces, 'partition wall mass').map do |space, frac, obj_name|
+      im = Model.add_internal_mass(
+        model,
+        name: obj_name,
+        space: space,
+        area: partition_wall_area * frac,
+      )
+      im.internalMassDefinition
+    end
 
-    apply_wood_stud_wall(model, [imdef], constr_name, 0, 1, 3.5, false, 0.16, mat_int_finish, 0, 0, mat_int_finish,
+    apply_wood_stud_wall(model, imdefs, constr_name, 0, 1, 3.5, false, 0.16, mat_int_finish, 0, 0, mat_int_finish,
                          false, Material.AirFilmIndoorWall, Material.AirFilmIndoorWall)
   end
 
   # Creates an OpenStudio internal mass object to represent furniture and furnishings
-  # in the conditioned space, unconditioned basement, and garage thermal zones.
+  # in the conditioned space, conditioned basement, unconditioned basement, and garage spaces.
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param furniture_mass [HPXML::FurnitureMass] HPXML FurnitureMass object
@@ -2145,7 +2178,7 @@ module Constructions
       furnDensity = mat.rho
 
       case location
-      when HPXML::LocationConditionedSpace
+      when HPXML::LocationConditionedSpace, HPXML::LocationBasementConditioned
         furnAreaFraction = furniture_mass.area_fraction
         furnMass = mass_lb_per_sqft
       when HPXML::LocationBasementUnconditioned
@@ -2285,15 +2318,23 @@ module Constructions
   #
   # @param model [OpenStudio::Model::Model] OpenStudio Model object
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_kiva_settings(model, hpxml_bldg)
+  def self.apply_kiva_settings(model, hpxml_bldg, hpxml_header)
     # Set the Foundation:Kiva:Settings object
     soil_k_in = UnitConversions.convert(hpxml_bldg.site.ground_conductivity, 'ft', 'in')
     soil_mat = BaseMaterial.Soil(soil_k_in)
+    soil_rho = soil_mat.rho
+    soil_cp = soil_mat.cp
+    if hpxml_header.apply_ashrae140_assumptions
+      # Soil properties per ASHRAE 140 Informative Annex B18
+      soil_rho = 94.0 # lbm/ft^3
+      soil_cp = 0.19 # Btu/(lbm*R)
+    end
     settings = model.getFoundationKivaSettings
     settings.setSoilConductivity(UnitConversions.convert(soil_mat.k_in, 'Btu*in/(hr*ft^2*R)', 'W/(m*K)'))
-    settings.setSoilDensity(UnitConversions.convert(soil_mat.rho, 'lbm/ft^3', 'kg/m^3'))
-    settings.setSoilSpecificHeat(UnitConversions.convert(soil_mat.cp, 'Btu/(lbm*R)', 'J/(kg*K)'))
+    settings.setSoilDensity(UnitConversions.convert(soil_rho, 'lbm/ft^3', 'kg/m^3'))
+    settings.setSoilSpecificHeat(UnitConversions.convert(soil_cp, 'Btu/(lbm*R)', 'J/(kg*K)'))
     settings.setGroundSolarAbsorptivity(0.9)
     settings.setGroundThermalAbsorptivity(0.9)
     settings.setGroundSurfaceRoughness(0.03)
@@ -2820,10 +2861,11 @@ module Constructions
   # @param interior_film [Material] Material with the interior air film R-value
   # @param exterior_film [Material] Material with the exterior air film R-value
   # @param radiant_barrier_grade [Integer] Radiant barrier installation grade as defined by RESNET (1-3)
+  # @param mat_ext_finish [Material] Material properties for the floor exterior finish (e.g., drywall on the conditioned basement side)
   # @return [nil]
   def self.apply_floor_ceiling_construction(runner, model, surface, floor_id, floor_type, is_ceiling, assembly_r,
                                             mat_int_finish_or_covering, has_radiant_barrier, interior_film, exterior_film,
-                                            radiant_barrier_grade)
+                                            radiant_barrier_grade, mat_ext_finish = nil)
 
     if mat_int_finish_or_covering.nil?
       fallback_mat_int_finish_or_covering = nil
@@ -2840,12 +2882,12 @@ module Constructions
     when HPXML::FloorTypeWoodFrame
       install_grade = 1
       constr_sets = [
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 30.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R30
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 20.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R20
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 10.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c. + R10
-        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 0.0, osb_thick_in, mat_int_finish_or_covering, nil), # 2x6, 24" o.c.
-        WoodStudConstructionSet.new(Material.Stud2x(4), 0.13, 0.0, osb_thick_in, mat_int_finish_or_covering, nil),  # 2x4, 16" o.c.
-        WoodStudConstructionSet.new(Material.Stud2x(4), 0.01, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil),  # Fallback
+        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 30.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 2x6, 24" o.c. + R30
+        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 20.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 2x6, 24" o.c. + R20
+        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 10.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 2x6, 24" o.c. + R10
+        WoodStudConstructionSet.new(Material.Stud2x(6), 0.10, 0.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 2x6, 24" o.c.
+        WoodStudConstructionSet.new(Material.Stud2x(4), 0.13, 0.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 2x4, 16" o.c.
+        WoodStudConstructionSet.new(Material.Stud2x(4), 0.01, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil), # Fallback
       ]
       match, constr_set, cavity_r = pick_wood_stud_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
       constr_int_finish_or_covering = constr_set.mat_int_finish
@@ -2853,18 +2895,19 @@ module Constructions
       apply_wood_frame_floor_ceiling(model, surface, "#{floor_id} construction", is_ceiling, cavity_r, install_grade,
                                      constr_set.framing_factor, constr_set.stud.thick_in,
                                      constr_set.osb_thick_in, constr_set.rigid_r, constr_int_finish_or_covering,
-                                     has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade)
+                                     has_radiant_barrier, interior_film, exterior_film, radiant_barrier_grade,
+                                     constr_set.mat_ext_finish)
 
     when HPXML::FloorTypeSteelFrame
       install_grade = 1
       corr_factor = 0.82
       osb_thick_in = (is_ceiling ? 0.0 : 0.75)
       constr_sets = [
-        SteelStudConstructionSet.new(8.0, corr_factor, 30.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R30
-        SteelStudConstructionSet.new(8.0, corr_factor, 20.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R20
-        SteelStudConstructionSet.new(8.0, corr_factor, 10.0, osb_thick_in, mat_int_finish_or_covering, nil), # 8" + R10
-        SteelStudConstructionSet.new(6.0, corr_factor, 0.0, osb_thick_in, mat_int_finish_or_covering, nil),  # 6"
-        SteelStudConstructionSet.new(6.0, 1.0, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil),          # Fallback
+        SteelStudConstructionSet.new(8.0, corr_factor, 30.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 8" + R30
+        SteelStudConstructionSet.new(8.0, corr_factor, 20.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 8" + R20
+        SteelStudConstructionSet.new(8.0, corr_factor, 10.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 8" + R10
+        SteelStudConstructionSet.new(6.0, corr_factor, 0.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish),  # 6"
+        SteelStudConstructionSet.new(6.0, 1.0, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil), # Fallback
       ]
       match, constr_set, cavity_r = pick_steel_stud_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
       constr_int_finish_or_covering = constr_set.mat_int_finish
@@ -2872,15 +2915,15 @@ module Constructions
       apply_steel_frame_floor_ceiling(model, surface, "#{floor_id} construction", is_ceiling, cavity_r, install_grade,
                                       constr_set.corr_factor, constr_set.cavity_depth_in, constr_set.osb_thick_in,
                                       constr_set.rigid_r, constr_int_finish_or_covering, has_radiant_barrier, interior_film,
-                                      exterior_film, radiant_barrier_grade)
+                                      exterior_film, radiant_barrier_grade, constr_set.mat_ext_finish)
 
     when HPXML::FloorTypeSIP
       sheath_thick_in = 0.44
       osb_thick_in = 0.5
       constr_sets = [
-        SIPConstructionSet.new(16.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, nil), # 16" SIP core
-        SIPConstructionSet.new(12.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, nil), # 12" SIP core
-        SIPConstructionSet.new(8.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, nil),  # 8" SIP core
+        SIPConstructionSet.new(16.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 16" SIP core
+        SIPConstructionSet.new(12.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # 12" SIP core
+        SIPConstructionSet.new(8.0, 0.08, 0.0, sheath_thick_in, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish),  # 8" SIP core
         SIPConstructionSet.new(1.1, 0.01, 0.0, 0.0, 0.0, fallback_mat_int_finish_or_covering, nil), # Fallback
       ]
       match, constr_set, cavity_r = pick_sip_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
@@ -2892,10 +2935,10 @@ module Constructions
 
     when HPXML::FloorTypeConcrete
       constr_sets = [
-        GenericConstructionSet.new(20.0, osb_thick_in, mat_int_finish_or_covering, nil), # w/R-20 rigid
-        GenericConstructionSet.new(10.0, osb_thick_in, mat_int_finish_or_covering, nil), # w/R-10 rigid
-        GenericConstructionSet.new(0.0, osb_thick_in, mat_int_finish_or_covering, nil),  # Standard
-        GenericConstructionSet.new(0.0, 0.0, fallback_mat_int_finish_or_covering, nil),  # Fallback
+        GenericConstructionSet.new(20.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # w/R-20 rigid
+        GenericConstructionSet.new(10.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish), # w/R-10 rigid
+        GenericConstructionSet.new(0.0, osb_thick_in, mat_int_finish_or_covering, mat_ext_finish),  # Standard
+        GenericConstructionSet.new(0.0, 0.0, fallback_mat_int_finish_or_covering, nil), # Fallback
       ]
       match, constr_set, layer_r = pick_generic_construction_set(assembly_r, constr_sets, interior_film, exterior_film)
 
@@ -2951,6 +2994,35 @@ module Constructions
                                    false, Material.AirFilmIndoorRoof(UnitConversions.convert(surfaces[0].tilt, 'rad', 'deg')),
                                    Material.AirFilmOutside, 0.07)
     end
+  end
+
+  # Applies an uninsulated wood frame floor construction to the inferred floor between the conditioned space
+  # and conditioned basement (i.e., the basement ceiling). The reverse construction is applied to the adjacent
+  # (basement ceiling) surface. Outside of ASHRAE 140, the joist cavity is assumed to be closed by drywall on
+  # the basement side.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param surface [OpenStudio::Model::Surface] The floor surface in the conditioned space
+  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
+  # @return [nil]
+  def self.apply_inferred_basement_ceiling_construction(model, surface, hpxml_header)
+    if hpxml_header.apply_ashrae140_assumptions
+      # ASHRAE 140 Table 12-43: 2x8 joists, 16" o.c. w/ framed area fraction of 0.1, 3/4" plywood, carpet
+      framing_factor = 0.1
+      joist_height_in = 7.25
+      mat_covering = Material.CoveringBare(1.0)
+      mat_ext_finish = nil
+    else
+      # 2x10 joists, 16" o.c., 1/2" drywall on the basement side
+      framing_factor = 0.13
+      joist_height_in = 9.25
+      mat_covering = Material.CoveringBare
+      mat_ext_finish = Material.InteriorFinish(HPXML::InteriorFinishGypsumBoard, 0.5)
+    end
+    apply_wood_frame_floor_ceiling(model, [surface], 'InferredBasementCeilingConstruction', false,
+                                   0, 1, framing_factor, joist_height_in, 0.75, 0, mat_covering, false,
+                                   Material.AirFilmIndoorFloorAverage, Material.AirFilmIndoorFloorAverage, nil,
+                                   mat_ext_finish)
   end
 
   # Picks a wood stud construction set from supplied constr_sets for which a positive R-value
