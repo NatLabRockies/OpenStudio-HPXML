@@ -1,6 +1,9 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Foundation model enhancements:
+  - Conditioned basements are now modeled as a separate E+ `Space` within the conditioned thermal zone, so they form a separate radiant/solar enclosure (e.g., solar transmitted through above-grade windows no longer reaches the basement slab/walls).
+  - Foundation walls are now modeled with multiple orientations for improved radiation exchange.
 - Simple schedule enhancements:
   - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
   - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.

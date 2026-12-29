@@ -626,7 +626,8 @@ module Outputs
       end
 
       # Ducts
-      if conditioned_zone.zoneMixing.any? { |zone_mix| zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeDuctLoad }
+      zone_mixings = conditioned_zone.spaces.map { |space| space.zoneMixing.to_a }.flatten # ZoneMixing objects are space-based
+      if zone_mixings.any? { |zone_mix| zone_mix.additionalProperties.getFeatureAsString('ObjectType').to_s == Constants::ObjectTypeDuctLoad }
         # Use the interzone air transfer in the zone air heat balance, which (unlike the zone mixing output variables)
         # uses the source zone temperature from the previous timestep.
         iz_hb_sensor = Model.add_ems_sensor(
