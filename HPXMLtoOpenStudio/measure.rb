@@ -361,7 +361,7 @@ class HPXMLToOpenStudio < OpenStudio::Measure::ModelMeasure
     # HVAC
     airloop_map = HVAC.apply_hvac_systems(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file, hvac_season_days)
     HVAC.apply_dehumidifiers(runner, model, spaces, hpxml_bldg, hpxml.header)
-    HVAC.apply_ceiling_fans(runner, model, spaces, weather, hpxml_bldg, hpxml.header, schedules_file)
+    HVAC.apply_ceiling_fans(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file)
 
     # Hot Water & Appliances
     Waterheater.apply_dhw_appliances(runner, model, weather, spaces, hpxml_bldg, hpxml.header, schedules_file)
