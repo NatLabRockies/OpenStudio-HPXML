@@ -39,6 +39,7 @@ __Bugfixes__
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
+- Fixes possible double-counting of some ducts in edge cases involving, e.g., ducts located in "other housing unit" or "under slab".
 
 ## OpenStudio-HPXML v1.13.0
 
