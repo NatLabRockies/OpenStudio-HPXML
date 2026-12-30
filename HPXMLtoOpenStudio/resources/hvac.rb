@@ -68,7 +68,7 @@ module HVAC
       clg_avail_sensor.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSensorScheduleCoolingAvailability)
     end
 
-    apply_unit_multiplier(hpxml_bldg, hpxml_header)
+    apply_unit_multiplier(hpxml_bldg)
     ensure_nonzero_sizing_values(hpxml_bldg)
     apply_ideal_air_systems(model, weather, spaces, hpxml_bldg, hpxml_header, hvac_season_days, hvac_unavailable_periods, hvac_remaining_load_fracs)
     apply_cooling_system(runner, model, weather, spaces, hpxml_bldg, hpxml_header, schedules_file, airloop_map, hvac_season_days, hvac_unavailable_periods, hvac_remaining_load_fracs)
@@ -288,10 +288,6 @@ module HVAC
         if not [HPXML::HVACCompressorTypeSingleStage, HPXML::HVACCompressorTypeTwoStage].include? cooling_system.compressor_type
           # Throw error and stop simulation, because the setpoint schedule is already shifted, user will get wrong results otherwise.
           runner.registerError('On-off thermostat deadband currently is only supported for single speed or two speed air source systems.')
-        end
-        if hpxml_bldg.building_construction.number_of_units > 1
-          # Throw error and stop simulation
-          runner.registerError('NumberofUnits greater than 1 is not supported for on-off thermostat deadband.')
         end
       end
     else
@@ -2378,6 +2374,8 @@ module HVAC
       )
       fan_or_pump_ems_output_var.additionalProperties.setFeature('HPXML_ID', sys_id) # Used by reporting measure
       fan_or_pump_ems_output_var.additionalProperties.setFeature('ObjectType', object_type) # Used by reporting measure
+      fan_or_pump_ems_output_var.additionalProperties.setFeature('SourceObjectName', fan_or_pump.name.to_s) # Used by custom unit meters
+      fan_or_pump_ems_output_var.additionalProperties.setFeature('SourceOutputVariable', fan_or_pump_sensor.outputVariableOrMeterName) # Used by custom unit meters
     end
   end
 
@@ -2476,10 +2474,9 @@ module HVAC
     backup_heating_capacity_increment = hpxml_header.heat_pump_backup_heating_capacity_increment unless hpxml_header.nil?
     backup_heating_capacity_increment = nil unless fuel == HPXML::FuelTypeElectricity
     if not backup_heating_capacity_increment.nil?
-      if hpxml_bldg.building_construction.number_of_units > 1
-        # Throw error and stop simulation
-        runner.registerError('NumberofUnits greater than 1 is not supported for multi-staging backup coil.')
-      end
+      # Apply unit multiplier here (rather than in apply_unit_multiplier) because the HPXML header
+      # is shared across all HPXML Building elements; the backup capacity is already multiplied.
+      backup_heating_capacity_increment *= hpxml_bldg.building_construction.number_of_units
       max_num_stages = 4
 
       num_stages = [(capacity / backup_heating_capacity_increment).ceil(), max_num_stages].min
@@ -2569,13 +2566,16 @@ module HVAC
     end
     fan.setElectricPowerFunctionofFlowFractionCurve(power_curve)
 
-    # Add discrete speeds (power will be calculated using the above curve)
-    sorted_fan_cfms = fan_cfms.sort
-    sorted_fan_cfms.each_with_index do |fan_cfm, i|
-      next if i > 0 && fan_cfm == sorted_fan_cfms[i - 1] # Avoid duplicate fan speeds (e.g., for a HP where heating capacity/airflow == cooling capacity airflow)
-
-      fan_ratio = fan_cfm / max_fan_cfm
-      fan.addSpeed(fan_ratio.round(5))
+    # Add discrete speeds (power will be calculated using the above curve).
+    # Flow fractions are rounded up so that they are never less than the airflow ratios that EnergyPlus
+    # calculates. Otherwise, due to floating point roundoff, EnergyPlus may consider the fan to be operating
+    # between speeds rather than cycling at its lowest speed, in which case EnergyPlus does not apply the
+    # cycling part load fraction (PLF) adjustment to the fan runtime and the fan energy is too low.
+    # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/11918 is available, EnergyPlus applies
+    # the PLF adjustment between speeds too, so revert to using `(fan_cfm / max_fan_cfm).round(5)`.
+    fan_ratios = fan_cfms.map { |fan_cfm| [(fan_cfm / max_fan_cfm + 0.00001).round(5), 1.0].min }
+    fan_ratios.uniq.sort.each do |fan_ratio| # Avoid duplicate fan speeds (e.g., for a HP where heating airflow == cooling airflow)
+      fan.addSpeed(fan_ratio)
     end
 
     add_fan_power_ems_program(model, fan, hvac_system, htg_coil, clg_coil, htg_supp_coil)
@@ -4550,9 +4550,9 @@ module HVAC
     w_to_ton = UnitConversions.convert(1, 'W', 'ton').round(4)
     is_single_stage = (cooling_system.compressor_type == HPXML::HVACCompressorTypeSingleStage)
     if is_single_stage
-      cool_cap_tons = UnitConversions.convert(clg_coil.ratedTotalCoolingCapacity.get, 'W', 'ton')
+      cool_cap_tons = UnitConversions.convert(clg_coil.ratedTotalCoolingCapacity.get, 'W', 'ton') / unit_multiplier
     else
-      cool_cap_tons = UnitConversions.convert(clg_coil.stages[-1].grossRatedTotalCoolingCapacity.get, 'W', 'ton')
+      cool_cap_tons = UnitConversions.convert(clg_coil.stages[-1].grossRatedTotalCoolingCapacity.get, 'W', 'ton') / unit_multiplier
     end
     blower_off_delay = hpxml_header.latent_degradation_model_blower_off_delay
 
@@ -4697,17 +4697,19 @@ module HVAC
       latdeg_program.addLine('  Set RTF = 1')
       latdeg_program.addLine('EndIf')
     end
-    latdeg_program.addLine("Set Qt = #{clg_qt_sensor.name}") # Timestep total cooling capacity
-    latdeg_program.addLine("Set Qs = #{clg_qs_sensor.name}") # Timestep sensible cooling capacity
+    # Note: All calculations are performed for a single dwelling unit (i.e., values are divided by the unit multiplier)
+    # since the model is not linear w.r.t. the coil size.
+    latdeg_program.addLine("Set Qt = #{clg_qt_sensor.name} / #{unit_multiplier}") # Timestep total cooling capacity
+    latdeg_program.addLine("Set Qs = #{clg_qs_sensor.name} / #{unit_multiplier}") # Timestep sensible cooling capacity
     latdeg_program.addLine('Set Ql = Qt - Qs') # Timestep latent cooling capacity
-    latdeg_program.addLine("Set Qfan = #{fan_q_sensor.name}")
+    latdeg_program.addLine("Set Qfan = #{fan_q_sensor.name} / #{unit_multiplier}")
     latdeg_program.addLine('IF (RTF == 0) || (RTF == 1) || (Ql == 0)') # No latent degradation if coil is off, runs for the entire timestep, or is dry
     latdeg_program.addLine("  Set #{latent_heat_act.name}=0")
     latdeg_program.addLine("  Set #{sens_cool_act.name}=0")
     latdeg_program.addLine("  Set #{fan_power_act.name}=0")
     latdeg_program.addLine('  Return')
     latdeg_program.addLine('EndIf')
-    latdeg_program.addLine("Set scfm = #{vfr_sensor.name} * #{m3s_to_cfm} / RTF") # Full load standard volumetric flow rate
+    latdeg_program.addLine("Set scfm = #{vfr_sensor.name} * #{m3s_to_cfm} / RTF / #{unit_multiplier}") # Full load standard volumetric flow rate
     latdeg_program.addLine("Set Patm = #{p_atm_sensor.name}")
     latdeg_program.addLine("Set ReturnDB = #{return_db_sensor.name}")
     latdeg_program.addLine("Set ReturnHumRat = #{return_hr_sensor.name}")
@@ -4777,9 +4779,9 @@ module HVAC
     latdeg_program.addLine('Set SHRnew = 1 - (1 - SHR) * LHR / LHRss') # Adjust the E+ SHR (steady state) using LHR/LHRss ratio.
     latdeg_program.addLine('Set Qsnew = Qt * SHRnew') # New sensible capacity
     latdeg_program.addLine('Set Qlnew = Qt - Qsnew') # New latent capacity
-    latdeg_program.addLine("Set #{latent_heat_act.name} = ((Ql - Qlnew) * RTF / 3.4121) / #{unit_multiplier}")
-    latdeg_program.addLine("Set #{sens_cool_act.name} = ((Qs - Qsnew) * RTF / 3.4121) / #{unit_multiplier}")
-    latdeg_program.addLine("Set #{fan_power_act.name} = (#{blower_off_delay} / ton * Qfan) / #{unit_multiplier}") # Additional fan power during blower off delay
+    latdeg_program.addLine("Set #{latent_heat_act.name} = (Ql - Qlnew) * RTF / 3.4121")
+    latdeg_program.addLine("Set #{sens_cool_act.name} = (Qs - Qsnew) * RTF / 3.4121")
+    latdeg_program.addLine("Set #{fan_power_act.name} = #{blower_off_delay} / ton * Qfan") # Additional fan power during blower off delay
 
     # EMS Program Calling Manager
     Model.add_ems_program_calling_manager(
@@ -5792,9 +5794,8 @@ module HVAC
   # sized to meet the entire multiplied zone load.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
-  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_unit_multiplier(hpxml_bldg, hpxml_header)
+  def self.apply_unit_multiplier(hpxml_bldg)
     unit_multiplier = hpxml_bldg.building_construction.number_of_units
     hpxml_bldg.heating_systems.each do |htg_sys|
       hp_ap = htg_sys.additional_properties
@@ -5829,7 +5830,6 @@ module HVAC
       hp_ap.heating_actual_airflow_cfm *= unit_multiplier
       hp_sys.heating_capacity_17F *= unit_multiplier unless hp_sys.heating_capacity_17F.nil?
       hp_sys.backup_heating_capacity *= unit_multiplier unless hp_sys.backup_heating_capacity.nil?
-      hpxml_header.heat_pump_backup_heating_capacity_increment *= unit_multiplier unless hpxml_header.heat_pump_backup_heating_capacity_increment.nil?
       hp_sys.heating_detailed_performance_data.each do |dp|
         dp.capacity *= unit_multiplier unless dp.capacity.nil?
       end

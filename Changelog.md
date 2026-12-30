@@ -1,15 +1,17 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
-- Foundation model enhancements:
+- Foundation model:
   - Conditioned basements are now modeled as a separate E+ `Space` within the conditioned thermal zone, so they form a separate radiant/solar enclosure (e.g., solar transmitted through above-grade windows no longer reaches the basement slab/walls).
   - Foundation walls are now modeled with multiple orientations for improved radiation exchange.
-- Simple schedule enhancements:
+- Simple schedules:
   - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
   - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
 - Allows pilot light inputs (`PilotLight`, `extension/PilotLightBtuh`) for space heaters.
-- Allows ground-to-air heat pumps when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
-- Allows dehumidifiers when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
+- Dwelling unit multiplier (`NumberofUnits` > 1):
+  - Ground-to-air heat pumps are now supported.
+  - Dehumidifiers are now supported.
+  - On-off thermostat deadband (`OnOffThermostatDeadbandTemperature`) and multi-stage electric heat pump backup (`HeatPumpBackupCapacityIncrement`) research features are now supported.
 - BuildResidentialHPXML measure: Added white siding options.
 - Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up the calculations.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
@@ -22,7 +24,7 @@ __Bugfixes__
   - When using heating/cooling detailed performance datapoints for ACs/HPs, the nominal COPs at 47F and 95F must now be greater than 1.
   - `DuctLocation`, and likewise `DuctSurfaceArea`, must be provided for all ducts of an air distribution system or none.
   - BuildResidentialHPXML measure now throws an error if the "None" duct option is used with a central HVAC system.
-- Foundations:
+- Foundation model:
   - Improved modeling of walkout basements and foundation walls with windows/doors.
   - Fixes possible errors for a dwelling unit entirely within a walkout conditioned basement.
   - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
@@ -39,6 +41,11 @@ __Bugfixes__
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
+- Dwelling unit multiplier (`NumberofUnits` > 1) and whole SFA/MF building simulation bugfixes:
+  - Fixes tankless water heaters, whose volume and capacity were multiplied twice by the unit multiplier.
+  - Fixes latent degradation model results depending on the unit multiplier.
+  - Fixes battery dispatch for whole SFA/MF building simulations using lagged (previous timestep) HVAC fan/pump energy.
+  - Fixes possible shading of one dwelling unit by another for whole SFA/MF building simulations.
 
 ## OpenStudio-HPXML v1.13.0
 
