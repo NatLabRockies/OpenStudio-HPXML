@@ -141,9 +141,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                             'enclosure-garage-missing-exterior-wall' => ['There must be at least one exterior wall or foundation wall adjacent to "garage". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="garage" or ExteriorAdjacentTo="garage"]], id: "MyBuilding"]'],
                             'enclosure-garage-missing-roof-ceiling' => ['There must be at least one roof or ceiling adjacent to "garage". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="garage" or ExteriorAdjacentTo="garage"]], id: "MyBuilding"]'],
                             'enclosure-garage-missing-slab' => ['There must be at least one slab adjacent to "garage". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="garage" or ExteriorAdjacentTo="garage"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-basement-only-missing-ceiling' => ['There must be at least one ceiling adjacent to "basement - conditioned" for a dwelling unit entirely within a conditioned basement. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - conditioned" or ExteriorAdjacentTo="basement - conditioned"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-basement-only-missing-ceiling2' => ['There must be at least one ceiling adjacent to "basement - conditioned" for a dwelling unit entirely within a conditioned basement. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - conditioned" or ExteriorAdjacentTo="basement - conditioned"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-ceiling-roof' => ['There must be at least one ceiling or roof adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]',
                                                                              'There must be at least one floor adjacent to "attic - unvented". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="attic - unvented" or ExteriorAdjacentTo="attic - unvented"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-exterior-wall' => ['There must be at least one exterior wall adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
+                            'enclosure-conditioned-missing-exterior-wall2' => ['There must be at least one exterior wall adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-floor-slab' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]'],
                             'enclosure-conditioned-missing-floor-slab2' => ['There must be at least one floor or slab adjacent to conditioned space. [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="conditioned space"]], id: "MyBuilding"]',
                                                                             'There must be at least one ceiling adjacent to "basement - unconditioned". [context: /HPXML/Building/BuildingDetails/Enclosure[*/*[InteriorAdjacentTo="basement - unconditioned" or ExteriorAdjacentTo="basement - unconditioned"]], id: "MyBuilding"]'],
@@ -686,6 +689,19 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
         hpxml_bldg.slabs.select { |w| w.interior_adjacent_to == HPXML::LocationGarage }.reverse_each do |slab|
           slab.delete
         end
+      when 'enclosure-conditioned-basement-only-missing-ceiling'
+        hpxml, hpxml_bldg = _create_hpxml('../real_homes/house053.xml')
+        hpxml_bldg.floors.reverse_each do |floor|
+          floor.delete
+        end
+      when 'enclosure-conditioned-basement-only-missing-ceiling2'
+        # Surfaces adjacent to "conditioned space" don't require a ceiling adjacent to conditioned space
+        # since the conditioned basement is modeled as the conditioned space
+        hpxml, hpxml_bldg = _create_hpxml('../real_homes/house053.xml')
+        hpxml_bldg.floors.reverse_each do |floor|
+          floor.delete
+        end
+        hpxml_bldg.walls[0].interior_adjacent_to = HPXML::LocationConditionedSpace
       when 'enclosure-conditioned-missing-ceiling-roof'
         hpxml, hpxml_bldg = _create_hpxml('base.xml')
         hpxml_bldg.floors.reverse_each do |floor|
@@ -698,6 +714,11 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
 
           wall.delete
         end
+      when 'enclosure-conditioned-missing-exterior-wall2'
+        # Conditioned floor area is not entirely within the conditioned basement, so exterior walls adjacent to the
+        # conditioned basement don't count
+        hpxml, hpxml_bldg = _create_hpxml('../real_homes/house053.xml')
+        hpxml_bldg.building_construction.conditioned_floor_area += 100.0
       when 'enclosure-conditioned-missing-floor-slab'
         hpxml, hpxml_bldg = _create_hpxml('base-foundation-slab.xml')
         hpxml_bldg.slabs[0].delete
@@ -1841,13 +1862,12 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                                 'Max power output should typically be greater than or equal to 500 W.',
                                                                 'Rated power output should typically be greater than or equal to 1000 W.'],
                               'dhw-capacities-low' => ['Heating capacity should typically be greater than or equal to 1000 Btu/hr.',
-                                                       'Heating capacity should typically be greater than or equal to 1000 Btu/hr.',
-                                                       'No space cooling specified, the model will not include space cooling energy use.'],
+                                                       'Heating capacity should typically be greater than or equal to 1000 Btu/hr.'],
                               'dhw-efficiencies-low' => ['EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
                                                          'EnergyFactor should typically be greater than or equal to 0.4.',
-                                                         'EnergyFactor should typically be greater than or equal to 0.4.',
-                                                         'No space cooling specified, the model will not include space cooling energy use.'],
+                                                         'EnergyFactor should typically be greater than or equal to 0.4.'],
+                              'dhw-missing' => ['No water heating specified, the model will not include water heating energy use.'],
                               'erv-atre-low' => ['Adjusted total recovery efficiency should typically be at least half of the adjusted sensible recovery efficiency.'],
                               'erv-tre-low' => ['Total recovery efficiency should typically be at least half of the sensible recovery efficiency.'],
                               'ev-charging-methods' => ['Electric vehicle charging was specified as both a PlugLoad and a Vehicle, the latter will be ignored.'],
@@ -1896,9 +1916,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
                                                        'Cooling setpoint should typically be greater than or equal to 68 deg-F.'],
                               'integrated-heating-efficiency-low' => ['Percent efficiency should typically be greater than or equal to 0.5.'],
                               'large-hpwh-containment-volume' => ['HPWHContainmentVolume should typically be less than 1500 cuft when the HPWH is in confined space'],
-                              'lighting-groups-missing' => ['No interior lighting specified, the model will not include interior lighting energy use.',
-                                                            'No exterior lighting specified, the model will not include exterior lighting energy use.',
-                                                            'No garage lighting specified, the model will not include garage lighting energy use.'],
+                              'lighting-missing' => ['No interior lighting specified, the model will not include interior lighting energy use.'],
                               'missing-attached-surfaces' => ['ResidentialFacilityType is "single-family attached" or "apartment unit", but no attached surfaces were found. This may result in erroneous results (e.g., for infiltration).'],
                               'panel-max-current-rating-high' => ['MaxCurrentRating should typically be less than or equal to 400.'],
                               'plug-load-type-sauna' => ["Plug load type 'sauna' is not currently handled, the plug load will not be modeled."],
@@ -1959,6 +1977,8 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
             water_heating_system.energy_factor = 0.1
           end
         end
+      when 'dhw-missing'
+        hpxml, _hpxml_bldg = _create_hpxml('base-dhw-none.xml')
       when 'erv-atre-low'
         hpxml, hpxml_bldg = _create_hpxml('base-mechvent-erv-atre-asre.xml')
         hpxml_bldg.ventilation_fans[0].total_recovery_efficiency_adjusted = 0.1
@@ -2052,7 +2072,7 @@ class HPXMLtoOpenStudioValidationTest < Minitest::Test
       when 'large-hpwh-containment-volume'
         hpxml, hpxml_bldg = _create_hpxml('base-dhw-tank-heat-pump-confined-space.xml')
         hpxml_bldg.water_heating_systems[0].hpwh_containment_volume = 2000.0
-      when 'lighting-groups-missing'
+      when 'lighting-missing'
         hpxml, hpxml_bldg = _create_hpxml('base-enclosure-garage.xml')
         hpxml_bldg.lighting_groups.reverse_each do |lg|
           lg.delete

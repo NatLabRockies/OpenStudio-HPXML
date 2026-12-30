@@ -232,7 +232,7 @@ module HVACSizing
     mj.cool_design_temps = {}
     mj.heat_design_temps = {}
 
-    locations = []
+    locations = [HPXML::LocationOutside]
     hpxml_bldg.surfaces.each do |surface|
       next if hpxml_header.whole_sfa_or_mf_building_sim && ((not surface.sameas_id.nil?) || (surface.additional_properties.respond_to? :adjacent_hpxml_id)) # Ignore inter-unit heat transfer
 

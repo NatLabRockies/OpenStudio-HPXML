@@ -350,7 +350,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
 
@@ -372,7 +372,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
 
@@ -397,7 +397,7 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       model, hpxml, hpxml_bldg = _test_measure(args_hash)
 
       # Check properties
-      os_surface = model.getSurfaces.find { |s| s.name.to_s == hpxml_bldg.foundation_walls[0].id }
+      os_surface = model.getSurfaces.find { |s| s.name.to_s.start_with? "#{hpxml_bldg.foundation_walls[0].id}:" }
       _check_surface(hpxml_bldg.foundation_walls[0], os_surface, wall_values[:layer_names])
     end
   end
@@ -919,14 +919,12 @@ class HPXMLtoOpenStudioEnclosureTest < Minitest::Test
       int_fwall_int_adj_tos = {}
       hpxml_bldg.slabs.each do |slab|
         int_adj_to = slab.interior_adjacent_to
-        int_adj_to = HPXML::LocationConditionedSpace if HPXML::conditioned_locations.include?(int_adj_to)
 
         slab_int_adj_tos[int_adj_to] = [] if slab_int_adj_tos[int_adj_to].nil?
         slab_int_adj_tos[int_adj_to] << slab
       end
       hpxml_bldg.foundation_walls.each do |fwall|
         int_adj_to = fwall.interior_adjacent_to
-        int_adj_to = HPXML::LocationConditionedSpace if HPXML::conditioned_locations.include?(int_adj_to)
 
         if fwall.is_exterior
           ext_fwall_int_adj_tos[int_adj_to] = [] if ext_fwall_int_adj_tos[int_adj_to].nil?

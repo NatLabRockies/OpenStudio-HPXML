@@ -7,6 +7,9 @@ __Features__
   - Allows modeling one or more shared boilers serving multiple dwelling units in a whole SFA/MF building model.
     - Allows specifying boiler operation ("sequenced" or "simultaneous") using `SharedHVACSizingControl/SharedBoilerOperation`.
     - Allows specifying variable vs constant pump using `PumpandZoneValve/VariableSpeedPump`.
+- Foundation model enhancements:
+  - Conditioned basements are now modeled as a separate E+ `Space` within the conditioned thermal zone, so they form a separate radiant/solar enclosure (e.g., solar transmitted through above-grade windows no longer reaches the basement slab/walls).
+  - Foundation walls are now modeled with multiple orientations for improved radiation exchange.
 - Simple schedule enhancements:
   - **Breaking change**: Adds flexibility to `MonthlyScheduleMultipliers` by no longer normalizing its values; it now scales annual energy/hot water use if the values don't average to 1.
   - Adds a new optional `DailyScheduleMultipliers` (7 values, starting with Sunday) alongside all `MonthlyScheduleMultipliers` inputs; no change to the default.
@@ -14,8 +17,10 @@ __Features__
 - Allows ground-to-air heat pumps when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
 - Allows dehumidifiers when `NumberofUnits` (dwelling unit multiplier) is greater than 1.
 - BuildResidentialHPXML measure: Added white siding options.
+- Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up the calculations.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
 - Miscellaneous performance improvements.
+- Removes excessive warnings about missing HVAC systems, clothes washers/dryers, dishwashers, exterior/garage lighting, and windows.
 - Documentation improvements and corrections throughout the HPXML inputs page.
 
 __Bugfixes__
@@ -25,6 +30,7 @@ __Bugfixes__
   - BuildResidentialHPXML measure now throws an error if the "None" duct option is used with a central HVAC system.
 - Foundations:
   - Improved modeling of walkout basements and foundation walls with windows/doors.
+  - Fixes possible errors for a dwelling unit entirely within a walkout conditioned basement.
   - Fixes perimeter, gap, and exterior horizontal insulation being ignored for basement/crawlspace slabs adjacent to foundation walls.
   - Fixes foundation height above grade being underestimated when foundation walls with different below-grade depths are collapsed.
   - Improves the default `UnitHeightAboveGrade` and the vertical positioning of above-grade surfaces (e.g., walkout basements, garages).
