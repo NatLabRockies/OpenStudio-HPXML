@@ -1020,7 +1020,7 @@ module Airflow
     end
     duct_sensors[:ra_w] = [ra_w_var, ra_w_sensor]
 
-    # Get unique set of duct locations
+    # Get unique set of duct locations (thermal zone, temperature schedule, or nil for outside/roof deck)
     duct_locations = duct_infos.map { |duct_info| if duct_info[:zone].nil? then duct_info[:loc_schedule] else duct_info[:zone] end }.uniq
 
     # Assign ducts to each duct location
@@ -1028,7 +1028,7 @@ module Airflow
     duct_locations.each do |duct_location|
       duct_locations_infos[duct_location] = []
       duct_infos.each do |duct_info|
-        next unless (duct_location.nil? && duct_info[:zone].nil?) ||
+        next unless (duct_location.nil? && duct_info[:zone].nil? && duct_info[:loc_schedule].nil?) ||
                     (!duct_location.nil? && !duct_info[:zone].nil? && (duct_info[:zone].name.to_s == duct_location.name.to_s)) ||
                     (!duct_location.nil? && !duct_info[:loc_schedule].nil? && (duct_info[:loc_schedule].name.to_s == duct_location.name.to_s))
 

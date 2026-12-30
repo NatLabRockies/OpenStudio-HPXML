@@ -676,18 +676,12 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
     # Get HPXML values
-    supply_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeSupply }
-    return_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeReturn }
     max_heating_capacity = UnitConversions.convert(hpxml_bldg.heating_systems[0].heating_capacity, 'Btu/hr', 'ton')
     max_cooling_capacity = get_dx_max_capacity(hpxml_bldg.cooling_systems[0].cooling_detailed_performance_data, HVAC::AirSourceCoolRatedODB)
     max_airflow_cfm = [max_heating_capacity * furnance_cfm_per_ton, max_cooling_capacity * dx_cfm_per_ton].max
-    supply_leakage_frac = supply_leakage.duct_leakage_value / max_airflow_cfm
-    return_leakage_frac = return_leakage.duct_leakage_value / max_airflow_cfm
 
     # Check ducts program
-    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
-    assert_in_epsilon(supply_leakage_frac, program_values['f_sup'].sum, 0.01)
-    assert_in_epsilon(return_leakage_frac, program_values['f_ret'].sum, 0.01)
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
 
     # ASHP (2-speed)
     args_hash = {}
@@ -695,18 +689,12 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
     # Get HPXML values
-    supply_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeSupply }
-    return_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeReturn }
     max_heating_capacity = get_dx_max_capacity(hpxml_bldg.heat_pumps[0].heating_detailed_performance_data, HVAC::AirSourceHeatRatedODB)
     max_cooling_capacity = get_dx_max_capacity(hpxml_bldg.heat_pumps[0].cooling_detailed_performance_data, HVAC::AirSourceCoolRatedODB)
     max_airflow_cfm = [max_heating_capacity * dx_cfm_per_ton, max_cooling_capacity * dx_cfm_per_ton].max
-    supply_leakage_frac = supply_leakage.duct_leakage_value / max_airflow_cfm
-    return_leakage_frac = return_leakage.duct_leakage_value / max_airflow_cfm
 
     # Check ducts program
-    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
-    assert_in_epsilon(supply_leakage_frac, program_values['f_sup'].sum, 0.01)
-    assert_in_epsilon(return_leakage_frac, program_values['f_ret'].sum, 0.01)
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
 
     # ASHP (variable-speed)
     args_hash = {}
@@ -714,18 +702,12 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
     # Get HPXML values
-    supply_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeSupply }
-    return_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeReturn }
     max_heating_capacity = get_dx_max_capacity(hpxml_bldg.heat_pumps[0].heating_detailed_performance_data, HVAC::AirSourceHeatRatedODB)
     max_cooling_capacity = get_dx_max_capacity(hpxml_bldg.heat_pumps[0].cooling_detailed_performance_data, HVAC::AirSourceCoolRatedODB)
     max_airflow_cfm = [max_heating_capacity * dx_cfm_per_ton, max_cooling_capacity * dx_cfm_per_ton].max
-    supply_leakage_frac = supply_leakage.duct_leakage_value / max_airflow_cfm
-    return_leakage_frac = return_leakage.duct_leakage_value / max_airflow_cfm
 
     # Check ducts program
-    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
-    assert_in_epsilon(supply_leakage_frac, program_values['f_sup'].sum, 0.01)
-    assert_in_epsilon(return_leakage_frac, program_values['f_ret'].sum, 0.01)
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
   end
 
   def test_ducts_leakage_cfm50
@@ -734,20 +716,14 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
     # Get HPXML values
-    supply_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeSupply }
-    return_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.find { |m| m.duct_type == HPXML::DuctTypeReturn }
     heating_airflow_cfm_per_ton = 240 # furnace
     cooling_airflow_cfm_per_ton = 360 # central AC
     heating_airflow_cfm = UnitConversions.convert(hpxml_bldg.heating_systems[0].heating_capacity, 'Btu/hr', 'ton') * heating_airflow_cfm_per_ton
     cooling_airflow_cfm = UnitConversions.convert(hpxml_bldg.cooling_systems[0].cooling_capacity, 'Btu/hr', 'ton') * cooling_airflow_cfm_per_ton
     max_airflow_cfm = [heating_airflow_cfm, cooling_airflow_cfm].max
-    supply_leakage_frac = supply_leakage.duct_leakage_value * (25.0 / 50.0)**0.65 / max_airflow_cfm
-    return_leakage_frac = return_leakage.duct_leakage_value * (25.0 / 50.0)**0.65 / max_airflow_cfm
 
     # Check ducts program
-    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
-    assert_in_epsilon(supply_leakage_frac, program_values['f_sup'].sum, 0.01)
-    assert_in_epsilon(return_leakage_frac, program_values['f_ret'].sum, 0.01)
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
   end
 
   def test_ducts_leakage_percent
@@ -755,16 +731,8 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-hvac-ducts-leakage-percent.xml'))
     model, _hpxml, hpxml_bldg = _test_measure(args_hash)
 
-    # Get HPXML values
-    supply_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.select { |m| m.duct_type == HPXML::DuctTypeSupply }[0]
-    return_leakage = hpxml_bldg.hvac_distributions[0].duct_leakage_measurements.select { |m| m.duct_type == HPXML::DuctTypeReturn }[0]
-    supply_leakage_frac = supply_leakage.duct_leakage_value
-    return_leakage_frac = return_leakage.duct_leakage_value
-
     # Check ducts program
-    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
-    assert_in_epsilon(supply_leakage_frac, program_values['f_sup'].sum, 0.01)
-    assert_in_epsilon(return_leakage_frac, program_values['f_ret'].sum, 0.01)
+    _check_duct_ua_and_leakage(model, hpxml_bldg)
   end
 
   def test_ducts_ua
@@ -797,6 +765,29 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
     program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
     assert_in_delta(34.3, UnitConversions.convert(program_values['supply_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
     assert_in_delta(8.9, UnitConversions.convert(program_values['return_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
+  end
+
+  def test_ducts_multiple_locations
+    # Check that ducts in a scheduled location are not also counted as outside ducts
+
+    # Return ducts in other housing unit and roof deck
+    args_hash = {}
+    args_hash['hpxml_path'] = File.absolute_path(File.join(@sample_files_path, 'base-bldgtype-mf-unit-adjacent-to-multiple.xml'))
+    model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+    max_airflow_cfm = [hpxml_bldg.heating_systems[0].heating_design_airflow_cfm, hpxml_bldg.cooling_systems[0].cooling_design_airflow_cfm].max
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
+
+    # Supply ducts in other housing unit, return ducts entirely in conditioned space w/ leakage to outside
+    args_hash = {}
+    args_hash['hpxml_path'] = @tmp_hpxml_path
+    hpxml, hpxml_bldg = _create_hpxml('base-bldgtype-mf-unit.xml')
+    hpxml_bldg.hvac_distributions[0].ducts[0].duct_location = HPXML::LocationOtherHousingUnit
+    hpxml_bldg.hvac_distributions[0].duct_leakage_measurements[0].duct_leakage_value = 50.0
+    hpxml_bldg.hvac_distributions[0].duct_leakage_measurements[1].duct_leakage_value = 25.0
+    XMLHelper.write_file(hpxml.to_doc, @tmp_hpxml_path)
+    model, _hpxml, hpxml_bldg = _test_measure(args_hash)
+    max_airflow_cfm = [hpxml_bldg.heating_systems[0].heating_design_airflow_cfm, hpxml_bldg.cooling_systems[0].cooling_design_airflow_cfm].max
+    _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm)
   end
 
   def test_infiltration_height_above_grade
@@ -1110,5 +1101,40 @@ class HPXMLtoOpenStudioAirflowTest < Minitest::Test
   def _create_hpxml(hpxml_name)
     hpxml = HPXML.new(hpxml_path: File.join(@sample_files_path, hpxml_name))
     return hpxml, hpxml.buildings[0]
+  end
+
+  def _check_duct_ua_and_leakage(model, hpxml_bldg, max_airflow_cfm = nil)
+    # Checks that the duct UA and leakage to outside, summed across all duct locations, match the HPXML ducts.
+    # max_airflow_cfm (the supply fan maximum airflow) is only needed for CFM25/CFM50 duct leakage.
+    hvac_distribution = hpxml_bldg.hvac_distributions[0]
+
+    expected_ua = { HPXML::DuctTypeSupply => 0.0, HPXML::DuctTypeReturn => 0.0 }
+    hvac_distribution.ducts.each do |ducts|
+      next if HPXML::conditioned_locations_this_unit.include? ducts.duct_location
+
+      expected_ua[ducts.duct_type] += ducts.duct_surface_area * ducts.duct_surface_area_multiplier / ducts.duct_effective_r_value
+    end
+
+    expected_leakage_frac = { HPXML::DuctTypeSupply => 0.0, HPXML::DuctTypeReturn => 0.0 }
+    hvac_distribution.duct_leakage_measurements.each do |duct_leakage_measurement|
+      next unless duct_leakage_measurement.duct_leakage_total_or_to_outside == HPXML::DuctLeakageToOutside
+
+      leakage_value = duct_leakage_measurement.duct_leakage_value
+      case duct_leakage_measurement.duct_leakage_units
+      when HPXML::UnitsCFM25
+        leakage_frac = leakage_value / max_airflow_cfm
+      when HPXML::UnitsCFM50
+        leakage_frac = leakage_value * (25.0 / 50.0)**0.65 / max_airflow_cfm
+      when HPXML::UnitsPercent
+        leakage_frac = leakage_value
+      end
+      expected_leakage_frac[duct_leakage_measurement.duct_type] = leakage_frac
+    end
+
+    program_values = get_ems_values(model.getEnergyManagementSystemSubroutines, 'duct subroutine')
+    assert_in_delta(expected_ua[HPXML::DuctTypeSupply], UnitConversions.convert(program_values['supply_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
+    assert_in_delta(expected_ua[HPXML::DuctTypeReturn], UnitConversions.convert(program_values['return_ua'].sum, 'W/K', 'Btu/(hr*F)'), 0.1)
+    assert_in_epsilon(expected_leakage_frac[HPXML::DuctTypeSupply], program_values['f_sup'].sum, 0.01)
+    assert_in_epsilon(expected_leakage_frac[HPXML::DuctTypeReturn], program_values['f_ret'].sum, 0.01)
   end
 end

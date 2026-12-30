@@ -41,11 +41,13 @@ __Bugfixes__
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
+- Fixes possible double-counting of some ducts in edge cases involving, e.g., ducts located in "other housing unit" or "under slab".
 - Dwelling unit multiplier (`NumberofUnits` > 1) and whole SFA/MF building simulation bugfixes:
   - Fixes tankless water heaters, whose volume and capacity were multiplied twice by the unit multiplier.
   - Fixes latent degradation model results depending on the unit multiplier.
   - Fixes battery dispatch for whole SFA/MF building simulations using lagged (previous timestep) HVAC fan/pump energy.
   - Fixes possible shading of one dwelling unit by another for whole SFA/MF building simulations.
+>>>>>>> f62ceb83b9a9fc5c777a031c5d1cfa984f570e42
 
 ## OpenStudio-HPXML v1.13.0
 
