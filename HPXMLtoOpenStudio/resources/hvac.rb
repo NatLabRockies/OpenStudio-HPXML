@@ -68,7 +68,7 @@ module HVAC
       clg_avail_sensor.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeSensorScheduleCoolingAvailability)
     end
 
-    apply_unit_multiplier(hpxml_bldg, hpxml_header)
+    apply_unit_multiplier(hpxml_bldg)
     ensure_nonzero_sizing_values(hpxml_bldg)
     apply_ideal_air_systems(model, weather, spaces, hpxml_bldg, hpxml_header, hvac_season_days, hvac_unavailable_periods, hvac_remaining_load_fracs)
     apply_cooling_system(runner, model, weather, spaces, hpxml_bldg, hpxml_header, schedules_file, airloop_map, hvac_season_days, hvac_unavailable_periods, hvac_remaining_load_fracs)
@@ -288,10 +288,6 @@ module HVAC
         if not [HPXML::HVACCompressorTypeSingleStage, HPXML::HVACCompressorTypeTwoStage].include? cooling_system.compressor_type
           # Throw error and stop simulation, because the setpoint schedule is already shifted, user will get wrong results otherwise.
           runner.registerError('On-off thermostat deadband currently is only supported for single speed or two speed air source systems.')
-        end
-        if hpxml_bldg.building_construction.number_of_units > 1
-          # Throw error and stop simulation
-          runner.registerError('NumberofUnits greater than 1 is not supported for on-off thermostat deadband.')
         end
       end
     else
@@ -2478,10 +2474,9 @@ module HVAC
     backup_heating_capacity_increment = hpxml_header.heat_pump_backup_heating_capacity_increment unless hpxml_header.nil?
     backup_heating_capacity_increment = nil unless fuel == HPXML::FuelTypeElectricity
     if not backup_heating_capacity_increment.nil?
-      if hpxml_bldg.building_construction.number_of_units > 1
-        # Throw error and stop simulation
-        runner.registerError('NumberofUnits greater than 1 is not supported for multi-staging backup coil.')
-      end
+      # Apply unit multiplier here (rather than in apply_unit_multiplier) because the HPXML header
+      # is shared across all HPXML Building elements; the backup capacity is already multiplied.
+      backup_heating_capacity_increment *= hpxml_bldg.building_construction.number_of_units
       max_num_stages = 4
 
       num_stages = [(capacity / backup_heating_capacity_increment).ceil(), max_num_stages].min
@@ -5799,9 +5794,8 @@ module HVAC
   # sized to meet the entire multiplied zone load.
   #
   # @param hpxml_bldg [HPXML::Building] HPXML Building object representing an individual dwelling unit
-  # @param hpxml_header [HPXML::Header] HPXML Header object (one per HPXML file)
   # @return [nil]
-  def self.apply_unit_multiplier(hpxml_bldg, hpxml_header)
+  def self.apply_unit_multiplier(hpxml_bldg)
     unit_multiplier = hpxml_bldg.building_construction.number_of_units
     hpxml_bldg.heating_systems.each do |htg_sys|
       hp_ap = htg_sys.additional_properties
@@ -5836,7 +5830,6 @@ module HVAC
       hp_ap.heating_actual_airflow_cfm *= unit_multiplier
       hp_sys.heating_capacity_17F *= unit_multiplier unless hp_sys.heating_capacity_17F.nil?
       hp_sys.backup_heating_capacity *= unit_multiplier unless hp_sys.backup_heating_capacity.nil?
-      hpxml_header.heat_pump_backup_heating_capacity_increment *= unit_multiplier unless hpxml_header.heat_pump_backup_heating_capacity_increment.nil?
       hp_sys.heating_detailed_performance_data.each do |dp|
         dp.capacity *= unit_multiplier unless dp.capacity.nil?
       end

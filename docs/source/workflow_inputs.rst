@@ -652,13 +652,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
   .. [#constr_numunits] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
                         EnergyPlus simulation results will be multiplied by this value.
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
-                        Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
-
-                        \- On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`)
-
-                        \- Heat Pump Backup Capacity Increment (see :ref:`hpxml_simulation_control`)
-
-                        \- Utility bill scenarios using *detailed* :ref:`electricity_rates`
+                        Note that when NumberofUnits is greater than 1, utility bill scenarios using *detailed* :ref:`electricity_rates` are not currently supported.
 
   .. [#constr_ceilhgt] If AverageCeilingHeight not provided, defaults to ConditionedBuildingVolume / ConditionedFloorArea if ConditionedBuildingVolume is provided.
                        If ConditionedBuildingVolume not provided, AverageCeilingHeight defaults to 8.0 ft (unless there is a cathedral ceiling, in which case the value is adjusted).

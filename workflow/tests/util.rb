@@ -43,13 +43,7 @@ def _run_xml(xml, worker_num, apply_unit_multiplier = false, annual_results_1x =
     n_bldgs = hpxml.buildings.size
     for i in 0..n_bldgs - 1
       hpxml_bldg = hpxml.buildings[i]
-      if hpxml.header.hvac_onoff_thermostat_deadband
-        # FUTURE: On off thermostat not supported with unit multiplier yet
-      elsif hpxml.header.heat_pump_backup_heating_capacity_increment
-        # FUTURE: multi-staging backup coil not supported with unit multiplier yet
-      else
-        hpxml_bldg.building_construction.number_of_units *= 5
-      end
+      hpxml_bldg.building_construction.number_of_units *= 5
       if whole_sfa_or_mf_building_sim
         hpxml.buildings << hpxml_bldg.dup
       end

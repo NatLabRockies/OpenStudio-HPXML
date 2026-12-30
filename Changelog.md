@@ -11,6 +11,7 @@ __Features__
 - Dwelling unit multiplier (`NumberofUnits` > 1):
   - Ground-to-air heat pumps are now supported.
   - Dehumidifiers are now supported.
+  - On-off thermostat deadband (`OnOffThermostatDeadbandTemperature`) and multi-stage electric heat pump backup (`HeatPumpBackupCapacityIncrement`) research features are now supported.
 - BuildResidentialHPXML measure: Added white siding options.
 - Improves heating/cooling component loads so they sum to the delivered loads, particularly for homes with air-source heat pumps, dehumidifiers, or thermostat setbacks; also speeds up the calculations.
 - Assumes no daylight savings in U.S. territories (i.e., with `StateCode`: PR, VI, GU, AS, or MP); Arizona (AZ) and Hawaii (HI) were already handled.
@@ -40,7 +41,6 @@ __Bugfixes__
   - Fixes ceiling fan cooling setpoint offset now taking user-specified schedule inputs into account and only being applied during hours when the ceiling fan is operating.
   - Fixes clothes dryer exhaust airflow inflated by unavailable periods (e.g., vacancy and power outages).
 - Fixes exterior holiday lighting energy being too high, especially when using a detailed schedule, and not being zeroed out when `NumberofResidents` is zero.
-- Fixes supply fan energy sometimes being too low when cycling at its lowest speed (e.g., a furnace and central AC with different heating and cooling airflow rates); workaround for E+ bug.
 - Dwelling unit multiplier (`NumberofUnits` > 1) and whole SFA/MF building simulation bugfixes:
   - Fixes tankless water heaters, whose volume and capacity were multiplied twice by the unit multiplier.
   - Fixes latent degradation model results depending on the unit multiplier.
