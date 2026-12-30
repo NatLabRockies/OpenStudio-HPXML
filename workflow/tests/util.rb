@@ -43,16 +43,7 @@ def _run_xml(xml, worker_num, apply_unit_multiplier = false, annual_results_1x =
     n_bldgs = hpxml.buildings.size
     for i in 0..n_bldgs - 1
       hpxml_bldg = hpxml.buildings[i]
-      if hpxml_bldg.heat_pumps.count { |hp| hp.heat_pump_type == HPXML::HVACTypeHeatPumpGroundToAir } > 0
-        # FUTURE: GSHPs currently don't give desired results w/ unit multipliers
-        # https://github.com/NatLabRockies/OpenStudio-HPXML/issues/1499
-      elsif hpxml.header.hvac_onoff_thermostat_deadband
-        # FUTURE: On off thermostat not supported with unit multiplier yet
-      elsif hpxml.header.heat_pump_backup_heating_capacity_increment
-        # FUTURE: multi-staging backup coil not supported with unit multiplier yet
-      else
-        hpxml_bldg.building_construction.number_of_units *= 5
-      end
+      hpxml_bldg.building_construction.number_of_units *= 5
       if whole_sfa_or_mf_building_sim
         hpxml.buildings << hpxml_bldg.dup
       end
@@ -123,7 +114,7 @@ def _run_xml(xml, worker_num, apply_unit_multiplier = false, annual_results_1x =
   monthly_results = _get_simulation_monthly_results(monthly_csv_path)
   _verify_outputs(rundir, xml, annual_results, hpxml, unit_multiplier)
   if unit_multiplier > 1
-    _check_unit_multiplier_results(xml, hpxml.buildings[0], annual_results_1x, annual_results, monthly_results_1x, monthly_results, unit_multiplier)
+    _check_unit_multiplier_results(xml, annual_results_1x, annual_results, monthly_results_1x, monthly_results, unit_multiplier)
   end
 
   return annual_results, monthly_results
@@ -1020,58 +1011,60 @@ def _verify_outputs(rundir, hpxml_path, results, hpxml, unit_multiplier)
   GC.start()
 end
 
-def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_results_10x, monthly_results_1x, monthly_results_10x, unit_multiplier)
+def _check_unit_multiplier_results(xml, annual_results_1x, annual_results_10x, monthly_results_1x, monthly_results_10x, unit_multiplier)
   # Check that results_10x are expected compared to results_1x
 
   def get_tolerances(key)
+    # The 1x and 10x results won't exactly match because E+ is not perfectly linear w.r.t. the unit multiplier
+    # (e.g., due to different HVAC iteration/convergence or how equipment cycles), and because the 10x run is
+    # a whole SFA/MF building simulation of two buildings. The tolerances should be large enough to not fail
+    # due to small modeling changes, but small enough to catch errors in our handling of the unit multiplier.
     if key.include?('(MBtu)') || key.include?('(kBtu)') || key.include?('(kWh)')
-      # Check that the energy difference is less than 0.5 MBtu or less than 6%
-      # FUTURE: Using 12% for duct component load (PR #2026); see if this can be improved.
+      # Check that the energy difference is less than 0.5 MBtu or less than 3%
       abs_delta_tol = 0.5 # MBtu
-      if key.include?('Component Load') && key.include?('Ducts')
-        abs_frac_tol = 0.12
-      else
-        abs_frac_tol = 0.06
-      end
+      abs_frac_tol = 0.03
       if key.include?('(kBtu)')
         abs_delta_tol = UnitConversions.convert(abs_delta_tol, 'MBtu', 'kBtu')
       elsif key.include?('(kWh)')
         abs_delta_tol = UnitConversions.convert(abs_delta_tol, 'MBtu', 'kWh')
       end
     elsif key.include?('Peak Electricity:')
-      # Check that the peak electricity difference is less than 500 W or less than 15%
+      # Check that the peak electricity difference is less than 500 W or less than 10%
       # Wider tolerances than others because a small change in when an event (like the
       # water heating firing) occurs can significantly impact the peak.
       abs_delta_tol = 500.0
-      abs_frac_tol = 0.15
-    elsif key.include?('Peak Load:')
-      # Check that the peak load difference is less than 200 Btu/hr or less than 10%
-      abs_delta_tol = 200
       abs_frac_tol = 0.1
+    elsif key.include?('Peak Load:')
+      # Check that the peak load difference is less than 200 Btu/hr or less than 2%
+      abs_delta_tol = 200
+      abs_frac_tol = 0.02
     elsif key.include?('Hot Water:')
       # Check that the hot water usage difference is less than 10 gal/yr or less than 2%
+      # FUTURE: When https://github.com/NatLabRockies/EnergyPlus/pull/11875 is available, the DHW plant loop will
+      # converge better at low flow rates, eliminating the ~1.6% difference for base-dhw-tankless-gas-with-solar.
+      # The largest remaining difference will then be ~0.5%, so consider reducing abs_frac_tol to 0.01.
       abs_delta_tol = 10.0
       abs_frac_tol = 0.02
     elsif key.include?('Resilience: Battery')
-      # Check that the battery resilience difference is less than 4 hrs or less than 2%
-      abs_delta_tol = 4.0
-      abs_frac_tol = 0.02
+      # Check that the battery resilience difference is less than 2 hrs or less than 1%
+      abs_delta_tol = 2.0
+      abs_frac_tol = 0.01
     elsif key.include?('Airflow:')
-      # Check that airflow rate difference is less than 0.2 cfm or less than 5%
+      # Check that airflow rate difference is less than 0.2 cfm or less than 2%
       abs_delta_tol = 0.2
-      abs_frac_tol = 0.05
+      abs_frac_tol = 0.02
     elsif key.include?('Unmet Hours:')
-      # Check that the unmet hours difference is less than 10 hrs
-      abs_delta_tol = 10
+      # Check that the unmet hours difference is less than 5 hrs
+      abs_delta_tol = 5
       abs_frac_tol = nil
     elsif key.include?('HVAC Capacity:') || key.include?('HVAC Design Load:') || key.include?('HVAC Design Temperature:') || key.include?('Weather:') || key.include?('HVAC Geothermal Loop:') || key.include?('Electric Panel Load:') || key.include?('Electric Panel Breaker Spaces:')
       # Check that there is no difference
       abs_delta_tol = 0
       abs_frac_tol = nil
     elsif key.include?('Emissions:')
-      # Check that the emissions difference is less than 100 lb or less than 5%
+      # Check that the emissions difference is less than 100 lb or less than 3%
       abs_delta_tol = 100
-      abs_frac_tol = 0.05
+      abs_frac_tol = 0.03
     else
       fail "Unexpected results key: #{key}."
     end
@@ -1135,12 +1128,6 @@ def _check_unit_multiplier_results(xml, hpxml_bldg, annual_results_1x, annual_re
         abs_avg_val = ([val_1x, val_10x].sum / 2.0).abs
         if abs_avg_val > 0
           abs_val_frac = abs_val_delta / abs_avg_val
-        end
-
-        # FUTURE: Address these
-        if hpxml_bldg.water_heating_systems.any? { |wh| wh.water_heater_type == HPXML::WaterHeaterTypeHeatPump }
-          next if key.include?('Airflow:')
-          next if key.include?('Peak')
         end
 
         debug_str = "#{File.basename(xml)}: [#{key}, #{period}] 1x=#{val_1x}, 10x=#{val_10x}"

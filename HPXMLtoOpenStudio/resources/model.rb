@@ -1400,6 +1400,30 @@ module Model
     end
 
     create_adjacent_surfaces_for_whole_mf_building(merged_model_objects, hpxml_osm_map)
+    disable_shading_between_units(model, hpxml_osm_map)
+  end
+
+  # Prevent the surfaces of one dwelling unit from shading the surfaces of other dwelling units.
+  # Each unit's surfaces are exploded outward so they don't shade each other, and the units are
+  # then shifted apart (see Geometry.shift_surfaces); but the exploded footprint depends on the
+  # size of the unit, so the surfaces of large units could otherwise shade those of adjacent units.
+  #
+  # @param model [OpenStudio::Model::Model] OpenStudio Model object
+  # @param hpxml_osm_map [Hash] Map of HPXML::Building objects => OpenStudio Model objects for each dwelling unit
+  # @return [nil]
+  def self.disable_shading_between_units(model, hpxml_osm_map)
+    merged_zones = model.getThermalZones.to_h { |zone| [zone.name.to_s, zone] }
+    shadow_calc = model.getShadowCalculation
+    hpxml_osm_map.values.each do |unit_model|
+      unit_zones = OpenStudio::Model::ThermalZoneVector.new
+      unit_model.getThermalZones.each do |zone|
+        fail "Could not find merged thermal zone '#{zone.name}'." if merged_zones[zone.name.to_s].nil?
+
+        unit_zones << merged_zones[zone.name.to_s]
+      end
+      shadow_calc.addShadingZoneGroup(unit_zones)
+    end
+    shadow_calc.setDisableSelfShadingFromShadingZoneGroupstoOtherZones(true)
   end
 
   # Create adjacent surfaces (identical surfaces in other multifamily units) for HPXML

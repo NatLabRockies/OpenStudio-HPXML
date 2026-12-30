@@ -407,7 +407,6 @@ For these simulations:
 - Inter-unit heat transfer can be modeled by using the ``SystemIdentifier/@sameas`` attribute on a wall, foundation wall, rim joist, or floor that points to the other corresponding surface. For example, the wall of the second dwelling unit may reference a wall of the first dwelling unit. When the ``@sameas`` attribute is used, no other properties should be specified for that surface. See the ``base-bldgtype-mf-whole-building-inter-unit-heat-transfer.xml`` sample file for an example.
 - Adjacent SFA/MF common spaces are still modeled using assumed temperature profiles, not as separate thermal zones. This may change in the future. (As a workaround, common spaces can be modeled as separate thermal zones by describing them as separate dwelling units -- i.e., ``Building`` elements -- and describing them as "conditioned space" or "basement - conditioned". Each common space can then be described with the full detail allowed for dwelling units -- i.e., HVAC systems, infiltration, lighting, plug loads, etc. Inter-unit heat transfer, particularly between common space units and dwelling units, should be specified as described above. See the ``base-bldgtype-mf-whole-building-common-spaces.xml`` sample file for an example.)
 - Shared systems are still modeled as individual systems, not shared systems connected to multiple dwelling unit. This may change in the future.
-- Energy use for the entire building is calculated; you cannot get energy use for individual dwelling units. This may change in the future.
 
 Notes/caveats about this approach:
 
@@ -653,13 +652,7 @@ Building construction is entered in ``/HPXML/Building/BuildingDetails/BuildingSu
   .. [#constr_numunits] NumberofUnits defines the number of similar dwelling units represented by the HPXML ``Building`` element.
                         EnergyPlus simulation results will be multiplied by this value.
                         For example, when modeling :ref:`bldg_type_whole_mf_buildings`, this allows modeling *unique* dwelling units, rather than *all* dwelling units, to reduce simulation runtime.
-                        Note that when NumberofUnits is greater than 1, a few capabilities are not currently supported:
-
-                        \- On-Off Thermostat Deadband Temperature (see :ref:`hpxml_simulation_control`)
-
-                        \- Heat Pump Backup Capacity Increment (see :ref:`hpxml_simulation_control`)
-
-                        \- Utility bill scenarios using *detailed* :ref:`electricity_rates`
+                        Note that when NumberofUnits is greater than 1, utility bill scenarios using *detailed* :ref:`electricity_rates` are not currently supported.
 
   .. [#constr_ceilhgt] If AverageCeilingHeight not provided, defaults to ConditionedBuildingVolume / ConditionedFloorArea if ConditionedBuildingVolume is provided.
                        If ConditionedBuildingVolume not provided, AverageCeilingHeight defaults to 8.0 ft (unless there is a cathedral ceiling, in which case the value is adjusted).
