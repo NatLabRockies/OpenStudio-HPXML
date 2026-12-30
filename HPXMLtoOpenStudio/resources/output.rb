@@ -1600,7 +1600,15 @@ module Outputs
         end
 
         output_vars.each do |output_var|
-          if object.to_EnergyManagementSystemOutputVariable.is_initialized
+          if object.to_EnergyManagementSystemOutputVariable.is_initialized && object.additionalProperties.getFeatureAsString('SourceObjectName').is_initialized
+            # Use the fan/pump output variable rather than the EMS output variables that disaggregate it
+            # by mode; the latter are calculated at the end of the system timestep, so they would lag
+            # by a timestep if this meter is used, e.g., to control a battery.
+            key_var = [object.additionalProperties.getFeatureAsString('SourceObjectName').get.upcase,
+                       object.additionalProperties.getFeatureAsString('SourceOutputVariable').get]
+            key_vars_by_fuel[fuel_type] << key_var unless key_vars_by_fuel[fuel_type].include? key_var
+            next
+          elsif object.to_EnergyManagementSystemOutputVariable.is_initialized
             varkey = 'EMS'
           else
             varkey = object.name.to_s.upcase
