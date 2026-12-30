@@ -1,6 +1,12 @@
 ## OpenStudio-HPXML v1.14.0
 
 __Features__
+- Boilers:
+  - Allows specifying supply and return hydronic loop temperatures (`SupplyTemperature` and `ReturnTemperature`).
+  - Allows specifying boiler type (`CondensingSystem`, `PowerBurner`, or `AtmosphericBurner`); defaults based on efficiency and impacts choice of efficiency curve.
+  - Allows modeling one or more shared boilers serving multiple dwelling units in a whole SFA/MF building model.
+    - Allows specifying boiler operation ("sequenced" or "simultaneous") using `SharedHVACSizingControl/SharedBoilerOperation`.
+    - Allows specifying variable vs constant pump using `PumpandZoneValve/VariableSpeedPump`.
 - Foundation model enhancements:
   - Conditioned basements are now modeled as a separate E+ `Space` within the conditioned thermal zone, so they form a separate radiant/solar enclosure (e.g., solar transmitted through above-grade windows no longer reaches the basement slab/walls).
   - Foundation walls are now modeled with multiple orientations for improved radiation exchange.
@@ -31,6 +37,7 @@ __Bugfixes__
 - Combination boilers:
   - Improves indirect and tankless coil water heating accuracy.
   - Fixes hot water use (gallons) outputs that were too low and possible double-counting of pilot light energy use.
+- Fixes electric boilers incorrectly using non-electric boiler efficiency curve; now efficiency is constant.
 - BuildResidentialHPXML measure: Fixes Floor Over Garage assembly R-values for IECC options.
 - Fixes radiant barrier defaults not being applied when wall/floor `InteriorFinish/Thickness` is provided.
 - Scheduling bugfixes:

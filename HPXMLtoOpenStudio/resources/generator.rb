@@ -75,10 +75,12 @@ module Generator
     gmt.setElectricalEfficiencyFunctionofPartLoadRatioCurve(curve_cubic_constant)
     gmt.additionalProperties.setFeature('ObjectType', Constants::ObjectTypeGenerator)
 
-    elcd = OpenStudio::Model::ElectricLoadCenterDistribution.new(model)
-    elcd.setName("#{obj_name} elec load center dist")
-    elcd.setGeneratorOperationSchemeType('Baseload')
+    elcd = Model.add_electric_load_center_distribution(
+      model,
+      name: "#{obj_name} elec load center dist",
+      electrical_buss_type: 'AlternatingCurrent',
+      generator_operation_scheme_type: 'Baseload'
+    )
     elcd.addGenerator(gmt)
-    elcd.setElectricalBussType('AlternatingCurrent')
   end
 end

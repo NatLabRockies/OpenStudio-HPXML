@@ -43,7 +43,7 @@ module Psychrometrics
     c13 = 6.5459673
 
     t_abs = UnitConversions.convert(tdb, 'F', 'R')
-    t_frz_abs = UnitConversions.convert(Liquid.H2O_l.t_frz, 'F', 'R')
+    t_frz_abs = UnitConversions.convert(Liquid.Water.t_frz, 'F', 'R')
 
     if t_abs < t_frz_abs
       # If below freezing, calculate saturation pressure over ice
@@ -216,7 +216,7 @@ module Psychrometrics
 
     psat_star = Psat_fT(twb) # (psia)
     w_star = w_fP(p, psat_star) # (lbm/lbm)
-    w_new = ((Liquid.H2O_l.h_fg - (Liquid.H2O_l.cp - Gas.H2O_v.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.H2O_l.h_fg + Gas.H2O_v.cp * tdb - Liquid.H2O_l.cp * twb) # (lbm/lbm)
+    w_new = ((Liquid.Water.h_fg - (Liquid.Water.cp - Gas.Water.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.Water.h_fg + Gas.Water.cp * tdb - Liquid.Water.cp * twb) # (lbm/lbm)
 
     error = w - w_new
     error1 = error
@@ -229,7 +229,7 @@ module Psychrometrics
 
       psat_star = Psat_fT(twb) # (psia)
       w_star = w_fP(p, psat_star) # (lbm/lbm)
-      w_new = ((Liquid.H2O_l.h_fg - (Liquid.H2O_l.cp - Gas.H2O_v.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.H2O_l.h_fg + Gas.H2O_v.cp * tdb - Liquid.H2O_l.cp * twb) # (lbm/lbm)
+      w_new = ((Liquid.Water.h_fg - (Liquid.Water.cp - Gas.Water.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.Water.h_fg + Gas.Water.cp * tdb - Liquid.Water.cp * twb) # (lbm/lbm)
 
       error = w - w_new
 
@@ -319,7 +319,7 @@ module Psychrometrics
   def self.w_fT_Twb_P(tdb, twb, p)
     w_star = w_fP(p, Psat_fT(twb))
 
-    w = ((Liquid.H2O_l.h_fg - (Liquid.H2O_l.cp - Gas.H2O_v.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.H2O_l.h_fg + Gas.H2O_v.cp * tdb - Liquid.H2O_l.cp * twb) # (lbm/lbm)
+    w = ((Liquid.Water.h_fg - (Liquid.Water.cp - Gas.Water.cp) * twb) * w_star - Gas.Air.cp * (tdb - twb)) / (Liquid.Water.h_fg + Gas.Water.cp * tdb - Liquid.Water.cp * twb) # (lbm/lbm)
 
     return w
   end
@@ -368,7 +368,7 @@ module Psychrometrics
     alpha = Math.log(pw)
     tdp1 = c14 + c15 * alpha + c16 * alpha**2 + c17 * alpha**3 + c18 * pw**0.1984
     tdp2 = 90.12 + 26.142 * alpha + 0.8927 * alpha**2
-    if tdp1 >= Liquid.H2O_l.t_frz
+    if tdp1 >= Liquid.Water.t_frz
       return tdp1
     else
       return tdp2

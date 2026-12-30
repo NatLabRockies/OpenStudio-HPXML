@@ -5,6 +5,8 @@
 # Collection of methods related to the EnergyPlus simulation.
 module EPlus
   # Constants
+  BoilerFlowModeLeavingSetpointModulated = 'LeavingSetpointModulated'
+  BoilerFlowModeNotModulated = 'NotModulated'
   BoundaryConditionAdiabatic = 'Adiabatic'
   BoundaryConditionCoefficients = 'OtherSideCoefficients'
   BoundaryConditionFoundation = 'Foundation'
